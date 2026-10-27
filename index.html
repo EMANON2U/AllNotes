@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Organizador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f2f2f7; --card:#ffffff; --label:#000000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.13); --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.2);
+  --blue:#007AFF; --indigo:#5856D6; --purple:#AF52DE; --pink:#FF2D55; --red:#FF3B30; --orange:#FF9500;
+  --yellow:#FFCC00; --green:#34C759; --teal:#30B0C7; --gray:#8E8E93; --graphite:#48484A;
+  --accent:var(--blue); --glass:rgba(242,242,247,.75); --ghost:rgba(250,250,252,.62); --seg-on:#ffffff;
+  --shadow:0 0 0 .5px rgba(0,0,0,.03),0 1px 3px rgba(0,0,0,.05);
+  --shadow-hover:0 0 0 .5px rgba(0,0,0,.03),0 10px 30px rgba(0,0,0,.08);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#000000; --card:#1c1c1e; --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+    --sep:rgba(84,84,88,.5); --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.36);
+    --blue:#0A84FF; --indigo:#5E5CE6; --purple:#BF5AF2; --pink:#FF375F; --red:#FF453A; --orange:#FF9F0A;
+    --yellow:#FFD60A; --green:#30D158; --teal:#40C8E0; --gray:#8E8E93; --graphite:#636366;
+    --glass:rgba(22,22,24,.72); --ghost:rgba(28,28,30,.55); --seg-on:#636366; --shadow:none; --shadow-hover:0 0 0 1px var(--sep);
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--label);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI Variable Text","Segoe UI",sans-serif;
+  letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer}
+svg{display:block}
+[hidden]{display:none!important}
+body.menu-aberto{overflow:hidden}
+
+/* ---------- Barra superior: menu · logo · adicionar ---------- */
+.topbar{position:sticky;top:0;z-index:40;background:var(--glass);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--sep)}
+.topbar .in{max-width:860px;margin:0 auto;height:56px;padding:0 12px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}
+.brand .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(160deg,#5ac8fa,var(--blue));color:#fff;display:grid;place-items:center}
+.brand .logo svg{width:16px;height:16px}
+.iconbtn{width:36px;height:36px;border-radius:50%;border:0;background:none;color:var(--accent);display:grid;place-items:center}
+.iconbtn:hover{background:var(--fill)}
+.iconbtn svg{width:20px;height:20px}
+#btnAdd{justify-self:end}
+.burger{position:relative;justify-self:start;color:var(--label)}
+.burger i{position:absolute;left:10px;width:16px;height:1.75px;border-radius:2px;background:currentColor;transition:transform .25s ease,top .25s ease}
+.burger i:first-child{top:14px}
+.burger i:last-child{top:20px}
+.menu-aberto .burger i:first-child{top:17px;transform:rotate(45deg)}
+.menu-aberto .burger i:last-child{top:17px;transform:rotate(-45deg)}
+
+/* ---------- Menu fantasma ---------- */
+.scrim{position:fixed;inset:57px 0 0;z-index:30;background:rgba(0,0,0,.16);opacity:0;pointer-events:none;transition:opacity .25s}
+.menu-aberto .scrim{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:57px;left:0;bottom:0;z-index:35;width:min(300px,86vw);padding:20px 12px 24px;overflow-y:auto;
+  background:var(--ghost);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);
+  border-right:1px solid var(--sep);display:flex;flex-direction:column;gap:24px;
+  transform:translateX(-102%);opacity:0;visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s .3s}
+.menu-aberto .drawer{transform:none;opacity:1;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s}
+.drawer h4{margin:0 0 6px 8px;font-size:13px;font-weight:600;color:var(--label2)}
+.lists{display:flex;flex-direction:column;gap:1px}
+.li{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:7px 8px;border-radius:8px;font-size:15px}
+.li:hover{background:var(--fill)}
+.li.on{background:var(--fill2)}
+.li .ico{width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;flex:none}
+.li .ico svg{width:14px;height:14px}
+.li .n{margin-left:auto;color:var(--label2);font-size:14px;font-variant-numeric:tabular-nums}
+.li.subl{padding-left:16px;font-size:14px}
+.li.subl .bullet{width:26px;display:grid;place-items:center;flex:none}
+.li.subl .bullet::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.drawerfoot{display:flex;flex-wrap:wrap;gap:6px 16px;padding-left:8px;font-size:13px;margin-top:auto}
+.link{border:0;background:none;padding:0;color:var(--accent);font-size:inherit}
+.link.danger{color:var(--red)}
+.link:hover{opacity:.7}
+
+/* ---------- Página ---------- */
+.page{max-width:860px;margin:0 auto;padding:20px 16px 96px}
+.tabsbar{display:flex;justify-content:center;margin-bottom:28px}
+.seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:5px 22px;border-radius:7px;font-size:13px;font-weight:500;white-space:nowrap}
+.seg button.on{background:var(--seg-on);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);font-weight:600}
+.seg.sm button{padding:4px 12px;font-size:12.5px}
+
+.search{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:10px;background:var(--fill);color:var(--label2);margin-bottom:12px}
+.search svg{width:16px;height:16px;flex:none}
+.search input{flex:1;min-width:0;border:0;background:none;outline:0;font-size:15px;color:var(--label)}
+.search input::placeholder{color:var(--label2)}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:36px}
+.tile{border:0;background:var(--card);border-radius:12px;padding:10px 11px 9px;text-align:left;box-shadow:var(--shadow);
+  display:grid;grid-template-columns:1fr auto;row-gap:8px;align-items:center;transition:background .15s}
+.tile .ico{width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center}
+.tile .ico svg{width:16px;height:16px}
+.tile .num{font-size:20px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .lbl{grid-column:1/-1;font-size:13px;font-weight:600;color:var(--label2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.on{background:var(--c);color:#fff}
+.tile.on .ico{background:#fff;color:var(--c)}
+.tile.on .lbl{color:rgba(255,255,255,.88)}
+.tile:focus-visible,.li:focus-visible,.pcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--label2);margin:0 0 2px}
+.big{margin:0;font-size:34px;line-height:41px;font-weight:700;letter-spacing:-.025em;color:var(--c)}
+.bigcount{font-size:34px;line-height:41px;font-weight:700;color:var(--c);font-variant-numeric:tabular-nums}
+.toolrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 28px}
+.resumo{color:var(--label2);font-size:14px}
+.resumo .dotsep{margin:0 6px;color:var(--label3)}
+
+/* ---------- Lista de tarefas ---------- */
+.grp{margin-bottom:28px}
+.grp h3{display:flex;align-items:baseline;gap:8px;margin:0 0 8px 16px;font-size:20px;font-weight:700;letter-spacing:-.02em;color:var(--hc,var(--label))}
+.grp h3 .c{font-size:15px;font-weight:500;color:var(--label2)}
+ul.card{list-style:none;margin:0;padding:0;background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;align-items:flex-start;padding-left:16px}
+.check{flex:none;width:22px;height:22px;margin:11px 12px 0 0;padding:0;border-radius:50%;border:1.5px solid var(--label3);background:none;color:#fff;display:grid;place-items:center;transition:background .15s,border-color .15s}
+.check:hover{border-color:var(--c)}
+.check svg{width:12px;height:12px;opacity:0}
+.row.done .check{background:var(--c);border-color:var(--c)}
+.row.done .check svg{opacity:1}
+.body{flex:1;min-width:0;padding:11px 16px 11px 0}
+.row+.row .body{border-top:1px solid var(--sep)}
+.row+.row .check{margin-top:12px}
+.line{display:flex;align-items:flex-start;gap:12px;cursor:pointer;border-radius:6px}
+.line:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.title{flex:1;min-width:0;font-size:15px;line-height:22px;overflow-wrap:anywhere}
+.bang{color:var(--orange);font-weight:700;margin-right:5px}
+.row.done .title{color:var(--label2)}
+.when{flex:none;font-size:14px;line-height:22px;color:var(--label2);font-variant-numeric:tabular-nums}
+.when.late{color:var(--red)}
+.when.today{color:var(--blue)}
+.det{margin-top:10px;display:flex;flex-direction:column;gap:12px}
+.detmeta{display:flex;flex-wrap:wrap;align-items:center;font-size:13px;line-height:18px;color:var(--label2)}
+.detmeta>span+span::before{content:"·";margin:0 6px;color:var(--label3)}
+.detmeta .cat i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:5px;vertical-align:1px}
+.notes{margin:0;font-size:14px;line-height:20px;color:var(--label2);white-space:pre-wrap}
+.subs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.subs button{display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;text-align:left;font-size:14px;line-height:20px}
+.mini{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--label3);display:grid;place-items:center;flex:none;color:#fff}
+.mini svg{width:10px;height:10px;opacity:0}
+.subs .on .mini{background:var(--c);border-color:var(--c)}
+.subs .on .mini svg{opacity:1}
+.subs .on span{color:var(--label2);text-decoration:line-through}
+.acts{display:flex;gap:20px;font-size:14px}
+.addrow{display:flex;align-items:center;gap:10px;margin-left:16px;border:0;background:none;padding:4px 0;color:var(--accent);font-size:15px;font-weight:500}
+.addrow .pc{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center}
+.addrow .pc svg{width:14px;height:14px}
+.vazio{padding:64px 16px;text-align:center;color:var(--label2);font-size:15px}
+
+/* ---------- Projetos ---------- */
+.phead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+.phead .sub{color:var(--label2);font-size:14px;margin-top:4px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.pcard{border:0;text-align:left;background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:12px;min-height:168px;transition:transform .2s,box-shadow .2s}
+.pcard:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover)}
+.ptop{display:flex;align-items:center;gap:12px}
+.ptop .pt{flex:1;min-width:0}
+.appicon{width:44px;height:44px;border-radius:11px;flex:none;color:#fff;display:grid;place-items:center;font-size:20px;font-weight:700;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
+.appicon.lg{width:72px;height:72px;border-radius:17px;font-size:32px}
+.pname{font-size:16px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pstatus{font-size:13px;color:var(--label2);display:flex;align-items:center;gap:6px;margin-top:1px}
+.pstatus::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--s)}
+.pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);white-space:nowrap}
+.pdesc{font-size:14px;line-height:20px;color:var(--label2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pfoot{margin-top:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--label2);font-variant-numeric:tabular-nums}
+.pbar{flex:1;height:4px;border-radius:99px;background:var(--fill2);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;background:var(--c)}
+.newcard{border:1.5px dashed var(--label3);background:none;box-shadow:none;align-items:center;justify-content:center;color:var(--accent);font-weight:500}
+.newcard:hover{background:var(--fill)}
+.newcard .pc{width:40px;height:40px;border-radius:50%;background:var(--fill);display:grid;place-items:center}
+.newcard .pc svg{width:20px;height:20px}
+
+/* ---------- Folhas (modais) ---------- */
+dialog{border:0;padding:0;border-radius:14px;background:var(--bg);color:var(--label);width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 48px);
+  box-shadow:0 24px 64px rgba(0,0,0,.28)}
+dialog::backdrop{background:rgba(0,0,0,.32)}
+dialog[open]{animation:sobe .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes sobe{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.sheethead{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 16px;background:var(--bg)}
+.sheethead h2{margin:0;font-size:17px;font-weight:600}
+.sheethead .l{justify-self:start;font-size:15px}
+.sheethead .r{justify-self:end;font-size:15px;font-weight:600}
+.sheetbody{padding:4px 16px 24px;display:flex;flex-direction:column;gap:22px}
+.group{background:var(--card);border-radius:10px;overflow:hidden}
+.ghead{margin:0 0 6px 16px;font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.02em}
+.field{display:flex;align-items:center;gap:12px;min-height:44px;margin-left:16px;padding:10px 16px 10px 0}
+.field+.field{border-top:1px solid var(--sep)}
+.field>span{flex:none;font-size:15px}
+.field input,.field select{flex:1;min-width:0;border:0;background:none;outline:0;font-size:15px;text-align:right;color:var(--label2);padding:0}
+.field select{cursor:pointer;text-align-last:right}
+.field.stack input,.field.stack textarea{text-align:left;color:var(--label)}
+.field textarea{flex:1;border:0;background:none;outline:0;resize:vertical;min-height:64px;font-size:15px;line-height:20px;padding:0}
+.field input::placeholder,.field textarea::placeholder{color:var(--label3)}
+.field .val{flex:1;min-width:0;margin-left:auto;color:var(--label2);text-align:right;overflow-wrap:anywhere;font-size:15px}
+.field .val a{color:var(--accent);text-decoration:none}
+.field .ib{border:0;background:none;color:var(--accent);padding:4px;border-radius:6px;flex:none}
+.field .ib:hover{background:var(--fill)}
+.field .ib svg{width:16px;height:16px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
+.swatches label{position:relative;width:24px;height:24px;border-radius:50%;background:var(--c);cursor:pointer;display:grid;place-items:center}
+.swatches input{position:absolute;opacity:0;pointer-events:none}
+.swatches label:has(input:checked){box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:4px 0 2px}
+.hero h3{margin:6px 0 0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.hero p{margin:0;color:var(--label2);font-size:14px;line-height:20px;max-width:360px}
+.erow{display:flex;align-items:center;gap:12px;margin-left:16px;padding:11px 16px 11px 0;min-height:44px}
+.erow+.erow{border-top:1px solid var(--sep)}
+.erow button.e{display:flex;align-items:center;gap:12px;flex:1;border:0;background:none;padding:0;text-align:left;font-size:15px}
+.erow .mini{width:20px;height:20px}
+.erow .on .mini{background:var(--c);border-color:var(--c)}
+.erow .on .mini svg{opacity:1}
+.erow .on span{color:var(--label2);text-decoration:line-through}
+.erow .x{border:0;background:none;color:var(--label3);font-size:18px;line-height:1;padding:0 2px}
+.erow .x:hover{color:var(--red)}
+.erow input{flex:1;border:0;background:none;outline:0;font-size:15px}
+.erow .plus{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none}
+.erow .plus svg{width:12px;height:12px}
+.footacts{display:flex;justify-content:center;gap:28px;font-size:15px}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:50;
+  background:rgba(30,30,32,.92);color:#fff;font-size:14px;font-weight:500;padding:9px 16px;border-radius:99px;transition:.25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Telas menores ---------- */
+@media (max-width:720px){
+  .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:540px){
+  .page{padding-top:16px}
+  .tabsbar{margin-bottom:20px}
+  .big,.bigcount{font-size:30px;line-height:36px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="in">
+    <button class="iconbtn burger" id="btnMenu" aria-label="Abrir menu" aria-expanded="false" aria-controls="drawer"><i></i><i></i></button>
+    <div class="brand"><span class="logo" id="logo"></span><span>Organizador</span></div>
+    <button class="iconbtn" id="btnAdd" aria-label="Adicionar"></button>
+  </div>
+</header>
+
+<!-- Menu fantasma -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <section>
+    <h4>Minhas listas</h4>
+    <nav class="lists" id="lists"></nav>
+  </section>
+  <div class="drawerfoot">
+    <button class="link" id="btnExport">Exportar</button>
+    <button class="link" id="btnImport">Importar</button>
+    <button class="link danger" id="btnReset">Restaurar original</button>
+    <input type="file" id="fileImport" accept="application/json" hidden>
+  </div>
+</aside>
+
+<div class="page">
+  <div class="tabsbar">
+    <div class="seg" id="tabs" role="tablist">
+      <button data-tab="tarefas" role="tab">Tarefas</button>
+      <button data-tab="projetos" role="tab">Projetos</button>
+    </div>
+  </div>
+
+  <!-- ======== TAREFAS ======== -->
+  <section id="tabTarefas">
+    <label class="search"><span id="icoBusca"></span><input type="search" id="busca" placeholder="Buscar"></label>
+    <div class="tiles" id="tiles"></div>
+    <main id="conteudo">
+      <div class="head">
+        <div>
+          <p class="eyebrow" id="eyebrow" hidden></p>
+          <h1 class="big" id="bigTitle"></h1>
+        </div>
+        <div class="bigcount" id="bigCount"></div>
+      </div>
+      <div class="toolrow">
+        <div class="resumo" id="resumo"></div>
+        <div class="seg sm" id="segGroup">
+          <button data-g="data">Data</button>
+          <button data-g="categoria" id="segCat">Categoria</button>
+        </div>
+      </div>
+      <div id="lista"></div>
+      <button class="addrow" id="btnNovaTarefa"><span class="pc" data-ico="plus"></span>Nova tarefa</button>
+    </main>
+  </section>
+
+  <!-- ======== PROJETOS ======== -->
+  <section id="tabProjetos" hidden>
+    <div class="phead">
+      <div>
+        <h1 class="big" style="--c:var(--label)">Projetos</h1>
+        <div class="sub" id="projSub"></div>
+      </div>
+      <div class="seg sm" id="projFiltro"></div>
+    </div>
+    <div class="pgrid" id="pgrid"></div>
+  </section>
+</div>
+
+<!-- Folha: tarefa -->
+<dialog id="dlgTarefa">
+  <form method="dialog" id="formT">
+    <div class="sheethead">
+      <button class="link l" value="cancel" formnovalidate>Cancelar</button>
+      <h2 id="tTitulo">Nova tarefa</h2>
+      <button class="link r" value="ok">Salvar</button>
+    </div>
+    <div class="sheetbody">
+      <div class="group">
+        <label class="field stack"><input name="titulo" placeholder="Título" required autocomplete="off"></label>
+        <label class="field stack"><textarea name="notas" placeholder="Notas"></textarea></label>
+      </div>
+      <div class="group">
+        <label class="field"><span>Data</span><input type="date" name="data"></label>
+        <label class="field"><span>Prioridade</span>
+          <select name="prioridade"><option value="alta">Alta</option><option value="media">Média</option><option value="baixa">Baixa</option></select></label>
+        <label class="field"><span>Lista</span><select name="categoria"></select></label>
+        <label class="field"><span>Subcategoria</span><input name="subcategoria" list="dlSubs" placeholder="Nenhuma" autocomplete="off"></label>
+        <datalist id="dlSubs"></datalist>
+      </div>
+      <div>
+        <p class="ghead">Valor previsto</p>
+        <div class="group">
+          <label class="field"><span>Mínimo</span><input type="number" name="valorMin" min="0" step="1" placeholder="R$ 0"></label>
+          <label class="field"><span>Máximo</span><input type="number" name="valorMax" min="0" step="1" placeholder="R$ 0"></label>
+        </div>
+      </div>
+      <div>
+        <p class="ghead">Subtarefas</p>
+        <div class="group"><label class="field stack"><textarea name="subtarefas" placeholder="Uma por linha"></textarea></label></div>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Folha: detalhe do projeto -->
+<dialog id="dlgProjeto">
+  <div class="sheethead">
+    <span></span><h2>Projeto</h2>
+    <button class="link r" id="fecharProjeto">OK</button>
+  </div>
+  <div class="sheetbody" id="projBody"></div>
+</dialog>
+
+<!-- Folha: editar projeto -->
+<dialog id="dlgProjForm">
+  <form method="dialog" id="formP">
+    <div class="sheethead">
+      <button class="link l" value="cancel" formnovalidate>Cancelar</button>
+      <h2 id="pfTitulo">Novo projeto</h2>
+      <button class="link r" value="ok">Salvar</button>
+    </div>
+    <div class="sheetbody">
+      <div class="group">
+        <label class="field stack"><input name="nome" placeholder="Nome do projeto" required autocomplete="off"></label>
+        <label class="field stack"><textarea name="descricao" placeholder="Descrição"></textarea></label>
+      </div>
+      <div class="group">
+        <label class="field"><span>Status</span><select name="status"></select></label>
+        <label class="field"><span>Ferramenta</span><input name="ferramenta" list="dlTools" placeholder="Claude Code" autocomplete="off"></label>
+        <datalist id="dlTools"><option value="Claude Code"><option value="Claude.ai"><option value="Claude Projects"><option value="Claude Desktop"><option value="Codex"><option value="Outro"></datalist>
+        <label class="field"><span>Início</span><input type="date" name="inicio"></label>
+        <div class="field"><span>Cor</span><div class="swatches" id="swatches"></div></div>
+      </div>
+      <div class="group">
+        <label class="field"><span>Pasta</span><input name="local" placeholder="C:\Users\User\..." autocomplete="off"></label>
+        <label class="field"><span>Link</span><input name="link" type="url" placeholder="https://claude.ai/project/…" autocomplete="off"></label>
+      </div>
+      <div>
+        <p class="ghead">Etapas</p>
+        <div class="group"><label class="field stack"><textarea name="etapas" placeholder="Uma por linha"></textarea></label></div>
+      </div>
+      <div>
+        <p class="ghead">Notas</p>
+        <div class="group"><label class="field stack"><textarea name="notas" placeholder="Anotações"></textarea></label></div>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="tarefas.js"></script>
+<script>
+const KEY = 'organizador-v2', KEY_ANTIGA = 'minhas-tarefas-v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const clone = o => JSON.parse(JSON.stringify(o));
+const pl = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// ---------- Ícones ----------
+const svg = (p, w = 1.8) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I = {
+  cal:    svg('<rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 2.5v3.5M13 2.5v3.5"/>'),
+  clock:  svg('<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.6 1.8"/>'),
+  tray:   svg('<path d="M3 11.5 5.2 4.5h9.6L17 11.5V15a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15z"/><path d="M3 11.5h4l1 2h4l1-2h4"/>'),
+  list:   svg('<path d="M8 6h8M8 10h8M8 14h8"/><path d="M4.2 6h.01M4.2 10h.01M4.2 14h.01" stroke-width="2.8"/>', 2),
+  money:  svg('<path d="M10 2.5v15"/><path d="M13.6 6.2c-.5-1.3-1.9-2.1-3.6-2.1-2.1 0-3.6 1.1-3.6 2.7 0 3.8 7.4 1.9 7.4 5.9 0 1.7-1.6 2.9-3.8 2.9-1.9 0-3.3-.9-3.8-2.3"/>'),
+  check:  svg('<path d="M5 10.5l3.3 3.2L15 6.8"/>', 2.6),
+  search: svg('<circle cx="8.8" cy="8.8" r="5.3"/><path d="m13 13 4 4"/>'),
+  plus:   svg('<path d="M10 4.5v11M4.5 10h11"/>', 2.2),
+  copy:   svg('<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 4.5V4a1.5 1.5 0 0 0-1.5-1.5h-7A1.5 1.5 0 0 0 3 4v7.5A1.5 1.5 0 0 0 4.5 13H5"/>'),
+  ext:    svg('<path d="M11 3.5h5.5V9M16.5 3.5 9 11"/><path d="M14 12v3a1.5 1.5 0 0 1-1.5 1.5h-7.5A1.5 1.5 0 0 1 3.5 15V7.5A1.5 1.5 0 0 1 5 6h3"/>')
+};
+document.querySelectorAll('[data-ico]').forEach(el => el.innerHTML = I[el.dataset.ico]);
+$('#logo').innerHTML = I.check;
+$('#icoBusca').innerHTML = I.search;
+$('#btnAdd').innerHTML = I.plus;
+
+// ---------- Estado ----------
+const cv = c => !c ? 'var(--gray)' : c.startsWith('#') ? c : `var(--${c})`;
+function seed(){ return { categorias: clone(window.CATEGORIAS), tarefas: clone(window.TAREFAS_INICIAIS), projetos: clone(window.PROJETOS_INICIAIS) }; }
+function load(){
+  try {
+    const r = localStorage.getItem(KEY);
+    if (r) { const s = JSON.parse(r); if (s && Array.isArray(s.tarefas)) { if (!Array.isArray(s.projetos)) s.projetos = clone(window.PROJETOS_INICIAIS); return s; } }
+    // Versão anterior: mantém as tarefas editadas e troca as cores pelas novas.
+    const o = localStorage.getItem(KEY_ANTIGA);
+    if (o) {
+      const s = JSON.parse(o);
+      if (s && Array.isArray(s.tarefas)) {
+        for (const [nome, c] of Object.entries(s.categorias || {})) c.cor = window.CATEGORIAS[nome]?.cor || 'gray';
+        return { categorias: s.categorias, tarefas: s.tarefas, projetos: clone(window.PROJETOS_INICIAIS) };
+      }
+    }
+  } catch (e) {}
+  return seed();
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+let state = load();
+const ui = { tab: 'tarefas', view: 'todas', cat: null, sub: null, q: '', group: 'data', abertas: new Set(), editando: null,
+             pf: 'Todos', projAberto: null, projEditando: null };
+
+// ---------- Datas ----------
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const hoje = () => iso(new Date());
+const dias = s => Math.round((parse(s) - parse(hoje())) / 864e5);
+const SEMANA = ['dom.','seg.','ter.','qua.','qui.','sex.','sáb.'];
+function rotuloData(s){
+  const d = dias(s);
+  if (d === 0) return 'Hoje';
+  if (d === 1) return 'Amanhã';
+  if (d === -1) return 'Ontem';
+  const dt = parse(s);
+  return `${SEMANA[dt.getDay()]} ${pad(dt.getDate())}/${pad(dt.getMonth()+1)}`;
+}
+const dataCurta = s => s ? parse(s).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
+// ---------- Tarefas: regras ----------
+const ORDEM_GRUPOS = ['Atrasadas','Hoje','Amanhã','Próximos 7 dias','Mais tarde','Sem data','Concluídas'];
+const PESO_PRI = { alta: 0, media: 1, baixa: 2 };
+const temValor = t => t.valorMin != null || t.valorMax != null;
+const VIEWS = [
+  { id: 'hoje',      nome: 'Hoje',       cor: 'var(--blue)',     ico: I.cal,   f: t => !t.feito && t.data && dias(t.data) <= 0 },
+  { id: 'agendadas', nome: 'Agendadas',  cor: 'var(--red)',      ico: I.clock, f: t => !t.feito && !!t.data },
+  { id: 'todas',     nome: 'Todas',      cor: 'var(--graphite)', ico: I.tray,  f: () => true, conta: t => !t.feito },
+  { id: 'semdata',   nome: 'Sem data',   cor: 'var(--orange)',   ico: I.list,  f: t => !t.feito && !t.data },
+  { id: 'gastos',    nome: 'Gastos',     cor: 'var(--green)',    ico: I.money, f: t => !t.feito && temValor(t) },
+  { id: 'feitas',    nome: 'Concluídas', cor: 'var(--gray)',     ico: I.check, f: t => t.feito }
+];
+function grupoData(t){
+  if (t.feito) return 'Concluídas';
+  if (!t.data) return 'Sem data';
+  const d = dias(t.data);
+  if (d < 0) return 'Atrasadas';
+  if (d === 0) return 'Hoje';
+  if (d === 1) return 'Amanhã';
+  return d <= 7 ? 'Próximos 7 dias' : 'Mais tarde';
+}
+function ordenar(a, b){
+  if (a.feito !== b.feito) return a.feito ? 1 : -1;
+  if ((a.data||'9') !== (b.data||'9')) return (a.data||'9') < (b.data||'9') ? -1 : 1;
+  if (PESO_PRI[a.prioridade] !== PESO_PRI[b.prioridade]) return PESO_PRI[a.prioridade] - PESO_PRI[b.prioridade];
+  return a.titulo.localeCompare(b.titulo, 'pt-BR');
+}
+const passaBusca = t => !ui.q || norm([t.titulo, t.notas, t.categoria, t.subcategoria, ...(t.subtarefas||[]).map(s => s.t)].join(' ')).includes(norm(ui.q));
+const corCat = c => cv(state.categorias[c]?.cor);
+const brl = n => 'R$ ' + Number(n).toLocaleString('pt-BR');
+function faixa(min, max){
+  if (min == null) min = max; if (max == null) max = min;
+  return min === max ? brl(min) : `${brl(min)} – ${Number(max).toLocaleString('pt-BR')}`;
+}
+function contexto(){
+  if (ui.cat) return { titulo: ui.sub || ui.cat, eyebrow: ui.sub ? ui.cat : '', cor: corCat(ui.cat),
+                       f: t => t.categoria === ui.cat && (!ui.sub || t.subcategoria === ui.sub) };
+  const v = VIEWS.find(x => x.id === ui.view);
+  return { titulo: v.nome, eyebrow: '', cor: v.id === 'todas' ? 'var(--label)' : v.cor, f: v.f };
+}
+
+// ---------- Tarefas: render ----------
+function renderTarefas(){
+  $('#tiles').innerHTML = VIEWS.map(v => {
+    const n = state.tarefas.filter(v.conta || v.f).length;
+    return `<button class="tile ${!ui.cat && ui.view === v.id ? 'on' : ''}" data-view="${v.id}" style="--c:${v.cor}">
+      <span class="ico">${v.ico}</span><span class="num">${n}</span><span class="lbl">${v.nome}</span></button>`;
+  }).join('');
+
+  let html = '';
+  for (const [nome, cat] of Object.entries(state.categorias)) {
+    const pend = state.tarefas.filter(t => !t.feito && t.categoria === nome);
+    html += `<button class="li ${ui.cat === nome && !ui.sub ? 'on' : ''}" data-cat="${esc(nome)}" style="--c:${cv(cat.cor)}">
+      <span class="ico">${I.list}</span>${esc(nome)}<span class="n">${pend.length}</span></button>`;
+    if (ui.cat === nome) for (const s of cat.subs) {
+      html += `<button class="li subl ${ui.sub === s ? 'on' : ''}" data-cat="${esc(nome)}" data-sub="${esc(s)}" style="--c:${cv(cat.cor)}">
+        <span class="bullet"></span>${esc(s)}<span class="n">${pend.filter(t => t.subcategoria === s).length}</span></button>`;
+    }
+  }
+  $('#lists').innerHTML = html;
+
+  const ctx = contexto();
+  const lista = state.tarefas.filter(t => ctx.f(t) && passaBusca(t)).sort(ordenar);
+  const pend = lista.filter(t => !t.feito);
+  const feitas = lista.length - pend.length;
+  $('#conteudo').style.setProperty('--c', ctx.cor);
+  $('#eyebrow').hidden = !ctx.eyebrow;
+  $('#eyebrow').textContent = ctx.eyebrow;
+  $('#bigTitle').textContent = ctx.titulo;
+  $('#bigCount').textContent = pend.length;
+  const comValor = pend.filter(temValor);
+  const partes = [pl(pend.length, 'pendente', 'pendentes')];
+  if (feitas) partes.push(pl(feitas, 'concluída', 'concluídas'));
+  if (comValor.length) partes.push(faixa(comValor.reduce((s,t) => s + (t.valorMin ?? t.valorMax), 0),
+                                         comValor.reduce((s,t) => s + (t.valorMax ?? t.valorMin), 0)) + ' previstos');
+  $('#resumo').innerHTML = partes.join('<span class="dotsep">·</span>');
+  $('#segCat').textContent = ui.cat ? 'Subcategoria' : 'Categoria';
+  $('#segGroup').hidden = !lista.length;
+  document.querySelectorAll('#segGroup button').forEach(b => b.classList.toggle('on', b.dataset.g === ui.group));
+
+  if (!lista.length) { $('#lista').innerHTML = `<div class="vazio">${ui.q ? 'Nenhum resultado.' : 'Nenhuma tarefa aqui.'}</div>`; return; }
+
+  const grupos = new Map();
+  let corGrupo = () => '';
+  if (ui.group === 'data') {
+    ORDEM_GRUPOS.forEach(g => grupos.set(g, []));
+    lista.forEach(t => grupos.get(grupoData(t)).push(t));
+    corGrupo = g => g === 'Atrasadas' ? 'var(--red)' : '';
+  } else {
+    const chave = t => ui.cat ? (t.subcategoria || 'Sem subcategoria') : t.categoria;
+    (ui.cat ? state.categorias[ui.cat].subs : Object.keys(state.categorias)).forEach(k => grupos.set(k, []));
+    lista.forEach(t => { const k = chave(t); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(t); });
+    corGrupo = g => ui.cat ? ctx.cor : corCat(g);
+  }
+  html = '';
+  for (const [nome, itens] of grupos) {
+    if (!itens.length) continue;
+    const hc = corGrupo(nome);
+    html += `<section class="grp"><h3 ${hc ? `style="--hc:${hc}"` : ''}>${esc(nome)}<span class="c">${itens.length}</span></h3>
+      <ul class="card">${itens.map(linhaTarefa).join('')}</ul></section>`;
+  }
+  $('#lista').innerHTML = html;
+}
+
+// Linha limpa: só título, prioridade alta (!!!) e data. O resto aparece ao abrir.
+function linhaTarefa(t){
+  const aberta = ui.abertas.has(t.id);
+  const subs = t.subtarefas || [];
+  let quando = '';
+  if (t.data) {
+    const d = dias(t.data);
+    quando = `<span class="when ${t.feito ? '' : d < 0 ? 'late' : d === 0 ? 'today' : ''}">${rotuloData(t.data)}</span>`;
+  }
+  const meta = [`<span class="cat"><i></i>${esc(t.categoria)}${t.subcategoria ? ' · ' + esc(t.subcategoria) : ''}</span>`];
+  if (temValor(t)) meta.push(`<span>${faixa(t.valorMin, t.valorMax)}</span>`);
+
+  return `<li class="row ${t.feito ? 'done' : ''}" data-id="${t.id}" style="--c:${corCat(t.categoria)}">
+    <button class="check" data-acao="toggle" aria-label="${t.feito ? 'Desmarcar' : 'Concluir'}">${I.check}</button>
+    <div class="body">
+      <div class="line" data-acao="abrir" role="button" tabindex="0" aria-expanded="${aberta}">
+        <div class="title">${t.prioridade === 'alta' && !t.feito ? '<span class="bang">!!!</span>' : ''}${esc(t.titulo)}</div>
+        ${quando}
+      </div>
+      ${aberta ? `<div class="det">
+        <div class="detmeta">${meta.join('')}</div>
+        ${t.notas ? `<p class="notes">${esc(t.notas)}</p>` : ''}
+        ${subs.length ? `<ul class="subs">${subs.map((s, i) =>
+          `<li><button class="${s.feito ? 'on' : ''}" data-acao="sub" data-i="${i}"><span class="mini">${I.check}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
+        <div class="acts">
+          <button class="link" data-acao="editar">Editar</button>
+          <button class="link" data-acao="amanha">Adiar para amanhã</button>
+          <button class="link danger" data-acao="excluir">Excluir</button>
+        </div>
+      </div>` : ''}
+    </div>
+  </li>`;
+}
+
+// ---------- Tarefas: eventos ----------
+$('#tiles').addEventListener('click', e => {
+  const b = e.target.closest('.tile'); if (!b) return;
+  ui.view = b.dataset.view; ui.cat = ui.sub = null;
+  if (ui.group === 'categoria') ui.group = 'data';
+  render();
+});
+$('#lists').addEventListener('click', e => {
+  const b = e.target.closest('.li'); if (!b) return;
+  const cat = b.dataset.cat, sub = b.dataset.sub || null;
+  if (!sub && ui.cat === cat && !ui.sub) { ui.cat = null; ui.view = 'todas'; }
+  else { ui.cat = cat; ui.sub = sub; }
+  if (ui.group === 'categoria' && !ui.cat) ui.group = 'data';
+  setTab('tarefas');
+  render();
+  // Escolher uma subcategoria (ou fechar a categoria) encerra a navegação; abrir uma categoria mostra as subcategorias.
+  if (sub || !ui.cat || !state.categorias[cat].subs.length) menu(false);
+  else [...document.querySelectorAll('#lists .li')].find(x => x.dataset.cat === cat && !x.dataset.sub)?.focus();
+});
+$('#segGroup').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ui.group = b.dataset.g; renderTarefas();
+});
+$('#busca').addEventListener('input', e => { ui.q = e.target.value.trim(); renderTarefas(); });
+
+$('#lista').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.line')) { e.preventDefault(); e.target.click(); }
+});
+$('#lista').addEventListener('click', e => {
+  const li = e.target.closest('.row'); if (!li) return;
+  const t = state.tarefas.find(x => x.id === li.dataset.id);
+  const el = e.target.closest('[data-acao]'); if (!el) return;
+  const acao = el.dataset.acao;
+  if (acao === 'toggle') t.feito = !t.feito;
+  else if (acao === 'abrir') {
+    ui.abertas.has(t.id) ? ui.abertas.delete(t.id) : ui.abertas.add(t.id);
+    renderTarefas();
+    return document.querySelector(`.row[data-id="${t.id}"] .line`)?.focus();
+  }
+  else if (acao === 'sub') {
+    const s = t.subtarefas[+el.dataset.i]; s.feito = !s.feito;
+    if (t.subtarefas.every(x => x.feito)) t.feito = true;
+  }
+  else if (acao === 'editar') return abrirFormTarefa(t);
+  else if (acao === 'amanha') { const d = new Date(); d.setDate(d.getDate() + 1); t.data = iso(d); }
+  else if (acao === 'excluir') { if (!confirm(`Excluir "${t.titulo}"?`)) return; state.tarefas = state.tarefas.filter(x => x !== t); }
+  render();
+});
+
+// ---------- Tarefas: formulário ----------
+const formT = $('#formT');
+function preencherCategorias(sel){
+  formT.categoria.innerHTML = Object.keys(state.categorias).map(c => `<option>${esc(c)}</option>`).join('') + `<option value="__nova">Nova lista…</option>`;
+  formT.categoria.value = sel;
+  $('#dlSubs').innerHTML = (state.categorias[sel]?.subs || []).map(s => `<option value="${esc(s)}">`).join('');
+}
+formT.categoria.addEventListener('change', () => {
+  let nome = formT.categoria.value;
+  if (nome === '__nova') {
+    nome = (prompt('Nome da nova lista:') || '').trim();
+    if (nome && !state.categorias[nome]) {
+      const cores = ['indigo','yellow','teal','pink','green','purple','orange','blue'];
+      state.categorias[nome] = { cor: cores[Object.keys(state.categorias).length % cores.length], subs: [] };
+    }
+    if (!state.categorias[nome]) nome = Object.keys(state.categorias)[0];
+  }
+  preencherCategorias(nome);
+});
+function abrirFormTarefa(t){
+  ui.editando = t || null;
+  $('#tTitulo').textContent = t ? 'Editar tarefa' : 'Nova tarefa';
+  preencherCategorias(t ? t.categoria : (ui.cat || Object.keys(state.categorias)[0]));
+  formT.titulo.value = t?.titulo || '';
+  formT.notas.value = t?.notas || '';
+  formT.subcategoria.value = t ? (t.subcategoria || '') : (ui.sub || '');
+  formT.data.value = t?.data || (ui.view === 'hoje' && !ui.cat ? hoje() : '');
+  formT.prioridade.value = t?.prioridade || 'media';
+  formT.valorMin.value = t?.valorMin ?? '';
+  formT.valorMax.value = t?.valorMax ?? '';
+  formT.subtarefas.value = (t?.subtarefas || []).map(s => s.t).join('\n');
+  $('#dlgTarefa').showModal();
+  formT.titulo.focus();
+}
+$('#btnNovaTarefa').addEventListener('click', () => abrirFormTarefa());
+$('#dlgTarefa').addEventListener('close', () => {
+  if ($('#dlgTarefa').returnValue !== 'ok') return;
+  const num = v => v === '' ? null : Number(v);
+  const antigas = ui.editando?.subtarefas || [];
+  const dados = {
+    titulo: formT.titulo.value.trim(),
+    categoria: formT.categoria.value,
+    subcategoria: formT.subcategoria.value.trim(),
+    data: formT.data.value || null,
+    prioridade: formT.prioridade.value,
+    valorMin: num(formT.valorMin.value),
+    valorMax: num(formT.valorMax.value),
+    notas: formT.notas.value.trim(),
+    subtarefas: formT.subtarefas.value.split('\n').map(s => s.trim()).filter(Boolean)
+      .map(s => ({ t: s, feito: !!antigas.find(a => a.t === s)?.feito }))
+  };
+  const cat = state.categorias[dados.categoria];
+  if (cat && dados.subcategoria && !cat.subs.includes(dados.subcategoria)) cat.subs.push(dados.subcategoria);
+  if (ui.editando) Object.assign(ui.editando, dados);
+  else state.tarefas.push({ id: 't' + Date.now().toString(36), feito: false, ...dados });
+  render();
+});
+
+// ---------- Projetos ----------
+const STATUS = ['Em andamento', 'Ideia', 'Pausado', 'Concluído'];
+const COR_STATUS = { 'Em andamento': 'var(--blue)', 'Ideia': 'var(--gray)', 'Pausado': 'var(--orange)', 'Concluído': 'var(--green)' };
+const CORES = ['blue','indigo','purple','pink','red','orange','yellow','green','teal','gray'];
+const inicial = n => (n.trim()[0] || '?').toUpperCase();
+function renderProjetos(){
+  const todos = state.projetos;
+  $('#projFiltro').innerHTML = ['Todos', ...STATUS].map(s => {
+    const n = s === 'Todos' ? todos.length : todos.filter(p => p.status === s).length;
+    if (s !== 'Todos' && !n && ui.pf !== s) return '';
+    return `<button data-f="${s}" class="${ui.pf === s ? 'on' : ''}">${s}</button>`;
+  }).join('');
+  const andamento = todos.filter(p => p.status === 'Em andamento').length;
+  $('#projSub').textContent = `${pl(todos.length, 'projeto', 'projetos')} · ${andamento} em andamento`;
+
+  const lista = todos.filter(p => ui.pf === 'Todos' || p.status === ui.pf)
+    .sort((a, b) => STATUS.indexOf(a.status) - STATUS.indexOf(b.status) || (b.atualizado || '').localeCompare(a.atualizado || ''));
+  $('#pgrid').innerHTML = lista.map(p => {
+    const et = p.etapas || [], ok = et.filter(e => e.feito).length;
+    return `<button class="pcard" data-id="${p.id}" style="--c:${cv(p.cor)}">
+      <div class="ptop">
+        <span class="appicon">${esc(inicial(p.nome))}</span>
+        <div class="pt"><div class="pname">${esc(p.nome)}</div><div class="pstatus" style="--s:${COR_STATUS[p.status]}">${esc(p.status)}</div></div>
+      </div>
+      ${p.descricao ? `<div class="pdesc">${esc(p.descricao)}</div>` : ''}
+      <div class="pfoot">${et.length
+        ? `<span class="pbar"><i style="width:${Math.round(ok / et.length * 100)}%"></i></span>${ok}/${et.length}`
+        : 'Sem etapas'}</div>
+    </button>`;
+  }).join('') + `<button class="pcard newcard" id="btnNovoProjeto"><span class="pc">${I.plus}</span>Novo projeto</button>`;
+}
+
+function renderDetalheProjeto(){
+  const p = state.projetos.find(x => x.id === ui.projAberto); if (!p) return;
+  const et = p.etapas || [];
+  const cmd = p.local ? `cd "${p.local}"; claude --continue` : '';
+  $('#projBody').style.setProperty('--c', cv(p.cor));
+  $('#projBody').innerHTML = `
+    <div class="hero">
+      <span class="appicon lg">${esc(inicial(p.nome))}</span>
+      <h3>${esc(p.nome)}</h3>
+      ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ''}
+      <span class="pill" style="--c:${COR_STATUS[p.status]}">${esc(p.status)}</span>
+    </div>
+    <div class="group">
+      <label class="field"><span>Status</span><select data-campo="status">${STATUS.map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      <div class="field"><span>Ferramenta</span><span class="val">${esc(p.ferramenta || '—')}</span></div>
+      <div class="field"><span>Início</span><span class="val">${dataCurta(p.inicio)}</span></div>
+      <div class="field"><span>Atualizado</span><span class="val">${dataCurta(p.atualizado)}</span></div>
+    </div>
+    ${p.local || p.link ? `<div class="group">
+      ${p.local ? `<div class="field"><span>Pasta</span><span class="val">${esc(p.local)}</span><button class="ib" data-copiar="${esc(p.local)}" title="Copiar caminho">${I.copy}</button></div>
+      <div class="field"><span>Retomar</span><span class="val">claude --continue</span><button class="ib" data-copiar="${esc(cmd)}" title="Copiar comando para o terminal">${I.copy}</button></div>` : ''}
+      ${p.link ? `<div class="field"><span>Link</span><span class="val"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\//, ''))}</a></span><a class="ib" href="${esc(p.link)}" target="_blank" rel="noopener" title="Abrir">${I.ext}</a></div>` : ''}
+    </div>` : ''}
+    <div>
+      <p class="ghead">Etapas${et.length ? ` · ${et.filter(e => e.feito).length}/${et.length}` : ''}</p>
+      <div class="group">
+        ${et.map((e, i) => `<div class="erow"><button class="e ${e.feito ? 'on' : ''}" data-etapa="${i}"><span class="mini">${I.check}</span><span>${esc(e.t)}</span></button><button class="x" data-rm="${i}" aria-label="Remover etapa">×</button></div>`).join('')}
+        <div class="erow"><span class="plus">${I.plus}</span><input id="novaEtapa" placeholder="Adicionar etapa" autocomplete="off"></div>
+      </div>
+    </div>
+    ${p.notas ? `<div><p class="ghead">Notas</p><div class="group"><div class="field" style="display:block"><p class="notes" style="color:var(--label)">${esc(p.notas)}</p></div></div></div>` : ''}
+    <div class="footacts">
+      <button class="link" data-acao="editar">Editar projeto</button>
+      <button class="link danger" data-acao="excluir">Excluir</button>
+    </div>`;
+}
+function tocar(p){ p.atualizado = hoje(); save(); renderProjetos(); renderDetalheProjeto(); }
+
+$('#projFiltro').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ui.pf = b.dataset.f; renderProjetos();
+});
+$('#pgrid').addEventListener('click', e => {
+  const b = e.target.closest('.pcard'); if (!b) return;
+  if (b.id === 'btnNovoProjeto') return abrirFormProjeto();
+  ui.projAberto = b.dataset.id; renderDetalheProjeto(); $('#dlgProjeto').showModal();
+});
+$('#fecharProjeto').addEventListener('click', () => $('#dlgProjeto').close());
+$('#projBody').addEventListener('click', e => {
+  const p = state.projetos.find(x => x.id === ui.projAberto);
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.copiar) return copiar(t.dataset.copiar);
+  if (t.dataset.etapa) { const et = p.etapas[+t.dataset.etapa]; et.feito = !et.feito; return tocar(p); }
+  if (t.dataset.rm) { p.etapas.splice(+t.dataset.rm, 1); return tocar(p); }
+  if (t.dataset.acao === 'editar') { $('#dlgProjeto').close(); return abrirFormProjeto(p); }
+  if (t.dataset.acao === 'excluir' && confirm(`Excluir o projeto "${p.nome}"?`)) {
+    state.projetos = state.projetos.filter(x => x !== p); $('#dlgProjeto').close(); save(); renderProjetos();
+  }
+});
+$('#projBody').addEventListener('change', e => {
+  if (e.target.dataset.campo !== 'status') return;
+  const p = state.projetos.find(x => x.id === ui.projAberto);
+  p.status = e.target.value; tocar(p);
+});
+$('#projBody').addEventListener('keydown', e => {
+  if (e.target.id !== 'novaEtapa' || e.key !== 'Enter' || !e.target.value.trim()) return;
+  e.preventDefault();
+  const p = state.projetos.find(x => x.id === ui.projAberto);
+  (p.etapas ||= []).push({ t: e.target.value.trim(), feito: false });
+  tocar(p);
+  $('#novaEtapa').focus();
+});
+
+const formP = $('#formP');
+formP.status.innerHTML = STATUS.map(s => `<option>${s}</option>`).join('');
+$('#swatches').innerHTML = CORES.map(c => `<label style="--c:var(--${c})" title="${c}"><input type="radio" name="cor" value="${c}"></label>`).join('');
+function abrirFormProjeto(p){
+  ui.projEditando = p || null;
+  $('#pfTitulo').textContent = p ? 'Editar projeto' : 'Novo projeto';
+  formP.nome.value = p?.nome || '';
+  formP.descricao.value = p?.descricao || '';
+  formP.status.value = p?.status || 'Em andamento';
+  formP.ferramenta.value = p?.ferramenta || 'Claude Code';
+  formP.inicio.value = p?.inicio || hoje();
+  formP.local.value = p?.local || '';
+  formP.link.value = p?.link || '';
+  formP.etapas.value = (p?.etapas || []).map(e => e.t).join('\n');
+  formP.notas.value = p?.notas || '';
+  const cor = p?.cor || CORES[state.projetos.length % CORES.length];
+  (formP.querySelector(`input[name=cor][value="${cor}"]`) || formP.querySelector('input[name=cor]')).checked = true;
+  $('#dlgProjForm').showModal();
+  formP.nome.focus();
+}
+$('#dlgProjForm').addEventListener('close', () => {
+  if ($('#dlgProjForm').returnValue !== 'ok') return;
+  const antigas = ui.projEditando?.etapas || [];
+  const dados = {
+    nome: formP.nome.value.trim(),
+    descricao: formP.descricao.value.trim(),
+    status: formP.status.value,
+    ferramenta: formP.ferramenta.value.trim(),
+    inicio: formP.inicio.value || null,
+    local: formP.local.value.trim(),
+    link: formP.link.value.trim(),
+    cor: formP.querySelector('input[name=cor]:checked')?.value || 'blue',
+    notas: formP.notas.value.trim(),
+    etapas: formP.etapas.value.split('\n').map(s => s.trim()).filter(Boolean)
+      .map(s => ({ t: s, feito: !!antigas.find(a => a.t === s)?.feito })),
+    atualizado: hoje()
+  };
+  if (ui.projEditando) Object.assign(ui.projEditando, dados);
+  else state.projetos.push({ id: 'p' + Date.now().toString(36), ...dados });
+  save(); renderProjetos();
+});
+
+// ---------- Utilidades ----------
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 1600);
+}
+async function copiar(txt){
+  try { await navigator.clipboard.writeText(txt); }
+  catch { const ta = Object.assign(document.createElement('textarea'), { value: txt }); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('Copiado');
+}
+$('#btnExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `organizador-${hoje()}.json` });
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$('#btnImport').addEventListener('click', () => $('#fileImport').click());
+$('#fileImport').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!Array.isArray(s.tarefas) || typeof s.categorias !== 'object') throw 0;
+    if (!Array.isArray(s.projetos)) s.projetos = state.projetos;
+    state = s; ui.cat = ui.sub = null; render(); renderProjetos(); toast('Importado'); menu(false);
+  } catch { alert('Arquivo inválido.'); }
+  e.target.value = '';
+});
+$('#btnReset').addEventListener('click', () => {
+  if (confirm('Voltar para a lista original? Tarefas e projetos editados serão perdidos.')) {
+    state = seed(); ui.cat = ui.sub = null; render(); renderProjetos(); menu(false);
+  }
+});
+
+// ---------- Menu fantasma ----------
+// Aberto: a página fica inerte e o foco vai para o menu. Fechado: o menu fica inerte e o foco volta ao botão.
+function menu(abrir){
+  const focoDentro = $('#drawer').contains(document.activeElement);
+  document.body.classList.toggle('menu-aberto', abrir);
+  $('#btnMenu').setAttribute('aria-expanded', abrir);
+  $('#btnMenu').setAttribute('aria-label', abrir ? 'Fechar menu' : 'Abrir menu');
+  $('.page').inert = abrir;
+  $('#drawer').inert = !abrir;
+  if (abrir) ($('#drawer .li.on') || $('#drawer .li'))?.focus();
+  else if (focoDentro) $('#btnMenu').focus();
+}
+$('#btnMenu').addEventListener('click', () => menu(!document.body.classList.contains('menu-aberto')));
+$('#scrim').addEventListener('click', () => menu(false));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('menu-aberto') && !document.querySelector('dialog[open]')) menu(false);
+});
+$('#drawer').inert = true;
+
+// ---------- Abas ----------
+function setTab(tab){
+  ui.tab = tab === 'projetos' ? 'projetos' : 'tarefas';
+  $('#tabTarefas').hidden = ui.tab !== 'tarefas';
+  $('#tabProjetos').hidden = ui.tab !== 'projetos';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+  $('#btnAdd').setAttribute('aria-label', ui.tab === 'tarefas' ? 'Nova tarefa' : 'Novo projeto');
+  if (location.hash !== '#' + ui.tab) history.replaceState(null, '', '#' + ui.tab);
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.tab); });
+$('#btnAdd').addEventListener('click', () => ui.tab === 'tarefas' ? abrirFormTarefa() : abrirFormProjeto());
+window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
+
+function render(){ renderTarefas(); save(); }
+render();
+renderProjetos();
+setTab(location.hash.slice(1));
+</script>
+</body>
+</html>
