@@ -1,0 +1,174 @@
+/* Visão grade de projetos + folha de detalhe. */
+(function () {
+  'use strict';
+  const { esc, icone, cv, pastel, dataCurta, pl } = App.u;
+  let atual = null;
+  const filtros = {}; // coluna escolhida por janela ('' = todos)
+
+  function cartao(p, j) {
+    const col = j.colunas.find(c => c.id === p.coluna);
+    const pr = App.projetos.progresso(p);
+    return `<button type="button" class="cartao-projeto" data-id="${p.id}" style="--c:${cv(p.cor)}">
+      <span class="miniatura" style="background:${pastel(p.cor)}">
+        <span class="etiqueta">${esc(col ? col.nome : '')}</span>
+        <span class="chip">${icone(j.icone)}</span>
+      </span>
+      <span class="info">
+        <span class="nome">${esc(p.nome)}</span>
+        ${p.descricao ? `<span class="desc">${esc(p.descricao)}</span>` : ''}
+        <span class="progresso">${pr.total
+          ? `<span class="barra"><b style="width:${pr.pct}%"></b></span><span>${pr.feitas}/${pr.total}</span>`
+          : '<span>Sem etapas</span>'}</span>
+      </span>
+    </button>`;
+  }
+
+  function desenhar() {
+    const { raiz, janelaId } = atual;
+    const j = App.janela(janelaId);
+    if (!j) return;
+    const todos = App.ativos(App.estado.projetos);
+    const q = App.u.norm(App.busca);
+    const buscados = todos.filter(p => !q || App.u.norm([p.nome, p.descricao, p.ferramenta, p.notas].join(' ')).includes(q));
+    const fil = j.colunas.some(c => c.id === filtros[janelaId]) ? filtros[janelaId] : '';
+    const ordem = id => j.colunas.findIndex(c => c.id === id);
+    const lista = buscados.filter(p => !fil || p.coluna === fil)
+      .sort((a, b) => ordem(a.coluna) - ordem(b.coluna) || (b.atualizadoEm || '').localeCompare(a.atualizadoEm || ''));
+    const emAndamento = todos.filter(p => p.coluna === 'andamento').length;
+    const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+    raiz.innerHTML = `
+      <div class="cabeca">
+        <div class="cabeca-txt">
+          <h1 class="titulo-pagina">${esc(j.nome)}</h1>
+          <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${emAndamento} em andamento` : ''}</p>
+        </div>
+        <div class="cabeca-ctl">
+          <div class="pilulas" role="group" aria-label="Filtrar por coluna">
+            <button type="button" class="pilula ${!fil ? 'on' : ''}" data-acao="filtro" data-f="" data-foco="p:" aria-pressed="${!fil}">Todos</button>
+            ${j.colunas.map(c => `<button type="button" class="pilula ${fil === c.id ? 'on' : ''}" data-acao="filtro" data-f="${esc(c.id)}" data-foco="p:${esc(c.id)}" aria-pressed="${fil === c.id}">${esc(c.nome)}<span class="n">${buscados.filter(p => p.coluna === c.id).length}</span></button>`).join('')}
+          </div>
+          <div class="alterna" role="group" aria-label="Visão">
+            <a href="#/janela/${j.id}" aria-current="page">${icone('grade')}Grade</a>
+            <a href="#/janela/${j.id}/kanban">${icone('kanban')}Kanban</a>
+          </div>
+          <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="Editar janela" title="Editar janela">${icone('ajustes')}</button>
+        </div>
+      </div>
+      <div class="grade-projetos">
+        ${lista.map(p => cartao(p, j)).join('')}
+        <button type="button" class="cartao-projeto novo" data-acao="novo">${icone('plus')}<span>Novo projeto</span></button>
+      </div>
+      ${!lista.length && todos.length ? '<div class="vazio">Nenhum projeto nesta seleção.</div>' : ''}`;
+    if (foco != null) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+  }
+
+  // ---------- Detalhe ----------
+  function detalhe(id) {
+    let dlg;
+    let focarEtapa = false;
+    const pega = () => App.estado.projetos.find(p => p.id === id);
+    const montar = () => {
+      const p = pega();
+      if (!p || p.excluidoEm) { dlg.close(); return; }
+      const j = App.janela('projetos');
+      const col = j.colunas.find(c => c.id === p.coluna);
+      const et = p.etapas || [];
+      const pr = App.projetos.progresso(p);
+      const lig = App.projetos.ligadas(p);
+      const cmd = p.local ? `cd "${p.local}"; claude --continue` : '';
+      dlg.corpo.style.setProperty('--c', cv(p.cor));
+      dlg.corpo.innerHTML = `
+        <div class="heroi">
+          <span class="chip grande" style="background:${pastel(p.cor)}">${icone(j.icone)}</span>
+          <h3>${esc(p.nome)}</h3>
+          ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ''}
+          <span class="selo">${esc(col ? col.nome : '')}</span>
+        </div>
+        <div class="grupo">
+          <label class="campo"><span>Coluna</span><select data-campo="coluna">${j.colunas.map(c => `<option value="${esc(c.id)}"${c.id === p.coluna ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
+          <div class="campo"><span>Ferramenta</span><span class="val">${esc(p.ferramenta || '—')}</span></div>
+          <div class="campo"><span>Início</span><span class="val">${dataCurta(p.inicio)}</span></div>
+          <div class="campo"><span>Atualizado</span><span class="val">${dataCurta(p.atualizadoEm)}</span></div>
+          <div class="campo"><span>Progresso</span><span class="val">${pr.total ? `${pr.pct}% · ${pr.feitas}/${pr.total} ${pr.fonte === 'tarefas' ? 'tarefas' : 'etapas'}` : '—'}</span></div>
+        </div>
+        ${p.local || p.link ? `<div class="grupo">
+          ${p.local ? `<div class="campo"><span>Pasta</span><span class="val">${esc(p.local)}</span><button type="button" class="ib" data-copiar="${esc(p.local)}" aria-label="Copiar caminho" title="Copiar caminho">${icone('copy')}</button></div>
+          <div class="campo"><span>Retomar</span><span class="val">claude --continue</span><button type="button" class="ib" data-copiar="${esc(cmd)}" aria-label="Copiar comando para o terminal" title="Copiar comando para o terminal">${icone('copy')}</button></div>` : ''}
+          ${p.link ? `<div class="campo"><span>Link</span><span class="val"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\//, ''))}</a></span><a class="ib" href="${esc(p.link)}" target="_blank" rel="noopener" aria-label="Abrir link" title="Abrir">${icone('ext')}</a></div>` : ''}
+        </div>` : ''}
+        <div>
+          <p class="ghead">Etapas${et.length ? ` · ${et.filter(x => x.feito).length}/${et.length}` : ''}</p>
+          <div class="grupo">
+            ${et.map((x, n) => `<div class="etapa"><button type="button" class="e ${x.feito ? 'on' : ''}" data-etapa="${n}" aria-pressed="${!!x.feito}"><span class="mini">${icone('check')}</span><span>${esc(x.t)}</span></button><button type="button" class="x" data-rm="${n}" aria-label="Remover etapa">${icone('x')}</button></div>`).join('')}
+            <div class="etapa"><span class="mais">${icone('plus')}</span><input id="novaEtapa" placeholder="Adicionar etapa" aria-label="Adicionar etapa" autocomplete="off"></div>
+          </div>
+        </div>
+        ${lig.length ? `<div><p class="ghead">Tarefas ligadas · ${lig.filter(x => x.feito).length}/${lig.length}</p>
+          <div class="grupo">${lig.map(t => `<div class="etapa"><button type="button" class="e ${t.feito ? 'on' : ''}" data-tarefa="${t.id}" aria-pressed="${t.feito}"><span class="mini">${icone('check')}</span><span>${esc(t.titulo)}</span></button><button type="button" class="ib" data-abrir-tarefa="${t.id}" aria-label="Abrir tarefa" title="Abrir tarefa">${icone('ext')}</button></div>`).join('')}</div></div>` : ''}
+        ${p.notas ? `<div><p class="ghead">Notas</p><div class="grupo"><div class="campo bloco"><p class="notas">${esc(p.notas)}</p></div></div></div>` : ''}
+        <div class="rodape-acoes">
+          <button type="button" class="link" data-acao="editar">Editar projeto</button>
+          <button type="button" class="link perigo" data-acao="excluir">Excluir</button>
+        </div>`;
+      if (focarEtapa) { focarEtapa = false; dlg.corpo.querySelector('#novaEtapa').focus(); }
+    };
+    let off = () => {};
+    dlg = App.folha({
+      titulo: 'Projeto', salvar: null, html: '',
+      aoFechar: () => off(),
+      aoMontar(d) {
+        dlg = d; // aoMontar roda antes de App.folha devolver
+        d.corpo.addEventListener('click', ev => {
+          const p = pega();
+          const b = ev.target.closest('button');
+          if (!p || !b) return;
+          if (b.dataset.copiar) return App.copiar(b.dataset.copiar);
+          if (b.dataset.etapa != null) return App.projetos.atualizar(p.id, { etapas: p.etapas.map((x, n) => n === +b.dataset.etapa ? { ...x, feito: !x.feito } : x) });
+          if (b.dataset.rm != null) return App.projetos.atualizar(p.id, { etapas: p.etapas.filter((x, n) => n !== +b.dataset.rm) });
+          if (b.dataset.tarefa) { const t = App.estado.itens.find(x => x.id === b.dataset.tarefa); return App.itens.concluir(t.id, !t.feito); }
+          if (b.dataset.abrirTarefa) { const t = App.estado.itens.find(x => x.id === b.dataset.abrirTarefa); d.close(); return App.abrirItem(t); }
+          if (b.dataset.acao === 'editar') { d.close(); return App.abrirProjeto(p); }
+          if (b.dataset.acao === 'excluir') { d.close(); return App.projetos.excluir(p.id); }
+        });
+        d.corpo.addEventListener('change', ev => {
+          if (ev.target.dataset.campo === 'coluna') App.projetos.mover(id, ev.target.value);
+        });
+        d.corpo.addEventListener('keydown', ev => {
+          if (ev.target.id !== 'novaEtapa' || ev.key !== 'Enter') return;
+          ev.preventDefault();
+          const t = ev.target.value.trim();
+          if (!t) return;
+          focarEtapa = true;
+          App.projetos.atualizar(id, { etapas: [...(pega().etapas || []), { t, feito: false }] });
+        });
+        off = App.on('mudou', () => { if (d.isConnected) montar(); });
+        montar();
+      }
+    });
+  }
+  App.detalheProjeto = p => detalhe(p.id);
+
+  function clicar(ev) {
+    const j = App.janela(atual.janelaId);
+    const cartaoEl = ev.target.closest('.cartao-projeto[data-id]');
+    if (cartaoEl) return detalhe(cartaoEl.dataset.id);
+    const el = ev.target.closest('[data-acao]');
+    if (!el) return;
+    if (el.dataset.acao === 'filtro') { filtros[j.id] = el.dataset.f; desenhar(); }
+    else if (el.dataset.acao === 'novo') App.abrirProjeto(null);
+    else if (el.dataset.acao === 'editar-janela') App.abrirJanela(j);
+  }
+
+  App.registrarVisao('projetos', {
+    titulo: 'Projetos',
+    render(el, params) {
+      const raiz = document.createElement('div');
+      raiz.className = 'visao-projetos';
+      el.append(raiz);
+      atual = { raiz, janelaId: params.janelaId };
+      raiz.addEventListener('click', clicar);
+      desenhar();
+    }
+  });
+  App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+})();
