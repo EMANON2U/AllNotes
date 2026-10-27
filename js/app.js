@@ -8,7 +8,7 @@
   let assinatura = '';
 
   function destinoJanela(j) {
-    return j.visao === 'kanban' ? `#/janela/${j.id}/kanban` : `#/janela/${j.id}`;
+    return `#/janela/${j.id}${App.visaoPara(j)}`;
   }
   const ind = document.createElement('span');
   ind.className = 'rail-ind';
@@ -24,12 +24,21 @@
     return r.visao;
   }
   // Move o indicador único até o ícone ativo (animado por CSS via transform).
+  let ultimoX = null, ultimoY = null;
   function posicionarIndicador() {
     const a = rail.querySelector('a[aria-current="page"]');
     if (!a) { ind.classList.remove('on'); return; }
     const rr = rail.getBoundingClientRect(), ar = a.getBoundingClientRect();
     const x = ar.left - rr.left - rail.clientLeft + rail.scrollLeft;
     const y = ar.top - rr.top - rail.clientTop + rail.scrollTop;
+    if (ultimoX !== null) {
+      // salto longo: duração cresce com a raiz da distância (com teto) e a curva perde o efeito elástico
+      const icones = Math.hypot(x - ultimoX, y - ultimoY) / 44;
+      const dur = Math.min(460, 220 + 60 * Math.sqrt(icones));
+      ind.style.setProperty('--ind-dur', `${Math.round(dur)}ms`);
+      ind.style.setProperty('--ind-ease', icones <= 2 ? 'cubic-bezier(.34, 1.3, .5, 1)' : 'cubic-bezier(.22, 1, .36, 1)');
+    }
+    ultimoX = x; ultimoY = y;
     ind.style.transform = `translate(${x}px, ${y}px)`;
     ind.classList.add('on');
     if (!ind.classList.contains('pronto')) requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.add('pronto')));
@@ -63,6 +72,21 @@
     }
     posicionarIndicador();
   }
+  // Rail escondido: abre na zona da borda esquerda ou com foco de teclado; fecha ~400ms depois que o ponteiro sai.
+  const zona = document.getElementById('railZona');
+  let timerRail = null;
+  const focoTeclado = () => { try { return !!rail.querySelector(':focus-visible'); } catch (err) { return rail.contains(document.activeElement); } };
+  function abrirRail() { clearTimeout(timerRail); rail.classList.add('aberto'); }
+  function agendarFechar() {
+    clearTimeout(timerRail);
+    timerRail = setTimeout(() => { if (!focoTeclado()) rail.classList.remove('aberto'); }, 400);
+  }
+  zona.addEventListener('pointerenter', abrirRail);
+  zona.addEventListener('pointerleave', agendarFechar);
+  rail.addEventListener('pointerenter', abrirRail);
+  rail.addEventListener('pointerleave', agendarFechar);
+  rail.addEventListener('focusin', abrirRail);
+  rail.addEventListener('focusout', e => { if (!e.relatedTarget || !rail.contains(e.relatedTarget)) agendarFechar(); });
   rail.addEventListener('click', e => { if (e.target.closest('[data-nova]')) App.abrirJanela(null); });
   window.addEventListener('resize', posicionarIndicador);
   App.on('mudou', montarRail);
@@ -92,6 +116,19 @@
       <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">Ajustes</h1>
         <p class="subtitulo">${App.u.pl(App.ativos(e.itens).length, 'item', 'itens')} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
+        <section class="cartao">
+          <h2>Perfil</h2>
+          <label class="aj-campo">Seu nome
+            <input type="text" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60"></label>
+        </section>
+        <section class="cartao">
+          <h2>Ao trocar de lista</h2>
+          <fieldset class="aj-radios">
+            <legend class="visually-hidden">Ao trocar de lista</legend>
+            <label class="aj-radio"><input type="radio" name="aj-troca" value="manter" ${e.prefs.trocarLista === 'lista' ? '' : 'checked'}><span>Manter a visualização atual</span></label>
+            <label class="aj-radio"><input type="radio" name="aj-troca" value="lista" ${e.prefs.trocarLista === 'lista' ? 'checked' : ''}><span>Sempre abrir em Lista</span></label>
+          </fieldset>
+        </section>
         <section class="cartao">
           <h2>Dados</h2>
           <p class="subtitulo">Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.</p>
@@ -131,6 +168,16 @@
         else if (a === 'sim') { confirmando = false; App.restaurarExemplo(); App.toast('Exemplo restaurado'); }
       });
       raiz.addEventListener('change', async ev => {
+        if (ev.target.matches('[data-aj-nome]')) {
+          App.estado.perfil.nome = ev.target.value.trim();
+          App.salvar();
+          return;
+        }
+        if (ev.target.matches('input[name="aj-troca"]')) {
+          App.estado.prefs.trocarLista = ev.target.value === 'lista' ? 'lista' : 'manter';
+          App.salvar();
+          return;
+        }
         if (!ev.target.matches('[data-aj-arquivo]')) return;
         const f = ev.target.files[0];
         if (!f) return;

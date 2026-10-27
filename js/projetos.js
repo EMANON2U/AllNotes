@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { esc, icone, cv, pastel, dataCurta, pl } = App.u;
+  const fmt = s => typeof App.u.fmtData === 'function' ? App.u.fmtData(s) : dataCurta(s);
   let atual = null;
   const filtros = {}; // coluna escolhida por janela ('' = todos)
 
@@ -40,11 +41,12 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
+            ${App.migalhas ? App.migalhas(j, 'Grade', '#/janela/' + j.id + '/kanban') : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(j.nome)}</h1>
               <div class="alterna so-icone" role="group" aria-label="Visão">
                 <a href="#/janela/${j.id}" aria-current="page" aria-label="Grade" title="Grade">${icone('grade')}</a>
-                <a href="#/janela/${j.id}/kanban" aria-label="Kanban" title="Kanban">${icone('kanban')}</a>
+                <a href="#/janela/${j.id}/kanban" data-visao="kanban" aria-label="Kanban" title="Kanban">${icone('kanban')}</a>
               </div>
             </div>
             <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${emAndamento} em andamento` : ''}</p>
@@ -91,8 +93,8 @@
         <div class="grupo">
           <label class="campo"><span>Coluna</span><select data-campo="coluna">${j.colunas.map(c => `<option value="${esc(c.id)}"${c.id === p.coluna ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
           <div class="campo"><span>Ferramenta</span><span class="val">${esc(p.ferramenta || '—')}</span></div>
-          <div class="campo"><span>Início</span><span class="val">${dataCurta(p.inicio)}</span></div>
-          <div class="campo"><span>Atualizado</span><span class="val">${dataCurta(p.atualizadoEm)}</span></div>
+          <div class="campo"><span>Início</span><span class="val">${p.inicio ? fmt(p.inicio) : '—'}</span></div>
+          <div class="campo"><span>Atualizado</span><span class="val">${p.atualizadoEm ? fmt(App.u.iso(new Date(p.atualizadoEm))) : '—'}</span></div>
           <div class="campo"><span>Progresso</span><span class="val">${pr.total ? `${pr.pct}% · ${pr.feitas}/${pr.total} ${pr.fonte === 'tarefas' ? 'tarefas' : 'etapas'}` : '—'}</span></div>
         </div>
         ${p.local || p.link ? `<div class="grupo">
@@ -154,6 +156,8 @@
 
   function clicar(ev) {
     const j = App.janela(atual.janelaId);
+    const vis = ev.target.closest('[data-visao]');
+    if (vis) { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(vis.dataset.visao); return; }
     const cartaoEl = ev.target.closest('.cartao-projeto[data-id]');
     if (cartaoEl) return detalhe(cartaoEl.dataset.id);
     const el = ev.target.closest('[data-acao]');

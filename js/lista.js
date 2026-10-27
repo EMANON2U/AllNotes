@@ -13,6 +13,15 @@
     { id: 'semdata', nome: 'Sem data', f: i => !i.feito && !i.data },
     { id: 'feitas', nome: 'Concluídas', f: i => i.feito }
   ];
+  // Migalhas "<Janela> / <Visão>": a janela volta à rota anterior (se for outra visão) ou à outra visão da janela.
+  App.migalhas = function (j, nomeVisao, outraHash) {
+    const ant = App.rotaAnterior;
+    const alvo = ant && ant !== location.hash ? ant : outraHash;
+    return `<nav class="migalhas" aria-label="Você está em"><a href="${esc(alvo)}">${esc(j.nome)}</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">${nomeVisao}</span></nav>`;
+  };
+  const lembrar = v => { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(v); };
+  const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   const estados = {};
   let atual = null;
   const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set() });
@@ -52,7 +61,7 @@
     if (col) meta.push(`<span>${esc(col.nome)}</span>`);
     if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
     return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${i.id}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(e.categorias[i.categoria] && e.categorias[i.categoria].cor)}">
-      ${ordenavel ? `<span class="alca" data-alca title="Arraste para reordenar (Alt + ↑ ↓)">${ALCA}</span>` : ''}
+      ${ordenavel ? `<span class="alca" data-alca title="Arraste para reordenar">${ALCA}</span>` : ''}
       <button type="button" class="check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${i.feito ? 'Desmarcar' : 'Concluir'}: ${esc(i.titulo)}">${icone('check')}</button>
       <div class="corpo">
         <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${i.id}" aria-expanded="${aberta}">
@@ -145,12 +154,13 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
+            ${App.migalhas(j, 'Lista', '#/janela/' + j.id + '/kanban')}
             ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : j.nome)}</p>` : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
               <div class="alterna so-icone" role="group" aria-label="Visão">
                 <a href="#/janela/${j.id}" aria-current="page" aria-label="Lista" title="Lista">${icone('lista')}</a>
-                <a href="#/janela/${j.id}/kanban" aria-label="Kanban" title="Kanban">${icone('kanban')}</a>
+                <a href="#/janela/${j.id}/kanban" data-visao="kanban" aria-label="Kanban" title="Kanban">${icone('kanban')}</a>
               </div>
             </div>
             <p class="subtitulo">${partes.join(' · ')}</p>
@@ -185,50 +195,83 @@
   }
   const idsDaLista = ul => [...ul.querySelectorAll(':scope > .tarefa')].map(li => li.dataset.id);
 
-  // Arrastar pela alça (mouse e toque). A linha arrastada nunca sai do DOM: as outras se movem ao redor dela.
+  // Arrastar pela alça (mouse e toque). Nada muda de lugar no DOM durante o arraste: a linha segue o ponteiro,
+  // as outras deslizam (transform, estilo FLIP) para abrir espaço e um marcador suave mostra onde ela vai cair.
   function iniciarArraste(ev) {
     const alca = ev.target.closest('[data-alca]');
     const li = alca && alca.closest('.tarefa');
     if (!li || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
     const ul = li.parentElement;
     ev.preventDefault();
-    const antes = idsDaLista(ul).join();
+    const itens = [...ul.querySelectorAll(':scope > .tarefa')];
+    const d = itens.indexOf(li);
+    const rects = itens.map(x => x.getBoundingClientRect());
+    const topo0 = rects[0].top, ulTopo = ul.getBoundingClientRect().top;
+    const y0 = ev.clientY, rolagem0 = window.scrollY;
+    const meio = r => r.top + r.height / 2;
+    const reduz = reduzMovimento();
+    const fantasma = document.createElement('li');
+    fantasma.className = 'ord-fantasma';
+    fantasma.setAttribute('aria-hidden', 'true');
+    fantasma.style.height = rects[d].height + 'px';
+    ul.append(fantasma);
     try { alca.setPointerCapture(ev.pointerId); } catch (err) { /* sem captura */ }
+    ul.classList.add('ord-ativo');
     li.classList.add('arrastando');
+    let k = d;
+    const tops = [];
+    // Posição final de cada linha para a ordem atual (a arrastada no índice k).
+    const posicionar = () => {
+      const ordem = itens.filter(x => x !== li);
+      ordem.splice(k, 0, li);
+      let y = topo0;
+      ordem.forEach(x => { const n = itens.indexOf(x); tops[n] = y; y += rects[n].height; });
+      itens.forEach((x, n) => { if (x !== li) x.style.transform = `translateY(${tops[n] - rects[n].top}px)`; });
+      fantasma.style.transform = `translateY(${tops[d] - ulTopo}px)`;
+    };
+    posicionar();
     const mover = e => {
-      const outros = [...ul.children].filter(x => x !== li);
-      const k = outros.filter(o => { const r = o.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length;
-      const cur = outros.indexOf(li.nextElementSibling) === -1 ? outros.length : outros.indexOf(li.nextElementSibling);
-      if (k < cur) li.after(...outros.slice(k, cur));
-      else if (k > cur) li.before(...outros.slice(cur, k));
+      const min = topo0 - rects[d].top, max = rects[itens.length - 1].bottom - rects[d].bottom;
+      const dy = Math.max(min, Math.min(max, e.clientY - y0 + (window.scrollY - rolagem0)));
+      li.style.transform = `translateY(${dy}px)`;
+      const centro = meio(rects[d]) + dy;
+      const novoK = itens.filter((x, n) => x !== li && meio(rects[n]) < centro).length;
+      if (novoK !== k) { k = novoK; posicionar(); }
     };
-    const fim = () => {
+    const fim = cancelou => {
       alca.removeEventListener('pointermove', mover);
-      alca.removeEventListener('pointerup', fim);
-      alca.removeEventListener('pointercancel', fim);
-      li.classList.remove('arrastando');
-      const ids = idsDaLista(ul);
-      if (ids.join() !== antes) reordenar(ids);
+      alca.removeEventListener('pointerup', soltou);
+      alca.removeEventListener('pointercancel', cancelado);
+      if (cancelou) { k = d; posicionar(); }
+      const ordem = itens.filter(x => x !== li);
+      ordem.splice(k, 0, li);
+      const ids = ordem.map(x => x.dataset.id);
+      const terminar = () => {
+        if (k !== d) return reordenar(ids);
+        ul.classList.remove('ord-ativo');
+        li.classList.remove('arrastando', 'ord-solta');
+        itens.forEach(x => { x.style.transform = ''; });
+        fantasma.remove();
+      };
+      if (reduz) return terminar();
+      // Solta: a linha desliza até a posição final; as outras já estão nas delas.
+      li.classList.add('ord-solta');
+      li.style.transform = `translateY(${tops[d] - rects[d].top}px)`;
+      fantasma.style.opacity = '0';
+      setTimeout(terminar, 220);
     };
+    const soltou = () => fim(false);
+    const cancelado = () => fim(true);
     alca.addEventListener('pointermove', mover);
-    alca.addEventListener('pointerup', fim);
-    alca.addEventListener('pointercancel', fim);
-  }
-
-  function reordenarPorTeclado(ev) {
-    const li = ev.target.closest('.tarefa[data-ord]');
-    if (!li) return;
-    const ids = idsDaLista(li.parentElement);
-    const de = ids.indexOf(li.dataset.id), para = de + (ev.key === 'ArrowUp' ? -1 : 1);
-    ev.preventDefault();
-    if (de < 0 || para < 0 || para >= ids.length) return;
-    ids.splice(para, 0, ids.splice(de, 1)[0]);
-    reordenar(ids);
+    alca.addEventListener('pointerup', soltou);
+    alca.addEventListener('pointercancel', cancelado);
   }
 
   function clicar(ev) {
     const { janelaId } = atual;
     const j = App.janela(janelaId), st = ui(janelaId);
+    const vis = ev.target.closest('[data-visao]');
+    if (vis) return lembrar(vis.dataset.visao);
     const el = ev.target.closest('[data-acao]');
     if (!el) return;
     const acao = el.dataset.acao;
@@ -285,7 +328,6 @@
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('pointerdown', iniciarArraste);
       raiz.addEventListener('keydown', ev => {
-        if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && ev.target.matches('.linha')) return reordenarPorTeclado(ev);
         if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.linha')) { ev.preventDefault(); ev.target.click(); }
       });
       desenhar();

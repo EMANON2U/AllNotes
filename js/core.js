@@ -41,7 +41,6 @@
   App.CORES = ['blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'gray'];
 
   // ---------- Utilitários ----------
-  const SEMANA = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
   const REPETE = { diaria: ['diariamente', 'dia', 'dias'], semanal: ['semanalmente', 'semana', 'semanas'], mensal: ['mensalmente', 'mês', 'meses'], anual: ['anualmente', 'ano', 'anos'] };
   const PASTEIS = { blue: 'blue', indigo: 'purple', purple: 'purple', green: 'green', teal: 'green', pink: 'pink', red: 'pink', orange: 'orange', yellow: 'yellow', gray: 'gray', graphite: 'gray' };
   const u = App.u = {
@@ -52,15 +51,26 @@
     parse: s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); },
     hoje: () => u.iso(new Date()),
     dias: s => Math.round((u.parse(s) - u.parse(u.hoje())) / 864e5),
+    locale: /^pt/i.test(navigator.language || '') ? navigator.language : 'pt-BR',
+    // 'YYYY-MM-DD' -> 'dd/mm/aaaa'
+    fmtData: s => s ? new Intl.DateTimeFormat(u.locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(u.parse(s)) : '',
+    // 'dd/mm/aaaa' -> 'YYYY-MM-DD' (null se inválida)
+    lerData(txt) {
+      const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(String(txt ?? ''));
+      if (!m) return null;
+      const [d, mes, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
+      const dt = new Date(a, mes - 1, d);
+      if (dt.getFullYear() !== a || dt.getMonth() !== mes - 1 || dt.getDate() !== d) return null;
+      return `${String(a).padStart(4, '0')}-${pad(mes)}-${pad(d)}`;
+    },
     rotuloData(s) {
       const d = u.dias(s);
       if (d === 0) return 'Hoje';
       if (d === 1) return 'Amanhã';
       if (d === -1) return 'Ontem';
-      const dt = u.parse(s);
-      return `${SEMANA[dt.getDay()]} ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}`;
+      return u.fmtData(s);
     },
-    dataCurta: s => s ? u.parse(s).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }) : '—',
+    dataCurta: s => s ? u.fmtData(s) : '—',
     brl: n => 'R$ ' + Number(n).toLocaleString('pt-BR'),
     faixa(min, max) {
       if (min == null) min = max;
@@ -169,6 +179,11 @@
     if (!e.categorias || typeof e.categorias !== 'object') e.categorias = {};
     if (!Array.isArray(e.itens)) e.itens = [];
     if (!Array.isArray(e.projetos)) e.projetos = [];
+    if (!e.perfil || typeof e.perfil !== 'object') e.perfil = {};
+    if (typeof e.perfil.nome !== 'string') e.perfil.nome = '';
+    if (!e.prefs || typeof e.prefs !== 'object') e.prefs = {};
+    if (e.prefs.trocarLista !== 'lista') e.prefs.trocarLista = 'manter';
+    if (e.prefs.visao !== 'kanban') e.prefs.visao = 'lista';
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
@@ -424,7 +439,11 @@
 
   // ---------- Exportar / importar ----------
   const backup = () => { try { localStorage.setItem(CHAVE_BACKUP, JSON.stringify(App.estado)); } catch (err) { /* ok */ } };
-  const trocarEstado = novo => { backup(); App.estado = prepararEstado(novo); App.salvar(); if (App.rota) rotear(); };
+  const trocarEstado = novo => {
+    backup();
+    if (!novo.perfil) novo.perfil = clone(App.estado.perfil); // perfil e preferências sobrevivem a importações sem eles
+    if (!novo.prefs) novo.prefs = clone(App.estado.prefs);
+    App.estado = prepararEstado(novo); App.salvar(); if (App.rota) rotear(); };
   App.exportar = () => clone(App.estado);
   App.importar = obj => {
     if (obj && obj.versao === 3 && Array.isArray(obj.itens)) { trocarEstado(clone(obj)); return { ok: true }; }
@@ -468,6 +487,19 @@
   const visoes = {};
   App.registrarVisao = (id, def) => { visoes[id] = def; };
   App.rota = null;
+  App.rotaAnterior = null;
+
+  // Preferência de visão: 'grade' é guardada como 'lista'. Não dispara 'mudou'.
+  App.lembrarVisao = v => {
+    App.estado.prefs.visao = v === 'kanban' ? 'kanban' : 'lista';
+    persistir();
+  };
+  // Sufixo de rota para abrir uma janela: '' (lista/grade) ou '/kanban'. Aceita janela ou id; use `#/janela/${id}${App.visaoPara(j)}`.
+  App.visaoPara = janela => {
+    const p = App.estado.prefs;
+    if (p.trocarLista === 'lista') return '';
+    return p.visao === 'kanban' ? '/kanban' : '';
+  };
 
   function resolver(hash) {
     const [a, b, c] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -487,6 +519,7 @@
     const r = resolver(location.hash);
     if (!r) { history.replaceState(null, '', '#/inicio'); return rotear(); }
     const el = document.getElementById('view');
+    if (App.rota && App.rota.hash !== r.hash) App.rotaAnterior = App.rota.hash;
     App.rota = r;
     const j = r.params.janela;
     if (j) { // lembra a última visão usada, sem disparar 'mudou'

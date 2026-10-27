@@ -1,0 +1,60 @@
+/* Lista, projetos, kanban (stub) e formulários: migalhas, reordenação e campos de data/detalhes. */
+
+/* Migalhas */
+.migalhas { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 4px; font-size: 12px; line-height: 16px; color: var(--fg2); }
+.migalhas a { color: inherit; text-decoration: none; border-radius: 4px; }
+.migalhas a:hover { color: var(--fg); text-decoration: underline; }
+.migalhas a:focus-visible { outline: 2px solid var(--acento, #8B7CF6); outline-offset: 2px; }
+.migalhas .sep { opacity: .55; }
+
+/* Reordenação de "Sem data" (FLIP por transform) */
+ul.linhas[data-ord-lista] { position: relative; }
+ul.linhas.ord-ativo .tarefa:not(.arrastando) { transition: transform var(--dur, .2s) var(--ease, ease); }
+ul.linhas.ord-ativo .tarefa.arrastando { transition: none; will-change: transform; }
+ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur, .2s) var(--ease, ease), box-shadow var(--dur, .2s) var(--ease, ease); }
+.ord-fantasma {
+  position: absolute; left: 6px; right: 6px; top: 0; z-index: 0; pointer-events: none;
+  border-radius: var(--raio-m, 14px); background: var(--acento-suave, #EDE9FE); opacity: .7;
+  transition: transform var(--dur, .2s) var(--ease, ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  ul.linhas.ord-ativo .tarefa, .ord-fantasma { transition: none !important; }
+}
+
+/* Formulários: campos e rótulos alinhados à esquerda */
+.folha-edicao .campo:not(.pilha) > span:first-child { min-width: 7em; }
+.folha-edicao .campo input:not([type=checkbox]):not([type=radio]),
+.folha-edicao .campo select { text-align: left; text-align-last: left; }
+.folha-edicao .campo.pilha input, .folha-edicao .campo.pilha textarea { text-align: left; }
+
+/* Data: texto + botão de calendário */
+.campo-data .cal-btn {
+  flex: none; width: 28px; height: 28px; border: 0; border-radius: 8px; background: none; color: var(--fg2);
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.campo-data .cal-btn:hover { background: var(--card2, #F6F7F9); color: var(--fg); }
+.campo-data .cal-btn:focus-visible { outline: 2px solid var(--acento, #8B7CF6); outline-offset: 1px; }
+.campo-data .cal-btn svg { width: 18px; height: 18px; }
+.campo-data .cal-nativo { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; right: 16px; bottom: 0; border: 0; padding: 0; }
+.campo-data { position: relative; }
+
+/* Mais detalhes: chips e campos escolhidos */
+.mais-det .det-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px; }
+.det-chip {
+  border: 1px solid var(--linha); background: var(--card); color: var(--fg2); border-radius: 999px;
+  padding: 5px 12px; font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.det-chip:hover { background: var(--card2, #F6F7F9); }
+.det-chip[aria-pressed="true"] { background: var(--acento-suave, #EDE9FE); border-color: transparent; color: var(--acento-texto, #3E2FB0); }
+.det-chip:focus-visible { outline: 2px solid var(--acento, #8B7CF6); outline-offset: 2px; }
+.det-lista { display: flex; flex-direction: column; gap: 22px; }
+.det-lista:has(.det-campo:not([hidden])) { margin-top: 18px; }
+.det-campo { position: relative; }
+.det-campo > .ghead { padding-right: 36px; }
+.det-x {
+  position: absolute; top: -4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%;
+  background: none; color: var(--fg2); display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.det-x svg { width: 14px; height: 14px; }
+.det-x:hover { background: var(--card); color: var(--fg); }
+.det-x:focus-visible { outline: 2px solid var(--acento, #8B7CF6); outline-offset: 1px; }
