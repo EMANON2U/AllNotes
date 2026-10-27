@@ -37,21 +37,25 @@
     const emAndamento = todos.filter(p => p.coluna === 'andamento').length;
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
     raiz.innerHTML = `
-      <div class="cabeca">
-        <div class="cabeca-txt">
-          <h1 class="titulo-pagina">${esc(j.nome)}</h1>
-          <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${emAndamento} em andamento` : ''}</p>
+      <div class="cabeca cabeca-col">
+        <div class="cabeca-linha">
+          <div class="cabeca-txt">
+            <div class="titulo-linha">
+              <h1 class="titulo-pagina">${esc(j.nome)}</h1>
+              <div class="alterna so-icone" role="group" aria-label="Visão">
+                <a href="#/janela/${j.id}" aria-current="page" aria-label="Grade" title="Grade">${icone('grade')}</a>
+                <a href="#/janela/${j.id}/kanban" aria-label="Kanban" title="Kanban">${icone('kanban')}</a>
+              </div>
+            </div>
+            <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${emAndamento} em andamento` : ''}</p>
+          </div>
+          <div class="cabeca-ctl">
+            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="Editar janela" title="Editar janela">${icone('ajustes')}</button>
+          </div>
         </div>
-        <div class="cabeca-ctl">
-          <div class="pilulas" role="group" aria-label="Filtrar por coluna">
-            <button type="button" class="pilula ${!fil ? 'on' : ''}" data-acao="filtro" data-f="" data-foco="p:" aria-pressed="${!fil}">Todos</button>
-            ${j.colunas.map(c => `<button type="button" class="pilula ${fil === c.id ? 'on' : ''}" data-acao="filtro" data-f="${esc(c.id)}" data-foco="p:${esc(c.id)}" aria-pressed="${fil === c.id}">${esc(c.nome)}<span class="n">${buscados.filter(p => p.coluna === c.id).length}</span></button>`).join('')}
-          </div>
-          <div class="alterna" role="group" aria-label="Visão">
-            <a href="#/janela/${j.id}" aria-current="page">${icone('grade')}Grade</a>
-            <a href="#/janela/${j.id}/kanban">${icone('kanban')}Kanban</a>
-          </div>
-          <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="Editar janela" title="Editar janela">${icone('ajustes')}</button>
+        <div class="pilulas filtros-linha" role="group" aria-label="Filtrar por coluna">
+          <button type="button" class="pilula ${!fil ? 'on' : ''}" data-acao="filtro" data-f="" data-foco="p:" aria-pressed="${!fil}">Todos</button>
+          ${j.colunas.map(c => `<button type="button" class="pilula ${fil === c.id ? 'on' : ''}" data-acao="filtro" data-f="${esc(c.id)}" data-foco="p:${esc(c.id)}" aria-pressed="${fil === c.id}">${esc(c.nome)}<span class="n">${buscados.filter(p => p.coluna === c.id).length}</span></button>`).join('')}
         </div>
       </div>
       <div class="grade-projetos">

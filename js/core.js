@@ -100,7 +100,7 @@
 
   // ---------- Normalização e migração ----------
   function itemBase() {
-    return { janelaId: 'tarefas', titulo: '', notas: '', categoria: '', subcategoria: '', data: null, prioridade: 'media',
+    return { janelaId: 'tarefas', titulo: '', notas: '', categoria: '', subcategoria: '', data: null, prioridade: 'nenhuma',
       valorMin: null, valorMax: null, valorPago: null, pago: false, feito: false, coluna: null, ordem: 0, projetoId: null,
       recorrencia: null, lembrete: null, subtarefas: [], criadoEm: null, atualizadoEm: null, excluidoEm: null };
   }
@@ -164,6 +164,7 @@
 
   function normalizar(e) {
     e.versao = 3;
+    // e.painel (layout do dashboard) é opcional e passa sem alteração: nada aqui mexe nele.
     if (!Array.isArray(e.janelas)) e.janelas = [];
     if (!e.categorias || typeof e.categorias !== 'object') e.categorias = {};
     if (!Array.isArray(e.itens)) e.itens = [];
@@ -279,13 +280,14 @@
       patch.ordem = ordem != null ? ordem : proximaOrdem(App.estado.itens, x => x.janelaId === it.janelaId && x.coluna === colunaId && x !== it);
       return App.itens.atualizar(id, patch);
     },
-    excluir(id) {
+    excluir(id, opc = {}) {
       const it = achar(App.estado.itens, id);
       if (!it || it.excluidoEm) return;
       it.excluidoEm = u.agora();
       toque(it);
       App.salvar();
       App.emit('item:excluido', { item: it });
+      if (opc.silencioso) return; // quem exclui em lote mostra um toast só
       const j = App.janela(it.janelaId);
       App.toast(j && j.id !== 'tarefas' ? 'Item excluído' : 'Tarefa excluída', { acao: { rotulo: 'Desfazer', fn: () => App.itens.restaurar(id) } });
     },

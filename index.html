@@ -18,10 +18,11 @@
 
 <div class="app">
   <header class="navbar">
-    <label class="busca"><span id="icoBusca" aria-hidden="true"></span>
-      <input type="search" id="busca" placeholder="Buscar" aria-label="Buscar" autocomplete="off"></label>
+    <div class="busca" id="buscaBox" role="search">
+      <button type="button" class="busca-ico" id="btnBusca" aria-label="Buscar" title="Buscar"><span id="icoBusca" aria-hidden="true"></span></button>
+      <input type="search" id="busca" placeholder="Buscar" aria-label="Buscar" autocomplete="off"></div>
     <div class="marca-nav"><span class="logo" id="logo" aria-hidden="true"></span><span>Organizador</span></div>
-    <button type="button" class="botao-novo" id="btnNovo"><span id="icoNovo" aria-hidden="true"></span>Novo</button>
+    <button type="button" class="botao-novo" id="btnNovo" aria-label="Novo item" title="Novo item"><span id="icoNovo" aria-hidden="true"></span></button>
   </header>
   <main id="view" tabindex="-1"></main>
 </div>

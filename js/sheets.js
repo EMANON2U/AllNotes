@@ -58,15 +58,39 @@
       const sel = (id === jId && v.coluna) || (opc.coluna && j.colunas.some(c => c.id === opc.coluna) && opc.coluna) || j.colunas.find(c => !c.concluida)?.id;
       return opcoes(j.colunas.map(c => [c.id, c.nome]), sel);
     };
+    const PRIORIDADES = [['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa'], ['nenhuma', 'Sem prioridade']];
+    const resumo = !item ? '' : (() => {
+      const proj = v.projetoId && projetos.find(p => p.id === v.projetoId);
+      const prio = v.prioridade && v.prioridade !== 'nenhuma' && PRIORIDADES.find(([k]) => k === v.prioridade);
+      const subsFeitas = (v.subtarefas || []).length;
+      return [
+        v.categoria ? v.categoria + (v.subcategoria ? ' › ' + v.subcategoria : '') : '',
+        prio ? prio[1] : '', v.lembrete || '', proj ? proj.nome : '',
+        v.valorMin != null || v.valorMax != null ? App.u.faixa(v.valorMin, v.valorMax) : '',
+        v.valorPago != null || v.pago ? (v.pago ? 'Pago' : 'Pago parcial') : '',
+        v.recorrencia ? App.u.repeticao(v.recorrencia) : '',
+        subsFeitas ? App.u.pl(subsFeitas, 'subtarefa', 'subtarefas') : '', v.notas ? 'Notas' : ''
+      ].filter(Boolean).join(' · ');
+    })();
+    const idMais = App.u.id('mais');
     const html = `
       <div class="grupo">
         <label class="campo pilha"><input name="titulo" placeholder="Título" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
+        ${campo('Data', `<input type="date" name="data" value="${esc(v.data || opc.data || '')}">`)}
+      </div>
+      <div class="mais-det">
+        <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="${idMais}">
+          <span>Mais detalhes</span>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+        </button>
+        ${resumo ? `<p class="mais-resumo">${esc(resumo)}</p>` : ''}
+        <div class="mais-corpo" id="${idMais}"><div class="mais-in">
+      <div class="grupo">
         ${area('notas', 'Notas', v.notas)}
       </div>
       <div class="grupo">
-        ${campo('Data', `<input type="date" name="data" value="${esc(v.data || opc.data || '')}">`)}
         ${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}
-        ${campo('Prioridade', `<select name="prioridade">${opcoes([['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']], v.prioridade || 'media')}</select>`)}
+        ${campo('Prioridade', `<select name="prioridade">${opcoes(PRIORIDADES, v.prioridade || 'nenhuma')}</select>`)}
       </div>
       <div class="grupo">
         ${janelasItens.length > 1 ? campo('Janela', `<select name="janelaId">${opcoes(janelasItens.map(j => [j.id, j.nome]), jId)}</select>`) : ''}
@@ -89,6 +113,8 @@
         ${campo('A cada', `<input type="number" name="intervalo" min="1" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}
       </div></div>
       <div><p class="ghead">Subtarefas</p><div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'))}</div></div>
+        </div></div>
+      </div>
       ${item ? '<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>Excluir tarefa</button></div>' : ''}`;
 
     App.folha({
@@ -101,6 +127,14 @@
           if (f.categoria.value === '__nova') f.novaLista.focus();
         };
         subs();
+        const mais = dlg.querySelector('.mais-det'), maisBtn = dlg.querySelector('[data-mais]');
+        const abrirMais = abre => {
+          mais.classList.toggle('abre', abre);
+          maisBtn.setAttribute('aria-expanded', String(abre));
+        };
+        maisBtn.addEventListener('click', () => abrirMais(!mais.classList.contains('abre')));
+        // Campo inválido escondido em "Mais detalhes": abre a seção para o navegador mostrar o aviso.
+        f.addEventListener('invalid', e => { if (mais.contains(e.target)) abrirMais(true); }, true);
         f.categoria.addEventListener('change', subs);
         f.freq.addEventListener('change', () => { dlg.querySelector('[data-intervalo]').hidden = !f.freq.value; });
         if (f.janelaId) f.janelaId.addEventListener('change', () => { f.coluna.innerHTML = colunasHtml(f.janelaId.value); });

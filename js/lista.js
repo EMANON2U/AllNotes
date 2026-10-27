@@ -4,7 +4,8 @@
   const { esc, icone, dias, hoje, iso, rotuloData, faixa, cv, norm, pl } = App.u;
 
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
-  const PESO = { alta: 0, media: 1, baixa: 2 };
+  const PESO = { alta: 0, media: 1, baixa: 2, nenhuma: 3 };
+  const ALCA = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7.5" cy="5" r="1.4"/><circle cx="12.5" cy="5" r="1.4"/><circle cx="7.5" cy="10" r="1.4"/><circle cx="12.5" cy="10" r="1.4"/><circle cx="7.5" cy="15" r="1.4"/><circle cx="12.5" cy="15" r="1.4"/></svg>';
   const FILTROS = [
     { id: 'todas', nome: 'Todas', f: () => true },
     { id: 'hoje', nome: 'Hoje', f: i => !i.feito && i.data && dias(i.data) <= 0 },
@@ -29,11 +30,12 @@
   function ordenar(a, b) {
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
+    if (!a.data && !b.data && !a.feito && a.ordem !== b.ordem) return a.ordem - b.ordem; // "Sem data": ordem manual
     if (PESO[a.prioridade] !== PESO[b.prioridade]) return PESO[a.prioridade] - PESO[b.prioridade];
     return a.titulo.localeCompare(b.titulo, 'pt-BR');
   }
 
-  function linha(i, j, aberta) {
+  function linha(i, j, aberta, ordenavel) {
     const e = App.estado;
     const subs = i.subtarefas || [];
     let quando = '';
@@ -49,7 +51,8 @@
     if (proj) meta.push(`<span>Projeto: ${esc(proj.nome)}</span>`);
     if (col) meta.push(`<span>${esc(col.nome)}</span>`);
     if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
-    return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${i.id}" style="--c:${cv(e.categorias[i.categoria] && e.categorias[i.categoria].cor)}">
+    return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${i.id}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(e.categorias[i.categoria] && e.categorias[i.categoria].cor)}">
+      ${ordenavel ? `<span class="alca" data-alca title="Arraste para reordenar (Alt + ↑ ↓)">${ALCA}</span>` : ''}
       <button type="button" class="check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${i.feito ? 'Desmarcar' : 'Concluir'}: ${esc(i.titulo)}">${icone('check')}</button>
       <div class="corpo">
         <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${i.id}" aria-expanded="${aberta}">
@@ -117,30 +120,47 @@
     let corpo = '';
     for (const [nome, its] of grupos) {
       if (!its.length) continue;
-      corpo += `<section class="grupo-lista"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${nome}<span class="c">${its.length}</span></h3>
-        <ul class="cartao linhas">${its.map(i => linha(i, j, st.abertas.has(i.id))).join('')}</ul></section>`;
+      const ordenavel = nome === 'Sem data';
+      let acoes = '';
+      if (nome === 'Concluídas') {
+        acoes = st.confirmaApagar
+          ? `<span class="grupo-acoes" role="group" aria-label="Confirmar"><span class="confirma">Apagar ${pl(its.length, 'concluída', 'concluídas')}?</span>
+              <button type="button" class="link perigo" data-acao="apagar-sim">Apagar</button>
+              <button type="button" class="link" data-acao="apagar-nao" data-foco="a:nao">Cancelar</button></span>`
+          : `<span class="grupo-acoes">
+              <button type="button" class="link perigo" data-acao="apagar-feitas" data-foco="a:apagar">Apagar concluídas</button>
+              <button type="button" class="link" data-acao="reabrir-todas" data-foco="a:reabrir">Reabrir todas</button></span>`;
+      }
+      corpo += `<section class="grupo-lista"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${nome}<span class="c">${its.length}</span>${acoes}</h3>
+        <ul class="cartao linhas"${ordenavel ? ' data-ord-lista' : ''}>${its.map(i => linha(i, j, st.abertas.has(i.id), ordenavel)).join('')}</ul></section>`;
     }
+    atual.feitas = grupos.get('Concluídas');
+    if (!atual.feitas.length) st.confirmaApagar = false;
     if (!lista.length) corpo = `<div class="vazio">${App.busca ? 'Nenhum resultado.' : 'Nada por aqui.'}</div>`;
 
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
     const titulo = st.cat ? (st.sub || st.cat) : j.nome;
     raiz.style.setProperty('--c', cv(st.cat ? e.categorias[st.cat] && e.categorias[st.cat].cor : j.cor));
     raiz.innerHTML = `
-      <div class="cabeca">
-        <div class="cabeca-txt">
-          ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : j.nome)}</p>` : ''}
-          <h1 class="titulo-pagina">${esc(titulo)}</h1>
-          <p class="subtitulo">${partes.join(' · ')}</p>
-        </div>
-        <div class="cabeca-ctl">
-          <div class="pilulas" role="group" aria-label="Filtros">${FILTROS.map(f =>
-            `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${f.nome}</button>`).join('')}</div>
-          <div class="alterna" role="group" aria-label="Visão">
-            <a href="#/janela/${j.id}" aria-current="page">${icone('lista')}Lista</a>
-            <a href="#/janela/${j.id}/kanban">${icone('kanban')}Kanban</a>
+      <div class="cabeca cabeca-col">
+        <div class="cabeca-linha">
+          <div class="cabeca-txt">
+            ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : j.nome)}</p>` : ''}
+            <div class="titulo-linha">
+              <h1 class="titulo-pagina">${esc(titulo)}</h1>
+              <div class="alterna so-icone" role="group" aria-label="Visão">
+                <a href="#/janela/${j.id}" aria-current="page" aria-label="Lista" title="Lista">${icone('lista')}</a>
+                <a href="#/janela/${j.id}/kanban" aria-label="Kanban" title="Kanban">${icone('kanban')}</a>
+              </div>
+            </div>
+            <p class="subtitulo">${partes.join(' · ')}</p>
           </div>
-          <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="Editar janela" title="Editar janela">${icone('ajustes')}</button>
+          <div class="cabeca-ctl">
+            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="Editar janela" title="Editar janela">${icone('ajustes')}</button>
+          </div>
         </div>
+        <div class="pilulas filtros-linha" role="group" aria-label="Filtros">${FILTROS.map(f =>
+          `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${f.nome}</button>`).join('')}</div>
       </div>
       <div class="duas-colunas">
         <div class="principal">${corpo}
@@ -148,6 +168,62 @@
         ${painelListas(todos, st)}
       </div>`;
     if (foco) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+  }
+
+  const feitasVisiveis = () => (atual.feitas || []).filter(i => i.feito && !i.excluidoEm);
+
+  // Renumera o grupo "Sem data" (ids na nova ordem); um único redesenho no fim.
+  function reordenar(ids) {
+    atual.reordenando = true;
+    try {
+      ids.forEach((id, n) => {
+        const it = App.estado.itens.find(x => x.id === id);
+        if (it && it.ordem !== n + 1) App.itens.atualizar(id, { ordem: n + 1 });
+      });
+    } finally { atual.reordenando = false; }
+    desenhar();
+  }
+  const idsDaLista = ul => [...ul.querySelectorAll(':scope > .tarefa')].map(li => li.dataset.id);
+
+  // Arrastar pela alça (mouse e toque). A linha arrastada nunca sai do DOM: as outras se movem ao redor dela.
+  function iniciarArraste(ev) {
+    const alca = ev.target.closest('[data-alca]');
+    const li = alca && alca.closest('.tarefa');
+    if (!li || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    const ul = li.parentElement;
+    ev.preventDefault();
+    const antes = idsDaLista(ul).join();
+    try { alca.setPointerCapture(ev.pointerId); } catch (err) { /* sem captura */ }
+    li.classList.add('arrastando');
+    const mover = e => {
+      const outros = [...ul.children].filter(x => x !== li);
+      const k = outros.filter(o => { const r = o.getBoundingClientRect(); return r.top + r.height / 2 < e.clientY; }).length;
+      const cur = outros.indexOf(li.nextElementSibling) === -1 ? outros.length : outros.indexOf(li.nextElementSibling);
+      if (k < cur) li.after(...outros.slice(k, cur));
+      else if (k > cur) li.before(...outros.slice(cur, k));
+    };
+    const fim = () => {
+      alca.removeEventListener('pointermove', mover);
+      alca.removeEventListener('pointerup', fim);
+      alca.removeEventListener('pointercancel', fim);
+      li.classList.remove('arrastando');
+      const ids = idsDaLista(ul);
+      if (ids.join() !== antes) reordenar(ids);
+    };
+    alca.addEventListener('pointermove', mover);
+    alca.addEventListener('pointerup', fim);
+    alca.addEventListener('pointercancel', fim);
+  }
+
+  function reordenarPorTeclado(ev) {
+    const li = ev.target.closest('.tarefa[data-ord]');
+    if (!li) return;
+    const ids = idsDaLista(li.parentElement);
+    const de = ids.indexOf(li.dataset.id), para = de + (ev.key === 'ArrowUp' ? -1 : 1);
+    ev.preventDefault();
+    if (de < 0 || para < 0 || para >= ids.length) return;
+    ids.splice(para, 0, ids.splice(de, 1)[0]);
+    reordenar(ids);
   }
 
   function clicar(ev) {
@@ -167,6 +243,24 @@
     }
     if (acao === 'novo') return App.abrirItem(null, { janelaId, data: st.filtro === 'hoje' ? hoje() : null, categoria: st.cat, subcategoria: st.sub });
     if (acao === 'editar-janela') return App.abrirJanela(j);
+    if (acao === 'apagar-feitas') { st.confirmaApagar = true; return desenhar(); }
+    if (acao === 'apagar-nao') { st.confirmaApagar = false; return desenhar(); }
+    if (acao === 'apagar-sim') {
+      st.confirmaApagar = false;
+      const ids = feitasVisiveis().map(i => i.id);
+      atual.reordenando = true; // um único redesenho no fim
+      try { ids.forEach(id => App.itens.excluir(id, { silencioso: true })); } finally { atual.reordenando = false; }
+      desenhar();
+      if (ids.length) App.toast(ids.length === 1 ? '1 concluída apagada' : `${ids.length} concluídas apagadas`,
+        { acao: { rotulo: 'Desfazer', fn: () => ids.forEach(id => App.itens.restaurar(id)) } });
+      return;
+    }
+    if (acao === 'reabrir-todas') {
+      const ids = feitasVisiveis().map(i => i.id);
+      atual.reordenando = true;
+      try { ids.forEach(id => App.itens.atualizar(id, { feito: false })); } finally { atual.reordenando = false; }
+      return desenhar();
+    }
     if (!item) return;
     if (acao === 'toggle') return App.itens.concluir(item.id, !item.feito);
     if (acao === 'abrir') { st.abertas.has(item.id) ? st.abertas.delete(item.id) : st.abertas.add(item.id); return desenhar(); }
@@ -189,11 +283,13 @@
       el.append(raiz);
       atual = { raiz, janelaId: params.janelaId };
       raiz.addEventListener('click', clicar);
+      raiz.addEventListener('pointerdown', iniciarArraste);
       raiz.addEventListener('keydown', ev => {
+        if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && ev.target.matches('.linha')) return reordenarPorTeclado(ev);
         if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.linha')) { ev.preventDefault(); ev.target.click(); }
       });
       desenhar();
     }
   });
-  App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+  App.on('mudou', () => { if (atual && atual.raiz.isConnected && !atual.reordenando) desenhar(); });
 })();

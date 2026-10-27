@@ -10,38 +10,70 @@
   function destinoJanela(j) {
     return j.visao === 'kanban' ? `#/janela/${j.id}/kanban` : `#/janela/${j.id}`;
   }
-  function itemRail(href, nome, ico, ativo) {
-    return `<a href="${href}" data-tip="${esc(nome)}" aria-label="${esc(nome)}"${ativo ? ' aria-current="page"' : ''}>${icone(ico)}</a>`;
+  const ind = document.createElement('span');
+  ind.className = 'rail-ind';
+  ind.setAttribute('aria-hidden', 'true');
+
+  function itemRail(chave, href, nome, ico) {
+    return `<a href="${href}" data-chave="${esc(chave)}" data-tip="${esc(nome)}" aria-label="${esc(nome)}">${icone(ico)}</a>`;
+  }
+  function chaveAtiva() {
+    const r = App.rota;
+    if (!r) return null;
+    if (r.params && r.params.janelaId) return 'j:' + r.params.janelaId;
+    return r.visao;
+  }
+  // Move o indicador único até o ícone ativo (animado por CSS via transform).
+  function posicionarIndicador() {
+    const a = rail.querySelector('a[aria-current="page"]');
+    if (!a) { ind.classList.remove('on'); return; }
+    const rr = rail.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    const x = ar.left - rr.left - rail.clientLeft + rail.scrollLeft;
+    const y = ar.top - rr.top - rail.clientTop + rail.scrollTop;
+    ind.style.transform = `translate(${x}px, ${y}px)`;
+    ind.classList.add('on');
+    if (!ind.classList.contains('pronto')) requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.add('pronto')));
   }
   function montarRail() {
-    const r = App.rota || { visao: '', params: {} };
     const janelas = App.janelas();
-    const sig = JSON.stringify([janelas.map(j => [j.id, j.nome, j.icone, j.visao]), r.hash]);
-    if (sig === assinatura) return;
-    assinatura = sig;
-    const ativa = r.params && r.params.janelaId;
-    const foco = document.activeElement && rail.contains(document.activeElement) ? document.activeElement.getAttribute('data-tip') : null;
-    rail.innerHTML = `
-      <div class="marca" aria-hidden="true">${icone('check')}</div>
-      <div class="rail-grupo">
-        ${itemRail('#/inicio', 'Início', 'inicio', r.visao === 'inicio')}
-        ${janelas.map(j => itemRail(destinoJanela(j), j.nome, j.icone, ativa === j.id)).join('')}
-        <button type="button" data-tip="Nova janela" aria-label="Nova janela" data-nova>${icone('plus')}</button>
-      </div>
-      <div class="rail-grupo rodape">
-        ${itemRail('#/gastos', 'Gastos', 'gastos', r.visao === 'gastos')}
-        ${itemRail('#/lixeira', 'Lixeira', 'lixeira', r.visao === 'lixeira')}
-        ${itemRail('#/ajustes', 'Ajustes', 'ajustes', r.visao === 'ajustes')}
-      </div>`;
-    if (foco) { const alvo = [...rail.querySelectorAll('[data-tip]')].find(x => x.getAttribute('data-tip') === foco); if (alvo) alvo.focus(); }
+    const sig = JSON.stringify(janelas.map(j => [j.id, j.nome, j.icone]));
+    if (sig !== assinatura) { // só reconstrói quando a lista de janelas muda
+      assinatura = sig;
+      const foco = document.activeElement && rail.contains(document.activeElement) ? document.activeElement.getAttribute('data-tip') : null;
+      rail.innerHTML = `
+        <div class="marca" aria-hidden="true">${icone('check')}</div>
+        <div class="rail-grupo">
+          ${itemRail('inicio', '#/inicio', 'Início', 'inicio')}
+          ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), j.nome, j.icone)).join('')}
+          <button type="button" data-tip="Nova janela" aria-label="Nova janela" data-nova>${icone('plus')}</button>
+        </div>
+        <div class="rail-grupo rodape">
+          ${itemRail('gastos', '#/gastos', 'Gastos', 'gastos')}
+          ${itemRail('lixeira', '#/lixeira', 'Lixeira', 'lixeira')}
+          ${itemRail('ajustes', '#/ajustes', 'Ajustes', 'ajustes')}
+        </div>`;
+      rail.prepend(ind);
+      if (foco) { const alvo = [...rail.querySelectorAll('[data-tip]')].find(x => x.getAttribute('data-tip') === foco); if (alvo) alvo.focus(); }
+    }
+    const ativa = chaveAtiva();
+    for (const a of rail.querySelectorAll('a[data-chave]')) {
+      const chave = a.dataset.chave;
+      if (chave === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (chave.startsWith('j:')) { const j = App.janela(chave.slice(2)); if (j) a.setAttribute('href', destinoJanela(j)); }
+    }
+    posicionarIndicador();
   }
   rail.addEventListener('click', e => { if (e.target.closest('[data-nova]')) App.abrirJanela(null); });
+  window.addEventListener('resize', posicionarIndicador);
   App.on('mudou', montarRail);
   App.on('rota', montarRail);
 
   // ---------- Navbar ----------
   const busca = document.getElementById('busca');
+  const buscaBox = document.getElementById('buscaBox');
   busca.addEventListener('input', () => { App.busca = busca.value.trim(); App.emit('mudou'); });
+  document.getElementById('btnBusca').addEventListener('click', () => { buscaBox.classList.add('aberta'); busca.focus(); });
+  busca.addEventListener('blur', () => { if (!busca.value) buscaBox.classList.remove('aberta'); });
   document.getElementById('btnNovo').addEventListener('click', () => {
     const r = App.rota;
     const j = r && r.params && r.params.janela;
