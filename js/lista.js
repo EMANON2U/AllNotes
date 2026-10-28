@@ -13,18 +13,47 @@
     { id: 'semdata', nome: 'Sem data', f: i => !i.feito && !i.data },
     { id: 'feitas', nome: 'Concluídas', f: i => i.feito }
   ];
-  // Migalhas "<Janela> / <Visão>": a janela volta à rota anterior (se for outra visão) ou à outra visão da janela.
-  App.migalhas = function (j, nomeVisao, outraHash) {
-    const ant = App.rotaAnterior;
-    const alvo = ant && ant !== location.hash ? ant : outraHash;
-    return `<nav class="migalhas" aria-label="Você está em"><a href="${esc(alvo)}">${esc(j.nome)}</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">${nomeVisao}</span></nav>`;
+  // Migalhas "<Janela> / <Visão>": o nome da janela sobe exatamente um nível, para a rota-pai `pai` (hash usado como está).
+  App.migalhas = function (j, nomeVisao, pai) {
+    return `<nav class="migalhas" aria-label="Você está em"><a href="${esc(pai)}">${esc(j.nome)}</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">${nomeVisao}</span></nav>`;
   };
   const lembrar = v => { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(v); };
   const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const estados = {};
   let atual = null;
-  const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set() });
+  const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set(), ordemSd: 'manual', menuSd: false });
+  const alfa = (a, b) => a.localeCompare(b, 'pt-BR');
+
+  // Valores de data/hora são ISO: mais recente primeiro. Empates caem na ordem manual.
+  const ORDENS_SD = [
+    { id: 'manual', nome: 'Manual', cmp: () => 0 },
+    { id: 'az', nome: 'A–Z', cmp: (a, b) => alfa(a.titulo, b.titulo) },
+    { id: 'za', nome: 'Z–A', cmp: (a, b) => alfa(b.titulo, a.titulo) },
+    { id: 'adicao', nome: 'Data de adição', cmp: (a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '') },
+    { id: 'modificacao', nome: 'Data de modificação', cmp: (a, b) => (b.atualizadoEm || '').localeCompare(a.atualizadoEm || '') },
+    { id: 'prioridade', nome: 'Prioridade', cmp: (a, b) => PESO[a.prioridade] - PESO[b.prioridade] },
+    { id: 'lista', nome: 'Lista', cmp: (a, b) => alfa(a.categoria || '', b.categoria || '') }
+  ];
+  const ordemSd = st => ORDENS_SD.find(o => o.id === st.ordemSd) || ORDENS_SD[0];
+  const ordenarSd = (its, st) => {
+    const o = ordemSd(st);
+    return its.slice().sort((a, b) => o.cmp(a, b) || (a.ordem - b.ordem));
+  };
+  function menuOrdem(st) {
+    const o = ordemSd(st);
+    return `<span class="grupo-acoes"><span class="menu-ord" data-menu-ord>
+      <button type="button" class="link" data-acao="ord-menu" data-foco="o:btn" aria-haspopup="menu" aria-expanded="${st.menuSd}" aria-controls="menu-ord-sd">Ordem: ${o.nome}</button>
+      <div class="menu-ord-lista" id="menu-ord-sd" role="menu" aria-label="Ordenar Sem data"${st.menuSd ? '' : ' hidden'}>${ORDENS_SD.map(x =>
+        `<button type="button" role="menuitemradio" aria-checked="${x.id === o.id}" data-acao="ord-sd" data-ord="${x.id}" data-foco="o:${x.id}" tabindex="${x.id === o.id ? 0 : -1}"><span class="ck">${x.id === o.id ? icone('check') : ''}</span>${x.nome}</button>`).join('')}</div>
+    </span></span>`;
+  }
+
+  // Dados do formulário de novo item para uma janela (usado pelo botão flutuante do app).
+  App.opcNovo = janelaId => {
+    const st = ui(janelaId);
+    return { janelaId, data: st.filtro === 'hoje' ? hoje() : null, categoria: st.cat, subcategoria: st.sub };
+  };
 
   const temValor = i => i.valorMin != null || i.valorMax != null;
   function grupoData(i) {
@@ -84,7 +113,7 @@
 
   function painelListas(todos, st) {
     const e = App.estado;
-    const nomes = Object.keys(e.categorias).filter(n => atual.janelaId === 'tarefas' || todos.some(i => i.categoria === n));
+    const nomes = Object.keys(e.categorias).filter(n => atual.janelaId === 'tarefas' || todos.some(i => i.categoria === n)).sort(alfa);
     if (!nomes.length) return '';
     const itens = nomes.map(nome => {
       const cat = e.categorias[nome];
@@ -94,7 +123,7 @@
       const ativa = st.cat === nome;
       let h = `<button type="button" class="lista-cat ${ativa && !st.sub ? 'on' : ''}" data-acao="cat" data-cat="${esc(nome)}" data-foco="k:${esc(nome)}" aria-pressed="${ativa && !st.sub}" style="--c:${cv(cat.cor)}">
         <span class="nome"><i></i>${esc(nome)}</span><span class="n">${pend}</span><span class="barra"><b style="width:${pct}%"></b></span></button>`;
-      if (ativa) for (const s of cat.subs) {
+      if (ativa) for (const s of [...cat.subs].sort(alfa)) {
         const n = dela.filter(i => !i.feito && i.subcategoria === s).length;
         h += `<button type="button" class="lista-cat sub ${st.sub === s ? 'on' : ''}" data-acao="cat" data-cat="${esc(nome)}" data-sub="${esc(s)}" data-foco="k:${esc(nome)}/${esc(s)}" aria-pressed="${st.sub === s}" style="--c:${cv(cat.cor)}">
           <span class="nome"><i></i>${esc(s)}</span><span class="n">${n}</span></button>`;
@@ -127,10 +156,13 @@
     const grupos = new Map(ORDEM_GRUPOS.map(g => [g, []]));
     lista.forEach(i => grupos.get(grupoData(i)).push(i));
     let corpo = '';
-    for (const [nome, its] of grupos) {
+    for (let [nome, its] of grupos) {
       if (!its.length) continue;
-      const ordenavel = nome === 'Sem data';
+      const semData = nome === 'Sem data';
+      const ordenavel = semData && ordemSd(st).id === 'manual';
+      if (semData) its = ordenarSd(its, st);
       let acoes = '';
+      if (semData) acoes = menuOrdem(st);
       if (nome === 'Concluídas') {
         acoes = st.confirmaApagar
           ? `<span class="grupo-acoes" role="group" aria-label="Confirmar"><span class="confirma">Apagar ${pl(its.length, 'concluída', 'concluídas')}?</span>
@@ -154,7 +186,7 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
-            ${App.migalhas(j, 'Lista', '#/janela/' + j.id + '/kanban')}
+            ${App.migalhas(j, 'Lista', '#/inicio')}
             ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : j.nome)}</p>` : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
@@ -173,12 +205,23 @@
           `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${f.nome}</button>`).join('')}</div>
       </div>
       <div class="duas-colunas">
-        <div class="principal">${corpo}
-          <button type="button" class="adicionar" data-acao="novo">${icone('plus')}${j.tipo === 'tarefas' ? 'Nova tarefa' : 'Novo item'}</button></div>
+        <div class="principal">${corpo}</div>
         ${painelListas(todos, st)}
       </div>`;
     if (foco) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+    // Menu de ordem: ao abrir, foco na opção ativa; ao fechar por escolha/Escape, foco volta ao botão.
+    if (st.focarMenu) { st.focarMenu = false; const o = raiz.querySelector('[role=menuitemradio][aria-checked=true]'); if (o) o.focus(); }
+    else if (st.focarBtn) { st.focarBtn = false; const b = raiz.querySelector('[data-foco="o:btn"]'); if (b) b.focus(); }
   }
+
+  function fecharMenu(devolverFoco) {
+    const st = atual && ui(atual.janelaId);
+    if (!st || !st.menuSd) return;
+    st.menuSd = false;
+    st.focarBtn = !!devolverFoco;
+    desenhar();
+  }
+  document.addEventListener('click', ev => { if (!ev.ordMenu && atual && atual.raiz.isConnected) fecharMenu(false); });
 
   const feitasVisiveis = () => (atual.feitas || []).filter(i => i.feito && !i.excluidoEm);
 
@@ -284,7 +327,8 @@
       else { st.cat = cat; st.sub = sub || null; }
       return desenhar();
     }
-    if (acao === 'novo') return App.abrirItem(null, { janelaId, data: st.filtro === 'hoje' ? hoje() : null, categoria: st.cat, subcategoria: st.sub });
+    if (acao === 'ord-menu') { ev.ordMenu = true; st.menuSd = !st.menuSd; st.focarMenu = st.menuSd; return desenhar(); }
+    if (acao === 'ord-sd') { ev.ordMenu = true; st.ordemSd = el.dataset.ord; st.menuSd = false; st.focarBtn = true; return desenhar(); }
     if (acao === 'editar-janela') return App.abrirJanela(j);
     if (acao === 'apagar-feitas') { st.confirmaApagar = true; return desenhar(); }
     if (acao === 'apagar-nao') { st.confirmaApagar = false; return desenhar(); }
@@ -328,6 +372,13 @@
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('pointerdown', iniciarArraste);
       raiz.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape' && ui(atual.janelaId).menuSd) { ev.preventDefault(); return fecharMenu(true); }
+        if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && ev.target.matches('[role=menuitemradio]')) {
+          ev.preventDefault();
+          const it = [...ev.target.parentElement.querySelectorAll('[role=menuitemradio]')];
+          it[(it.indexOf(ev.target) + (ev.key === 'ArrowDown' ? 1 : it.length - 1)) % it.length].focus();
+          return;
+        }
         if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.linha')) { ev.preventDefault(); ev.target.click(); }
       });
       desenhar();

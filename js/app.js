@@ -76,10 +76,10 @@
   const zona = document.getElementById('railZona');
   let timerRail = null;
   const focoTeclado = () => { try { return !!rail.querySelector(':focus-visible'); } catch (err) { return rail.contains(document.activeElement); } };
-  function abrirRail() { clearTimeout(timerRail); rail.classList.add('aberto'); }
+  function abrirRail() { clearTimeout(timerRail); rail.classList.add('aberto'); document.body.classList.add('rail-aberto'); }
   function agendarFechar() {
     clearTimeout(timerRail);
-    timerRail = setTimeout(() => { if (!focoTeclado()) rail.classList.remove('aberto'); }, 400);
+    timerRail = setTimeout(() => { if (!focoTeclado()) { rail.classList.remove('aberto'); document.body.classList.remove('rail-aberto'); } }, 400);
   }
   zona.addEventListener('pointerenter', abrirRail);
   zona.addEventListener('pointerleave', agendarFechar);
@@ -104,6 +104,21 @@
     if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
     App.abrirItem(null, { janelaId: j ? j.id : 'tarefas' });
   });
+  // Botão flutuante "Nova tarefa": só em lista/kanban de janela que não seja de projetos
+  const fab = document.getElementById('btnFab');
+  document.getElementById('icoFab').innerHTML = icone('plus');
+  function atualizarFab() {
+    const r = App.rota;
+    const j = r && r.params && r.params.janela;
+    fab.hidden = !(r && (r.visao === 'lista' || r.visao === 'kanban') && j && j.tipo !== 'projetos');
+  }
+  fab.addEventListener('click', () => {
+    const j = App.rota && App.rota.params && App.rota.params.janela;
+    if (!j) return;
+    App.abrirItem(null, (typeof App.opcNovo === 'function' && App.opcNovo(j.id)) || { janelaId: j.id });
+  });
+  App.on('rota', atualizarFab);
+  atualizarFab();
   document.getElementById('icoBusca').innerHTML = icone('search');
   document.getElementById('icoNovo').innerHTML = icone('plus');
   document.getElementById('logo').innerHTML = icone('check');

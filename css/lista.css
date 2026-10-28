@@ -7,6 +7,27 @@
 .migalhas a:focus-visible { outline: 2px solid var(--acento, #8B7CF6); outline-offset: 2px; }
 .migalhas .sep { opacity: .55; }
 
+/* Espaço para o botão flutuante (56px) no canto inferior direito */
+.visao-lista .principal { padding-bottom: 96px; }
+
+/* Menu de ordem do grupo "Sem data" */
+.menu-ord { position: relative; display: inline-block; }
+.menu-ord > .link { font-size: 13px; color: var(--fg2); }
+.menu-ord > .link:focus-visible, .menu-ord-lista button:focus-visible { outline: 2px solid var(--acento, #8B7CF6); outline-offset: 2px; border-radius: 4px; }
+.menu-ord-lista {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 200px; padding: 4px;
+  display: flex; flex-direction: column; background: var(--card, #fff); border: 1px solid var(--linha);
+  border-radius: var(--raio-m, 14px); box-shadow: 0 8px 28px rgba(0, 0, 0, .14);
+}
+.menu-ord-lista button {
+  display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; text-align: left;
+  padding: 8px 10px; border-radius: 8px; color: var(--fg); font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.menu-ord-lista button:hover { background: var(--card2, #F6F7F9); }
+.menu-ord-lista button[aria-checked="true"] { color: var(--acento-texto, #3E2FB0); }
+.menu-ord-lista .ck { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+.menu-ord-lista .ck svg { width: 16px; height: 16px; }
+
 /* Reordenação de "Sem data" (FLIP por transform) */
 ul.linhas[data-ord-lista] { position: relative; }
 ul.linhas.ord-ativo .tarefa:not(.arrastando) { transition: transform var(--dur, .2s) var(--ease, ease); }

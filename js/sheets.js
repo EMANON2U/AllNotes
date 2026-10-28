@@ -37,6 +37,7 @@
   const opcoes = (lista, sel) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
   const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${rotulo}</span>${ctl}</label>`;
   const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${ph}">${esc(v || '')}</textarea></label>`;
+  const alfa = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const num = v => v === '' || v == null ? null : Number(v);
 
   // Datas: texto dd/mm/aaaa com máscara + botão que abre o calendário nativo (input date escondido).
@@ -139,13 +140,13 @@
       ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}</div>`)}
       ${det('prioridade', 'Prioridade', `<div class="grupo">${campo('Prioridade', `<select name="prioridade">${opcoes(PRIORIDADES, v.prioridade || 'nenhuma')}</select>`)}</div>`)}
       ${det('coluna', 'Coluna', `<div class="grupo">
-        ${janelasItens.length > 1 ? campo('Janela', `<select name="janelaId">${opcoes(janelasItens.map(j => [j.id, j.nome]), jId)}</select>`) : ''}
+        ${janelasItens.length > 1 ? campo('Janela', `<select name="janelaId">${opcoes([...janelasItens].sort((a, b) => alfa(a.nome, b.nome)).map(j => [j.id, j.nome]), jId)}</select>`) : ''}
         ${campo('Coluna', `<select name="coluna">${colunasHtml(jId)}</select>`)}</div>`)}
       ${det('lista', 'Lista', `<div class="grupo">
-        ${campo('Lista', `<select name="categoria">${opcoes(cats.map(c => [c, c]), catSel)}<option value="__nova">Nova lista…</option></select>`)}
+        ${campo('Lista', `<select name="categoria">${opcoes([...cats].sort(alfa).map(c => [c, c]), catSel)}<option value="__nova">Nova lista…</option></select>`)}
         ${campo('Nome da lista', '<input name="novaLista" placeholder="Nova lista" autocomplete="off">', 'data-nova hidden')}</div>`)}
       ${det('subcategoria', 'Subcategoria', `<div class="grupo">${campo('Subcategoria', `<input name="subcategoria" list="dlSubs" placeholder="Nenhuma" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
-      ${det('projeto', 'Projeto', `<div class="grupo">${campo('Projeto', `<select name="projetoId">${opcoes([['', 'Nenhum'], ...projetos.map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
+      ${det('projeto', 'Projeto', `<div class="grupo">${campo('Projeto', `<select name="projetoId">${opcoes([['', 'Nenhum'], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
       ${det('valor', 'Valor previsto', `<div class="grupo">
         ${campo('Mínimo', `<input type="number" name="valorMin" min="0" step="any" placeholder="R$ 0" value="${v.valorMin ?? ''}">`)}
         ${campo('Máximo', `<input type="number" name="valorMax" min="0" step="any" placeholder="R$ 0" value="${v.valorMax ?? ''}">`)}</div>`)}
@@ -165,7 +166,7 @@
       aoMontar(dlg, f) {
         const subs = () => {
           const c = e.categorias[f.categoria.value];
-          dlg.querySelector('#dlSubs').innerHTML = (c ? c.subs : []).map(s => `<option value="${esc(s)}">`).join('');
+          dlg.querySelector('#dlSubs').innerHTML = (c ? [...c.subs].sort(alfa) : []).map(s => `<option value="${esc(s)}">`).join('');
           dlg.querySelector('[data-nova]').hidden = f.categoria.value !== '__nova';
           if (f.categoria.value === '__nova') f.novaLista.focus();
         };
