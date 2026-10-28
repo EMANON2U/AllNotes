@@ -8,7 +8,8 @@
   const ALCA = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7.5" cy="5" r="1.4"/><circle cx="12.5" cy="5" r="1.4"/><circle cx="7.5" cy="10" r="1.4"/><circle cx="12.5" cy="10" r="1.4"/><circle cx="7.5" cy="15" r="1.4"/><circle cx="12.5" cy="15" r="1.4"/></svg>';
   const FILTROS = [
     { id: 'todas', nome: 'Todas', f: () => true },
-    { id: 'hoje', nome: 'Hoje', f: i => !i.feito && i.data && dias(i.data) <= 0 },
+    { id: 'hoje', nome: 'Hoje', f: i => !i.feito && i.data && dias(i.data) === 0 },
+    { id: 'atrasadas', nome: 'Atrasadas', f: i => !i.feito && i.data && dias(i.data) < 0 },
     { id: 'agendadas', nome: 'Agendadas', f: i => !i.feito && !!i.data },
     { id: 'semdata', nome: 'Sem data', f: i => !i.feito && !i.data },
     { id: 'feitas', nome: 'Concluídas', f: i => i.feito }
@@ -83,13 +84,14 @@
     }
     const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
     const col = j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
-    const meta = [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`];
+    const cat = i.categoria && e.categorias[i.categoria];
+    const meta = i.categoria ? [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`] : [];
     if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
     if (i.valorPago != null || i.pago) meta.push(`<span>${i.pago ? 'Pago' : 'Pago parcial'}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
     if (proj) meta.push(`<span>Projeto: ${esc(proj.nome)}</span>`);
     if (col) meta.push(`<span>${esc(col.nome)}</span>`);
     if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
-    return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${i.id}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(e.categorias[i.categoria] && e.categorias[i.categoria].cor)}">
+    return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${i.id}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(cat ? cat.cor : j.cor)}">
       ${ordenavel ? `<span class="alca" data-alca title="Arraste para reordenar">${ALCA}</span>` : ''}
       <button type="button" class="check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${i.feito ? 'Desmarcar' : 'Concluir'}: ${esc(i.titulo)}">${icone('check')}</button>
       <div class="corpo">
@@ -113,7 +115,7 @@
 
   function painelListas(todos, st) {
     const e = App.estado;
-    const nomes = Object.keys(e.categorias).filter(n => atual.janelaId === 'tarefas' || todos.some(i => i.categoria === n)).sort(alfa);
+    const nomes = Object.keys(e.categorias).filter(n => n !== '' && atual.janelaId === 'tarefas' || todos.some(i => i.categoria === n)).sort(alfa);
     if (!nomes.length) return '';
     const itens = nomes.map(nome => {
       const cat = e.categorias[nome];
@@ -177,7 +179,12 @@
     }
     atual.feitas = grupos.get('Concluídas');
     if (!atual.feitas.length) st.confirmaApagar = false;
-    if (!lista.length) corpo = `<div class="vazio">${App.busca ? 'Nenhum resultado.' : 'Nada por aqui.'}</div>`;
+    if (!lista.length) {
+      if (st.filtro !== 'todas' || st.cat || App.busca) {
+        const onde = st.filtro !== 'todas' ? filtro.nome : st.cat ? (st.sub || st.cat) : 'busca';
+        corpo = `<div class="vazio">Nada em ${esc(onde)}<br><button type="button" class="link" data-acao="limpar" data-foco="v:limpar">Limpar filtros</button></div>`;
+      } else corpo = '<div class="vazio">Nada por aqui. Use o + para criar uma tarefa.</div>';
+    }
 
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
     const titulo = st.cat ? (st.sub || st.cat) : j.nome;
@@ -202,7 +209,7 @@
           </div>
         </div>
         <div class="pilulas filtros-linha" role="group" aria-label="Filtros">${FILTROS.map(f =>
-          `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${f.nome}</button>`).join('')}</div>
+          `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${f.nome}<span class="n">${noContexto.filter(f.f).length}</span></button>`).join('')}</div>
       </div>
       <div class="duas-colunas">
         <div class="principal">${corpo}</div>
@@ -321,6 +328,12 @@
     const li = el.closest('.tarefa');
     const item = li && App.estado.itens.find(x => x.id === li.dataset.id);
     if (acao === 'filtro') { st.filtro = el.dataset.f; return desenhar(); }
+    if (acao === 'limpar') {
+      st.filtro = 'todas'; st.cat = st.sub = null; App.busca = '';
+      const campo = document.getElementById('busca');
+      if (campo) campo.value = '';
+      return desenhar();
+    }
     if (acao === 'cat') {
       const { cat, sub } = el.dataset;
       if (!sub && st.cat === cat && !st.sub) st.cat = st.sub = null;
@@ -349,7 +362,12 @@
       return desenhar();
     }
     if (!item) return;
-    if (acao === 'toggle') return App.itens.concluir(item.id, !item.feito);
+    if (acao === 'toggle') {
+      const id = item.id, concluindo = !item.feito;
+      App.itens.concluir(id, concluindo);
+      if (concluindo) App.toast('Concluída', { acao: { rotulo: 'Desfazer', fn: () => App.itens.concluir(id, false) } });
+      return;
+    }
     if (acao === 'abrir') { st.abertas.has(item.id) ? st.abertas.delete(item.id) : st.abertas.add(item.id); return desenhar(); }
     if (acao === 'sub') {
       const subs = item.subtarefas.map((s, n) => n === +el.dataset.n ? { ...s, feito: !s.feito } : s);

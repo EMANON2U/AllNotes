@@ -38,7 +38,8 @@ janela = { id, nome, tipo: 'tarefas'|'projetos'|'custom', icone, cor, ordem,
 
 categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …] }, … }   // globais, usadas por itens de qualquer janela
 
-item = { id, janelaId, titulo, notas, categoria, subcategoria, data /*YYYY-MM-DD|null*/, prioridade: 'alta'|'media'|'baixa',
+// categoria pode ser '' (sem lista): nunca é forçada a um padrão e '' não vira entrada em estado.categorias.
+item = { id, janelaId, titulo, notas, categoria /*'' = sem lista*/, subcategoria, data /*YYYY-MM-DD|null*/, prioridade: 'alta'|'media'|'baixa',
          valorMin, valorMax, valorPago /*number|null*/, pago: false,
          feito, coluna, ordem, projetoId /*id|null*/,
          recorrencia /*null|{ freq: 'diaria'|'semanal'|'mensal'|'anual', intervalo: 1 }*/,

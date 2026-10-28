@@ -95,15 +95,62 @@
   // ---------- Navbar ----------
   const busca = document.getElementById('busca');
   const buscaBox = document.getElementById('buscaBox');
-  busca.addEventListener('input', () => { App.busca = busca.value.trim(); App.emit('mudou'); });
+  const escopoSel = document.getElementById('buscaEscopo');
+  let escopo = 'tarefas', assinaturaEscopo = '';
+  const janelaDaRota = () => { const r = App.rota; return r && r.params && r.params.janela; };
+  function atualizarEscopo(daRota) {
+    const lista = App.janelas();
+    const sig = JSON.stringify(lista.map(j => [j.id, j.nome]));
+    if (daRota) { const jr = janelaDaRota(); escopo = jr ? jr.id : 'tarefas'; }
+    if (!lista.some(j => j.id === escopo)) escopo = 'tarefas';
+    if (sig !== assinaturaEscopo) {
+      assinaturaEscopo = sig;
+      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(j.nome)}</option>`).join('');
+    }
+    escopoSel.value = escopo;
+    const j = App.janela(escopo);
+    const rotulo = j ? `Buscar em ${j.nome}` : 'Buscar';
+    busca.placeholder = rotulo;
+    busca.setAttribute('aria-label', rotulo);
+  }
+  // Se o escopo escolhido não é a janela aberta, vai até ele mantendo App.busca e o texto do campo.
+  function irParaEscopo() {
+    const j = App.janela(escopo);
+    const jr = janelaDaRota();
+    if (!j || (jr && jr.id === j.id)) return false;
+    App.ir(`#/janela/${j.id}${App.visaoPara(j)}`);
+    return true;
+  }
+  busca.addEventListener('input', () => {
+    App.busca = busca.value.trim();
+    if (App.busca && irParaEscopo()) return;
+    App.emit('mudou');
+  });
+  escopoSel.addEventListener('change', () => {
+    escopo = escopoSel.value;
+    atualizarEscopo(false);
+    if (busca.value.trim()) irParaEscopo();
+  });
+  App.on('rota', () => atualizarEscopo(true));
+  App.on('mudou', () => atualizarEscopo(false));
+  atualizarEscopo(true);
   document.getElementById('btnBusca').addEventListener('click', () => { buscaBox.classList.add('aberta'); busca.focus(); });
   busca.addEventListener('blur', () => { if (!busca.value) buscaBox.classList.remove('aberta'); });
-  document.getElementById('btnNovo').addEventListener('click', () => {
-    const r = App.rota;
-    const j = r && r.params && r.params.janela;
+  const btnNovo = document.getElementById('btnNovo');
+  function atualizarNovo() {
+    const j = janelaDaRota();
+    const rotulo = j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa';
+    btnNovo.setAttribute('aria-label', rotulo);
+    btnNovo.title = rotulo;
+  }
+  btnNovo.addEventListener('click', () => {
+    const j = janelaDaRota();
     if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
-    App.abrirItem(null, { janelaId: j ? j.id : 'tarefas' });
+    const id = j ? j.id : 'tarefas';
+    App.abrirItem(null, (typeof App.opcNovo === 'function' && App.opcNovo(id)) || { janelaId: id });
   });
+  App.on('rota', atualizarNovo);
+  atualizarNovo();
   // Botão flutuante "Nova tarefa": só em lista/kanban de janela que não seja de projetos
   const fab = document.getElementById('btnFab');
   document.getElementById('icoFab').innerHTML = icone('plus');

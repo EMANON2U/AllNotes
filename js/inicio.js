@@ -89,7 +89,7 @@
   }
 
   function linhaItem(i, h) {
-    const cat = App.estado.categorias[i.categoria];
+    const cat = i.categoria ? App.estado.categorias[i.categoria] : null;
     const atras = !i.feito && i.data && i.data < h;
     const quando = atras ? `<span class="q atrasada">Atrasada · ${esc(fmtData(i.data))}</span>`
       : i.lembrete && !i.feito ? `<span class="q">${esc(i.lembrete)}</span>` : '';

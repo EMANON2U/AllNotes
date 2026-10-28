@@ -19,8 +19,31 @@
     </form>`;
     const form = dlg.querySelector('form');
     dlg.corpo = dlg.querySelector('.folha-corpo');
+    // Só 'Cancelar' descarta direto; Esc e clique no fundo pedem confirmação se houve alteração.
+    let sujo = false;
+    dlg.marcarSujo = () => { sujo = true; };
+    form.addEventListener('input', dlg.marcarSujo);
+    form.addEventListener('change', dlg.marcarSujo);
+    const tentarFechar = () => {
+      if (!sujo) { dlg.close(); return; }
+      let box = dlg.querySelector('.folha-confirma');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'folha-confirma';
+        box.setAttribute('role', 'alertdialog');
+        box.setAttribute('aria-label', 'Descartar alterações?');
+        box.innerHTML = `<p>Descartar alterações?</p>
+          <div><button type="button" class="link perigo" data-descartar>Descartar</button>
+          <button type="button" class="link forte" data-continuar>Continuar editando</button></div>`;
+        dlg.querySelector('.folha-topo').after(box);
+        box.querySelector('[data-descartar]').addEventListener('click', () => dlg.close());
+        box.querySelector('[data-continuar]').addEventListener('click', () => box.remove());
+      }
+      box.querySelector('[data-continuar]').focus();
+    };
+    dlg.addEventListener('cancel', e => { e.preventDefault(); tentarFechar(); });
     dlg.addEventListener('click', e => { if (e.target.closest('[data-fechar]')) dlg.close(); });
-    dlg.addEventListener('mousedown', e => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('mousedown', e => { if (e.target === dlg) tentarFechar(); });
     form.addEventListener('submit', e => {
       e.preventDefault();
       if (opc.salvar === null) return;
@@ -56,11 +79,15 @@
     <input type="date" class="cal-nativo" tabindex="-1" aria-hidden="true"></label>`;
   const ligarDatas = raiz => raiz.querySelectorAll('.campo-data').forEach(c => {
     const txt = c.querySelector('input[type=text]'), nat = c.querySelector('.cal-nativo'), btn = c.querySelector('[data-cal]');
-    const validar = () => txt.setCustomValidity(!txt.value || lerData(txt.value) ? '' : 'Data inválida. Use dd/mm/aaaa.');
+    const validar = () => txt.setCustomValidity(!txt.value || lerData(txt.value) ? '' : 'Data inválida. Use dd/mm/aaaa ou dd/mm.');
     txt.addEventListener('input', () => {
       const d = txt.value.replace(/\D/g, '').slice(0, 8);
       txt.value = d.slice(0, 2) + (d.length > 2 ? '/' + d.slice(2, 4) : '') + (d.length > 4 ? '/' + d.slice(4) : '');
       validar();
+    });
+    txt.addEventListener('blur', () => {
+      const iso = lerData(txt.value);
+      if (iso) { txt.value = fmtData(iso); validar(); }
     });
     btn.addEventListener('click', () => {
       nat.value = lerData(txt.value) || '';
@@ -81,7 +108,7 @@
     const janelasItens = App.janelas().filter(j => j.tipo !== 'projetos');
     const jId = item ? item.janelaId : (janelasItens.some(j => j.id === opc.janelaId) ? opc.janelaId : 'tarefas');
     const cats = Object.keys(e.categorias);
-    const catSel = v.categoria || (e.categorias[opc.categoria] ? opc.categoria : cats[0]) || '';
+    const catSel = v.categoria || (opc.categoria && e.categorias[opc.categoria] ? opc.categoria : '');
     const rec = v.recorrencia || null;
     const projetos = App.ativos(e.projetos);
     const colunasHtml = id => {
@@ -104,9 +131,9 @@
       ].filter(Boolean).join(' · ');
     })();
     const idMais = App.u.id('mais');
-    const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prioridade', 'Prioridade'], ['coluna', 'Coluna'], ['lista', 'Lista'],
-      ['subcategoria', 'Subcategoria'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
-      ['repeticao', 'Repetição'], ['subtarefas', 'Subtarefas']];
+    const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prioridade', 'Prioridade'], ['coluna', 'Status'], ['lista', 'Lista'],
+      ['subcategoria', 'Sublista'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
+      ['repeticao', 'Repetição'], ['subtarefas', 'Subtarefas'], ...(janelasItens.length > 1 ? [['janela', 'Mover para']] : [])];
     const det = (id, nome, interno) => `<div class="det-campo" data-det="${id}" hidden>
       <p class="ghead">${nome}</p>
       <button type="button" class="det-x" data-det-rm="${id}" aria-label="Remover ${nome}" title="Remover">${icone('x')}</button>
@@ -115,8 +142,9 @@
     const colAberta = (App.janela(jId).colunas.find(c => !c.concluida) || {}).id;
     const iniciais = new Set([
       (v.notas) && 'notas', v.lembrete && 'lembrete', (v.prioridade && v.prioridade !== 'nenhuma') && 'prioridade',
-      ((item && !v.feito && v.coluna && v.coluna !== colAberta) || (item && jId !== 'tarefas') || (opc.coluna && opc.coluna !== colAberta)) && 'coluna',
-      (catSel && catSel !== cats[0]) && 'lista', (v.subcategoria || opc.subcategoria) && 'subcategoria',
+      ((item && !v.feito && v.coluna && v.coluna !== colAberta) || (opc.coluna && opc.coluna !== colAberta)) && 'coluna',
+      (janelasItens.length > 1 && item && jId !== 'tarefas') && 'janela',
+      catSel && 'lista', (v.subcategoria || opc.subcategoria) && 'subcategoria',
       (v.projetoId || opc.projetoId) && 'projeto', (v.valorMin != null || v.valorMax != null) && 'valor',
       (v.valorPago != null || v.pago) && 'pagamento', v.recorrencia && 'repeticao', (v.subtarefas || []).length && 'subtarefas'
     ].filter(Boolean));
@@ -124,6 +152,11 @@
       <div class="grupo">
         <label class="campo pilha"><input name="titulo" placeholder="Título" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
         ${campoData('Data', 'data', v.data || opc.data || '')}
+        <div class="data-atalhos" role="group" aria-label="Atalhos de data">
+          <button type="button" class="pilula-mini" data-atalho="hoje">Hoje</button>
+          <button type="button" class="pilula-mini" data-atalho="amanha">Amanhã</button>
+          <button type="button" class="pilula-mini" data-atalho="semana">Próx. semana</button>
+        </div>
       </div>
       <div class="mais-det">
         <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="${idMais}">
@@ -139,13 +172,14 @@
       ${det('notas', 'Notas', `<div class="grupo">${area('notas', 'Notas', v.notas)}</div>`)}
       ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}</div>`)}
       ${det('prioridade', 'Prioridade', `<div class="grupo">${campo('Prioridade', `<select name="prioridade">${opcoes(PRIORIDADES, v.prioridade || 'nenhuma')}</select>`)}</div>`)}
-      ${det('coluna', 'Coluna', `<div class="grupo">
-        ${janelasItens.length > 1 ? campo('Janela', `<select name="janelaId">${opcoes([...janelasItens].sort((a, b) => alfa(a.nome, b.nome)).map(j => [j.id, j.nome]), jId)}</select>`) : ''}
-        ${campo('Coluna', `<select name="coluna">${colunasHtml(jId)}</select>`)}</div>`)}
+      ${janelasItens.length > 1 ? det('janela', 'Mover para', `<div class="grupo">
+        ${campo('Mover para', `<select name="janelaId">${opcoes([...janelasItens].sort((a, b) => alfa(a.nome, b.nome)).map(j => [j.id, j.nome]), jId)}</select>`)}</div>`) : ''}
+      ${det('coluna', 'Status', `<div class="grupo">
+        ${campo('Status', `<select name="coluna">${colunasHtml(jId)}</select>`)}</div>`)}
       ${det('lista', 'Lista', `<div class="grupo">
-        ${campo('Lista', `<select name="categoria">${opcoes([...cats].sort(alfa).map(c => [c, c]), catSel)}<option value="__nova">Nova lista…</option></select>`)}
+        ${campo('Lista', `<select name="categoria">${opcoes([['', 'Nenhuma'], ...[...cats].sort(alfa).map(c => [c, c])], catSel)}<option value="__nova">Nova lista…</option></select>`)}
         ${campo('Nome da lista', '<input name="novaLista" placeholder="Nova lista" autocomplete="off">', 'data-nova hidden')}</div>`)}
-      ${det('subcategoria', 'Subcategoria', `<div class="grupo">${campo('Subcategoria', `<input name="subcategoria" list="dlSubs" placeholder="Nenhuma" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
+      ${det('subcategoria', 'Sublista', `<div class="grupo">${campo('Sublista', `<input name="subcategoria" list="dlSubs" placeholder="Nenhuma" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
       ${det('projeto', 'Projeto', `<div class="grupo">${campo('Projeto', `<select name="projetoId">${opcoes([['', 'Nenhum'], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
       ${det('valor', 'Valor previsto', `<div class="grupo">
         ${campo('Mínimo', `<input type="number" name="valorMin" min="0" step="any" placeholder="R$ 0" value="${v.valorMin ?? ''}">`)}
@@ -172,6 +206,15 @@
         };
         subs();
         ligarDatas(dlg);
+        dlg.querySelector('.data-atalhos').addEventListener('click', ev => {
+          const b = ev.target.closest('[data-atalho]');
+          if (!b) return;
+          const dt = new Date();
+          if (b.dataset.atalho === 'amanha') dt.setDate(dt.getDate() + 1);
+          else if (b.dataset.atalho === 'semana') dt.setDate(dt.getDate() + ((8 - dt.getDay()) % 7 || 7));
+          f.data.value = fmtData(App.u.iso(dt));
+          f.data.dispatchEvent(new Event('input', { bubbles: true }));
+        });
         const mais = dlg.querySelector('.mais-det'), maisBtn = dlg.querySelector('[data-mais]');
         const maisTxt = dlg.querySelector('[data-mais-txt]');
         const abrirMais = abre => {
@@ -207,9 +250,9 @@
       },
       aoSalvar(f) {
         let categoria = f.categoria.value;
-        if (categoria === '__nova') categoria = f.novaLista.value.trim() || cats[0] || 'Geral';
+        if (categoria === '__nova') categoria = f.novaLista.value.trim();
         const subcategoria = f.subcategoria.value.trim();
-        App.categorias.garantir(categoria, subcategoria);
+        if (categoria) App.categorias.garantir(categoria, subcategoria);
         const freq = f.freq.value;
         const patch = {
           titulo: f.titulo.value.trim(), notas: f.notas.value.trim(),
@@ -297,8 +340,9 @@
         const box = dlg.querySelector('#colunas');
         box.addEventListener('click', ev => {
           const rm = ev.target.closest('[data-rm]');
-          if (rm && box.querySelectorAll('.coluna-linha').length > 1) rm.closest('.coluna-linha').remove();
+          if (rm && box.querySelectorAll('.coluna-linha').length > 1) { rm.closest('.coluna-linha').remove(); dlg.marcarSujo(); }
           if (ev.target.closest('[data-add]')) {
+            dlg.marcarSujo();
             box.querySelector('[data-add]').insertAdjacentHTML('beforebegin', linhaColuna({ nome: '', concluida: false }));
             const ins = box.querySelectorAll('.coluna-linha input[name=col-nome]');
             ins[ins.length - 1].focus();

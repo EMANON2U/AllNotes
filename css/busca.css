@@ -1,0 +1,14 @@
+/* Seletor de escopo da busca: aparece junto com o campo, sem alterar a expansão por hover/foco. */
+.busca-escopo {
+  flex: none; width: 0; min-width: 0; opacity: 0; margin-left: 0; padding: 0; border: 0; outline: 0;
+  font: inherit; font-size: 12px; font-weight: 500; color: var(--fg2); background: none; cursor: pointer;
+  text-overflow: ellipsis; text-align: right; text-align-last: right;
+  transition: width .25s ease, opacity .25s ease, margin-left .25s ease, background-color .15s ease;
+}
+.busca:focus-within .busca-escopo, .busca.aberta .busca-escopo, .busca:has(input:not(:placeholder-shown)) .busca-escopo {
+  width: min(96px, 18vw); opacity: 1; margin-left: 6px; padding: 4px 6px; border-radius: 999px;
+}
+@media (hover: hover) { .busca:hover .busca-escopo { width: min(96px, 18vw); opacity: 1; margin-left: 6px; padding: 4px 6px; border-radius: 999px; } }
+.busca-escopo:hover { background: rgba(17, 17, 20, .06); color: var(--fg); }
+.busca-escopo:focus-visible { outline: 2px solid var(--acento, #8B7CF6); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .busca-escopo { transition: none; } }

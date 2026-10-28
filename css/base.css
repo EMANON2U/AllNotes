@@ -163,6 +163,17 @@ main#view { padding-top: 28px; outline: 0; min-width: 0; }
 .pilula:hover { background: var(--card2); }
 .pilula.on { background: #111114; border-color: #111114; color: #fff; }
 .pilula .n { font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
+/* Atalhos de data no formulário de tarefa */
+.data-atalhos { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 16px 12px; }
+.pilula-mini {
+  height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--linha); background: var(--card); color: var(--fg2);
+  font-size: 12px; font-weight: 500; white-space: nowrap;
+}
+.pilula-mini:hover { background: var(--card2); color: var(--fg); }
+/* Confirmação de descarte dentro da folha */
+.folha-confirma { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 16px; background: var(--card2); border-bottom: 1px solid var(--linha); }
+.folha-confirma p { margin: 0; font-size: 14px; font-weight: 600; }
+.folha-confirma div { display: flex; gap: 14px; }
 .alterna { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--card); border: 1px solid var(--linha); }
 .alterna a { height: 28px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--fg2); text-decoration: none; }
 .alterna a svg { width: 15px; height: 15px; }

@@ -54,12 +54,14 @@
     locale: /^pt/i.test(navigator.language || '') ? navigator.language : 'pt-BR',
     // 'YYYY-MM-DD' -> 'dd/mm/aaaa'
     fmtData: s => s ? new Intl.DateTimeFormat(u.locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(u.parse(s)) : '',
-    // 'dd/mm/aaaa' -> 'YYYY-MM-DD' (null se inválida)
+    // 'dd/mm/aaaa' ou 'dd/mm' -> 'YYYY-MM-DD' (null se inválida). Sem ano: ano atual, ou o próximo se a data já passou.
     lerData(txt) {
-      const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(String(txt ?? ''));
+      const m = /^\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s*$/.exec(String(txt ?? ''));
       if (!m) return null;
-      const [d, mes, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
-      const dt = new Date(a, mes - 1, d);
+      const [d, mes] = [Number(m[1]), Number(m[2])];
+      let a = m[3] ? Number(m[3]) : new Date().getFullYear();
+      let dt = new Date(a, mes - 1, d);
+      if (!m[3] && dt.getMonth() === mes - 1 && dt.getDate() === d && u.iso(dt) < u.hoje()) { a++; dt = new Date(a, mes - 1, d); }
       if (dt.getFullYear() !== a || dt.getMonth() !== mes - 1 || dt.getDate() !== d) return null;
       return `${String(a).padStart(4, '0')}-${pad(mes)}-${pad(d)}`;
     },
@@ -68,6 +70,11 @@
       if (d === 0) return 'Hoje';
       if (d === 1) return 'Amanhã';
       if (d === -1) return 'Ontem';
+      if (d >= 2 && d <= 7) {
+        const dt = u.parse(s);
+        const sem = new Intl.DateTimeFormat(u.locale, { weekday: 'short' }).format(dt).replace(/\.$/, '');
+        return `${sem}, ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}`;
+      }
       return u.fmtData(s);
     },
     dataCurta: s => s ? u.fmtData(s) : '—',
@@ -141,8 +148,8 @@
     if (!Array.isArray(novo.subtarefas)) novo.subtarefas = [];
     if (!novo.id) novo.id = u.id('t');
     if (!(novo.ordem > 0 || novo.ordem === 0)) novo.ordem = i || 0;
-    if (!novo.categoria) novo.categoria = Object.keys(e.categorias)[0] || 'Geral';
-    if (!e.categorias[novo.categoria]) e.categorias[novo.categoria] = { cor: 'gray', subs: [] };
+    if (typeof novo.categoria !== 'string') novo.categoria = '';
+    if (novo.categoria && !e.categorias[novo.categoria]) e.categorias[novo.categoria] = { cor: 'gray', subs: [] };
     novo.subcategoria = novo.subcategoria || '';
     Object.assign(it, novo);
     for (const k of Object.keys(it)) if (!(k in novo)) delete it[k];
