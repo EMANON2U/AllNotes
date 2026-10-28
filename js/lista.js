@@ -14,15 +14,16 @@
     { id: 'feitas', nome: 'Concluídas', f: i => i.feito }
   ];
   // Migalhas "<Janela> / <Visão>": o nome da janela sobe exatamente um nível, para a rota-pai `pai` (hash usado como está).
+  // Sem `pai` (visão raiz da janela) o nome é texto simples.
   App.migalhas = function (j, nomeVisao, pai) {
-    return `<nav class="migalhas" aria-label="Você está em"><a href="${esc(pai)}">${esc(j.nome)}</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">${nomeVisao}</span></nav>`;
+    return `<nav class="migalhas" aria-label="Você está em">${pai ? `<a href="${esc(pai)}">${esc(j.nome)}</a>` : `<span>${esc(j.nome)}</span>`}<span class="sep" aria-hidden="true">/</span><span aria-current="page">${nomeVisao}</span></nav>`;
   };
   const lembrar = v => { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(v); };
   const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const estados = {};
   let atual = null;
-  const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set(), ordemSd: 'manual', menuSd: false });
+  const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set(), menuSd: false });
   const alfa = (a, b) => a.localeCompare(b, 'pt-BR');
 
   // Valores de data/hora são ISO: mais recente primeiro. Empates caem na ordem manual.
@@ -32,16 +33,15 @@
     { id: 'za', nome: 'Z–A', cmp: (a, b) => alfa(b.titulo, a.titulo) },
     { id: 'adicao', nome: 'Data de adição', cmp: (a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '') },
     { id: 'modificacao', nome: 'Data de modificação', cmp: (a, b) => (b.atualizadoEm || '').localeCompare(a.atualizadoEm || '') },
-    { id: 'prioridade', nome: 'Prioridade', cmp: (a, b) => PESO[a.prioridade] - PESO[b.prioridade] },
-    { id: 'lista', nome: 'Lista', cmp: (a, b) => alfa(a.categoria || '', b.categoria || '') }
+    { id: 'prioridade', nome: 'Prioridade', cmp: (a, b) => PESO[a.prioridade] - PESO[b.prioridade] }
   ];
-  const ordemSd = st => ORDENS_SD.find(o => o.id === st.ordemSd) || ORDENS_SD[0];
-  const ordenarSd = (its, st) => {
-    const o = ordemSd(st);
+  const ordemSd = j => ORDENS_SD.find(o => o.id === j.ordemSemData) || ORDENS_SD[0];
+  const ordenarSd = (its, j) => {
+    const o = ordemSd(j);
     return its.slice().sort((a, b) => o.cmp(a, b) || (a.ordem - b.ordem));
   };
-  function menuOrdem(st) {
-    const o = ordemSd(st);
+  function menuOrdem(st, j) {
+    const o = ordemSd(j);
     return `<span class="grupo-acoes"><span class="menu-ord" data-menu-ord>
       <button type="button" class="link" data-acao="ord-menu" data-foco="o:btn" aria-haspopup="menu" aria-expanded="${st.menuSd}" aria-controls="menu-ord-sd">Ordem: ${o.nome}</button>
       <div class="menu-ord-lista" id="menu-ord-sd" role="menu" aria-label="Ordenar Sem data"${st.menuSd ? '' : ' hidden'}>${ORDENS_SD.map(x =>
@@ -159,10 +159,10 @@
     for (let [nome, its] of grupos) {
       if (!its.length) continue;
       const semData = nome === 'Sem data';
-      const ordenavel = semData && ordemSd(st).id === 'manual';
-      if (semData) its = ordenarSd(its, st);
+      const ordenavel = semData && ordemSd(j).id === 'manual';
+      if (semData) its = ordenarSd(its, j);
       let acoes = '';
-      if (semData) acoes = menuOrdem(st);
+      if (semData) acoes = menuOrdem(st, j);
       if (nome === 'Concluídas') {
         acoes = st.confirmaApagar
           ? `<span class="grupo-acoes" role="group" aria-label="Confirmar"><span class="confirma">Apagar ${pl(its.length, 'concluída', 'concluídas')}?</span>
@@ -186,7 +186,7 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
-            ${App.migalhas(j, 'Lista', '#/inicio')}
+            ${App.migalhas(j, 'Lista', null)}
             ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : j.nome)}</p>` : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
@@ -328,7 +328,7 @@
       return desenhar();
     }
     if (acao === 'ord-menu') { ev.ordMenu = true; st.menuSd = !st.menuSd; st.focarMenu = st.menuSd; return desenhar(); }
-    if (acao === 'ord-sd') { ev.ordMenu = true; st.ordemSd = el.dataset.ord; st.menuSd = false; st.focarBtn = true; return desenhar(); }
+    if (acao === 'ord-sd') { ev.ordMenu = true; st.menuSd = false; st.focarBtn = true; if (ORDENS_SD.some(o => o.id === el.dataset.ord)) return App.janelas.atualizar(j.id, { ordemSemData: el.dataset.ord }); return desenhar(); }
     if (acao === 'editar-janela') return App.abrirJanela(j);
     if (acao === 'apagar-feitas') { st.confirmaApagar = true; return desenhar(); }
     if (acao === 'apagar-nao') { st.confirmaApagar = false; return desenhar(); }

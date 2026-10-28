@@ -194,6 +194,7 @@
       j.cor = j.cor || (fixa ? fixa.cor : 'blue');
       j.ordem = j.ordem ?? i + 1;
       j.visao = j.visao || (fixa ? fixa.visao : 'lista');
+      if (!['manual', 'az', 'za', 'adicao', 'modificacao', 'prioridade'].includes(j.ordemSemData)) j.ordemSemData = 'manual';
       if (!Array.isArray(j.colunas) || !j.colunas.length) j.colunas = fixa ? fixa.colunas : colunasTarefas();
       j.atualizadoEm = j.atualizadoEm || agora;
       j.excluidoEm = j.excluidoEm || null;

@@ -132,7 +132,7 @@
         </button>
         ${resumo ? `<p class="mais-resumo">${esc(resumo)}</p>` : ''}
         <div class="mais-corpo" id="${idMais}"><div class="mais-in">
-          <div class="det-chips" role="group" aria-label="Campos extras">${DETALHES.map(([id, nome]) =>
+          <div class="det-chips" role="group" aria-label="Campos extras">${[...DETALHES].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).map(([id, nome]) =>
             `<button type="button" class="det-chip" data-chip="${id}" aria-pressed="false">${nome}</button>`).join('')}</div>
         </div></div>
         <div class="det-lista">

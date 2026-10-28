@@ -32,6 +32,7 @@ estado = { versao: 3, janelas: [], categorias: {}, itens: [], projetos: [] }
 
 janela = { id, nome, tipo: 'tarefas'|'projetos'|'custom', icone, cor, ordem,
            visao: 'lista'|'kanban'|'grade',            // última visão usada
+           ordemSemData: 'manual'|'az'|'za'|'adicao'|'modificacao'|'prioridade',  // ordem do grupo "Sem data" na lista; padrão 'manual'
            colunas: [{ id, nome, cor, concluida: false }] }  // kanban; 'concluida' marca item como feito
 // Fixas: id 'tarefas' (colunas a-fazer, fazendo, feito[concluida]) e id 'projetos' (colunas ideia, andamento, pausado, concluido[concluida]).
 
