@@ -271,7 +271,7 @@
   // Campo inválido sai do objeto: a normalização põe o padrão no lugar, e o resto do registro não se perde.
   const CAMPOS = {
     item: { texto: ['titulo', 'notas', 'categoria', 'subcategoria', 'lembreteDisparadoEm'], num: ['ordem', 'ordemLista', 'recorrenciaDia'], numNulo: ['valorMin', 'valorMax', 'valorPago'],
-      bool: ['feito', 'pago', 'noLista', 'noKanban'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['subtarefas'] },
+      bool: ['feito', 'pago', 'noLista', 'noKanban'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm', 'lembreteAdiadoAte'], lista: ['subtarefas'] },
     projeto: { texto: ['nome', 'descricao', 'ferramenta', 'local', 'notas', 'status', 'atualizado'], num: ['ordem'], numNulo: [], bool: [],
       ref: ['coluna'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['etapas'] },
     janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: [], ref: ['icone'], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
@@ -297,6 +297,7 @@
       if ('hora' in o && !u.horaOk(o.hora)) o.hora = null;
       if ('lembrete' in o && !(typeof o.lembrete === 'string' && /^\d{1,2}:\d{2}$/.test(o.lembrete))) o.lembrete = null;
       if ('prioridade' in o && !['alta', 'media', 'baixa', 'nenhuma'].includes(o.prioridade)) o.prioridade = 'nenhuma';
+      if ('lembreteModo' in o && !['popup', 'sutil'].includes(o.lembreteModo)) o.lembreteModo = null;
       if ('recorrenciaDia' in o && !(Number.isInteger(o.recorrenciaDia) && o.recorrenciaDia >= 1 && o.recorrenciaDia <= 31)) delete o.recorrenciaDia;
       if ('recorrencia' in o) o.recorrencia = limparRepeticao(o.recorrencia);
       if ('recorrenciaOrig' in o) o.recorrenciaOrig = limparRepeticao(o.recorrenciaOrig);
@@ -407,6 +408,7 @@
     if (typeof novo.categoria !== 'string' || PROIBIDAS.has(novo.categoria)) novo.categoria = '';
     if (novo.categoria && !u.tem(e.categorias, novo.categoria)) e.categorias[novo.categoria] = { cor: 'gray', subs: [] };
     novo.subcategoria = novo.subcategoria || '';
+    if ('lembreteModo' in novo && !['popup', 'sutil'].includes(novo.lembreteModo)) novo.lembreteModo = null; // ausente continua ausente: item antigo não muda de conteúdo
     Object.assign(it, novo);
     for (const k of Object.keys(it)) if (!(k in novo)) delete it[k];
     reconciliar(it, it.coluna ? 'coluna' : 'feito');
@@ -469,6 +471,7 @@
     if (!['auto', '24', '12'].includes(e.prefs.formatoHora)) e.prefs.formatoHora = 'auto';
     if (!['lista', 'kanban', 'ambos'].includes(e.prefs.destinoNovo)) e.prefs.destinoNovo = 'lista';
     if (!u.horaOk(e.prefs.horaPadrao)) e.prefs.horaPadrao = '09:00';
+    if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
@@ -606,8 +609,8 @@
   // conteúdo novo sem data nova ganha carimbo, e id que sumiu vira lápide. estado.selos guarda as datas de categorias, prefs, painel e perfil.
   const UNICOS = ['categorias', 'prefs', 'painel', 'perfil'];
   // Valores deste aparelho: não sobem nem contam como mudança.
-  // lembreteDisparadoEm: o aviso de lembrete é deste aparelho. Se contasse como edição, um aparelho com a cópia velha subiria por cima de outro que editou ou apagou o item.
-  const SO_APARELHO = { janela: ['visao'], item: ['lembreteDisparadoEm'], prefs: ['visao', 'avisosPerguntado'] };
+  // lembreteDisparadoEm e lembreteAdiadoAte: o aviso de lembrete (e o adiamento dele) é deste aparelho. Se contasse como edição, um aparelho com a cópia velha subiria por cima de outro que editou ou apagou o item.
+  const SO_APARELHO = { janela: ['visao'], item: ['lembreteDisparadoEm', 'lembreteAdiadoAte'], prefs: ['visao', 'avisosPerguntado'] };
   let rastreando = false, importando = false, foto = new Map();
 
   const paraEnvio = (tipo, dados) => {
@@ -831,6 +834,41 @@
       App.salvar();
       if (it.feito) App.emit('item:concluido', { item: it });
       return it;
+    },
+    // Vários itens de uma vez (importação): uma gravação e um redesenho. `categorias` = { nome: cor } das que ainda não existem.
+    // Devolve { ids, categorias: [nomes criados] }, que `removerLote` desfaz.
+    criarLote(lista, { categorias = {} } = {}) {
+      const e = App.estado, criadas = [], ids = [];
+      for (const nome of Object.keys(categorias)) {
+        if (PROIBIDAS.has(nome) || u.tem(e.categorias, nome)) continue;
+        e.categorias[nome] = { cor: typeof categorias[nome] === 'string' && COR_OK.test(categorias[nome]) ? categorias[nome] : 'gray', subs: [] };
+        criadas.push(nome);
+      }
+      const ordemMax = new Map(), listaMax = new Map();
+      for (const x of e.itens) {
+        const c = x.janelaId + '|' + x.coluna;
+        ordemMax.set(c, Math.max(ordemMax.get(c) || 0, x.ordem || 0));
+        listaMax.set(x.janelaId, Math.max(listaMax.get(x.janelaId) || 0, x.ordemLista || 0));
+      }
+      for (const dados of lista) {
+        const j = App.janela(dados.janelaId) || App.janela('tarefas');
+        const it = { ...dados, id: u.id('t'), janelaId: j.id, titulo: String(dados.titulo || '').trim(), ordem: 0, ordemLista: 0, criadoEm: u.agora(), atualizadoEm: u.agora(), excluidoEm: null };
+        normalizarItem(it);
+        const c = it.janelaId + '|' + it.coluna;
+        it.ordem = (ordemMax.get(c) || 0) + 1; ordemMax.set(c, it.ordem);
+        it.ordemLista = (listaMax.get(it.janelaId) || 0) + 1; listaMax.set(it.janelaId, it.ordemLista);
+        e.itens.push(it);
+        ids.push(it.id);
+      }
+      App.salvar();
+      return { ids, categorias: criadas };
+    },
+    // Desfaz `criarLote`: tira só o que ele pôs (itens, e categorias criadas que nenhum outro item usa).
+    removerLote({ ids = [], categorias = [] } = {}) {
+      const fora = new Set(ids);
+      App.estado.itens = App.estado.itens.filter(x => !fora.has(x.id));
+      for (const nome of categorias) if (u.tem(App.estado.categorias, nome) && !App.estado.itens.some(x => x.categoria === nome)) delete App.estado.categorias[nome];
+      App.salvar();
     },
     atualizar(id, patch) {
       const it = achar(App.estado.itens, id);

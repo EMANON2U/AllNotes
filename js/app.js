@@ -177,6 +177,7 @@
   Object.assign(App.I18N.en, { 'Aparência': 'Appearance', 'Automático': 'Automatic', 'Claro': 'Light', 'Escuro': 'Dark' });
   const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
   const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
+  const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
   let confirmando = false;
   let importacao = null; // { pronto, origem: 'arquivo' | 'copia', em }: importação validada, à espera da confirmação com as contagens
   const LIMITE_IMPORTACAO = 25 * 1024 * 1024;
@@ -233,11 +234,13 @@
           </fieldset>
         </section>
         <section class="cartao">
-          <h2>${T('Novas tarefas')}</h2>
+          <h2>${T('Tarefas e lembretes')}</h2>
           <label class="aj-campo">${T('Onde criar')}
             <select data-aj-novo="destinoNovo">${DESTINOS.map(([v, rotulo]) => `<option value="${v}"${e.prefs.destinoNovo === v ? ' selected' : ''}>${T(rotulo)}</option>`).join('')}</select></label>
           <label class="aj-campo">${T('Horário padrão')}
             <input type="time" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}"></label>
+          <label class="aj-campo">${T('Aviso de lembrete')}
+            <select data-aj-novo="lembreteModo">${MODOS_LEMBRETE.map(([v, rotulo]) => `<option value="${v}"${e.prefs.lembreteModo === v ? ' selected' : ''}>${T(rotulo)}</option>`).join('')}</select></label>
         </section>
         <section class="cartao">
           <h2>${esc(App.t('Aparência'))}</h2>
@@ -248,10 +251,11 @@
         </section>
         <section class="cartao">
           <h2>${T('Dados')}</h2>
-          <p class="subtitulo">${T(App.contaAtiva ? 'Seus dados ficam neste navegador e sincronizam com a sua conta. Importar um arquivo substitui tudo, em todos os seus aparelhos.' : 'Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')}</p>
+          <p class="subtitulo">${T(App.contaAtiva ? 'Seus dados ficam neste navegador e sincronizam com a sua conta. Restaurar um backup substitui tudo, em todos os seus aparelhos.' : 'Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')}</p>
           ${importacao ? blocoImportacao() : `<div class="ajustes-acoes">
             <button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>
-            <button type="button" class="botao" data-aj="importar">${T('Importar')}</button>
+            <button type="button" class="botao" data-aj="importar-outro">${T('Importar de outro app')}</button>
+            <button type="button" class="botao" data-aj="importar">${T('Restaurar backup')}</button>
             ${temCopia ? `<button type="button" class="botao" data-aj="restaurar-copia">${T('Restaurar cópia')}</button>` : ''}
             ${App.contaAtiva ? '' : confirmando
               ? `<span class="confirma">${T('Voltar aos dados de exemplo?')} <button type="button" class="botao perigo" data-aj="sim">${T('Restaurar')}</button><button type="button" class="botao" data-aj="nao">${T('Cancelar')}</button></span>`
@@ -283,7 +287,8 @@
           document.body.append(link); link.click(); link.remove();
           setTimeout(() => URL.revokeObjectURL(link.href), 1000);
           App.toast(App.t('Arquivo exportado'));
-        } else if (a === 'importar') raiz.querySelector('[data-aj-arquivo]').click();
+        } else if (a === 'importar-outro') App.importador.abrir();
+        else if (a === 'importar') raiz.querySelector('[data-aj-arquivo]').click();
         else if (a === 'restaurar-copia') { // a cópia passa pela mesma validação e pela mesma confirmação de um arquivo
           const c = App.copiaAnterior(), p = c && App.prepararImportacao(c.dados);
           if (!p || !p.ok) { msg(App.t('Não há cópia guardada para restaurar.')); return; }
@@ -324,7 +329,7 @@
         }
         if (ev.target.matches('[data-aj-novo]')) {
           const pref = ev.target.dataset.ajNovo, v = ev.target.value;
-          if (pref === 'destinoNovo' ? !DESTINOS.some(d => d[0] === v) : !App.u.horaOk(v)) { ev.target.value = App.estado.prefs[pref]; return; }
+          if (pref === 'destinoNovo' ? !DESTINOS.some(d => d[0] === v) : pref === 'lembreteModo' ? !MODOS_LEMBRETE.some(m => m[0] === v) : !App.u.horaOk(v)) { ev.target.value = App.estado.prefs[pref]; return; }
           App.estado.prefs[pref] = v;
           App.salvar();
           return;

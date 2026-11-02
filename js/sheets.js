@@ -191,7 +191,8 @@
         </div></div>
         <div class="det-lista">
       ${det('notas', 'Notas', `<div class="grupo">${area('notas', 'Notas', v.notas)}</div>`)}
-      ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}</div>`)}
+      ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}
+        ${campo('Tipo de aviso', `<select name="lembreteModo">${opcoes([['', App.t('Padrão')], ['popup', App.t('Pop-up')], ['sutil', App.t('Sutil')]], v.lembreteModo || '')}</select>`)}</div>`)}
       ${det('prazo', 'Prazo', `<div class="grupo">${campoData('Prazo', 'prazo', v.prazo || '')}</div>`)}
       ${det('prioridade', 'Prioridade', `<div class="grupo">${campo('Prioridade', `<select name="prioridade">${opcoes(PRIORIDADES, v.prioridade || 'nenhuma')}</select>`)}</div>`)}
       ${janelasItens.length > 1 ? det('janela', 'Mover para', `<div class="grupo">
@@ -320,7 +321,7 @@
         const patch = {
           titulo: f.titulo.value.trim(), notas: f.notas.value.trim(),
           data: lerData(f.data.value) || (freq ? hoje() : null), prazo: lerData(f.prazo.value) || null,
-          hora: (freq ? f.horario.value : f.hora.value) || null, lembrete: (freq ? f.horario.value : f.lembrete.value) || null, prioridade: f.prioridade.value,
+          hora: (freq ? f.horario.value : f.hora.value) || null, lembrete: (freq ? f.horario.value : f.lembrete.value) || null, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value,
           noLista: f.noLista.checked, noKanban: f.noKanban.checked,
           janelaId: f.janelaId ? f.janelaId.value : jId, coluna: f.coluna.value,
           categoria, subcategoria, projetoId: f.projetoId.value || null,

@@ -40,7 +40,7 @@
     try {
       const intervalo = Math.max(1, parseInt(rec.intervalo, 10) || 1);
       const dados = JSON.parse(JSON.stringify(item));
-      for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm']) delete dados[k];
+      for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm', 'lembreteAdiadoAte']) delete dados[k];
       const dia = diaBase(item);
       // hora, lembrete, noLista e noKanban já vêm na cópia; o prazo anda o mesmo intervalo da data.
       Object.assign(dados, {
@@ -61,7 +61,7 @@
   }
 
   // A próxima está "em uso" se a pessoa mexeu no conteúdo dela. Reordenar no kanban/lista (ordem, ordemLista) carimba atualizadoEm, mas não conta.
-  const IGNORA_USO = new Set(['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm',
+  const IGNORA_USO = new Set(['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm', 'lembreteAdiadoAte',
     'data', 'prazo', 'recorrenciaDia', 'feito', 'coluna', 'valorPago', 'pago', 'subtarefas', 'recorrencia']);
   function emUso(prox, item) {
     if (prox.feito || prox.pago || prox.valorPago != null) return true;
@@ -96,10 +96,11 @@
   App.on('item:reaberto', ({ item }) => desfazer(item));
 
   // ---------- Lembretes ----------
-  const DIA = 864e5;
+  const DIA = 864e5, ADIAR_MS = 10 * 60000;
   const disparados = new Set(); // guarda em memória caso a gravação falhe
   const temNotificacao = () => typeof Notification !== 'undefined';
   const chave = it => `${it.data} ${it.lembrete}`;
+  const modoDe = it => it.lembreteModo || App.estado.prefs.lembreteModo || 'popup';
 
   function quando(it) {
     const [y, m, d] = it.data.slice(0, 10).split('-').map(Number);
@@ -107,13 +108,136 @@
     return new Date(y, m - 1, d, h || 0, mi || 0).getTime();
   }
 
-  function avisar(it) {
-    App.toast(App.t('Lembrete: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } });
+  // ----- Pop-up: um <dialog> modal, um lembrete por vez, os outros esperam na fila -----
+  const fila = []; // ids à espera
+  let dlg = null, atual = null, foco = null;
+
+  // Não interrompe quem edita: folha aberta ou foco num campo de texto seguram o pop-up até soltar (nenhum texto se perde).
+  function bloqueado() {
+    if (document.querySelector('dialog[open]:not(.lembrete)')) return true;
+    const a = document.activeElement;
+    if (!a || a === document.body) return false;
+    if (a.isContentEditable || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') return true;
+    return a.tagName === 'INPUT' && !/^(?:button|checkbox|radio|submit|reset|range|color|file|image)$/i.test(a.type);
+  }
+
+  function montar() {
+    if (dlg) return dlg;
+    dlg = document.createElement('dialog');
+    dlg.className = 'lembrete';
+    dlg.setAttribute('role', 'alertdialog');
+    dlg.setAttribute('aria-labelledby', 'lembrete-titulo');
+    dlg.setAttribute('aria-describedby', 'lembrete-quando');
+    dlg.innerHTML = `<div class="lembrete-card">
+      <p class="lembrete-etq" data-l-etq></p>
+      <h2 class="lembrete-titulo" id="lembrete-titulo"></h2>
+      <p class="lembrete-quando" id="lembrete-quando"></p>
+      <p class="lembrete-mais" data-l-mais hidden></p>
+      <div class="lembrete-acoes">
+        <button type="button" class="botao lembrete-primario" data-l="concluir" autofocus></button>
+        <button type="button" class="botao" data-l="adiar"></button>
+        <button type="button" class="botao" data-l="abrir"></button>
+        <button type="button" class="botao" data-l="dispensar"></button>
+      </div></div>`;
+    dlg.addEventListener('click', ev => { const b = ev.target.closest('[data-l]'); if (b) agir(b.dataset.l); });
+    dlg.addEventListener('cancel', ev => { ev.preventDefault(); agir('dispensar'); }); // Esc = Dispensar
+    return dlg;
+  }
+
+  function atualizarMais() {
+    if (!dlg) return;
+    const m = dlg.querySelector('[data-l-mais]');
+    m.hidden = !fila.length;
+    m.textContent = App.t('mais {n}', { n: fila.length });
+  }
+
+  function mostrar(it) {
+    montar();
+    if (!dlg.isConnected) document.body.append(dlg);
+    if (!foco) foco = document.activeElement;
+    atual = it;
+    const q = s => dlg.querySelector(s);
+    q('[data-l-etq]').textContent = App.t('Lembrete');
+    q('.lembrete-titulo').textContent = it.titulo;
+    q('.lembrete-quando').textContent = `${App.u.rotuloData(it.data)} · ${App.u.fmtHora(it.lembrete)}`;
+    q('[data-l="concluir"]').textContent = App.t('Concluir');
+    q('[data-l="adiar"]').textContent = App.t('Adiar 10 min');
+    q('[data-l="abrir"]').textContent = App.t('Abrir');
+    q('[data-l="dispensar"]').textContent = App.t('Dispensar');
+    atualizarMais();
+    dlg.showModal();
+    q('[data-l="concluir"]').focus();
+  }
+
+  // Mostra o próximo da fila se nada segura. Devolve true se abriu um.
+  function tentar() {
+    if (dlg && dlg.open) return false;
+    if (!fila.length || bloqueado()) return false;
+    while (fila.length) {
+      const id = fila.shift();
+      const it = App.estado.itens.find(x => x.id === id);
+      // Sumiu, foi concluído/excluído ou mudou de hora enquanto esperava: não avisa.
+      if (!it || it.excluidoEm || it.feito || !it.lembrete || !it.data || !disparados.has(it.id + '|' + chave(it))) continue;
+      mostrar(it);
+      return true;
+    }
+    return false;
+  }
+
+  function enfileirar(it) {
+    if ((atual && atual.id === it.id) || fila.includes(it.id)) return;
+    fila.push(it.id);
+    atualizarMais();
+    tentar();
+  }
+
+  function agir(acao) {
+    if (!atual) return;
+    const id = atual.id;
+    atual = null;
+    dlg.close();
+    const it = App.estado.itens.find(x => x.id === id);
+    if (it) {
+      if (acao === 'concluir') App.itens.concluir(id, true);
+      else if (acao === 'adiar') adiar(it);
+      else if (acao === 'abrir') App.abrirItem(it); // a folha aberta segura o resto da fila
+    }
+    if (tentar() || (dlg && dlg.open)) return;
+    const f = foco;
+    foco = null;
+    if (acao !== 'abrir' && f && f.isConnected && typeof f.focus === 'function') { try { f.focus(); } catch (e) { /* ok */ } }
+  }
+
+  // Adiar não mexe nos dados da tarefa: o campo é só deste aparelho (SO_APARELHO em core.js), gravado direto como lembreteDisparadoEm.
+  function adiar(it) {
+    it.lembreteDisparadoEm = chave(it);
+    it.lembreteAdiadoAte = new Date(Date.now() + ADIAR_MS).toISOString();
+    App.salvar();
+    App.toast(App.t('Adiado por 10 min'));
+  }
+
+  function notificar(it) {
     if (!temNotificacao() || Notification.permission !== 'granted') return;
     try {
       const n = new Notification(it.titulo, { body: `${App.u.rotuloData(it.data)} ${App.u.fmtHora(it.lembrete)}`, tag: it.id });
       n.onclick = () => { try { window.focus(); } catch (e) { /* ok */ } App.abrirItem(it); n.close(); };
     } catch (e) { /* sem notificação de sistema */ }
+  }
+
+  function avisar(it) {
+    if (modoDe(it) === 'sutil') {
+      App.toast(App.t('Lembrete: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } });
+      notificar(it);
+      return;
+    }
+    enfileirar(it);
+    if (document.hidden) notificar(it); // aba escondida: o pop-up espera a volta, o sistema avisa agora
+  }
+
+  // `t` = hora marcada (ou a do adiamento): mais de um dia de atraso vira "perdido", sem pop-up.
+  function disparar(it, t, agora) {
+    if (agora - t <= DIA) avisar(it);
+    else App.toast(App.t('Lembrete perdido: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } }); // só uma vez: `disparados` e lembreteDisparadoEm impedem repetir
   }
 
   function verificar() {
@@ -123,13 +247,23 @@
     for (const it of App.ativos(App.estado.itens).slice()) {
       if (!it.lembrete || !it.data || it.feito) continue;
       const k = chave(it);
+      // Adiado: só vale enquanto a data/hora é a que já tinha disparado; a hora absoluta atravessa a meia-noite sem conta de dia.
+      const adiado = it.lembreteAdiadoAte && it.lembreteDisparadoEm === k ? Date.parse(it.lembreteAdiadoAte) : NaN;
+      if (!isNaN(adiado)) {
+        if (adiado > agora) { pendente = true; continue; }
+        disparados.add(it.id + '|' + k);
+        delete it.lembreteAdiadoAte;
+        marcou = true;
+        disparar(it, adiado, agora);
+        continue;
+      }
       if (it.lembreteDisparadoEm === k || disparados.has(it.id + '|' + k)) continue;
       const t = quando(it);
       if (isNaN(t)) continue;
       if (t > agora) { pendente = true; continue; }
       disparados.add(it.id + '|' + k);
-      if (agora - t <= DIA) avisar(it);
-      else App.toast(App.t('Lembrete perdido: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } }); // só uma vez: `disparados` e lembreteDisparadoEm impedem repetir
+      if (it.lembreteAdiadoAte) delete it.lembreteAdiadoAte;
+      disparar(it, t, agora);
       // Grava o campo direto, sem App.itens.atualizar: ele carimbaria a cópia com a hora de agora e, com a cópia velha,
       // subiria por cima de uma edição ou exclusão feita em outro aparelho. O campo é só deste aparelho (SO_APARELHO em core.js).
       it.lembreteDisparadoEm = k;
@@ -152,5 +286,8 @@
 
   setInterval(verificar, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) verificar(); });
+  // Pop-up em espera: tenta de novo quando a folha fecha (close não borbulha: captura) ou o foco sai do campo.
+  document.addEventListener('close', () => setTimeout(tentar, 50), true);
+  document.addEventListener('focusout', () => setTimeout(tentar, 250));
   setTimeout(verificar, 1500);
 })();

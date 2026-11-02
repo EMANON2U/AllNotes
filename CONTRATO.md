@@ -18,7 +18,8 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/kanban.js`, `css/kanban.css` | fase 1 (A) | Visão kanban de qualquer janela, colunas editáveis |
 | `js/lixeira.js` | fase 1 (B) | Visão lixeira |
 | `js/gastos.js`, `css/gastos.css` | fase 1 (C) | Visão gastos |
-| `js/recorrencia.js` | fase 1 (D) | Repetição e lembretes |
+| `js/recorrencia.js`, `css/lembrete.css` | fase 1 (D) | Repetição e lembretes (pop-up `<dialog>` ou toast sutil, adiar, fila) |
+| `js/importar.js`, `css/importar.css` | importação | `App.importador`: lê CSV/TSV, Todoist, TickTick, Trello, Google Tasks e texto; folha de prévia; só adiciona |
 | `dados.exemplo.js` | fase 0 | Dados fictícios (versionado) |
 | `dados.local.js` | usuário | Dados reais (no `.gitignore`); sobrescreve o exemplo |
 | `js/config.js` | dono do site | `App.CONFIG = { supabaseUrl, supabaseAnonKey }`, públicos; vazio = só local |
@@ -32,7 +33,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
@@ -70,8 +71,12 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcateg
 //                    fevereiro voltar ao 31 em março (e o 29/02 ao 29/02 em ano bissexto). Só vale enquanto a data do item é a que ele produz
 //                    (min(recorrenciaDia, último dia do mês)); se a pessoa mudou a data, vale o dia da data nova*/
 //   lembreteDisparadoEm /*chave `${data} ${lembrete}` do último aviso; muda a data/hora = avisa de novo*/
+//   lembreteAdiadoAte /*ISO, só deste aparelho: "Adiar 10 min" do pop-up. Vale enquanto lembreteDisparadoEm é a chave atual; ao chegar a hora, avisa de novo (atravessa a meia-noite) e o campo é apagado. Não muda dado da tarefa*/
+//   lembreteModo /*null|'popup'|'sutil': tipo de aviso deste item; null (ou ausente) = prefs.lembreteModo. Valor desconhecido vira null*/
 // Ao concluir item com recorrencia: cria cópia com nova data (recorrencia vai para a cópia; no original fica null + recorrenciaProx/Orig).
 // Ao reabrir: se a próxima não foi concluída nem editada, é apagada e a recorrencia volta ao original.
+// Preferência de lembretes: estado.prefs.lembreteModo 'popup'|'sutil' (padrão 'popup'; normalizada). Pop-up = <dialog> modal (Concluir, Adiar 10 min, Abrir, Dispensar; Esc = Dispensar), um por vez, com fila;
+//   não abre com folha aberta nem com foco em campo de texto: espera soltar. Sutil = toast. Aba escondida: notificação do sistema além disso. Lembrete com mais de 1 dia de atraso: toast "perdido", sem pop-up.
 // Preferência extra: estado.prefs.avisosPerguntado (bool) — o pedido de permissão de notificação só aparece uma vez.
 
 projeto = { id, nome, descricao, coluna, ferramenta, local, link, cor, inicio, notas, etapas: [{ t, feito }],
@@ -93,6 +98,8 @@ App.u = { esc, iso, hoje, dias, rotuloData, brl, faixa, cv /*token→var(--x)*/,
 App.ativos(lista)                              // sem excluidoEm
 App.janela(id); App.janelas()                  // ordenadas
 App.itens.criar(dados) / atualizar(id, patch) / concluir(id, bool) / mover(id, colunaId, ordem) / excluir(id) / restaurar(id) / apagar(id)
+App.itens.criarLote(lista, { categorias: { nome: cor } }) / removerLote({ ids, categorias })  // várias criações com uma gravação e um redesenho; devolve { ids, categorias: [criadas] }, que removerLote desfaz (itens e categorias criadas que ninguém mais usa)
+App.importador = { ler(texto, nomeArquivo), abrir() }  // importar.js. ler é puro: { formato: 'csv'|'tsv'|'todoist'|'ticktick'|'trello'|'google'|'texto'|null, tarefas: [{ titulo, notas, data, prioridade, categoria, feito }], ignoradas, cortadas?, grande? }; limites 5 MB e 5000 tarefas; abrir mostra a folha (só adiciona, um toast com Desfazer)
 App.itens.definirLugar(id, 'lista'|'kanban', bool)  // tirar do último lugar: toast e false; ir ao Kanban: fim da primeira coluna aberta, salvo item feito
 App.projetos.criar / atualizar / mover / excluir / restaurar / apagar   // mesmas assinaturas
 App.janelas.criar(dados) / atualizar(id, patch) / excluir(id)           // excluir janela leva itens para a lixeira
@@ -145,7 +152,7 @@ App.u.localInvalido(texto)                     // pasta de projeto só com letra
 
 - Quem muda o estado não precisa saber de sincronização: basta chamar `App.salvar()`. A cada gravação, `core.js` compara cada registro com a última foto; conteúdo novo sem data nova ganha carimbo, e id que sumiu vira lápide. Mudança direta e `filter` em `estado.itens` entram sozinhos. Mudou o estado e não salvou = não sobe.
 - Mais novo vence, por registro. Lápide (`apagado = true`, `dados = {}`) mais nova apaga; registro mais novo vence lápide mais velha. Categorias, prefs e painel são um registro só: edições simultâneas não se somam.
-- Só deste aparelho (`SO_APARELHO` em `core.js`): `janela.visao`, `item.lembreteDisparadoEm`, `prefs.visao`, `prefs.avisosPerguntado`. Não sobem, não contam como mudança e não são sobrescritos pelo pull. Quem grava um desses campos escreve direto e chama `App.salvar()`, nunca `App.itens.atualizar` (ele carimbaria o registro).
+- Só deste aparelho (`SO_APARELHO` em `core.js`): `janela.visao`, `item.lembreteDisparadoEm`, `item.lembreteAdiadoAte`, `prefs.visao`, `prefs.avisosPerguntado`. Não sobem, não contam como mudança e não são sobrescritos pelo pull. Quem grava um desses campos escreve direto e chama `App.salvar()`, nunca `App.itens.atualizar` (ele carimbaria o registro).
 - Carimbo de edição = `max(agora, última data conhecida do registro + 1 ms)`: relógio atrasado nunca gera edição "mais velha" que a versão que já existe.
 - Registro enviado que o banco não devolve (ele tinha data maior): o cliente lê a linha por id (`resolverFaltantes` em `sync.js`). Mesmo conteúdo ou apagada lá: vale a do banco. Conteúdo diferente: a edição local ganha data acima da do banco e sobe de novo (até 3 tentativas por rodada; depois a situação fica em `erro`).
 - Puxar acumula todas as páginas antes de mesclar e aplicar, para janelas e categorias chegarem antes dos itens que apontam para elas.

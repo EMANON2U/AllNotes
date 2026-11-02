@@ -1,0 +1,36 @@
+/* Pop-up de lembrete: <dialog> modal com cartão de vidro. Cores só por tokens de base.css. */
+dialog.lembrete {
+  border: 0; padding: 0; background: transparent; color: var(--fg); overflow: visible;
+  width: min(360px, calc(100vw - 32px)); max-width: none; max-height: none;
+}
+dialog.lembrete::backdrop {
+  background: var(--folha-veu, rgba(17, 17, 20, .35));
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.lembrete-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 20px;
+  background: var(--folha); -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+  border: 1px solid var(--vidro-borda); border-radius: var(--raio-l); box-shadow: var(--vidro-brilho), var(--sombra-l);
+}
+dialog.lembrete[open] .lembrete-card { animation: lembrete-pula .36s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes lembrete-pula {
+  from { opacity: 0; transform: scale(.86) translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.lembrete-etq { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg2); }
+.lembrete-titulo { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.lembrete-quando { margin: 0; color: var(--acento-texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.lembrete-mais { margin: 0; font-size: 12px; color: var(--fg2); }
+.lembrete-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.lembrete-acoes .botao { min-width: 0; padding: 0 12px; }
+.lembrete-acoes .lembrete-primario {
+  grid-column: 1 / -1; background: var(--furta) border-box; border-color: transparent; color: var(--sobre-furta);
+}
+.lembrete-acoes .lembrete-primario:hover { background: var(--furta) border-box; opacity: .9; }
+.lembrete-acoes .botao:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  dialog.lembrete[open] .lembrete-card { animation: none; }
+}
+@media (max-width: 720px) {
+  .lembrete-acoes .botao { height: 44px; }
+}

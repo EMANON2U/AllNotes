@@ -87,7 +87,7 @@ Object.assign(App.I18N.en, {
   'Restaurar': 'Restore',
   'Restaurar exemplo': 'Restore sample data',
 
-  'Seus dados ficam neste navegador e sincronizam com a sua conta. Importar um arquivo substitui tudo, em todos os seus aparelhos.': 'Your data stays in this browser and syncs with your account. Importing a file replaces everything, on all your devices.',
+  'Seus dados ficam neste navegador e sincronizam com a sua conta. Restaurar um backup substitui tudo, em todos os seus aparelhos.': 'Your data stays in this browser and syncs with your account. Restoring a backup replaces everything, on all your devices.',
 
   // ----- Conta e login -----
   'Conta': 'Account',
@@ -407,5 +407,36 @@ Object.assign(App.I18N.en, {
   'Só na Lista': 'List only',
   'Só no Kanban': 'Kanban only',
   'Na Lista e no Kanban': 'List and Kanban',
-  'Horário padrão': 'Default time'
+  'Horário padrão': 'Default time',
+  // ----- Lembretes (pop-up) -----
+  'Tarefas e lembretes': 'Tasks and reminders',
+  'Aviso de lembrete': 'Reminder alert',
+  'Tipo de aviso': 'Alert type',
+  'Padrão': 'Default',
+  'Pop-up': 'Pop-up',
+  'Sutil': 'Subtle',
+  'Adiar 10 min': 'Snooze 10 min',
+  'Adiado por 10 min': 'Snoozed for 10 min',
+  'Dispensar': 'Dismiss',
+  'mais {n}': '{n} more',
+  // ----- Importar de outro app -----
+  'Importar de outro app': 'Import from another app',
+  'Restaurar backup': 'Restore backup',
+  'Escolha um arquivo (CSV, TSV, JSON ou texto) ou cole o texto. As tarefas só são adicionadas: nada é trocado nem apagado.': 'Choose a file (CSV, TSV, JSON or text) or paste the text. Tasks are only added: nothing is replaced or deleted.',
+  'Escolher arquivo': 'Choose file',
+  'Ou cole o texto aqui': 'Or paste the text here',
+  'Arquivo grande demais (máximo 5 MB).': 'File too large (5 MB maximum).',
+  'Não reconheci este arquivo. Use CSV, TSV, JSON do Trello ou do Google Tasks, ou um texto com uma tarefa por linha.': 'I did not recognize this file. Use CSV, TSV, Trello or Google Tasks JSON, or text with one task per line.',
+  'Reconheci o formato ({formato}), mas não achei tarefas.': 'I recognized the format ({formato}) but found no tasks.',
+  'Não foi possível ler o arquivo.': 'Could not read the file.',
+  'Formato detectado': 'Detected format',
+  'Texto simples': 'Plain text',
+  'categoria nova': 'new category', 'categorias novas': 'new categories',
+  'linha ignorada': 'ignored line', 'linhas ignoradas': 'ignored lines',
+  'Só as primeiras {n} tarefas serão importadas.': 'Only the first {n} tasks will be imported.',
+  'Importar {n} tarefa': 'Import {n} task',
+  'Importar {n} tarefas': 'Import {n} tasks',
+  '{n} tarefa importada': '{n} task imported',
+  '{n} tarefas importadas': '{n} tasks imported',
+  'Importação desfeita': 'Import undone'
 });
