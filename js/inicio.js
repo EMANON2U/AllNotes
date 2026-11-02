@@ -3,14 +3,38 @@
   'use strict';
   const { esc, icone, hoje, iso, parse, cv, pastel, norm, pl } = App.u;
 
+  // Grade fina: COLS colunas fluidas × linhas de LINHA px. Posição e tamanho dos widgets em unidades da grade.
+  const COLS = 48;
+  const LINHA = 8;
+  const IMA = 10;   // px: distância em que as bordas se atraem
+  const MAXH = 240; // altura máxima, em linhas
+  const LEGADO = { P: 4, M: 8, G: 12 }; // tamanhos antigos = colunas de uma grade de 12
+
+  // tam = tamanho antigo padrão (só para migrar); w/h = tamanho de um widget novo; min = menor tamanho em que o conteúdo ainda serve
   const TIPOS = {
-    relogio: { nome: 'Data e hora', desc: 'Relógio e data de hoje', icone: 'clock', padrao: 'P' },
-    semana: { nome: 'Semana', desc: 'Tarefas dos 7 dias', icone: 'cal', padrao: 'M' },
-    estatisticas: { nome: 'Estatísticas', desc: 'Concluídas, atrasadas e para hoje', icone: 'tarefas', padrao: 'P' },
-    projetos: { nome: 'Projetos em andamento', desc: 'Cartões com progresso', icone: 'projetos', padrao: 'M' }
+    relogio: { nome: 'Data e hora', desc: 'Relógio e data de hoje', icone: 'clock', tam: 'P', w: 16, h: 24, min: { w: 12, h: 18 } },
+    semana: { nome: 'Semana', desc: 'Tarefas dos 7 dias', icone: 'cal', tam: 'M', w: 32, h: 56, min: { w: 22, h: 24 } },
+    estatisticas: { nome: 'Estatísticas', desc: 'Concluídas, atrasadas e para hoje', icone: 'tarefas', tam: 'P', w: 16, h: 40, min: { w: 12, h: 24 } },
+    projetos: { nome: 'Projetos em andamento', desc: 'Cartões com progresso', icone: 'projetos', tam: 'M', w: 32, h: 38, min: { w: 14, h: 20 } }
   };
-  const TAMANHOS = { P: { span: 4, nome: 'pequeno' }, M: { span: 8, nome: 'médio' }, G: { span: 12, nome: 'grande' } };
   const PESO = { alta: 0, media: 1, baixa: 2 };
+  const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+  Object.assign(App.I18N.en, {
+    'Mover widget {nome}. Arraste ou use as setas do teclado (Shift = 4 passos)': 'Move widget {nome}. Drag or use the arrow keys (Shift = 4 steps)',
+    'Arraste ou use as setas': 'Drag or use the arrow keys',
+    'Redimensionar widget {nome}: largura. Use as setas esquerda e direita (Shift = 4 passos)': 'Resize widget {nome}: width. Use the left and right arrow keys (Shift = 4 steps)',
+    'Redimensionar widget {nome}: altura. Use as setas para cima e para baixo (Shift = 4 passos)': 'Resize widget {nome}: height. Use the up and down arrow keys (Shift = 4 steps)',
+    'Redimensionar widget {nome}: largura e altura. Use as setas (Shift = 4 passos)': 'Resize widget {nome}: width and height. Use the arrow keys (Shift = 4 steps)',
+    'Widget {nome} movido: coluna {x} de {n}, linha {y}': 'Widget {nome} moved: column {x} of {n}, row {y}',
+    'Widget {nome} redimensionado: largura {w} de {n} colunas, altura {h} linhas': 'Widget {nome} resized: width {w} of {n} columns, height {h} rows',
+    'Widget {nome} adicionado': 'Widget {nome} added',
+    'Widget {nome} removido': 'Widget {nome} removed',
+    'Remover widget {nome}': 'Remove widget {nome}',
+    'Remover': 'Remove',
+    'Widgets do painel': 'Dashboard widgets',
+    'Nenhum widget no painel. Use “Adicionar widget” para começar.': 'No widgets on the dashboard. Use “Add widget” to start.'
+  });
 
   const sv = (p, w = 2) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const SETA_E = sv('<path d="m12 5-5 5 5 5"/>');
@@ -21,9 +45,11 @@
   let atual = null, relogio = null;
   let editando = false, menuAberto = false, subTipos = false, focoMenu = false;
   let semanaOff = 0, diaSel = null;
-  let novoId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '';
+  let novoId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '', pendSalvar = false;
 
   const reduzido = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const movel = () => window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const fmt = (dia, opc) => parse(dia).toLocaleDateString('pt-BR', opc);
   const horaTxt = d => d.toLocaleTimeString('pt-BR');
@@ -38,19 +64,102 @@
   };
 
   // ---------- Layout persistido ----------
-  const padrao = () => Object.keys(TIPOS).map(t => ({ id: t, tipo: t, tamanho: TIPOS[t].padrao }));
+  // widget = { id, tipo, x, y, w, h } em unidades da grade (x: coluna 0–47, y: linha de 8px).
+  const bate = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const porPosicao = (a, b) => a.y - b.y || a.x - b.x;
+  const clonar = ws => ws.map(w => ({ ...w }));
+  const geomValida = w => [w.x, w.y, w.w, w.h].every(Number.isFinite);
 
+  // Mantém o widget dentro da grade e no mínimo do tipo.
+  function ajustar(w) {
+    const m = TIPOS[w.tipo].min;
+    w.w = clamp(Math.round(w.w), m.w, COLS);
+    w.h = clamp(Math.round(w.h), m.h, MAXH);
+    w.x = clamp(Math.round(w.x), 0, COLS - w.w);
+    w.y = Math.max(0, Math.round(w.y));
+  }
+
+  // Resolve colisões em ws (muda x/y dos objetos). `fixo` não se move. Quem colide desce; com `subir`, os demais também sobem até encostar.
+  function resolver(ws, fixo, subir) {
+    const postos = fixo ? [fixo] : [];
+    ws.filter(w => w !== fixo).sort(porPosicao).forEach(w => {
+      const livre = y => !postos.some(o => bate({ x: w.x, y, w: w.w, h: w.h }, o));
+      if (livre(w.y)) { if (subir) while (w.y > 0 && livre(w.y - 1)) w.y--; }
+      else while (!livre(w.y)) w.y++;
+      postos.push(w);
+    });
+  }
+
+  // Primeiro lugar livre (linha a linha, da esquerda para a direita) para um widget de tamanho w.w × w.h.
+  function achar(w, ws) {
+    for (let y = 0; ; y++) {
+      for (let x = 0; x <= COLS - w.w; x++) {
+        if (!ws.some(o => bate({ x, y, w: w.w, h: w.h }, o))) { w.x = x; w.y = y; return; }
+      }
+    }
+  }
+
+  // Layout antigo (P/M/G em grade de 12 colunas, fluxo denso) → posições novas com o mesmo arranjo.
+  // Cada faixa tem a altura do maior widget dela, como a grade antiga esticava os cartões.
+  function migrarLegado(ws) {
+    const ocup = [];
+    const pos = ws.map(w => {
+      const span = Math.max(LEGADO[w.tamanho] || LEGADO[TIPOS[w.tipo].tam], Math.ceil(TIPOS[w.tipo].min.w / 4)); // nunca abaixo do mínimo do tipo
+      for (let r = 0; ; r++) {
+        const linha = ocup[r] || (ocup[r] = Array(12).fill(false));
+        for (let c = 0; c + span <= 12; c++) {
+          if (linha.slice(c, c + span).every(o => !o)) { linha.fill(true, c, c + span); return { r, c, span }; }
+        }
+      }
+    });
+    const alt = [];
+    pos.forEach((p, i) => { alt[p.r] = Math.max(alt[p.r] || 0, TIPOS[ws[i].tipo].h); });
+    const topo = [];
+    let acc = 0;
+    for (let r = 0; r < alt.length; r++) { topo[r] = acc; acc += alt[r] || 0; }
+    ws.forEach((w, i) => {
+      const p = pos[i];
+      w.x = p.c * 4; w.y = topo[p.r]; w.w = p.span * 4; w.h = alt[p.r];
+    });
+  }
+
+  const padrao = () => {
+    const ws = Object.keys(TIPOS).map(t => ({ id: t, tipo: t, tamanho: TIPOS[t].tam }));
+    migrarLegado(ws);
+    ws.forEach(w => { delete w.tamanho; });
+    return ws;
+  };
+
+  // Lê e normaliza o layout salvo. Só recai no padrão se não houver layout aproveitável.
   function painel() {
     const e = App.estado;
-    if (!e.painel || !Array.isArray(e.painel.widgets)) e.painel = { widgets: padrao() };
+    const antes = JSON.stringify(e.painel);
+    const bruto = e.painel && Array.isArray(e.painel.widgets) ? e.painel.widgets : null;
+    const validos = bruto ? bruto.filter(w => w && typeof w === 'object' && TIPOS[w.tipo]) : [];
+    if (!bruto || (!validos.length && bruto.length)) e.painel = { widgets: padrao() };
+    else e.painel.widgets = validos;
     const p = e.painel;
     const vistos = new Set();
-    p.widgets = p.widgets.filter(w => w && TIPOS[w.tipo]);
     p.widgets.forEach(w => {
       if (!w.id || vistos.has(w.id)) w.id = App.u.id('w');
       vistos.add(w.id);
-      if (!TAMANHOS[w.tamanho]) w.tamanho = TIPOS[w.tipo].padrao;
     });
+    const com = p.widgets.filter(geomValida);
+    const sem = p.widgets.filter(w => !geomValida(w));
+    if (!com.length) migrarLegado(sem);
+    else {
+      com.forEach(ajustar);
+      resolver(com, null, false);
+      sem.forEach(w => {
+        const t = TIPOS[w.tipo];
+        w.w = LEGADO[w.tamanho] ? LEGADO[w.tamanho] * 4 : t.w;
+        w.h = t.h;
+        achar(w, com);
+        com.push(w);
+      });
+    }
+    p.widgets.forEach(w => { delete w.tamanho; });
+    if (JSON.stringify(p) !== antes) pendSalvar = true;
     return p;
   }
 
@@ -177,20 +286,27 @@
 
   const RENDER = { relogio: wRelogio, semana: wSemana, estatisticas: wEstatisticas, projetos: wProjetos };
 
-  function widget(w, i, n, d) {
+  function widget(w, d) {
     const t = TIPOS[w.tipo];
     const r = RENDER[w.tipo](d);
-    const nome = esc(t.nome);
+    const nomeT = App.t(t.nome);
+    const nome = esc(nomeT);
     const ctl = `<div class="ini-ctl">
-      <button type="button" class="ini-alca" data-acao="mover" data-foco="h:${w.id}" aria-label="Mover widget ${nome}, posição ${i + 1} de ${n}. Arraste ou use as setas do teclado" title="Arraste ou use as setas">${ALCA}</button>
-      <div class="ini-tams" role="group" aria-label="Tamanho do widget ${nome}">${Object.keys(TAMANHOS).map(k =>
-        `<button type="button" data-acao="tam" data-t="${k}" data-foco="t:${w.id}:${k}" aria-pressed="${w.tamanho === k}" aria-label="Tamanho ${TAMANHOS[k].nome}">${k}</button>`).join('')}</div>
-      <button type="button" class="ini-rm" data-acao="remover" data-foco="x:${w.id}" aria-label="Remover widget ${nome}" title="Remover">${icone('x')}</button>
+      <button type="button" class="ini-alca" data-acao="mover" data-foco="h:${w.id}" aria-label="${esc(App.t('Mover widget {nome}. Arraste ou use as setas do teclado (Shift = 4 passos)', { nome: nomeT }))}" title="${esc(App.t('Arraste ou use as setas'))}">${ALCA}</button>
+      <button type="button" class="ini-rm" data-acao="remover" data-foco="x:${w.id}" aria-label="${esc(App.t('Remover widget {nome}', { nome: nomeT }))}" title="${esc(App.t('Remover'))}">${icone('x')}</button>
     </div>`;
-    return `<section class="ini-w t-${w.tipo} ${w.id === novoId ? 'entra' : ''}" data-id="${esc(w.id)}" data-tam="${w.tamanho}" style="--span:${TAMANHOS[w.tamanho].span}" aria-labelledby="ini-t-${esc(w.id)}">
+    const rotulo = {
+      e: 'Redimensionar widget {nome}: largura. Use as setas esquerda e direita (Shift = 4 passos)',
+      s: 'Redimensionar widget {nome}: altura. Use as setas para cima e para baixo (Shift = 4 passos)',
+      se: 'Redimensionar widget {nome}: largura e altura. Use as setas (Shift = 4 passos)'
+    };
+    const redim = Object.keys(rotulo).map(b =>
+      `<button type="button" class="ini-redim ini-redim-${b}" data-borda="${b}" data-foco="r:${w.id}:${b}" aria-label="${esc(App.t(rotulo[b], { nome: nomeT }))}"></button>`).join('');
+    return `<section class="ini-w t-${w.tipo} ${w.id === novoId ? 'entra' : ''}" data-id="${esc(w.id)}" style="--gx:${w.x};--gy:${w.y};--gw:${w.w};--gh:${w.h}" aria-labelledby="ini-t-${esc(w.id)}">
       ${ctl}
       <header class="ini-w-cab"><h2 id="ini-t-${esc(w.id)}">${nome}</h2><div class="ini-w-acoes">${r.acoes}</div></header>
       <div class="ini-w-corpo">${r.corpo}</div>
+      ${redim}
     </section>`;
   }
 
@@ -232,11 +348,11 @@
 
     const p = painel(), d = dados();
     diaRender = d.h;
-    const n = p.widgets.length;
+    const linhas = p.widgets.reduce((m, w) => Math.max(m, w.y + w.h), 0);
     raiz.classList.toggle('editando', editando);
     conteudo.innerHTML = `${hero(d)}
-      <div class="ini-grade" aria-label="Widgets do painel">${n ? p.widgets.map((w, i) => widget(w, i, n, d)).join('')
-        : '<p class="ini-vazio-geral cartao">Nenhum widget no painel. Use “Adicionar widget” para começar.</p>'}</div>`;
+      ${p.widgets.length ? `<div class="ini-grade" role="group" style="--linhas:${linhas}" aria-label="${esc(App.t('Widgets do painel'))}">${p.widgets.map(w => widget(w, d)).join('')}</div>`
+        : `<p class="ini-vazio-geral cartao">${esc(App.t('Nenhum widget no painel. Use “Adicionar widget” para começar.'))}</p>`}`;
 
     if (foco) { const alvo = conteudo.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus({ preventScroll: true }); }
     if (menuAberto && focoMenu) { const i = conteudo.querySelector('.ini-menu-i'); if (i) i.focus(); }
@@ -252,6 +368,7 @@
       deslizar(w, r0.left - r1.left, r0.top - r1.top);
     });
     if (aviso) { const m = aviso; aviso = ''; status.textContent = ''; setTimeout(() => { status.textContent = m; }, 50); }
+    if (pendSalvar) { pendSalvar = false; setTimeout(salvar, 0); } // grava o layout migrado/normalizado
   }
 
   // Anima um elemento de (dx, dy) de volta à posição natural.
@@ -267,17 +384,18 @@
 
   // ---------- Ações de layout ----------
   const salvar = () => App.salvar();
-  const idx = (p, id) => p.widgets.findIndex(w => w.id === id);
 
   function adicionar(tipo) {
     if (!TIPOS[tipo]) return;
     const p = painel();
-    const w = { id: App.u.id('w'), tipo, tamanho: TIPOS[tipo].padrao };
+    const w = { id: App.u.id('w'), tipo, x: 0, y: 0, w: TIPOS[tipo].w, h: TIPOS[tipo].h };
+    achar(w, p.widgets);
     p.widgets.push(w);
+    p.widgets.sort(porPosicao);
     novoId = w.id;
     menuAberto = false; subTipos = false;
     focoPend = 'mais';
-    aviso = `Widget ${TIPOS[tipo].nome} adicionado`;
+    aviso = App.t('Widget {nome} adicionado', { nome: App.t(TIPOS[tipo].nome) });
     salvar();
   }
 
@@ -289,7 +407,9 @@
       const w = p.widgets.find(x => x.id === id);
       if (!w) return;
       p.widgets = p.widgets.filter(x => x.id !== id);
-      aviso = `Widget ${TIPOS[w.tipo].nome} removido`;
+      resolver(p.widgets, null, true); // os de baixo sobem para ocupar o vazio
+      p.widgets.sort(porPosicao);
+      aviso = App.t('Widget {nome} removido', { nome: App.t(TIPOS[w.tipo].nome) });
       focoPend = 'mais';
       salvar();
     };
@@ -298,97 +418,199 @@
     setTimeout(fim, 220);
   }
 
-  function tamanho(id, t) {
-    const w = painel().widgets.find(x => x.id === id);
-    if (!w || !TAMANHOS[t] || w.tamanho === t) return;
-    w.tamanho = t;
-    aviso = `Widget ${TIPOS[w.tipo].nome}: tamanho ${TAMANHOS[t].nome}`;
-    focoPend = `t:${id}:${t}`;
-    salvar();
-  }
-
-  function moverPara(id, alvo) {
+  // Grava o layout `copia` (já resolvido) em estado.painel; se nada mudou, só redesenha (desfaz o arrasto visual).
+  function confirmar(copia, mov, foco, modo) {
     const p = painel();
-    const i = idx(p, id);
-    const j = Math.max(0, Math.min(p.widgets.length - 1, alvo));
-    if (i < 0 || i === j) return;
-    const [w] = p.widgets.splice(i, 1);
-    p.widgets.splice(j, 0, w);
-    aviso = `Widget ${TIPOS[w.tipo].nome} movido para a posição ${j + 1} de ${p.widgets.length}`;
-    focoPend = `h:${id}`;
+    let mudou = false;
+    p.widgets.forEach(w => {
+      const c = copia.find(o => o.id === w.id);
+      if (!c) return;
+      ['x', 'y', 'w', 'h'].forEach(k => { if (w[k] !== c[k]) { w[k] = c[k]; mudou = true; } });
+    });
+    p.widgets.sort(porPosicao);
+    focoPend = foco;
+    if (!mudou) return desenhar();
+    const nome = App.t(TIPOS[mov.tipo].nome);
+    aviso = modo === 'mover'
+      ? App.t('Widget {nome} movido: coluna {x} de {n}, linha {y}', { nome, x: mov.x + 1, n: COLS, y: mov.y + 1 })
+      : App.t('Widget {nome} redimensionado: largura {w} de {n} colunas, altura {h} linhas', { nome, w: mov.w, n: COLS, h: mov.h });
     salvar();
   }
 
-  // ---------- Arrastar (mouse e toque) ----------
-  const dentro = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-  const filhos = a => [...a.grade.children].filter(c => c.classList.contains('ini-w'));
-
-  function posicionar(a) {
-    a.el.style.transform = 'none';
-    const r = a.el.getBoundingClientRect();
-    a.el.style.transform = `translate(${a.x - a.gx - r.left}px, ${a.y - a.gy - r.top}px)`;
+  // Aplica `rect` a um widget: empurra os que colidem para baixo e compacta os demais para cima.
+  function alterar(id, rect, foco, modo) {
+    const copia = clonar(painel().widgets);
+    const mov = copia.find(w => w.id === id);
+    if (!mov) return;
+    Object.assign(mov, rect);
+    resolver(copia, mov, true);
+    confirmar(copia, mov, foco, modo);
   }
 
-  function verificarTroca(a) {
-    const outros = filhos(a).filter(c => c !== a.el);
-    if (a.bloqueio && !dentro(a.bloqueio.getBoundingClientRect(), a.x, a.y)) a.bloqueio = null;
-    const alvo = outros.find(c => c !== a.bloqueio && dentro(c.getBoundingClientRect(), a.x, a.y));
-    if (!alvo) return;
-    const antes = new Map(outros.map(c => [c, c.getBoundingClientRect()]));
-    const todos = filhos(a);
-    // move o alvo (nunca o arrastado, para não perder o ponteiro)
-    if (todos.indexOf(alvo) < todos.indexOf(a.el)) a.el.after(alvo); else a.el.before(alvo);
-    a.bloqueio = alvo;
-    posicionar(a);
-    if (!reduzido()) antes.forEach((r0, c) => { const r1 = c.getBoundingClientRect(); deslizar(c, r0.left - r1.left, r0.top - r1.top); });
+  // Teclado: setas movem/redimensionam um passo (Shift = 4).
+  function moverTeclado(id, dx, dy) {
+    const p = painel();
+    const w = p.widgets.find(x => x.id === id);
+    if (!w) return;
+    const topo = p.widgets.filter(o => o !== w).reduce((m, o) => Math.max(m, o.y + o.h), 0);
+    const x = clamp(w.x + dx, 0, COLS - w.w), y = clamp(w.y + dy, 0, topo);
+    if (x === w.x && y === w.y) return;
+    alterar(id, { x, y, w: w.w, h: w.h }, `h:${id}`, 'mover');
+  }
+
+  function redimTeclado(id, borda, dx, dy) {
+    const w = painel().widgets.find(x => x.id === id);
+    if (!w) return;
+    const m = TIPOS[w.tipo].min;
+    const nw = borda.includes('e') ? clamp(w.w + dx, m.w, COLS - w.x) : w.w;
+    const nh = borda.includes('s') ? clamp(w.h + dy, m.h, MAXH) : w.h;
+    if (nw === w.w && nh === w.h) return;
+    alterar(id, { x: w.x, y: w.y, w: nw, h: nh }, `r:${id}:${borda}`, 'redim');
+  }
+
+  // ---------- Mover e redimensionar (mouse e toque) ----------
+  // Encaixa uma coordenada bruta (unidades, fracionária): atrai para a borda de outro widget a até `lim` unidades; senão, arredonda.
+  // `desloc` = posição das minhas bordas relativas à coordenada (ex.: [0, largura]).
+  function encaixar(bruto, desloc, alvos, lim) {
+    let melhor = null;
+    desloc.forEach(d => alvos.forEach(t => {
+      const dist = Math.abs(bruto + d - t);
+      if (dist <= lim && (!melhor || dist < melhor.dist)) melhor = { dist, v: t - d };
+    }));
+    return melhor ? melhor.v : Math.round(bruto);
+  }
+
+  const escrever = (el, w) => {
+    el.style.setProperty('--gx', w.x); el.style.setProperty('--gy', w.y);
+    el.style.setProperty('--gw', w.w); el.style.setProperty('--gh', w.h);
+  };
+
+  // Linhas finas de acento nas bordas que coincidem com as de outros widgets (ou na largura/altura igual, ao redimensionar).
+  function desenharGuias(a, r, outros) {
+    const g = a.gap / 2, linhas = [];
+    const xs = a.modo === 'mover' ? [0, 1] : a.borda.includes('e') ? [1] : [];
+    const ys = a.modo === 'mover' ? [0, 1] : a.borda.includes('s') ? [1] : [];
+    const ex = [r.x, r.x + r.w], ey = [r.y, r.y + r.h];
+    outros.forEach(o => {
+      const ox = [o.x, o.x + o.w], oy = [o.y, o.y + o.h];
+      const y0 = Math.min(r.y, o.y) * LINHA + g, y1 = Math.max(r.y + r.h, o.y + o.h) * LINHA - g;
+      const x0 = Math.min(r.x, o.x) * a.cw + g, x1 = Math.max(r.x + r.w, o.x + o.w) * a.cw - g;
+      xs.forEach(i => { if (ox.includes(ex[i]) || (a.modo === 'redim' && o.w === r.w)) linhas.push(`<i class="ini-guia v" style="left:${ex[i] * a.cw + (i ? -g : g)}px;top:${y0}px;height:${y1 - y0}px"></i>`); });
+      ys.forEach(i => { if (oy.includes(ey[i]) || (a.modo === 'redim' && o.h === r.h)) linhas.push(`<i class="ini-guia h" style="top:${ey[i] * LINHA + (i ? -g : g)}px;left:${x0}px;width:${x1 - x0}px"></i>`); });
+    });
+    a.guias.innerHTML = linhas.join('');
+  }
+
+  // Do ponteiro ao retângulo encaixado; empurra os outros (sem compactar) e atualiza a pré-visualização.
+  function previa(a) {
+    const gr = a.grade.getBoundingClientRect();
+    const px = a.x - gr.left - a.ox, py = a.y - gr.top - a.oy; // borda de referência, em px, relativa à grade
+    const outros = a.base.filter(w => w.id !== a.id);
+    const alvosX = outros.flatMap(o => [o.x, o.x + o.w]);
+    const alvosY = outros.flatMap(o => [o.y, o.y + o.h]);
+    const limX = IMA / a.cw, limY = IMA / LINHA;
+    const m = TIPOS[a.eu.tipo].min;
+    const r = { x: a.eu.x, y: a.eu.y, w: a.eu.w, h: a.eu.h };
+    if (a.modo === 'mover') {
+      const topo = outros.reduce((t, o) => Math.max(t, o.y + o.h), 0);
+      r.x = clamp(encaixar(px / a.cw, [0, r.w], alvosX, limX), 0, COLS - r.w);
+      r.y = clamp(encaixar(py / LINHA, [0, r.h], alvosY, limY), 0, topo);
+    } else {
+      if (a.borda.includes('e')) {
+        const dir = encaixar(px / a.cw, [0], alvosX.concat(outros.map(o => r.x + o.w)), limX);
+        r.w = clamp(dir - r.x, m.w, COLS - r.x);
+      }
+      if (a.borda.includes('s')) {
+        const base = encaixar(py / LINHA, [0], alvosY.concat(outros.map(o => r.y + o.h)), limY);
+        r.h = clamp(base - r.y, m.h, MAXH);
+      }
+    }
+    const copia = clonar(a.base);
+    const mov = copia.find(w => w.id === a.id);
+    Object.assign(mov, r);
+    resolver(copia, mov, false);
+    a.prev = copia; a.alvo = mov;
+    copia.forEach(w => { if (!(a.modo === 'mover' && w.id === a.id)) escrever(a.els.get(w.id), w); });
+    if (a.modo === 'mover') {
+      a.el.style.transform = `translate(${px - a.eu.x * a.cw}px, ${py - a.eu.y * LINHA}px)`;
+      escrever(a.fantasma, mov);
+    }
+    a.grade.style.setProperty('--linhas', copia.reduce((t, w) => Math.max(t, w.y + w.h), 0) + 6);
+    desenharGuias(a, mov, copia.filter(w => w.id !== a.id));
   }
 
   function rolar() {
     const a = arrastando;
     if (!a) return;
     const dy = a.y < 70 ? -14 : a.y > window.innerHeight - 70 ? 14 : 0;
-    if (dy) { const y0 = window.scrollY; window.scrollBy(0, dy); if (window.scrollY !== y0) { posicionar(a); verificarTroca(a); } }
+    if (dy) { const y0 = window.scrollY; window.scrollBy(0, dy); if (window.scrollY !== y0 && a.moveu) previa(a); }
     a.raf = requestAnimationFrame(rolar);
   }
 
-  function iniciarArraste(ev, alca) {
-    if (arrastando || ev.button > 0) return;
-    const el = alca.closest('.ini-w');
+  // modo 'mover' (alça) ou 'redim' (borda 'e', 's' ou 'se'). A pré-visualização mexe só no DOM; o estado muda ao soltar.
+  function iniciarGesto(ev, ctl, modo, borda) {
+    if (arrastando || ev.button > 0 || movel()) return;
+    const el = ctl.closest('.ini-w');
     if (!el) return;
+    const grade = el.parentElement;
+    const base = clonar(painel().widgets);
+    const eu = base.find(w => w.id === el.dataset.id);
+    if (!eu) return;
     ev.preventDefault();
-    const r = el.getBoundingClientRect();
-    const a = arrastando = { el, alca, grade: el.parentElement, id: el.dataset.id, gx: ev.clientX - r.left, gy: ev.clientY - r.top, x: ev.clientX, y: ev.clientY, bloqueio: null, raf: 0 };
-    try { alca.setPointerCapture(ev.pointerId); } catch (err) { /* sem captura */ }
-    el.classList.add('arrastando');
+    const gr = grade.getBoundingClientRect();
+    const cw = grade.clientWidth / COLS;
+    const gap = Math.max(0, 2 * (el.getBoundingClientRect().left - gr.left - eu.x * cw)); // folga entre cartões
+    const gx = ev.clientX - gr.left, gy = ev.clientY - gr.top;
+    const refX = modo === 'mover' ? eu.x : eu.x + eu.w, refY = modo === 'mover' ? eu.y : eu.y + eu.h;
+    const a = arrastando = {
+      modo, borda, el, ctl, grade, id: eu.id, base, eu: { ...eu }, cw, gap, prev: base, alvo: eu, raf: 0, fim: false, moveu: false,
+      ox: gx - refX * cw, oy: gy - refY * LINHA, x: ev.clientX, y: ev.clientY,
+      els: new Map([...grade.children].filter(c => c.classList.contains('ini-w')).map(c => [c.dataset.id, c])),
+      fantasma: null, guias: document.createElement('div')
+    };
+    a.guias.className = 'ini-guias';
+    a.guias.setAttribute('aria-hidden', 'true');
+    grade.append(a.guias);
+    if (modo === 'mover') {
+      a.fantasma = document.createElement('div');
+      a.fantasma.className = 'ini-fantasma';
+      a.fantasma.setAttribute('aria-hidden', 'true');
+      escrever(a.fantasma, eu);
+      grade.append(a.fantasma);
+    }
+    try { ctl.setPointerCapture(ev.pointerId); } catch (err) { /* sem captura */ }
+    el.classList.add(modo === 'mover' ? 'arrastando' : 'redimensionando');
     atual.raiz.classList.add('arrastando-ativo');
-    const mover = e => { a.x = e.clientX; a.y = e.clientY; posicionar(a); verificarTroca(a); };
+    atual.raiz.style.cursor = modo === 'mover' ? 'grabbing' : getComputedStyle(ctl).cursor;
+    const mover = e => { a.x = e.clientX; a.y = e.clientY; a.moveu = true; previa(a); };
+    const tecla = e => { if (e.key === 'Escape') encerrar(true); };
     const encerrar = cancelar => {
+      if (a.fim) return;
+      a.fim = true;
       cancelAnimationFrame(a.raf);
-      alca.removeEventListener('pointermove', mover);
-      alca.removeEventListener('pointerup', soltar);
-      alca.removeEventListener('pointercancel', cancelado);
+      ctl.removeEventListener('pointermove', mover);
+      ctl.removeEventListener('pointerup', soltar);
+      ctl.removeEventListener('pointercancel', cancelado);
+      document.removeEventListener('keydown', tecla);
+      a.guias.remove();
+      if (a.fantasma) a.fantasma.remove();
       atual.raiz.classList.remove('arrastando-ativo');
-      const ids = filhos(a).map(c => c.dataset.id);
+      atual.raiz.style.cursor = '';
       arrastando = null;
-      const p = painel();
-      const por = new Map(p.widgets.map(w => [w.id, w]));
-      const nova = ids.map(id => por.get(id)).filter(Boolean);
-      if (!cancelar && nova.length === p.widgets.length && nova.some((w, i) => w !== p.widgets[i])) {
-        p.widgets = nova;
-        aviso = `Widget ${TIPOS[por.get(a.id).tipo].nome} movido para a posição ${ids.indexOf(a.id) + 1} de ${ids.length}`;
-        focoPend = `h:${a.id}`;
-        salvar();
-      } else {
-        focoPend = `h:${a.id}`;
-        desenhar();
-      }
+      const foco = modo === 'mover' ? `h:${a.id}` : `r:${a.id}:${borda}`;
+      if (cancelar || !a.moveu) { focoPend = foco; return desenhar(); } // Esc, cancelamento ou clique sem arrastar
+      const copia = clonar(a.base);
+      const mov = copia.find(w => w.id === a.id);
+      Object.assign(mov, { x: a.alvo.x, y: a.alvo.y, w: a.alvo.w, h: a.alvo.h });
+      resolver(copia, mov, true); // ao soltar, empurra quem colide e compacta o resto para cima
+      confirmar(copia, mov, foco, modo);
     };
     const soltar = () => encerrar(false);
     const cancelado = () => encerrar(true);
-    alca.addEventListener('pointermove', mover);
-    alca.addEventListener('pointerup', soltar);
-    alca.addEventListener('pointercancel', cancelado);
-    posicionar(a);
+    ctl.addEventListener('pointermove', mover);
+    ctl.addEventListener('pointerup', soltar);
+    ctl.addEventListener('pointercancel', cancelado);
+    document.addEventListener('keydown', tecla);
     a.raf = requestAnimationFrame(rolar);
   }
 
@@ -411,7 +633,6 @@
       case 'toggle': return item && App.itens.concluir(item.id, !item.feito);
       case 'abrir': return item && App.abrirItem(item);
       case 'projeto': { const pr = App.estado.projetos.find(x => x.id === el.dataset.id); return pr && App.abrirProjeto(pr); }
-      case 'tam': return w && tamanho(w.dataset.id, el.dataset.t);
       case 'remover': return w && remover(w.dataset.id);
       default:
     }
@@ -419,11 +640,14 @@
 
   function teclar(ev) {
     const alca = ev.target.closest('.ini-alca');
-    if (alca) {
-      const id = alca.closest('.ini-w').dataset.id;
-      const p = painel(), i = idx(p, id);
-      const alvo = { ArrowLeft: i - 1, ArrowUp: i - 1, ArrowRight: i + 1, ArrowDown: i + 1, Home: 0, End: p.widgets.length - 1 }[ev.key];
-      if (alvo !== undefined) { ev.preventDefault(); moverPara(id, alvo); }
+    const redim = ev.target.closest('.ini-redim');
+    if (alca || redim) {
+      const d = DIR[ev.key];
+      if (!d || ev.altKey || ev.ctrlKey || ev.metaKey || arrastando || movel()) return;
+      ev.preventDefault();
+      const id = (alca || redim).closest('.ini-w').dataset.id;
+      const k = ev.shiftKey ? 4 : 1;
+      if (alca) moverTeclado(id, d[0] * k, d[1] * k); else redimTeclado(id, redim.dataset.borda, d[0] * k, d[1] * k);
       return;
     }
     if (ev.target.closest('.ini-menu')) {
@@ -465,7 +689,12 @@
       editando = false; menuAberto = false; subTipos = false; focoMenu = false; semanaOff = 0; diaSel = null; novoId = null; arrastando = null; aviso = ''; focoPend = null;
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('keydown', teclar);
-      raiz.addEventListener('pointerdown', ev => { const alca = ev.target.closest('.ini-alca'); if (alca) iniciarArraste(ev, alca); });
+      raiz.addEventListener('pointerdown', ev => {
+        const alca = ev.target.closest('.ini-alca');
+        if (alca) return iniciarGesto(ev, alca, 'mover');
+        const redim = ev.target.closest('.ini-redim');
+        if (redim) iniciarGesto(ev, redim, 'redim', redim.dataset.borda);
+      });
       desenhar();
       clearInterval(relogio);
       relogio = setInterval(tick, 1000);

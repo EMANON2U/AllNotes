@@ -1,1 +1,44 @@
-/* Estilos da visão Gastos (fase 1). */
+/* Visão Gastos (fase 1). */
+.visao-gastos { min-width: 0; }
+.gs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.gs-card { padding: 18px 20px; min-width: 0; }
+.gs-rotulo { font-size: 13px; font-weight: 600; color: var(--fg2); }
+.gs-valor { margin-top: 6px; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gs-card.ok .gs-valor { color: var(--green); }
+.gs-card.pend .gs-valor { color: var(--alerta); }
+
+.gs-bloco { padding: 20px; margin-bottom: 24px; }
+.gs-bloco h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.gs-listas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.gs-lh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 6px; }
+.gs-ln { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.gs-ln i, .gs-lista i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.gs-lv { font-size: 14px; font-variant-numeric: tabular-nums; }
+.gs-lp { color: var(--fg2); }
+.gs-listas .barra { height: 4px; }
+
+.gs-itens { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.gs-linha {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, auto) minmax(90px, auto) auto; align-items: center; gap: 8px 18px;
+  padding: 12px 18px; cursor: pointer; border-radius: var(--raio-in);
+}
+.gs-linha + .gs-linha { border-top: 1px solid var(--linha); border-top-left-radius: 0; border-top-right-radius: 0; }
+.gs-linha:hover { background: var(--card2); }
+.gs-tit { min-width: 0; }
+.gs-nome { font-size: 15px; font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
+.gs-linha.paga .gs-nome { color: var(--fg2); }
+.gs-sub { display: flex; flex-wrap: wrap; align-items: center; font-size: 12.5px; line-height: 18px; color: var(--fg2); }
+.gs-lista { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.gs-val { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gs-r { display: none; font-size: 11.5px; color: var(--fg2); }
+.gs-btn { justify-self: end; }
+.visao-gastos .vazio p { margin: 0; }
+.gs-vazio-ico { margin: 0 auto 12px; }
+
+@media (max-width: 720px) {
+  .gs-linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .gs-tit { grid-column: 1 / -1; }
+  .gs-val { text-align: left; }
+  .gs-r { display: block; }
+  .gs-btn { grid-column: 1 / -1; justify-self: start; }
+}

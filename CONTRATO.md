@@ -46,6 +46,13 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem lista*/, subcategoria
          lembrete /*null|'HH:MM' no dia de data*/,
          subtarefas: [{ t, feito }], criadoEm, atualizadoEm, excluidoEm /*ISO|null*/ }
 
+// Campos extras de item (js/recorrencia.js), opcionais:
+//   recorrenciaProx /*id da próxima ocorrência criada ao concluir*/, recorrenciaOrig /*cópia da recorrencia original, para desfazer ao reabrir*/,
+//   lembreteDisparadoEm /*chave `${data} ${lembrete}` do último aviso; muda a data/hora = avisa de novo*/
+// Ao concluir item com recorrencia: cria cópia com nova data (recorrencia vai para a cópia; no original fica null + recorrenciaProx/Orig).
+// Ao reabrir: se a próxima não foi concluída nem editada, é apagada e a recorrencia volta ao original.
+// Preferência extra: estado.prefs.avisosPerguntado (bool) — o pedido de permissão de notificação só aparece uma vez.
+
 projeto = { id, nome, descricao, coluna, ferramenta, local, link, cor, inicio, notas, etapas: [{ t, feito }],
             ordem, criadoEm, atualizadoEm, excluidoEm }
 // Nome do status = nome da coluna. Progresso = tarefas ligadas (projetoId) concluídas + etapas, se houver tarefas ligadas usa só elas.

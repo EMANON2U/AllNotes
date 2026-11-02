@@ -1,4 +1,118 @@
-/* Fase 1 (D): repetição e lembretes. Ainda vazio. */
+/* Fase 1 (D): repetição de itens e lembretes. */
 (function () {
   'use strict';
+  const { parse, iso, hoje } = App.u;
+  const EN = App.I18N.en;
+  EN['Próxima em {data}'] = 'Next on {data}';
+  EN['Lembrete: {titulo}'] = 'Reminder: {titulo}';
+  EN['Abrir'] = 'Open';
+  EN['Ativar avisos'] = 'Enable alerts';
+  EN['Ative os avisos para receber lembretes fora do site'] = 'Enable alerts to get reminders outside the site';
+
+  // ---------- Repetição ----------
+  const processando = new Set();
+
+  function somar(data, freq, n) {
+    const d = parse(data || hoje());
+    if (freq === 'diaria') return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+    if (freq === 'semanal') return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n));
+    const meses = freq === 'anual' ? 12 * n : n;
+    const alvo = new Date(d.getFullYear(), d.getMonth() + meses, 1);
+    const ultimo = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate();
+    return iso(new Date(alvo.getFullYear(), alvo.getMonth(), Math.min(d.getDate(), ultimo)));
+  }
+
+  function proxima(item) {
+    const rec = item.recorrencia;
+    if (!rec || processando.has(item.id)) return;
+    if (!['diaria', 'semanal', 'mensal', 'anual'].includes(rec.freq)) return;
+    processando.add(item.id);
+    try {
+      const intervalo = Math.max(1, parseInt(rec.intervalo, 10) || 1);
+      const dados = JSON.parse(JSON.stringify(item));
+      for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm']) delete dados[k];
+      Object.assign(dados, {
+        data: somar(item.data, rec.freq, intervalo),
+        feito: false, coluna: null, valorPago: null, pago: false,
+        subtarefas: (item.subtarefas || []).map(s => ({ ...s, feito: false })),
+        recorrencia: { ...rec }
+      });
+      const nova = App.itens.criar(dados);
+      nova.atualizadoEm = nova.criadoEm; // marca "sem edição" para o desfazer; persiste no salvar abaixo
+      App.itens.atualizar(item.id, { recorrencia: null, recorrenciaProx: nova.id, recorrenciaOrig: { ...rec } });
+      App.toast(App.t('Próxima em {data}', { data: App.u.rotuloData(nova.data) }));
+    } finally {
+      processando.delete(item.id);
+    }
+  }
+
+  function desfazer(item) {
+    if (!item.recorrenciaProx || processando.has(item.id)) return;
+    processando.add(item.id);
+    try {
+      const prox = App.estado.itens.find(x => x.id === item.recorrenciaProx);
+      if (prox && !prox.excluidoEm && (prox.feito || prox.atualizadoEm !== prox.criadoEm)) return; // próxima já em uso: mantém a cadeia
+      if (prox && !prox.excluidoEm) App.itens.apagar(prox.id);
+      App.itens.atualizar(item.id, { recorrencia: item.recorrenciaOrig || null, recorrenciaProx: null, recorrenciaOrig: null });
+    } finally {
+      processando.delete(item.id);
+    }
+  }
+
+  App.on('item:concluido', ({ item }) => proxima(item));
+  App.on('item:reaberto', ({ item }) => desfazer(item));
+
+  // ---------- Lembretes ----------
+  const DIA = 864e5;
+  const disparados = new Set(); // guarda em memória caso a gravação falhe
+  const temNotificacao = () => typeof Notification !== 'undefined';
+  const chave = it => `${it.data} ${it.lembrete}`;
+
+  function quando(it) {
+    const [y, m, d] = it.data.slice(0, 10).split('-').map(Number);
+    const [h, mi] = it.lembrete.split(':').map(Number);
+    return new Date(y, m - 1, d, h || 0, mi || 0).getTime();
+  }
+
+  function avisar(it) {
+    App.toast(App.t('Lembrete: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } });
+    if (!temNotificacao() || Notification.permission !== 'granted') return;
+    try {
+      const n = new Notification(it.titulo, { body: `${App.u.rotuloData(it.data)} ${it.lembrete}`, tag: it.id });
+      n.onclick = () => { try { window.focus(); } catch (e) { /* ok */ } App.abrirItem(it); n.close(); };
+    } catch (e) { /* sem notificação de sistema */ }
+  }
+
+  function verificar() {
+    if (!App.estado) return;
+    const agora = Date.now();
+    let pendente = false;
+    for (const it of App.ativos(App.estado.itens).slice()) {
+      if (!it.lembrete || !it.data || it.feito) continue;
+      const k = chave(it);
+      if (it.lembreteDisparadoEm === k || disparados.has(it.id + '|' + k)) continue;
+      const t = quando(it);
+      if (isNaN(t)) continue;
+      if (t > agora) { pendente = true; continue; }
+      disparados.add(it.id + '|' + k);
+      if (agora - t <= DIA) avisar(it);
+      App.itens.atualizar(it.id, { lembreteDisparadoEm: k });
+    }
+    if (pendente) pedirPermissao();
+  }
+
+  function pedirPermissao() {
+    if (!temNotificacao() || Notification.permission !== 'default') return;
+    const prefs = App.estado.prefs;
+    if (prefs.avisosPerguntado) return;
+    prefs.avisosPerguntado = true;
+    App.salvar();
+    App.toast(App.t('Ative os avisos para receber lembretes fora do site'), {
+      acao: { rotulo: App.t('Ativar avisos'), fn: () => { try { Notification.requestPermission(); } catch (e) { /* ok */ } } }
+    });
+  }
+
+  setInterval(verificar, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verificar(); });
+  setTimeout(verificar, 1500);
 })();

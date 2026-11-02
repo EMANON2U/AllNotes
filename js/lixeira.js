@@ -1,10 +1,146 @@
-/* Stub da fase 0: a lixeira entra na fase 1. */
+/* Visão lixeira: itens, projetos e janelas excluídos. Some de vez após 30 dias. */
 (function () {
   'use strict';
+  const { esc, icone, iso, fmtData, pl } = App.u;
+  const t = App.t;
+
+  const DIA = 864e5, PRAZO_DIAS = 30;
+  const GRUPOS = [
+    { tipo: 'item', nome: 'Tarefas e itens', lista: () => App.estado.itens, titulo: x => x.titulo, vazio: 'Sem título' },
+    { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
+    { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' }
+  ];
+
+  let atual = null;
+  let lote = false; // true enquanto apaga/restaura em lote: 'mudou' não redesenha a cada passo
+
+  const idade = x => Date.now() - new Date(x.excluidoEm).getTime();
+  const diasRestantes = x => Math.max(0, PRAZO_DIAS - Math.floor(idade(x) / DIA));
+  const excluidos = lista => lista.filter(x => x.excluidoEm).sort((a, b) => b.excluidoEm.localeCompare(a.excluidoEm));
+
+  function apagarJanela(id) {
+    // itens da janela saem junto: sem a janela, a normalização os levaria para 'tarefas'
+    App.estado.itens = App.estado.itens.filter(i => i.janelaId !== id);
+    App.estado.janelas = App.estado.janelas.filter(j => j.id !== id);
+    App.salvar();
+  }
+  const apagar = (tipo, id) => {
+    if (tipo === 'item') App.itens.apagar(id);
+    else if (tipo === 'projeto') App.projetos.apagar(id);
+    else apagarJanela(id);
+  };
+  const restaurar = (tipo, id) => {
+    if (tipo === 'item') App.itens.restaurar(id);
+    else if (tipo === 'projeto') App.projetos.restaurar(id);
+    else App.janelas.restaurar(id);
+  };
+
+  // Apaga de vez o que passou de 30 dias. Retorna quantos foram removidos.
+  function purgar() {
+    const velhos = [];
+    for (const g of GRUPOS) for (const x of g.lista()) if (x.excluidoEm && idade(x) > PRAZO_DIAS * DIA) velhos.push({ tipo: g.tipo, id: x.id });
+    if (!velhos.length) return 0;
+    lote = true;
+    try { velhos.forEach(v => apagar(v.tipo, v.id)); } finally { lote = false; }
+    return velhos.length;
+  }
+
+  function todos() {
+    return GRUPOS.map(g => ({ ...g, itens: excluidos(g.lista()) })).filter(g => g.itens.length);
+  }
+
+  function linha(g, x, st) {
+    const chave = g.tipo + ':' + x.id;
+    const restam = diasRestantes(x);
+    const titulo = g.titulo(x) || t(g.vazio);
+    const quando = t('Excluído em {data}', { data: fmtData(iso(new Date(x.excluidoEm))) });
+    const falta = restam === 0 ? t('Some hoje') : t(restam === 1 ? '{n} dia restante' : '{n} dias restantes', { n: restam });
+    const acoes = st.confirma === chave
+      ? `<span class="lx-confirma" role="group" aria-label="${esc(t('Confirmar'))}"><span>${esc(t('Excluir para sempre?'))}</span>
+          <button type="button" class="link perigo" data-acao="apagar-sim" data-tipo="${g.tipo}" data-id="${esc(x.id)}">${esc(t('Excluir'))}</button>
+          <button type="button" class="link" data-acao="cancelar" data-foco="r:${esc(chave)}:nao">${esc(t('Cancelar'))}</button></span>`
+      : `<button type="button" class="link forte" data-acao="restaurar" data-tipo="${g.tipo}" data-id="${esc(x.id)}" data-foco="r:${esc(chave)}:rest">${esc(t('Restaurar'))}</button>
+         <button type="button" class="link perigo" data-acao="apagar" data-chave="${esc(chave)}" data-foco="r:${esc(chave)}:del">${esc(t('Excluir para sempre'))}</button>`;
+    return `<li class="lx-linha">
+      <div class="lx-txt">
+        <div class="lx-titulo">${esc(titulo)}</div>
+        <div class="lx-meta">${esc(quando)}<span aria-hidden="true"> · </span><span class="${restam <= 3 ? 'lx-urgente' : ''}">${esc(falta)}</span></div>
+      </div>
+      <div class="lx-acoes">${acoes}</div>
+    </li>`;
+  }
+
+  function desenhar() {
+    if (!atual) return;
+    const { raiz } = atual;
+    const st = atual;
+    const grupos = todos();
+    const total = grupos.reduce((s, g) => s + g.itens.length, 0);
+    if (!total) st.confirma = null;
+
+    const esvaziar = !total ? ''
+      : st.confirma === 'todas'
+        ? `<span class="lx-confirma" role="group" aria-label="${esc(t('Confirmar'))}"><span>${esc(t('Excluir para sempre {n}?', { n: t(total === 1 ? '{n} item' : '{n} itens', { n: total }) }))}</span>
+            <button type="button" class="botao perigo" data-acao="esvaziar-sim">${esc(t('Excluir tudo'))}</button>
+            <button type="button" class="botao" data-acao="cancelar" data-foco="e:nao">${esc(t('Cancelar'))}</button></span>`
+        : `<button type="button" class="botao perigo" data-acao="esvaziar" data-foco="e:btn">${esc(t('Esvaziar lixeira'))}</button>`;
+
+    const corpo = total
+      ? grupos.map(g => `<section class="lx-grupo"><h2>${esc(t(g.nome))}<span class="c">${g.itens.length}</span></h2>
+          <ul class="cartao lx-lista">${g.itens.map(x => linha(g, x, st)).join('')}</ul></section>`).join('')
+      : `<div class="vazio"><div class="chip-icone lx-vazio-ico">${icone('lixeira')}</div><p>${esc(t('A lixeira está vazia.'))}</p></div>`;
+
+    const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+    raiz.innerHTML = `
+      <div class="cabeca">
+        <div class="cabeca-txt">
+          <h1 class="titulo-pagina">${esc(t('Lixeira'))}</h1>
+          <p class="subtitulo">${esc(total ? t(total === 1 ? '{n} item' : '{n} itens', { n: total }) + ' · ' + t('Some de vez após {n} dias', { n: PRAZO_DIAS }) : t('Some de vez após {n} dias', { n: PRAZO_DIAS }))}</p>
+        </div>
+        <div class="cabeca-ctl">${esvaziar}</div>
+      </div>
+      ${corpo}`;
+    if (foco) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+  }
+
+  function clicar(ev) {
+    const b = ev.target.closest('[data-acao]');
+    if (!b || !atual || !atual.raiz.contains(b)) return;
+    const { acao, tipo, id, chave } = b.dataset;
+    if (acao === 'apagar') { atual.confirma = chave; return desenhar(); }
+    if (acao === 'esvaziar') { atual.confirma = 'todas'; return desenhar(); }
+    if (acao === 'cancelar') { atual.confirma = null; return desenhar(); }
+    if (acao === 'apagar-sim') { atual.confirma = null; apagar(tipo, id); return; }
+    if (acao === 'esvaziar-sim') {
+      const alvos = [];
+      for (const g of GRUPOS) for (const x of g.lista()) if (x.excluidoEm) alvos.push({ tipo: g.tipo, id: x.id });
+      atual.confirma = null;
+      lote = true;
+      try { alvos.forEach(v => apagar(v.tipo, v.id)); } finally { lote = false; }
+      desenhar();
+      App.toast(t('Lixeira esvaziada'));
+      return;
+    }
+    if (acao === 'restaurar') {
+      restaurar(tipo, id);
+      App.toast(t(tipo === 'item' ? 'Item restaurado' : tipo === 'projeto' ? 'Projeto restaurado' : 'Janela restaurada'));
+    }
+  }
+
   App.registrarVisao('lixeira', {
     titulo: 'Lixeira',
     render(el) {
-      el.innerHTML = '<div class="em-breve cartao"><div class="chip-icone">' + App.u.icone('lixeira') + '</div><h1>Lixeira</h1><p>Em breve</p></div>';
+      purgar();
+      const raiz = document.createElement('div');
+      raiz.className = 'visao-lixeira';
+      el.append(raiz);
+      atual = { raiz, confirma: null };
+      raiz.addEventListener('click', clicar);
+      desenhar();
     }
   });
+  App.on('mudou', () => { if (!lote && atual && atual.raiz.isConnected) desenhar(); });
+
+  // Limpeza ao abrir o app (core.js já carregou e App.estado existe).
+  purgar();
 })();

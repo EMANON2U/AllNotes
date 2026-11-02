@@ -3,6 +3,7 @@
   'use strict';
   const { esc, icone, cv, pastel, dataCurta, pl } = App.u;
   const fmt = s => typeof App.u.fmtData === 'function' ? App.u.fmtData(s) : dataCurta(s);
+  Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Nova tarefa': 'New task' });
   let atual = null;
   const filtros = {}; // coluna escolhida por janela ('' = todos)
 
@@ -109,8 +110,12 @@
             <div class="etapa"><span class="mais">${icone('plus')}</span><input id="novaEtapa" placeholder="Adicionar etapa" aria-label="Adicionar etapa" autocomplete="off"></div>
           </div>
         </div>
-        ${lig.length ? `<div><p class="ghead">Tarefas ligadas · ${lig.filter(x => x.feito).length}/${lig.length}</p>
-          <div class="grupo">${lig.map(t => `<div class="etapa"><button type="button" class="e ${t.feito ? 'on' : ''}" data-tarefa="${t.id}" aria-pressed="${t.feito}"><span class="mini">${icone('check')}</span><span>${esc(t.titulo)}</span></button><button type="button" class="ib" data-abrir-tarefa="${t.id}" aria-label="Abrir tarefa" title="Abrir tarefa">${icone('ext')}</button></div>`).join('')}</div></div>` : ''}
+        <div><p class="ghead">${esc(App.t('Tarefas ligadas'))}${lig.length ? ` · ${lig.filter(x => x.feito).length}/${lig.length}` : ''}</p>
+          <div class="grupo">
+            ${lig.length ? lig.map(t => `<div class="etapa"><button type="button" class="e ${t.feito ? 'on' : ''}" style="flex:none" data-tarefa="${esc(t.id)}" aria-pressed="${!!t.feito}" aria-label="${esc(App.t('Concluir tarefa'))}"><span class="mini">${icone('check')}</span></button><button type="button" class="e ${t.feito ? 'on' : ''}" data-abrir-tarefa="${esc(t.id)}"><span>${esc(t.titulo)}</span></button></div>`).join('')
+              : `<div class="campo"><span class="val">${esc(App.t('Nenhuma tarefa ligada'))}</span></div>`}
+            <div class="etapa"><button type="button" class="link" data-acao="nova-tarefa">+ ${esc(App.t('Nova tarefa'))}</button></div>
+          </div></div>
         ${p.notas ? `<div><p class="ghead">Notas</p><div class="grupo"><div class="campo bloco"><p class="notas">${esc(p.notas)}</p></div></div></div>` : ''}
         <div class="rodape-acoes">
           <button type="button" class="link" data-acao="editar">Editar projeto</button>
@@ -131,8 +136,9 @@
           if (b.dataset.copiar) return App.copiar(b.dataset.copiar);
           if (b.dataset.etapa != null) return App.projetos.atualizar(p.id, { etapas: p.etapas.map((x, n) => n === +b.dataset.etapa ? { ...x, feito: !x.feito } : x) });
           if (b.dataset.rm != null) return App.projetos.atualizar(p.id, { etapas: p.etapas.filter((x, n) => n !== +b.dataset.rm) });
-          if (b.dataset.tarefa) { const t = App.estado.itens.find(x => x.id === b.dataset.tarefa); return App.itens.concluir(t.id, !t.feito); }
-          if (b.dataset.abrirTarefa) { const t = App.estado.itens.find(x => x.id === b.dataset.abrirTarefa); d.close(); return App.abrirItem(t); }
+          if (b.dataset.tarefa) { const t = App.estado.itens.find(x => x.id === b.dataset.tarefa); return t && App.itens.concluir(t.id, !t.feito); }
+          if (b.dataset.abrirTarefa) { const t = App.estado.itens.find(x => x.id === b.dataset.abrirTarefa); if (!t) return; d.close(); return App.abrirItem(t); }
+          if (b.dataset.acao === 'nova-tarefa') { d.close(); return App.abrirItem(null, { janelaId: 'tarefas', projetoId: p.id }); }
           if (b.dataset.acao === 'editar') { d.close(); return App.abrirProjeto(p); }
           if (b.dataset.acao === 'excluir') { d.close(); return App.projetos.excluir(p.id); }
         });

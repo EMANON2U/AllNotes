@@ -54,23 +54,48 @@
 .ini-menu-i small { font-size: 12.5px; color: var(--fg2); }
 
 /* ---------- Grade e widget ---------- */
-.ini-grade { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row dense; gap: clamp(12px, 1.6vw, 22px); }
-.ini-vazio-geral { grid-column: 1 / -1; margin: 0; padding: 48px 16px; text-align: center; color: var(--fg2); }
+/* Grade fina: 48 colunas fluidas × linhas de 8px. Cada widget guarda x, y, w, h em unidades (--gx, --gy, --gw, --gh).
+   A folga entre cartões (--gap) sai de dentro de cada célula; a grade a compensa com margem negativa. */
+.ini-grade {
+  --gap: clamp(12px, 1.4vw, 20px); --linhas: 0;
+  position: relative; height: calc(var(--linhas) * 8px); margin: calc(var(--gap) / -2);
+  transition: height var(--dur, .22s) var(--ease, ease);
+}
+.ini-vazio-geral { margin: 0; padding: 48px 16px; text-align: center; color: var(--fg2); }
 .ini-w {
-  position: relative; grid-column: span var(--span, 4); min-width: 0; display: flex; flex-direction: column; gap: clamp(12px, 1.4vw, 18px); padding: clamp(14px, 1.8vw, 24px);
-  container-type: inline-size; container-name: ini;
+  position: absolute; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: clamp(10px, 1.2vw, 16px); padding: clamp(14px, 1.8vw, 24px);
+  left: calc(var(--gx) / 48 * 100% + var(--gap) / 2); top: calc(var(--gy) * 8px + var(--gap) / 2);
+  width: calc(var(--gw) / 48 * 100% - var(--gap)); height: calc(var(--gh) * 8px - var(--gap));
+  container-type: size; container-name: ini;
   background: var(--card); border-radius: var(--raio-l, var(--raio)); box-shadow: var(--sombra-s, var(--sombra));
-  transition: opacity var(--dur, .2s) var(--ease, ease), box-shadow var(--dur, .2s) var(--ease, ease);
+  transition: left var(--dur, .22s) var(--ease, ease), top var(--dur, .22s) var(--ease, ease), width var(--dur, .22s) var(--ease, ease), height var(--dur, .22s) var(--ease, ease),
+    opacity var(--dur, .2s) var(--ease, ease), box-shadow var(--dur, .2s) var(--ease, ease);
 }
 .ini-w:hover { box-shadow: var(--sombra-m, var(--sombra)); }
+.ini-w:hover, .ini-w:focus-within { z-index: 8; }
 .editando .ini-w { box-shadow: 0 0 0 1.5px var(--acento-rail), var(--sombra-s, var(--sombra)); }
 .ini-w.entra { animation: ini-entra .3s var(--ease, cubic-bezier(.2, .8, .2, 1)); }
 .ini-w.saindo { opacity: 0; transform: scale(.96); transition: opacity .2s, transform .2s; pointer-events: none; }
-.ini-w.arrastando { z-index: 30; transition: none; opacity: .97; box-shadow: 0 0 0 1.5px var(--acento), 0 22px 56px rgba(16, 24, 40, .24); }
-.ini-w-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.ini-w.arrastando { z-index: 30; transition: none; opacity: .97; box-shadow: 0 0 0 1.5px var(--acento), var(--sombra-m, var(--sombra)); }
+.ini-w.redimensionando { z-index: 30; transition: opacity var(--dur, .2s) var(--ease, ease); box-shadow: 0 0 0 1.5px var(--acento), var(--sombra-m, var(--sombra)); }
+.ini-w-cab { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .ini-w-cab h2 { margin: 0; font-size: clamp(15px, 1.2vw, 17px); font-weight: 700; letter-spacing: -.02em; }
 .ini-w-acoes { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
-.ini-w-corpo { display: flex; flex-direction: column; gap: 14px; min-width: 0; flex: 1; }
+/* o corpo rola por dentro quando o conteúdo não cabe; o respiro evita cortar o anel de foco */
+.ini-w-corpo { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; flex: 1; overflow: auto; padding: 3px; margin: -3px; overscroll-behavior: contain; }
+
+/* alinhamento: espaço de destino ao mover e linhas-guia de acento ao encaixar */
+.ini-fantasma {
+  position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box;
+  left: calc(var(--gx) / 48 * 100% + var(--gap) / 2); top: calc(var(--gy) * 8px + var(--gap) / 2);
+  width: calc(var(--gw) / 48 * 100% - var(--gap)); height: calc(var(--gh) * 8px - var(--gap));
+  border: 2px dashed var(--acento); border-radius: var(--raio-l, var(--raio)); background: var(--acento-suave); opacity: .6;
+  transition: left .16s var(--ease, ease), top .16s var(--ease, ease);
+}
+.ini-guias { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.ini-guia { position: absolute; display: block; background: var(--acento); }
+.ini-guia.v { width: 1px; }
+.ini-guia.h { height: 1px; }
 .ini-vazio { margin: 0; padding: 18px 0; text-align: center; color: var(--fg2); }
 
 /* controles do widget: flutuam no canto; só em edição, ao passar o mouse ou com foco dentro */
@@ -89,15 +114,33 @@
 .ini-rm:hover { color: var(--erro); }
 .ini-alca svg { width: 20px; height: 20px; }
 .ini-rm svg { width: 16px; height: 16px; }
-.ini-tams { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--card); box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
-.ini-tams button { min-width: 30px; height: 26px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--fg2); font-size: 12.5px; font-weight: 600; transition: background var(--dur, .15s) var(--ease, ease), color var(--dur, .15s) var(--ease, ease); }
-.ini-tams button:hover { color: var(--fg); }
-.ini-tams button[aria-pressed="true"] { background: var(--acento-suave); color: #3E2FB0; }
+
+/* alças de redimensionar: borda direita, borda inferior e canto; mesma regra de visibilidade dos controles */
+.ini-redim {
+  position: absolute; z-index: 7; padding: 0; border: 0; background: none; touch-action: none;
+  opacity: 0; pointer-events: none; transition: opacity var(--dur, .2s) var(--ease, ease);
+}
+.ini-redim::after { content: ""; position: absolute; background: var(--acento); border-radius: 999px; transition: background var(--dur, .15s) var(--ease, ease); }
+.ini-redim-e { top: 32px; bottom: 28px; right: -8px; width: 16px; cursor: ew-resize; }
+.ini-redim-e::after { top: 50%; right: 6px; width: 4px; height: min(44px, 60%); transform: translateY(-50%); }
+.ini-redim-s { left: 28px; right: 28px; bottom: -8px; height: 16px; cursor: ns-resize; }
+.ini-redim-s::after { left: 50%; bottom: 6px; height: 4px; width: min(44px, 60%); transform: translateX(-50%); }
+.ini-redim-se { right: -8px; bottom: -8px; width: 28px; height: 28px; cursor: nwse-resize; }
+.ini-redim-se { --grip: var(--acento); }
+.ini-redim-se::after {
+  right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 0 0 8px 0;
+  background: linear-gradient(var(--grip), var(--grip)) right / 4px 100% no-repeat, linear-gradient(var(--grip), var(--grip)) bottom / 100% 4px no-repeat;
+}
+.editando .ini-redim, .ini-w:hover .ini-redim, .ini-w:focus-within .ini-redim, .ini-w.redimensionando .ini-redim { opacity: 1; pointer-events: auto; }
+.ini-redim-e:hover::after, .ini-redim-s:hover::after { background-color: var(--acento-texto); }
+.ini-redim-se:hover { --grip: var(--acento-texto); }
+.ini-redim:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; border-radius: 8px; }
+.visao-inicio.arrastando-ativo .ini-redim, .visao-inicio.arrastando-ativo .ini-alca { cursor: inherit; }
 
 /* ---------- Data e hora ---------- */
-.ini-relogio { display: flex; flex-direction: column; justify-content: center; gap: 6px; height: 100%; min-height: 96px; }
-.ini-hora { font-size: clamp(32px, 14cqi, 64px); line-height: 1.1; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.ini-data { color: var(--fg2); font-size: clamp(13px, 4.4cqi, 16px); }
+.ini-relogio { display: flex; flex-direction: column; justify-content: center; gap: 6px; height: 100%; }
+.ini-hora { font-size: clamp(24px, min(14cqi, 24cqh), 64px); line-height: 1.1; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ini-data { color: var(--fg2); font-size: clamp(12px, 4.4cqi, 16px); }
 
 /* ---------- Semana ---------- */
 .ini-faixa { font-size: 13px; color: var(--fg2); font-variant-numeric: tabular-nums; }
@@ -136,7 +179,7 @@
 /* ---------- Estatísticas ---------- */
 .ini-est { display: flex; flex-direction: column; gap: 8px; }
 .ini-grande { display: flex; align-items: baseline; gap: 2px; font-variant-numeric: tabular-nums; }
-.ini-grande strong { font-size: clamp(40px, 18cqi, 72px); line-height: 1.08; font-weight: 700; letter-spacing: -.05em; }
+.ini-grande strong { font-size: clamp(32px, min(18cqi, 22cqh), 72px); line-height: 1.08; font-weight: 700; letter-spacing: -.05em; }
 .ini-grande span { font-size: clamp(20px, 9cqi, 34px); font-weight: 600; color: var(--fg2); letter-spacing: -.03em; }
 .ini-rot { margin: 0; color: var(--fg2); font-size: 14px; }
 .ini-est .barra { grid-column: auto; height: 6px; }
@@ -156,7 +199,7 @@
   transition: transform var(--dur, .2s) var(--ease, ease), box-shadow var(--dur, .2s) var(--ease, ease);
 }
 .ini-proj:hover { transform: translateY(-2px); box-shadow: var(--sombra-m, 0 8px 20px rgba(16, 24, 40, .1)); }
-.ini-proj .miniatura { height: clamp(72px, 14cqi, 110px); }
+.ini-proj .miniatura { height: clamp(48px, min(14cqi, 26cqh), 110px); }
 .ini-proj .info { padding: 10px 6px 6px; }
 .ini-proj .nome { font-size: 14.5px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .ini-proj .progresso { margin-top: 4px; }
@@ -167,6 +210,31 @@
   .ini-dia .s { font-size: 11px; }
   .ini-row-t { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
+@container ini (max-width: 16rem) {
+  .ini-w-acoes { gap: 4px; }
+  .ini-dia .s { display: none; }
+  .ini-tira { gap: 2px; }
+  .ini-tiles { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ini-projs { grid-template-columns: minmax(0, 1fr); }
+}
+/* alturas: medidas na área de conteúdo do cartão (sem o respiro); abaixo disso o resto rola por dentro */
+@container ini (max-height: 18rem) {
+  .ini-dia { padding: 6px 0 4px; }
+  .ini-dia .c, .ini-dia-tit { display: none; }
+}
+@container ini (max-height: 14rem) {
+  .ini-tiles { display: none; }
+}
+@container ini (max-height: 12rem) {
+  .ini-proj .info { padding-top: 6px; }
+  .ini-proj .progresso { display: none; }
+}
+@container ini (max-height: 9rem) {
+  .ini-rot, .ini-est .barra { display: none; }
+}
+@container ini (max-height: 6.5rem) {
+  .ini-data { display: none; }
+}
 
 /* ---------- Animações ---------- */
 @keyframes ini-entra { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
@@ -175,14 +243,13 @@
   .visao-inicio *, .visao-inicio *::before, .visao-inicio *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---------- Larguras menores (sem layout dedicado de celular) ---------- */
-@media (max-width: 1000px) {
-  .ini-w[data-tam="P"] { grid-column: span 6; }
-  .ini-w[data-tam="M"], .ini-w[data-tam="G"] { grid-column: 1 / -1; }
-}
-@media (max-width: 720px) {
-  .ini-grade { grid-template-columns: minmax(0, 1fr); }
-  .ini-w, .ini-w[data-tam] { grid-column: 1 / -1; }
+/* ---------- Celular (< 720px): ignora x/y e empilha em largura total, na ordem; o layout salvo não muda ---------- */
+@media (max-width: 719.98px) {
+  .ini-grade { display: flex; flex-direction: column; gap: var(--gap); height: auto; margin: 0; transition: none; }
+  .ini-w { position: static; width: auto; height: auto; container-type: inline-size; }
+  .ini-w-corpo { flex: none; overflow: visible; }
+  .ini-relogio { height: auto; min-height: 96px; }
+  .ini-redim, .ini-alca, .ini-fantasma, .ini-guias { display: none; }
 }
 @media (max-width: 480px) {
   .ini-menu { right: 0; }
