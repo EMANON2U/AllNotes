@@ -46,8 +46,15 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .ct-situacao[data-situacao="sincronizado"] { color: var(--dinheiro); }
 .ct-situacao[data-situacao="offline"] { color: var(--alerta); }
 .ct-situacao[data-situacao="erro"] { color: var(--erro); }
+.ct-cota { margin: var(--esp-2) 0 0; font-size: 13.5px; color: var(--alerta); }
+.ct-amostra-tit { margin-top: var(--esp-3); font-size: 13.5px; }
+.ct-amostra { margin: var(--esp-1) 0 var(--esp-3); padding-left: var(--esp-5); color: var(--fg2); overflow-wrap: anywhere; }
 .ct-confirma { margin-top: var(--esp-4); padding: var(--esp-4); border-radius: var(--raio-s); border: 1px solid var(--erro); }
 .ct-confirma p { margin: 0; font-size: 14px; }
+.ct-confirma p + p { margin-top: var(--esp-2); }
+.aj-contagem { margin: var(--esp-3) 0; padding-left: var(--esp-5); font-size: 14px; }
+.aj-contagem li + li { margin-top: var(--esp-1); }
+.ct-confirma .ajustes-acoes { margin-top: var(--esp-3); }
 .ct-confirma .botao:disabled { opacity: .5; cursor: default; }
 
 @media (max-width: 720px) {

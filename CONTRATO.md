@@ -99,11 +99,19 @@ Visões re-renderizam ouvindo `'mudou'`. Nenhum módulo mexe no DOM de outro.
 App.contaAtiva                                 // definido por conta.js antes de core.js
 App.redesenhar()                               // redesenha a visão atual depois de dados chegarem de fora, sem subir a página
 App.registros = { NUNCA, TIPOS, validar(tipo, dados), paraEnvio(tipo, dados), mapa(), chave(),
-                  abrir(uid), recarregar(), aplicar(lista), carimbar(chave, t), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js
-App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), temPendencias(),
+                  abrir(uid), recarregar(), gravacaoFalhou(), aplicar(lista), carimbar(chave, t), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js
+App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), temPendencias(), cotaExcedida(),
              situacao(), definir(s), anonimoPendente(), responderAnonimo(anon, sim) }  // sync.js
 App.conta = { iniciar(), montarAjustes(secao), verificarSessao() }                     // conta.js
-// Eventos: 'registros:mudaram' { mudados: [chave], apagados: [{ k, t }] }, 'sync:situacao' 'sincronizado'|'sincronizando'|'offline'|'erro'
+App.lixeira = { purgar() }                                                             // lixeira.js; conta.js chama em executarPosPull
+App.prepararImportacao(obj)                    // { ok, novo, resumo: { itens, projetos, janelas: { apaga, mantem, novos }, descartados } } ou { ok: false, erro }; não troca nada
+App.aplicarImportacao(pronto)                  // troca o estado; { ok, copia } (copia = false: a cópia de segurança não coube)
+App.copiaAnterior()                            // { dados, em } da última cópia guardada, ou null; passa por prepararImportacao como um arquivo
+App.avisarArmazenamento()                      // disco cheio ou bloqueado: emite 'armazenamento:falhou' e mostra aviso
+App.u.tem(obj, chave)                          // Object.hasOwn para valor guardado que vira chave de tabela; use no lugar de obj[valor]
+App.u.localInvalido(texto)                     // pasta de projeto com aspas, crase, $, ;, | ou & (ou controle): nunca vira comando
+// Eventos: 'registros:mudaram' { mudados: [chave], apagados: [{ k, t }] }, 'sync:situacao' 'sincronizado'|'sincronizando'|'offline'|'erro',
+//          'sync:cota' boolean (limite da conta atingido), 'armazenamento:falhou'
 ```
 
 **Armazenamento neste navegador**
@@ -111,8 +119,8 @@ App.conta = { iniciar(), montarAjustes(secao), verificarSessao() }              
 | Chave | Conteúdo |
 | --- | --- |
 | `organizador-v3:<uid>` | Estado da conta; `estado.selos` guarda as datas de categorias, prefs, painel e perfil |
-| `organizador-v3:<uid>:sync` | `{ pendentes, lapides, rejeitados, cursor, completo }`: a fila sobrevive a recarregar |
-| `organizador-v3-backup:<uid>` | Cópia antes de importar |
+| `organizador-v3:<uid>:sync` | `{ pendentes, lapides, rejeitados, cursor, completo, cota?, cotaEm? }`: a fila sobrevive a recarregar |
+| `organizador-v3-backup:<uid>` (e `:em`) | Única cópia, do estado antes da última importação ou restauração, e a data dela; lida por "Restaurar cópia" |
 | `organizador-tema` | Só o tema, para `tema-inicial.js` não piscar |
 | `organizador-conta` | `{ id, email }`, para abrir offline com token vencido |
 | `organizador-v3`, `organizador-v3-anonimo-backup`, `organizador-v3-migracao` | Dados de antes do login, cópia deles e a resposta à pergunta (uma vez por navegador) |
@@ -123,7 +131,15 @@ App.conta = { iniciar(), montarAjustes(secao), verificarSessao() }              
 
 - Quem muda o estado não precisa saber de sincronização: basta chamar `App.salvar()`. A cada gravação, `core.js` compara cada registro com a última foto; conteúdo novo sem data nova ganha carimbo, e id que sumiu vira lápide. Mudança direta e `filter` em `estado.itens` entram sozinhos. Mudou o estado e não salvou = não sobe.
 - Mais novo vence, por registro. Lápide (`apagado = true`, `dados = {}`) mais nova apaga; registro mais novo vence lápide mais velha. Categorias, prefs e painel são um registro só: edições simultâneas não se somam.
-- Só deste aparelho (`SO_APARELHO` em `core.js`): `janela.visao`, `prefs.visao`, `prefs.avisosPerguntado`. Não sobem, não contam como mudança e não são sobrescritos pelo pull.
+- Só deste aparelho (`SO_APARELHO` em `core.js`): `janela.visao`, `item.lembreteDisparadoEm`, `prefs.visao`, `prefs.avisosPerguntado`. Não sobem, não contam como mudança e não são sobrescritos pelo pull. Quem grava um desses campos escreve direto e chama `App.salvar()`, nunca `App.itens.atualizar` (ele carimbaria o registro).
+- Carimbo de edição = `max(agora, última data conhecida do registro + 1 ms)`: relógio atrasado nunca gera edição "mais velha" que a versão que já existe.
+- Registro enviado que o banco não devolve (ele tinha data maior): o cliente lê a linha por id (`resolverFaltantes` em `sync.js`). Mesmo conteúdo ou apagada lá: vale a do banco. Conteúdo diferente: a edição local ganha data acima da do banco e sobe de novo (até 3 tentativas por rodada; depois a situação fica em `erro`).
+- Puxar acumula todas as páginas antes de mesclar e aplicar, para janelas e categorias chegarem antes dos itens que apontam para elas.
+- Cota por pessoa (20 mil registros, 50 MB): o banco recusa com `23514` e mensagem `cota_excedida`. O registro vai para `rejeitados` e fica no navegador; `sync:cota` avisa. Apagar algo tenta de novo o que foi recusado, no máximo uma vez por minuto.
+- Gravação em disco que falha (`gravar` em `core.js`) avisa na tela, e `sync.js` zera `completo` e `cursor`: o próximo carregamento puxa tudo de novo. Meta (`:sync`) que não grava fica na memória e a situação deixa de ser `sincronizado`.
+- Importar e restaurar cópia mostram contagens e pedem confirmação antes de trocar (`prepararImportacao` e `aplicarImportacao`). A troca preserva `perfil.aceite` da conta, não o do arquivo.
+- Termos: `VERSAO_TERMOS` (`conta.js`) é comparada com `perfil.aceite.versao` depois do primeiro pull; diferente ou ausente, a tela de aceite bloqueia o app até aceitar ou sair.
+- Valor guardado que indexa tabela (`TIPOS`, `FIXAS`, `PESO`, `LEGADO` etc.) passa por `Object.hasOwn`/`App.u.tem`; `rotear` captura erro de `render` e de `decodeURIComponent`, e `mostrarApp` nunca lança, para a sincronização sempre começar.
 - Puxar usa `recebido_em` como cursor, com folga de 2 minutos. `atualizado_em` não serve de cursor: edição feita offline chega com data antiga.
 - O gatilho do banco é a autoridade: recusa versão mais velha (a linha não volta no `RETURNING`, e o cliente puxa de novo) e troca data mais de 5 minutos no futuro por agora (o cliente adota a data devolvida).
 - Linha que o banco recusa por tamanho ou formato vai para `rejeitados`: não trava a fila, situação fica em `erro` e sai quando o registro mudar.

@@ -161,8 +161,12 @@
     },
     // Nome da janela e da coluna para exibir: os nomes embutidos (Tarefas, Projetos e colunas padrão) são traduzidos;
     // o dado salvo não muda e nomes dados pelo usuário ficam como estão.
-    nomeJanela: j => FIXAS[j.id] && j.nome === FIXAS[j.id]().nome ? App.t(j.nome) : j.nome,
-    nomeColuna: (j, c) => NOMES_COLUNAS[j.id] && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,
+    // Valor guardado que serve de chave de tabela: só vale chave própria do objeto ('toString', '__proto__' etc. não).
+    tem: (obj, k) => typeof k === 'string' && Object.hasOwn(obj, k),
+    nomeJanela: j => { const f = fixaDe(j.id); return f && j.nome === f.nome ? App.t(j.nome) : j.nome; },
+    nomeColuna: (j, c) => u.tem(NOMES_COLUNAS, j.id) && u.tem(NOMES_COLUNAS[j.id], c.id) && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,
+    // Pasta que vira `cd "<pasta>"` num terminal: nada que feche aspas ou encadeie comando.
+    localInvalido: s => typeof s === 'string' && LOCAL_PROIBIDO.test(s),
     rotuloData(s) {
       const d = u.dias(s);
       if (d === 0) return App.t('Hoje');
@@ -183,12 +187,12 @@
       return min === max ? u.brl(min) : `${u.brl(min)} – ${Number(max).toLocaleString(u.locale)}`;
     },
     cv: c => !c ? 'var(--gray)' : /^(#|rgb|hsl|var\()/.test(c) ? c : `var(--${c})`,
-    pastel: c => PASTEIS[c] ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} 24%, var(--card-solido))`,
+    pastel: c => u.tem(PASTEIS, c) ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} 24%, var(--card-solido))`,
     id: prefixo => (prefixo || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     agora: () => new Date().toISOString(),
     icone: nome => (Object.prototype.hasOwnProperty.call(ICONES, nome) && ICONES[nome]) || ICONES.janela,
     repeticao(r) {
-      if (!r || !REPETE[r.freq]) return '';
+      if (!r || !u.tem(REPETE, r.freq)) return '';
       const [um, varios] = REPETE[r.freq];
       const n = Math.max(1, Number(r.intervalo) || 1);
       return n === 1 ? App.t(um) : App.t(varios, { n });
@@ -214,6 +218,7 @@
     tarefas: { 'a-fazer': 'A fazer', fazendo: 'Fazendo', feito: 'Feito' },
     projetos: { ideia: 'Ideia', andamento: 'Em andamento', pausado: 'Pausado', concluido: 'Concluído' }
   };
+  const fixaDe = id => (Object.hasOwn(FIXAS, id) ? FIXAS[id]() : null); // id vem de dado salvo: 'toString' ou '__proto__' não é janela fixa
   const STATUS_V2 = { ideia: 'ideia', 'em andamento': 'andamento', andamento: 'andamento', pausado: 'pausado', concluido: 'concluido' };
   const colunaConcluida = j => j.colunas.find(c => c.concluida);
   const colunaAberta = j => j.colunas.find(c => !c.concluida) || j.colunas[0];
@@ -224,6 +229,8 @@
   const ID_OK = /^[^"'<>&`\\\u0000-\u001f]{1,128}$/;
   const COR_OK = /^(?:[\w-]{1,40}|#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/]{1,60}\)|var\(--[\w-]{1,40}\))$/i;
   const DATA_OK = /^\d{4}-\d{2}-\d{2}/;
+  const LOCAL_PROIBIDO = /["`$;|&\u0000-\u001f\u007f]/; // aspas, crase, $, ;, |, & e quebra de linha ou outro controle
+  const TIPOS_PAINEL = ['relogio', 'semana', 'estatisticas', 'projetos']; // os mesmos de TIPOS em js/inicio.js
   const LIMITE_REGISTRO = 256 * 1024, LIMITE_LISTA = 50000;
   const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
   const ms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
@@ -274,6 +281,7 @@
       if ('recorrenciaOrig' in o) o.recorrenciaOrig = limparRepeticao(o.recorrenciaOrig);
     } else if (tipo === 'projeto') {
       if ('link' in o) o.link = linkSeguro(o.link);
+      if ('local' in o && LOCAL_PROIBIDO.test(o.local)) o.local = ''; // vira comando de terminal: caminho com aspas ou ; | & não entra
       if ('inicio' in o && !(typeof o.inicio === 'string' && DATA_OK.test(o.inicio))) o.inicio = null;
     } else {
       if ('tipo' in o && !['tarefas', 'projetos', 'custom'].includes(o.tipo)) o.tipo = 'custom';
@@ -294,7 +302,7 @@
     return novo;
   };
   const limparPainel = o => {
-    const widgets = Array.isArray(o.widgets) ? o.widgets.filter(objeto) : [];
+    const widgets = Array.isArray(o.widgets) ? o.widgets.filter(w => objeto(w) && typeof w.tipo === 'string' && TIPOS_PAINEL.includes(w.tipo)) : [];
     widgets.forEach(w => {
       if (typeof w.id !== 'string' || !ID_OK.test(w.id)) delete w.id;
       for (const k of ['x', 'y', 'w', 'h']) if (k in w && typeof w[k] !== 'number') delete w[k];
@@ -388,7 +396,8 @@
       ordem: i || 0, criadoEm: null, atualizadoEm: null, excluidoEm: null, ...p };
     if (!novo.id) novo.id = u.id('p');
     if (!j.colunas.some(c => c.id === novo.coluna)) {
-      const chave = STATUS_V2[u.norm(novo.status)];
+      const status = u.norm(novo.status);
+      const chave = Object.hasOwn(STATUS_V2, status) ? STATUS_V2[status] : undefined;
       const porNome = j.colunas.find(c => u.norm(c.nome) === u.norm(novo.status));
       novo.coluna = (j.colunas.find(c => c.id === chave) || porNome || colunaAberta(j)).id;
     }
@@ -399,6 +408,7 @@
     novo.excluidoEm = novo.excluidoEm || null;
     if (!Array.isArray(novo.etapas)) novo.etapas = [];
     novo.link = linkSeguro(novo.link);
+    if (u.localInvalido(novo.local)) novo.local = '';
     Object.assign(p, novo);
     return p;
   }
@@ -423,7 +433,7 @@
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
       if (!j.id) j.id = u.id('j');
-      const fixa = FIXAS[j.id] && FIXAS[j.id]();
+      const fixa = fixaDe(j.id);
       j.tipo = fixa ? fixa.tipo : (j.tipo || 'custom');
       j.nome = j.nome || (fixa ? fixa.nome : 'Janela');
       j.icone = j.icone || (fixa ? fixa.icone : 'janela');
@@ -504,7 +514,30 @@
   App.busca = '';
   // Sem conta a chave é fixa; com conta fica vazia até abrir a sessão, e nada é gravado antes disso.
   let chave = COM_CONTA ? null : CHAVE, chaveBackup = COM_CONTA ? null : CHAVE_BACKUP;
-  const gravar = () => { if (chave) try { localStorage.setItem(chave, JSON.stringify(App.estado)); } catch (err) { /* sem armazenamento */ } };
+  const cru = k => { try { return localStorage.getItem(k); } catch (err) { return null; } };
+  let ultimoVisto = null, gravacaoFalhou = false, avisoCheio = 0; // ultimoVisto: o texto que esta aba gravou ou leu por último na chave do estado
+  // Disco cheio ou bloqueado: avisa na tela e para o sync saber que o estado em disco ficou para trás (ver App.on('armazenamento:falhou') em sync.js).
+  App.avisarArmazenamento = () => {
+    App.emit('armazenamento:falhou');
+    if (Date.now() - avisoCheio < 30000 || typeof App.toast !== 'function') return;
+    avisoCheio = Date.now();
+    App.toast(App.t('Sem espaço no navegador: as últimas alterações podem não ficar salvas aqui. Exporte seus dados e libere espaço.'), { ms: 12000 });
+  };
+  const gravar = () => {
+    if (!chave) return true;
+    try {
+      if (rastreando) incorporarOutraAba();
+      const txt = JSON.stringify(App.estado);
+      localStorage.setItem(chave, txt);
+      ultimoVisto = txt;
+      gravacaoFalhou = false;
+      return true;
+    } catch (err) {
+      gravacaoFalhou = true;
+      App.avisarArmazenamento();
+      return false;
+    }
+  };
   const persistir = () => { if (rastreando) rastrear(); gravar(); };
   App.salvar = () => { persistir(); App.emit('mudou'); };
 
@@ -514,7 +547,8 @@
   // conteúdo novo sem data nova ganha carimbo, e id que sumiu vira lápide. estado.selos guarda as datas de categorias, prefs, painel e perfil.
   const UNICOS = ['categorias', 'prefs', 'painel', 'perfil'];
   // Valores deste aparelho: não sobem nem contam como mudança.
-  const SO_APARELHO = { janela: ['visao'], prefs: ['visao', 'avisosPerguntado'] };
+  // lembreteDisparadoEm: o aviso de lembrete é deste aparelho. Se contasse como edição, um aparelho com a cópia velha subiria por cima de outro que editou ou apagou o item.
+  const SO_APARELHO = { janela: ['visao'], item: ['lembreteDisparadoEm'], prefs: ['visao', 'avisosPerguntado'] };
   let rastreando = false, importando = false, foto = new Map();
 
   const paraEnvio = (tipo, dados) => {
@@ -549,7 +583,8 @@
       const s = serial(r.tipo, r.dados), antes = foto.get(k);
       if (antes && s === antes.s && ms(r.t) <= ms(antes.t)) { antes.t = r.t; continue; } // sem mudança; recorrencia.js pode recuar a data de propósito
       if (!antes && r.tipo === 'painel' && r.t === NUNCA && !importando) { foto.set(k, { s, t: r.t }); continue; } // layout padrão criado ao desenhar o Início: não vale como edição
-      if (antes ? (s !== antes.s && ms(r.t) <= ms(antes.t)) : importando) carimbar(r, agora);
+      // Nunca abaixo da última data conhecida: relógio atrasado não pode gerar uma edição "mais velha" que a versão que o banco já tem.
+      if (antes ? (s !== antes.s && ms(r.t) <= ms(antes.t)) : importando) carimbar(r, antes ? new Date(Math.max(ms(agora), ms(antes.t) + 1)).toISOString() : agora);
       foto.set(k, { s, t: r.t });
       mudados.push(k);
     }
@@ -562,6 +597,33 @@
   }
   const colecao = (e, tipo) => (tipo === 'item' ? e.itens : tipo === 'projeto' ? e.projetos : e.janelas);
   const trocaInterna = (destino, origem) => { for (const k of Object.keys(destino)) if (!(k in origem)) delete destino[k]; Object.assign(destino, origem); };
+
+  // Outra aba gravou e esta ainda não processou o evento 'storage': gravar o estado inteiro apagaria o que ela fez.
+  // Antes de gravar, traz para a memória o registro que só existe no disco (criado lá) e o que a outra aba editou sem esta mexer.
+  // Apagado lá não volta a sumir aqui por este caminho: a lápide já está na fila compartilhada e o próximo pull confirma.
+  function adotar(e, d, atual) {
+    if (UNICOS.includes(d.tipo)) {
+      e[d.tipo] = d.dados;
+      if (d.t !== NUNCA) (e.selos = e.selos || {})[d.tipo] = d.t;
+    } else if (atual) trocaInterna(atual.dados, d.dados);
+    else colecao(e, d.tipo).push(d.dados);
+    foto.set(`${d.tipo}:${d.id}`, { s: serial(d.tipo, d.dados), t: d.t });
+  }
+  function incorporarOutraAba() {
+    try {
+      const texto = cru(chave);
+      if (texto === null || texto === ultimoVisto) return;
+      const disco = JSON.parse(texto);
+      if (!disco || disco.versao !== 3 || !Array.isArray(disco.itens)) return;
+      for (const c of ['janelas', 'projetos']) if (!Array.isArray(disco[c])) disco[c] = [];
+      const e = App.estado, deles = registrosDe(disco), meus = registrosDe(e);
+      for (const [k, d] of deles) {
+        const m = meus.get(k), f = foto.get(k);
+        if (!m) { if (!f) adotar(e, d); continue; } // f existe e m não: foi apagado aqui
+        if (ms(d.t) > ms(m.t) && f && serial(m.tipo, m.dados) === f.s && ms(m.t) === ms(f.t)) adotar(e, d, m); // editado lá, intacto aqui
+      }
+    } catch (err) { console.warn('Não foi possível juntar a edição de outra aba', err); }
+  }
 
   App.registros = {
     NUNCA,
@@ -576,19 +638,26 @@
       chave = `${CHAVE}:${uid}`;
       chaveBackup = `${CHAVE_BACKUP}:${uid}`;
       const salvo = lido(chave);
+      ultimoVisto = cru(chave);
       App.estado = prepararEstado(salvo && salvo.versao === 3 && Array.isArray(salvo.itens) ? salvo : estadoVazioConta());
       fotografar();
       rastreando = true;
       gravar();
     },
     // Outra aba gravou: lê de novo. As pendências já foram anotadas por ela.
+    // Só relê se o disco mudou desde a última leitura ou gravação desta aba: assim também serve ao voltar para a aba, sem descartar o que falhou ao gravar.
     recarregar() {
-      const salvo = chave && lido(chave);
+      const texto = chave && cru(chave);
+      if (!texto || texto === ultimoVisto) return false;
+      let salvo = null;
+      try { salvo = JSON.parse(texto); } catch (err) { return false; }
       if (!salvo || salvo.versao !== 3 || !Array.isArray(salvo.itens)) return false;
+      ultimoVisto = texto;
       App.estado = prepararEstado(salvo);
       fotografar();
       return true;
     },
+    gravacaoFalhou: () => gravacaoFalhou,
     // Aplica versões da nuvem: { tipo, id, t, dados } (dados null = apagado). Mantém os objetos existentes, que folhas e rotas podem estar usando.
     aplicar(lista) {
       const e = App.estado;
@@ -640,12 +709,12 @@
       if (!e) return null;
       prepararEstado(e);
       const intocado = x => AMOSTRA.has(x.id) && x.atualizadoEm === x.criadoEm && !x.excluidoEm;
-      const padrao = j => { const f = FIXAS[j.id] && FIXAS[j.id](); return f && j.nome === f.nome && j.cor === f.cor && j.icone === f.icone && JSON.stringify(j.colunas) === JSON.stringify(f.colunas); };
+      const padrao = j => { const f = fixaDe(j.id); return f && j.nome === f.nome && j.cor === f.cor && j.icone === f.icone && JSON.stringify(j.colunas) === JSON.stringify(f.colunas); };
       const itens = e.itens.filter(x => !intocado(x)), projetos = e.projetos.filter(x => !intocado(x)), janelas = e.janelas.filter(j => !padrao(j));
       const usadas = new Set(itens.map(x => x.categoria));
       const categorias = {};
       for (const nome of Object.keys(e.categorias)) if (usadas.has(nome) || !CATEGORIAS_AMOSTRA.includes(nome)) categorias[nome] = e.categorias[nome];
-      const qtd = itens.length + projetos.length + janelas.filter(j => !FIXAS[j.id]).length;
+      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length;
       if (!qtd && !e.perfil.nome) return null;
       return { bruto, qtd, itens, projetos, janelas, categorias, nome: e.perfil.nome, prefs: e.prefs, painel: e.painel };
     },
@@ -677,7 +746,7 @@
       rastreando = false;
       chave = chaveBackup = null;
       try {
-        for (const k of Object.keys(localStorage)) if (k.startsWith(`${CHAVE}:${uid}`) || k === `${CHAVE_BACKUP}:${uid}` || k === 'organizador-tema') localStorage.removeItem(k);
+        for (const k of Object.keys(localStorage)) if (k.startsWith(`${CHAVE}:${uid}`) || k.startsWith(`${CHAVE_BACKUP}:${uid}`) || k === 'organizador-tema') localStorage.removeItem(k);
       } catch (err) { /* sem armazenamento */ }
     }
   };
@@ -766,6 +835,7 @@
       if (!p) return null;
       Object.assign(p, patch);
       if ('link' in patch) p.link = linkSeguro(p.link);
+      if ('local' in patch && u.localInvalido(p.local)) p.local = '';
       toque(p);
       App.salvar();
       return p;
@@ -837,7 +907,7 @@
     },
     excluir(id) {
       const j = App.janela(id);
-      if (!j || FIXAS[id] || j.excluidoEm) return false;
+      if (!j || Object.hasOwn(FIXAS, id) || j.excluidoEm) return false;
       const ts = j.excluidoEm = u.agora();
       toque(j);
       App.estado.itens.filter(i => i.janelaId === id && !i.excluidoEm).forEach(i => { i.excluidoEm = ts; });
@@ -870,24 +940,73 @@
   };
 
   // ---------- Exportar / importar ----------
-  const backup = () => { if (chaveBackup) try { localStorage.setItem(chaveBackup, JSON.stringify(App.estado)); } catch (err) { /* ok */ } };
+  // Uma só posição de cópia, a do estado de antes da última troca. Devolve false se não coube (disco cheio).
+  const backup = () => {
+    if (!chaveBackup) return true;
+    const txt = JSON.stringify(App.estado);
+    try {
+      try { localStorage.setItem(chaveBackup, txt); } catch (cheio) {
+        localStorage.removeItem(chaveBackup); // sem espaço para duas cópias: a antiga sai para a nova caber
+        localStorage.setItem(chaveBackup, txt);
+      }
+      localStorage.setItem(`${chaveBackup}:em`, JSON.stringify(u.agora()));
+      return true;
+    } catch (err) { return false; }
+  };
   const trocarEstado = novo => {
-    backup();
+    const guardou = backup();
     if (!novo.perfil) novo.perfil = clone(App.estado.perfil); // perfil e preferências sobrevivem a importações sem eles
     if (!novo.prefs) novo.prefs = clone(App.estado.prefs);
+    // O registro do aceite dos termos é desta conta, não do arquivo: nem some nem é trocado por ele.
+    novo.perfil = { ...novo.perfil };
+    if (App.estado.perfil.aceite) novo.perfil.aceite = clone(App.estado.perfil.aceite); else delete novo.perfil.aceite;
     if (COM_CONTA) novo.selos = App.estado.selos || {};
     App.estado = prepararEstado(novo);
     importando = rastreando; // o arquivo substitui tudo: registros dele valem como edição de agora, mesmo com data antiga
     try { App.salvar(); } finally { importando = false; }
-    if (App.rota) rotear(); };
+    if (App.rota) rotear();
+    return guardou;
+  };
   App.exportar = () => { const o = clone(App.estado); delete o.selos; return o; };
+
+  // Conta o que a troca faria, por tipo: apaga (hoje ativo e fora do arquivo), mantém (nos dois) e novos (só no arquivo).
+  const resumir = novo => {
+    const e = App.estado;
+    const por = (atuais, vindos, conta) => {
+      const ids = new Set(vindos.map(x => x.id).filter(Boolean)), meus = new Set(atuais.map(x => x.id));
+      return { apaga: atuais.filter(x => conta(x) && !ids.has(x.id)).length, mantem: atuais.filter(x => ids.has(x.id)).length, novos: vindos.filter(x => !x.id || !meus.has(x.id)).length };
+    };
+    return {
+      itens: por(e.itens, novo.itens, x => !x.excluidoEm),
+      projetos: por(e.projetos, novo.projetos, x => !x.excluidoEm),
+      janelas: por(e.janelas.filter(j => !fixaDe(j.id)), novo.janelas.filter(j => !fixaDe(j.id)), x => !x.excluidoEm)
+    };
+  };
+  // Primeira metade da importação: valida o arquivo e conta o que mudaria. Nada é trocado aqui.
   // Dado de arquivo não é confiável: limparEstado tira chaves perigosas, tipos errados e registros sem conserto.
-  App.importar = obj => {
+  App.prepararImportacao = obj => {
     try {
-      if (obj && obj.versao === 3 && Array.isArray(obj.itens)) { trocarEstado(limparEstado(obj)); return { ok: true }; }
-      if (obj && Array.isArray(obj.tarefas) && obj.categorias && typeof obj.categorias === 'object') { trocarEstado(deV2(limparV2(obj))); return { ok: true }; }
+      let novo = null, descartados = 0;
+      if (obj && obj.versao === 3 && Array.isArray(obj.itens)) {
+        novo = limparEstado(obj);
+        const bruto = ['janelas', 'itens', 'projetos'].reduce((s, c) => s + (Array.isArray(obj[c]) ? obj[c].length : 0), 0);
+        descartados = Math.max(0, bruto - novo.janelas.length - novo.itens.length - novo.projetos.length);
+      } else if (obj && Array.isArray(obj.tarefas) && obj.categorias && typeof obj.categorias === 'object') {
+        novo = deV2(limparV2(obj));
+        descartados = Math.max(0, obj.tarefas.length + (Array.isArray(obj.projetos) ? obj.projetos.length : 0) - novo.itens.length - novo.projetos.length);
+      }
+      if (novo) return { ok: true, novo, resumo: { ...resumir(novo), descartados } };
     } catch (err) { /* cai em arquivo inválido */ }
     return { ok: false, erro: App.t('Arquivo inválido.') };
+  };
+  // Segunda metade: só depois de a pessoa ver as contagens e confirmar. { ok, copia }: copia = false se a cópia de segurança não coube.
+  App.aplicarImportacao = pronto => ({ ok: true, copia: trocarEstado(pronto.novo) });
+  // Cópia de segurança da última troca (importação ou restauração), ou null. Passa pelo mesmo caminho e pela mesma confirmação de um arquivo.
+  App.copiaAnterior = () => {
+    const c = chaveBackup && lido(chaveBackup);
+    if (!c || c.versao !== 3 || !Array.isArray(c.itens)) return null;
+    const em = lido(`${chaveBackup}:em`);
+    return { dados: c, em: typeof em === 'string' ? em : null };
   };
   App.restaurarExemplo = () => { if (!COM_CONTA) trocarEstado(deV2(globais())); }; // com conta o exemplo nunca entra
 
@@ -909,7 +1028,7 @@
     }
     el.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('on'), opc.acao ? 6000 : 2200);
+    toastTimer = setTimeout(() => el.classList.remove('on'), opc.ms || (opc.acao ? 6000 : 2200));
   };
   App.copiar = async txt => {
     try { await navigator.clipboard.writeText(txt); }
@@ -942,7 +1061,10 @@
   };
 
   function resolver(hash) {
-    const [a, b, c] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+    // '#/%' faz decodeURIComponent lançar: link malformado cai no Início em vez de derrubar o primeiro render.
+    let partes = null;
+    try { partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); } catch (err) { return null; }
+    const [a, b, c] = partes;
     if (!a || a === 'inicio') return { visao: 'inicio', params: {}, hash: '#/inicio' };
     if (a === 'janela') {
       const j = App.janela(b);
@@ -967,9 +1089,13 @@
       if (j.visao !== visao) { j.visao = visao; persistir(); }
     }
     el.innerHTML = '';
-    const v = visoes[r.visao];
-    if (v) v.render(el, r.params);
-    else el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Página não encontrada'))}</h2></div>`;
+    const v = Object.hasOwn(visoes, r.visao) ? visoes[r.visao] : null;
+    if (v) {
+      try { v.render(el, r.params); } catch (err) {
+        console.error(err); // dado ruim não pode derrubar o app inteiro nem a sincronização
+        el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Não foi possível mostrar esta página'))}</h2><p>${u.esc(App.t('Algum dado dela está com problema. Volte ao Início ou recarregue a página.'))}</p><p><a href="#/inicio">${u.esc(App.t('Ir para o Início'))}</a></p></div>`;
+      }
+    } else el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Página não encontrada'))}</h2></div>`;
     document.title = `${j ? u.nomeJanela(j) : v ? App.t(v.titulo) : App.t('Organizador')} · ${App.t('Organizador')}`;
     window.scrollTo(0, 0);
     App.emit('rota', { rota: r });

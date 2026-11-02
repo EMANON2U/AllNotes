@@ -86,7 +86,7 @@
   function verificar() {
     if (!App.estado) return;
     const agora = Date.now();
-    let pendente = false;
+    let pendente = false, marcou = false;
     for (const it of App.ativos(App.estado.itens).slice()) {
       if (!it.lembrete || !it.data || it.feito) continue;
       const k = chave(it);
@@ -96,8 +96,12 @@
       if (t > agora) { pendente = true; continue; }
       disparados.add(it.id + '|' + k);
       if (agora - t <= DIA) avisar(it);
-      App.itens.atualizar(it.id, { lembreteDisparadoEm: k });
+      // Grava o campo direto, sem App.itens.atualizar: ele carimbaria a cópia com a hora de agora e, com a cópia velha,
+      // subiria por cima de uma edição ou exclusão feita em outro aparelho. O campo é só deste aparelho (SO_APARELHO em core.js).
+      it.lembreteDisparadoEm = k;
+      marcou = true;
     }
+    if (marcou) App.salvar();
     if (pendente) pedirPermissao();
   }
 

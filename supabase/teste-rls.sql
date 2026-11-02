@@ -11,6 +11,9 @@ declare
   claims_a text := json_build_object('sub', a, 'role', 'authenticated')::text;
   claims_b text := json_build_object('sub', b, 'role', 'authenticated')::text;
   n int;
+  l bigint;
+  bts bigint;
+  bts2 bigint;
   t timestamptz;
   txt text;
 begin
@@ -35,6 +38,40 @@ begin
   end if;
   if has_function_privilege('anon', 'public.excluir_minha_conta()', 'execute') then
     raise exception 'FALHA: anon pode chamar excluir_minha_conta';
+  end if;
+
+  -- ---------- Estrutura da cota (public.uso e gatilho registros_cota) ----------
+  select count(*) into n from pg_class c join pg_namespace s on s.oid = c.relnamespace
+    where s.nspname = 'public' and c.relname = 'uso' and c.relrowsecurity;
+  if n <> 1 then raise exception 'FALHA: RLS não está ativa em public.uso'; end if;
+
+  select count(*) into n from pg_policies where schemaname = 'public' and tablename = 'uso';
+  if n <> 1 then raise exception 'FALHA: esperava 1 política em public.uso, achei %', n; end if;
+  select count(*) into n from pg_policies
+    where schemaname = 'public' and tablename = 'uso' and roles = '{authenticated}' and cmd = 'SELECT';
+  if n <> 1 then raise exception 'FALHA: a única política de public.uso devia ser SELECT para authenticated'; end if;
+
+  if has_table_privilege('anon', 'public.uso', 'select,insert,update,delete,truncate') then
+    raise exception 'FALHA: anon tem privilégio em public.uso';
+  end if;
+  if has_table_privilege('authenticated', 'public.uso', 'insert,update,delete,truncate') then
+    raise exception 'FALHA: authenticated pode escrever em public.uso';
+  end if;
+  if not has_table_privilege('authenticated', 'public.uso', 'select') then
+    raise exception 'FALHA: authenticated não pode ler a própria linha de public.uso';
+  end if;
+
+  select count(*) into n from pg_trigger
+    where tgrelid = 'public.registros'::regclass and tgname = 'registros_cota' and not tgisinternal;
+  if n <> 1 then raise exception 'FALHA: gatilho registros_cota ausente em public.registros'; end if;
+
+  select count(*) into n from pg_proc p
+    where p.oid = 'public.registros_cota()'::regprocedure and p.prosecdef
+      and exists (select 1 from unnest(p.proconfig) c where c ~ '^search_path=(""|)$');
+  if n <> 1 then raise exception 'FALHA: registros_cota precisa ser SECURITY DEFINER com search_path vazio'; end if;
+  if has_function_privilege('anon', 'public.registros_cota()', 'execute')
+     or has_function_privilege('authenticated', 'public.registros_cota()', 'execute') then
+    raise exception 'FALHA: anon ou authenticated pode executar registros_cota';
   end if;
 
   -- ---------- Usuários falsos ----------
@@ -138,6 +175,11 @@ begin
     raise exception 'FALHA: anon chamou excluir_minha_conta';
   exception when insufficient_privilege then null;
   end;
+  begin
+    select count(*) into n from public.uso;
+    raise exception 'FALHA: anon consultou public.uso (% linhas)', n;
+  exception when insufficient_privilege then null;
+  end;
 
   -- ---------- A segue intacta ----------
   perform set_config('request.jwt.claims', claims_a, true);
@@ -172,6 +214,94 @@ begin
   exception when check_violation then null;
   end;
 
+  -- ---------- Cota: uso confere com as linhas, ninguém edita uso, teto de linhas ----------
+  select count(*) into n from public.uso;
+  if n <> 1 then raise exception 'FALHA: A devia ver só a própria linha de uso, viu %', n; end if;
+  select count(*), coalesce(sum(octet_length(dados::text)), 0) into n, bts2 from public.registros;
+  select linhas, bytes into l, bts from public.uso;
+  if l <> n or bts <> bts2 then
+    raise exception 'FALHA: uso de A (% linhas, % bytes) não bate com as linhas reais (% linhas, % bytes)', l, bts, n, bts2;
+  end if;
+
+  begin
+    update public.uso set linhas = 0, bytes = 0;
+    raise exception 'FALHA: A alterou a própria linha de uso';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.uso;
+    raise exception 'FALHA: A apagou a própria linha de uso';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.uso (user_id, linhas, bytes) values (a, 0, 0);
+    raise exception 'FALHA: A inseriu em public.uso';
+  exception when insufficient_privilege then null;
+  end;
+  select linhas into l from public.uso;
+  if l <> n then raise exception 'FALHA: a tentativa de editar uso mudou o contador (%)', l; end if;
+
+  -- Enche A até o teto de 20000 linhas: tudo cabe; a linha 20001 é recusada com a mensagem da cota.
+  insert into public.registros (tipo, id, dados, atualizado_em)
+    select 'item', 'q' || g, '{}'::jsonb, now() from generate_series(1, 20000 - n) g;
+  select linhas into l from public.uso;
+  if l <> 20000 then raise exception 'FALHA: depois de encher, uso.linhas devia ser 20000, é %', l; end if;
+  begin
+    insert into public.registros (tipo, id, dados, atualizado_em) values ('item', 'estouro', '{}', now());
+    raise exception 'FALHA: aceitou a linha 20001';
+  exception when check_violation then
+    get stacked diagnostics txt = message_text;
+    if txt not like 'cota_excedida%' then raise exception 'FALHA: erro inesperado ao passar de 20000 linhas: %', txt; end if;
+  end;
+  select linhas into l from public.uso;
+  if l <> 20000 then raise exception 'FALHA: a linha recusada mudou o contador (%)', l; end if;
+  -- No teto, editar uma linha que já existe continua valendo, e apagar libera uma vaga.
+  update public.registros set dados = '{"titulo":"editado no teto"}' where id = 'q1';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FALHA: não conseguiu editar linha existente no teto de linhas'; end if;
+  delete from public.registros where id = 'q2';
+  insert into public.registros (tipo, id, dados, atualizado_em) values ('item', 'depois-de-apagar', '{}', now());
+  select linhas into l from public.uso;
+  if l <> 20000 then raise exception 'FALHA: depois de apagar e inserir, uso.linhas devia ser 20000, é %', l; end if;
+
+  -- ---------- Cota de bytes (B): 50 MB por pessoa; outra pessoa não lê o uso ----------
+  perform set_config('request.jwt.claims', claims_b, true);
+  select count(*) into n from public.uso where user_id = a;
+  if n <> 0 then raise exception 'FALHA: B leu o uso de A'; end if;
+  insert into public.registros (tipo, id, dados, atualizado_em)
+    select 'item', 'g' || g, jsonb_build_object('notas', repeat('x', 249000)), now() from generate_series(1, 200) g;
+  select bytes into bts from public.uso;
+  if bts < 49000000 or bts > 52428800 then raise exception 'FALHA: uso.bytes de B fora do esperado: %', bts; end if;
+  select count(*) into n from public.uso;
+  if n <> 1 then raise exception 'FALHA: B devia ver só a própria linha de uso, viu %', n; end if;
+  begin
+    insert into public.registros (tipo, id, dados, atualizado_em)
+      select 'item', 'h' || g, jsonb_build_object('notas', repeat('x', 249000)), now() from generate_series(1, 20) g;
+    raise exception 'FALHA: aceitou passar de 50 MB';
+  exception when check_violation then
+    get stacked diagnostics txt = message_text;
+    if txt not like 'cota_excedida%' then raise exception 'FALHA: erro inesperado ao passar de 50 MB: %', txt; end if;
+  end;
+  select bytes into bts2 from public.uso;
+  if bts2 <> bts then raise exception 'FALHA: a gravação recusada mudou uso.bytes de B (% para %)', bts, bts2; end if;
+
+  -- Com B já acima do teto (forçado aqui como administrador), crescer é recusado e encolher ou apagar continua valendo.
+  reset role;
+  update public.uso set bytes = 60 * 1024 * 1024 where user_id = b;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', claims_b, true);
+  begin
+    update public.registros set dados = jsonb_build_object('titulo', repeat('y', 1000)) where id = 'r1';
+    raise exception 'FALHA: aceitou crescer acima do teto de bytes';
+  exception when check_violation then null;
+  end;
+  update public.registros set dados = '{}' where id = 'g1';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FALHA: não conseguiu encolher uma linha acima do teto de bytes'; end if;
+  delete from public.registros where id = 'g2';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FALHA: não conseguiu apagar uma linha acima do teto de bytes'; end if;
+
   -- ---------- Excluir a própria conta leva só a própria conta ----------
   perform set_config('request.jwt.claims', claims_b, true);
   perform public.excluir_minha_conta();
@@ -187,6 +317,10 @@ begin
   if n <> 0 then raise exception 'FALHA: o usuário B continua em auth.users'; end if;
   select count(*) into n from auth.users where id = a;
   if n <> 1 then raise exception 'FALHA: excluir B apagou o usuário A'; end if;
+  select count(*) into n from public.uso where user_id = b;
+  if n <> 0 then raise exception 'FALHA: a linha de uso de B sobrou depois de excluir a conta'; end if;
+  select count(*) into n from public.uso where user_id = a and linhas = 20000;
+  if n <> 1 then raise exception 'FALHA: excluir B mexeu no uso de A'; end if;
 end;
 $$;
 

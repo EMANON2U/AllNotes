@@ -141,6 +141,9 @@
   });
   App.on('mudou', () => { if (!lote && atual && atual.raiz.isConnected) desenhar(); });
 
+  // Com conta, o estado só chega depois do primeiro pull: js/conta.js chama isto de novo em executarPosPull.
+  App.lixeira = { purgar };
+
   // Limpeza ao abrir o app (core.js já carregou e App.estado existe).
   purgar();
 })();

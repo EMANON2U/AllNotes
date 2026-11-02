@@ -12,19 +12,37 @@
   let cliente = null, uid = null, ativo = false, preparado = false;
   let situacao = 'sincronizando', emCurso = null, querPuxar = false, querEnviar = false, falhas = 0, algoRecusado = false;
   let timerEnvio = null, timerRetry = null, timerPull = null, redesenhoPendente = false, ponteiroAtivo = false, metaMem = null;
+  let metaSujo = false, cotaExcedida = false, conflito = false; // metaSujo: a última gravação da meta falhou e o disco guarda uma versão velha
+  const tentativas = new Map(); // chave -> quantas vezes esta rodada tentou reconciliar uma linha que o banco não devolveu
+  const MAX_TENTATIVAS = 3;
 
   // ---------- Metadados locais (por usuário) ----------
   const chaveMeta = () => `${App.registros.chave()}:sync`;
   const metaVazia = () => ({ pendentes: [], lapides: {}, rejeitados: {}, cursor: null, completo: false });
   function lerMeta() {
     let m = null;
-    try { m = JSON.parse(localStorage.getItem(chaveMeta())); } catch (err) { /* cai na memória */ }
+    // Depois de uma gravação que falhou o disco tem uma fila velha: vale a memória até uma gravação dar certo.
+    if (!(metaSujo && metaMem)) { try { m = JSON.parse(localStorage.getItem(chaveMeta())); } catch (err) { /* cai na memória */ } }
     if (!m || typeof m !== 'object') m = metaMem;
     return { ...metaVazia(), ...(m || {}) };
   }
-  function gravarMeta(m) {
+  function gravarMeta(m, silencioso) {
     metaMem = m;
-    try { localStorage.setItem(chaveMeta(), JSON.stringify(m)); } catch (err) { /* fica na memória até dar */ }
+    try {
+      localStorage.setItem(chaveMeta(), JSON.stringify(m));
+      metaSujo = false;
+    } catch (err) { // a fila fica só na memória: avisa, e o status deixa de dizer "Sincronizado"
+      metaSujo = true;
+      if (!silencioso) App.avisarArmazenamento();
+    }
+  }
+  // O estado não coube em disco, mas a meta (menor) pode ter avançado: ao recarregar viria o estado velho com o cursor novo, e o que falta nunca mais seria puxado.
+  function recuarCursor() {
+    const m = lerMeta();
+    if (!m.completo && !m.cursor) return;
+    m.completo = false;
+    m.cursor = null;
+    gravarMeta(m, true);
   }
   const partir = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
   const ms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
@@ -39,6 +57,12 @@
   const ehRede = e => navigator.onLine === false || e.status === 0 || e.name === 'TypeError' || /failed to fetch|networkerror|load failed|network request failed/i.test(e.message || '');
   const ehSessao = e => e.status === 401 || e.status === 403 || e.code === 'PGRST301' || e.code === 'PGRST303' || e.code === '42501' || e.code === '23503';
   const ehDado = e => /^2[23]/.test(String(e.code || '')) && e.code !== '23503'; // 22xxx e 23xxx: o problema é a linha, não a conexão
+  const ehCota = e => e.code === '23514' && /cota_excedida/i.test(e.message || ''); // gatilho registros_cota em supabase/schema.sql
+  function marcarCota(v) {
+    if (v === cotaExcedida) return;
+    cotaExcedida = v;
+    App.emit('sync:cota', v);
+  }
 
   // ---------- Redesenho sem atrapalhar ----------
   const digitando = () => {
@@ -87,8 +111,11 @@
     const inicio = lerMeta();
     const completo = !inicio.completo;
     let desde = !completo && inicio.cursor ? new Date(ms(inicio.cursor) - FOLGA_CURSOR).toISOString() : null;
-    let cursor = inicio.cursor, alterou = false;
+    let cursor = inicio.cursor;
     const vistos = completo ? new Set() : null;
+    // Todas as páginas antes de aplicar: janelas e categorias só vêm antes dos itens dentro de uma página.
+    // Aplicar página a página levaria um item para Tarefas se a janela dele chegasse numa página mais adiante, e a troca seria gravada.
+    const acumulado = new Map();
     for (;;) {
       let q = cliente.from('registros').select('tipo,id,dados,atualizado_em,apagado,recebido_em').eq('user_id', uid)
         .order('recebido_em').order('tipo').order('id').limit(PAGINA);
@@ -96,13 +123,21 @@
       const { data, error, status } = await q;
       if (error) throw falha(error, status);
       if (data.length) {
-        if (mesclar(data, vistos)) alterou = true;
+        data.forEach(l => acumulado.set(`${l.tipo}:${l.id}`, l)); // a linha repetida pela releitura do cursor vale uma vez, a mais nova
         cursor = data[data.length - 1].recebido_em;
       }
       if (data.length < PAGINA || cursor === desde) break; // cursor parado: mais de uma página no mesmo instante, o próximo ciclo avança
       desde = cursor;
     }
+    const alterou = acumulado.size ? mesclar([...acumulado.values()], vistos) : false;
     const m = lerMeta();
+    if (App.registros.gravacaoFalhou()) { // o que foi puxado não coube em disco: avançar o cursor faria o que falta nunca mais ser puxado
+      m.completo = false;
+      m.cursor = null;
+      gravarMeta(m, true);
+      if (alterou) redesenhar();
+      return;
+    }
     if (completo) { // primeira vez neste navegador: o que só existe aqui também sobe
       const pend = new Set(m.pendentes);
       for (const [k, r] of App.registros.mapa()) if (!vistos.has(k) && r.t !== App.registros.NUNCA) pend.add(k);
@@ -138,31 +173,80 @@
     return linhas.sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo));
   }
 
-  // Marca o que subiu. Linha que voltou com data menor: o banco corrigiu relógio adiantado. Linha que não voltou: o banco tem versão mais nova, ela chega no próximo pull.
+  // Marca o que subiu. Linha que voltou com data menor: o banco corrigiu relógio adiantado.
+  // Lápide que não voltou: o banco tem versão mais nova, ela chega no pull. Registro que não voltou: devolve a chave para resolverFaltantes, e ele continua na fila até lá.
   function confirmar(lote, voltaram) {
-    const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa();
+    const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [];
     const volta = new Map(voltaram.map(l => [`${l.tipo}:${l.id}`, l]));
     for (const l of lote) {
       const atual = mapa.get(l.k), v = volta.get(l.k);
-      if (!v) querPuxar = true;
       if (l.apagado) {
+        if (!v) querPuxar = true;
         if (m.lapides[l.k] === l.atualizado_em) delete m.lapides[l.k];
         pend.delete(l.k);
         continue;
       }
       if (!atual || atual.t !== l.atualizado_em) continue; // mudou enquanto subia: continua na fila
+      if (!v) { faltam.push(l.k); continue; }
       pend.delete(l.k);
       delete m.rejeitados[l.k];
-      if (v && ms(v.atualizado_em) !== ms(l.atualizado_em)) App.registros.carimbar(l.k, new Date(ms(v.atualizado_em)).toISOString());
+      if (ms(v.atualizado_em) !== ms(l.atualizado_em)) App.registros.carimbar(l.k, new Date(ms(v.atualizado_em)).toISOString());
     }
     m.pendentes = [...pend];
     gravarMeta(m);
+    return faltam;
+  }
+
+  // Comparação de conteúdo sem depender da ordem das chaves (o banco guarda jsonb, que reordena) nem da data de edição.
+  const canon = v => (Array.isArray(v) ? `[${v.map(canon).join(',')}]`
+    : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`
+      : JSON.stringify(v));
+  const conteudo = (tipo, dados) => { const { atualizadoEm, ...resto } = App.registros.paraEnvio(tipo, dados); return canon(resto); };
+  const iguais = (r, s) => { const dados = App.registros.validar(s.tipo, s.dados); return !!dados && conteudo(r.tipo, r.dados) === conteudo(s.tipo, dados); };
+
+  // O banco não devolveu a linha: ele já tinha uma versão com data maior (outro aparelho, ou relógio daqui atrasado) e ignorou a nossa.
+  // O cursor não garante trazê-la, então lê por id. Mesmo conteúdo, ou apagada lá: vale a do banco. Conteúdo diferente: a edição digitada aqui
+  // ganha uma data acima da do banco e sobe de novo, para o texto digitado não se perder. Limite de tentativas por rodada evita laço com outro aparelho editando junto.
+  async function resolverFaltantes(chaves) {
+    const porTipo = new Map();
+    for (const k of chaves) {
+      const [tipo, id] = partir(k);
+      if (!porTipo.has(tipo)) porTipo.set(tipo, []);
+      porTipo.get(tipo).push(id);
+    }
+    const achadas = new Map();
+    for (const [tipo, ids] of porTipo) {
+      for (let i = 0; i < ids.length; i += 20) {
+        const { data, error, status } = await cliente.from('registros').select('tipo,id,dados,atualizado_em,apagado,recebido_em')
+          .eq('user_id', uid).eq('tipo', tipo).in('id', ids.slice(i, i + 20));
+        if (error) throw falha(error, status);
+        (data || []).forEach(l => achadas.set(`${l.tipo}:${l.id}`, l));
+      }
+    }
+    const mapa = App.registros.mapa(), doBanco = [];
+    let reenviar = false;
+    for (const k of chaves) {
+      const s = achadas.get(k), r = mapa.get(k);
+      if (!s || !r) continue; // sem linha no banco, ou apagado aqui no meio do caminho: segue na fila / a lápide cuida
+      if (s.apagado || iguais(r, s)) { doBanco.push(s); continue; }
+      const n = (tentativas.get(k) || 0) + 1;
+      tentativas.set(k, n);
+      if (n > MAX_TENTATIVAS) { conflito = true; continue; }
+      App.registros.carimbar(k, new Date(Math.max(Date.now(), ms(s.atualizado_em) + 1)).toISOString());
+      reenviar = true;
+    }
+    if (doBanco.length && mesclar(doBanco)) redesenhar();
+    if (reenviar) querEnviar = true;
   }
 
   async function enviarLote(lote) {
     const corpo = lote.map(({ k, tam, ...l }) => ({ ...l, user_id: uid }));
     const { data, error, status } = await cliente.from('registros').upsert(corpo, { onConflict: 'user_id,tipo,id' }).select('tipo,id,atualizado_em');
-    if (!error) return confirmar(lote, data || []);
+    if (!error) {
+      const faltam = confirmar(lote, data || []);
+      if (faltam.length) await resolverFaltantes(faltam);
+      return undefined;
+    }
     const e = falha(error, status);
     if (!ehDado(e)) throw e;
     if (lote.length > 1) { // uma linha ruim não pode travar a fila: separa até achar qual
@@ -173,7 +257,9 @@
     }
     const m = lerMeta();
     m.rejeitados[lote[0].k] = lote[0].atualizado_em;
+    if (ehCota(e)) { m.cota = true; m.cotaEm = Date.now(); } // o dado continua aqui; só não sobe até haver espaço
     gravarMeta(m);
+    if (m.cota) marcarCota(true);
     console.warn('Registro recusado pelo banco', lote[0].k, e.code);
     return undefined;
   }
@@ -189,6 +275,8 @@
     if (lote.length) await enviarLote(lote);
     const m = lerMeta();
     algoRecusado = Object.keys(m.rejeitados).length > 0;
+    if (m.cota && !algoRecusado) { delete m.cota; delete m.cotaEm; gravarMeta(m); } // coube tudo de novo
+    marcarCota(!!m.cota);
   }
 
   // ---------- Ciclo ----------
@@ -196,6 +284,8 @@
     clearTimeout(timerRetry);
     if (navigator.onLine === false) { definir('offline'); return false; }
     definir('sincronizando');
+    conflito = false;
+    tentativas.clear();
     try {
       while (querPuxar || querEnviar) {
         const puxa = querPuxar;
@@ -205,7 +295,7 @@
         await enviar();
       }
       falhas = 0;
-      definir(algoRecusado ? 'erro' : 'sincronizado');
+      definir(algoRecusado || conflito || metaSujo || App.registros.gravacaoFalhou() ? 'erro' : 'sincronizado'); // nada de "Sincronizado" com a fila ou o estado fora do disco
       return true;
     } catch (err) {
       if (!ativo) return false;
@@ -240,6 +330,8 @@
       const m = lerMeta(), pend = new Set(m.pendentes);
       mudados.forEach(k => { pend.add(k); delete m.lapides[k]; delete m.rejeitados[k]; });
       apagados.forEach(({ k, t }) => { m.lapides[k] = t; pend.delete(k); delete m.rejeitados[k]; });
+      // Limite da conta atingido e a pessoa apagou algo: tenta de novo o que foi recusado (no máximo uma vez por minuto).
+      if (m.cota && apagados.length && Date.now() - (m.cotaEm || 0) > 60000) m.rejeitados = {};
       m.pendentes = [...pend];
       gravarMeta(m);
       agendarEnvio();
@@ -251,10 +343,14 @@
       if (ev.key === null || (ev.key === chave && ev.newValue === null)) { location.reload(); return; } // Sair em outra aba
       if (ev.key === chave && App.registros.recarregar()) redesenhar();
     });
-    window.addEventListener('focus', () => pedir(true));
+    // Aba que ficou parada ou oculta pode ter perdido eventos 'storage': ao voltar, relê o estado se o disco mudou.
+    const aoVoltar = () => { if (App.registros.recarregar()) redesenhar(); pedir(true); };
+    window.addEventListener('focus', aoVoltar);
     window.addEventListener('online', () => pedir(true));
     window.addEventListener('offline', () => definir('offline'));
-    document.addEventListener('visibilitychange', () => { if (document.hidden && temPendencias()) pedir(false); else if (!document.hidden) pedir(true); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && temPendencias()) pedir(false); else if (!document.hidden) aoVoltar(); });
+    App.on('armazenamento:falhou', recuarCursor);
+    if (App.registros.gravacaoFalhou()) recuarCursor(); // falhou antes de este ouvinte existir (abrir() grava ao entrar)
     document.addEventListener('focusout', talvezRedesenhar);
     window.addEventListener('pointerdown', () => { ponteiroAtivo = true; }, true);
     const solto = () => { ponteiroAtivo = false; talvezRedesenhar(); };
@@ -292,6 +388,7 @@
       cliente = sb;
       uid = id;
       ativo = true;
+      marcarCota(!!lerMeta().cota); // recusa por limite de antes de recarregar: avisa de novo
       clearInterval(timerPull);
       timerPull = setInterval(() => { if (!document.hidden) pedir(true); }, INTERVALO);
       return pedir(true);
@@ -303,6 +400,7 @@
       clearInterval(timerPull);
     },
     ativo: () => ativo,
+    cotaExcedida: () => cotaExcedida,
     jaSincronizou: () => lerMeta().completo,
     enviarAgora: () => pedir(false),
     temPendencias,

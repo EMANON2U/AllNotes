@@ -100,7 +100,7 @@
     validar();
   });
   const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${App.CORES.map(c =>
-    `<label style="--c:${cv(c)}" title="${T(NOME_COR[c] || c)}"><input type="radio" name="cor" value="${c}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(NOME_COR[c] || c)}</span></label>`).join('')}</div>`;
+    `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${c}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}</div>`;
   const linhas = (txt) => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean);
   const comEstado = (novas, antigas) => linhas(novas).map(t => ({ t, feito: !!antigas.find(a => a.t === t && a.feito) }));
 
@@ -286,6 +286,10 @@
       titulo: App.t(projeto ? 'Editar projeto' : 'Novo projeto'), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
         ligarDatas(dlg);
+        // A pasta entra num comando de terminal ("cd ...; claude --continue"): recusa o que fecha aspas ou encadeia comando.
+        const validarLocal = () => f.local.setCustomValidity(App.u.localInvalido(f.local.value) ? App.t('A pasta não pode ter aspas, crase, $, ;, | ou &.') : '');
+        f.local.addEventListener('input', validarLocal);
+        validarLocal();
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.projetos.excluir(projeto.id); });
         if (!projeto) f.nome.focus();
@@ -323,7 +327,7 @@
         <label class="campo pilha"><input name="nome" placeholder="${T('Nome da janela')}" required autocomplete="off" value="${esc(nomeExib)}"></label>
       </div>
       <div><p class="ghead">${T('Ícone')}</p><div class="grupo"><div class="icones" role="radiogroup" aria-label="${T('Ícone')}">${App.ICONES_JANELA.map(n =>
-        `<label title="${T(NOME_ICONE[n] || n)}"><input type="radio" name="icone" value="${n}"${n === j.icone ? ' checked' : ''}><span>${icone(n)}</span><span class="visually-hidden">${T(NOME_ICONE[n] || n)}</span></label>`).join('')}</div></div></div>
+        `<label title="${T(App.u.tem(NOME_ICONE, n) ? NOME_ICONE[n] : n)}"><input type="radio" name="icone" value="${n}"${n === j.icone ? ' checked' : ''}><span>${icone(n)}</span><span class="visually-hidden">${T(App.u.tem(NOME_ICONE, n) ? NOME_ICONE[n] : n)}</span></label>`).join('')}</div></div></div>
       <div class="grupo"><div class="campo"><span>${T('Cor')}</span>${swatches(j.cor)}</div></div>
       <div><p class="ghead">${T('Colunas')}</p><div class="grupo" id="colunas">${j.colunas.map(linhaColuna).join('')}
         <button type="button" class="adicionar" data-add>${icone('plus')}${T('Adicionar coluna')}</button></div></div>

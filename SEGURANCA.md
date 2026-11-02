@@ -10,10 +10,10 @@ Vale quando `js/config.js` está preenchido. Com os campos vazios o app roda só
 | Visitante sem login mexer no banco | Privilégios de `anon` revogados; políticas só para `authenticated` |
 | Script injetado por dado salvo ou importado | Escape com `App.u.esc`, validação na importação e no pull, CSP sem `unsafe-inline` em scripts |
 | Link de e-mail interceptado | PKCE: o código só troca por sessão no navegador que pediu o link |
-| Descobrir quem tem conta | Mensagens genéricas; o login nunca diz se o e-mail existe |
+| Descobrir quem tem conta | Mensagens genéricas na tela do app. **Não testado contra a API do Auth**, que pode responder de forma diferente a quem a chama direto: ver o teste no passo 7 de "Antes de abrir ao público" |
 | Relógio errado ou adulterado vencer para sempre | O gatilho do banco troca data mais de 5 minutos no futuro por agora |
 | Duas pessoas no mesmo navegador | `localStorage` separado por usuário; Sair apaga o que é da conta |
-| Encher o banco | Limite de 256 KB por registro. **Não há limite de linhas por usuário**: ver "Antes de abrir ao público" |
+| Encher o banco | Limite de 256 KB por registro e cota por pessoa de 20 mil registros ou 50 MB (`public.uso` e gatilho `registros_cota`). Escrito e coberto por `teste-rls.sql`, mas só vale depois que o teste passar no seu projeto. Contas criadas em massa continuam possíveis: ver CAPTCHA e "Confirm email" abaixo |
 
 Fora do escopo: navegador ou aparelho comprometido, extensões maliciosas, a própria pessoa alterar os dados dela (o servidor só garante que ela não alcança os dos outros). Os dados ficam no Supabase sem criptografia de ponta a ponta: quem administra o projeto consegue lê-los.
 
@@ -25,6 +25,8 @@ Em `public.registros`, com RLS ativa e forçada:
 - Linha não pode ser criada com outro `user_id` nem transferida para outra pessoa.
 - `anon` não tem privilégio algum na tabela nem na função de exclusão.
 - `excluir_minha_conta()` apaga só a linha de quem chama em `auth.users`; os registros somem por `on delete cascade`.
+
+Em `public.uso` (contador da cota), RLS ativa: a pessoa lê só a própria linha e não tem privilégio nem política de escrita. Quem escreve é o gatilho `registros_cota` (`SECURITY DEFINER`, `search_path` vazio). Passando de 20 mil registros ou 50 MB (medidos em `dados::text`), a gravação que aumenta o uso falha com `23514` e mensagem `cota_excedida: ...`; encolher ou apagar continua valendo. Os tetos estão na função `registros_cota` em `supabase/schema.sql`. Registros apagados no app viram lápides e **continuam contando como linha**; nada no app remove lápides do servidor.
 
 A RLS não protege contra quem tem a chave `service_role` ou a senha do banco: esses ignoram todas as políticas.
 
@@ -42,7 +44,7 @@ A chave `anon` (ou `publishable`) é pública. Vai no `js/config.js`, fica visí
 4. Em **Authentication > URL Configuration**:
    - **Site URL**: a URL do GitHub Pages, por exemplo `https://usuario.github.io/organizador/`.
    - **Redirect URLs**: a mesma URL exata, sem curinga. Inclua `http://localhost:8080/` só se for testar localmente e retire antes de abrir ao público.
-5. Em **Authentication > Providers > Email**: mantenha e-mail ligado e defina **Email OTP Expiration** em 3600 segundos ou menos. Desligue **anonymous sign-ins** e os provedores que não usa.
+5. Em **Authentication > Providers > Email**: mantenha e-mail ligado, ligue **Confirm email** e defina **Email OTP Expiration** em 3600 segundos ou menos. Desligue **anonymous sign-ins** e os provedores que não usa.
 6. Em **Authentication > Rate Limits**: revise os limites de envio de e-mail e de verificação. O app mostra uma mensagem amigável quando o limite é atingido e espera 60 segundos entre reenvios, mas quem protege de verdade é o servidor.
 7. Em **Authentication > SMTP Settings**: configure um SMTP próprio. O mailer embutido tem cota muito baixa e não serve para produção. Configure SPF e DKIM no domínio remetente.
 8. Em **Project Settings > API**, copie a Project URL e a chave pública para `js/config.js`:
@@ -53,22 +55,43 @@ A chave `anon` (ou `publishable`) é pública. Vai no `js/config.js`, fica visí
 
 ## Antes de abrir ao público
 
-- [ ] `teste-rls.sql` passou neste projeto, depois da última alteração do esquema.
+Nada abaixo foi executado por quem escreveu este arquivo: o código e o SQL foram revisados só por leitura, e `schema.sql` e `teste-rls.sql` (inclusive a parte da cota) ainda não rodaram em um projeto real. Os itens 1 a 7 dependem da sua configuração e devem ser feitos nesta ordem. Marque cada um só depois de ver o resultado.
+
+1. [ ] **Esquema e prova no seu projeto.** Execute `supabase/schema.sql` e depois `supabase/teste-rls.sql`. Sucesso é o resultado `Todos os testes de RLS passaram.` sem nenhum `FALHA: ...`. Repita depois de qualquer alteração do esquema. Se falhar, não siga.
+2. [ ] **Origem própria para o app (achado 9).** Publique em conta dedicada do GitHub só para isto, ou em domínio próprio. Em `usuario.github.io/organizador/` o app divide a origem com todos os outros sites Pages da mesma conta: qualquer um deles lê o `localStorage` (token e dados) e a CSP `script-src 'self'` aceita scripts desses sites. Se essa conta publica só o Organizador, o risco não existe, mas confirme. Depois ajuste **Site URL** e **Redirect URLs** (passo 4 de "Configuração") para a URL final.
+3. [ ] **Host exato do Supabase na CSP (achado 9).** Em `index.html`, linha 5, troque
+   `connect-src 'self' https://*.supabase.co wss://*.supabase.co;`
+   por
+   `connect-src 'self' https://SEU-PROJETO.supabase.co;`
+   O curinga deixa o app enviar dados a qualquer projeto Supabase, inclusive o de um atacante. O `wss://` sai porque o app não usa realtime; isso não foi testado: depois da troca, abra o app, entre, edite um item e confira no console do navegador que não há erro de CSP. Com domínio próprio no Supabase, use esse domínio.
+4. [ ] **Confirm email ligado (achado 12).** **Authentication > Providers > Email > Confirm email**. Sem isso, um cadastro com senha pode devolver sessão sem provar a posse do e-mail, e cada conta assim conta na cota e no abuso.
+5. [ ] **CAPTCHA no Auth (achado 12).** Hoje não há. Qualquer pessoa com a chave pública pode chamar `/auth/v1/otp` para endereços de terceiros, gastar a cota de e-mail e criar linhas em `auth.users`; se o limite de envio for do projeto todo, ninguém mais consegue entrar (comportamento do Supabase não verificado).
+   - **O que ligar:** **Authentication > Attack Protection > Enable CAPTCHA protection**, com hCaptcha ou Cloudflare Turnstile; a chave secreta do provedor vai no painel do Supabase, nunca no repositório.
+   - **O que ainda é código (não feito):** carregar o widget do provedor, pegar o token e passá-lo em `options.captchaToken` na chamada `signInWithOtp` de `js/conta.js` (função `enviarLink`, linha 104). A CSP precisa liberar o script do widget (`script-src`), o `frame-src` e o `connect-src` do provedor.
+   - **Ordem:** faça a mudança de código **antes** de ligar o CAPTCHA no painel. Ligado sem o token, o Auth recusa todo pedido de link e ninguém consegue entrar.
+6. [ ] **Limites e e-mail.** SMTP próprio configurado, SPF e DKIM no domínio remetente, link de e-mail testado de ponta a ponta em dois navegadores, **Rate Limits** de envio revisados, Redirect URLs só com a URL de produção.
+7. [ ] **Testes contra a API do Auth (achado 12).** Rode no seu projeto, com um e-mail seu que não tenha conta, e anote o resultado.
+   - **Cadastro com senha.** `curl -s -X POST 'https://SEU-PROJETO.supabase.co/auth/v1/signup' -H 'apikey: SUA-CHAVE-PUBLICA' -H 'Content-Type: application/json' -d '{"email":"voce+teste1@seudominio.com","password":"Teste-1234-abcd"}'`. Esperado com **Confirm email** ligado: resposta **sem** `access_token`. Se vier `access_token`, a posse do e-mail não está sendo exigida; corrija antes de abrir. Também verifique se isso criou conta sem passar pelo aceite dos termos: criou, e o app pede o aceite na primeira abertura (`js/conta.js`, `executarPosPull`), mas a conta existe do lado do servidor. Apague o usuário de teste em **Authentication > Users**.
+   - **Descoberta de e-mails.** Chame `/auth/v1/otp` com `{"email":"...","create_user":false}` uma vez para um e-mail que **tem** conta e outra para um que **não tem**, e compare status, corpo e tempo da resposta. Se forem diferentes, qualquer pessoa descobre quem usa o app, e a frase "o login nunca diz se o e-mail existe" não vale para a API. O app em si usa `shouldCreateUser: true` e mostra a mesma mensagem nos dois casos.
+   - **Senha definida por terceiro.** Se o cadastro com senha estiver aberto, confirme com dois e-mails seus que quem cadastra uma senha para um e-mail ainda não confirmado não consegue entrar nele depois que o dono confirma pelo link. Sem esse teste, não conte com isso.
+
+Também antes de abrir:
+
 - [ ] Nenhuma chave secreta no repositório nem no histórico do git.
-- [ ] SMTP próprio configurado e link de e-mail testado de ponta a ponta.
-- [ ] Redirect URLs só com a URL de produção.
-- [ ] `termos.html` e `privacidade.html` publicados e revisados. Ao mudar qualquer um, suba `VERSAO_TERMOS` em `js/conta.js`.
-- [ ] Limites de envio de e-mail e backups do projeto revisados.
-- [ ] Monitoramento de uso do banco definido. Não há cota de linhas por usuário: uma conta mal-intencionada pode ocupar espaço. Para ver as maiores:
+- [ ] `termos.html` e `privacidade.html` sem marcadores `[...]` pendentes (hoje há: controlador, contato, região do banco, prazos e meio de aviso; ver `LEGAL-PENDENCIAS.md`) e revisados por quem responde por eles. Ao mudar qualquer um, suba `VERSAO_TERMOS` em `js/conta.js`: quem já está logado vê a tela "Os termos mudaram" na próxima abertura e precisa aceitar de novo.
+- [ ] Backups do projeto revisados.
+- [ ] Monitoramento de uso definido. A cota por pessoa limita cada conta, não o número de contas. Para ver as maiores:
   ```sql
-  select user_id, count(*), sum(octet_length(dados::text)) as bytes
-  from public.registros group by user_id order by bytes desc limit 20;
+  select user_id, linhas, bytes from public.uso order by bytes desc limit 20;
   ```
 
 ## Limites conhecidos
 
 - **GitHub Pages não define cabeçalhos HTTP.** A CSP vai por `<meta>` no `index.html`, o que deixa `frame-ancestors` sem efeito: outro site pode embutir o app num iframe (clickjacking), e não há HSTS nem `X-Content-Type-Options` definidos pelo app. Para ter esses cabeçalhos, publique atrás de um CDN ou host que permita configurá-los.
-- **A CSP só cobre `*.supabase.co`.** Domínio próprio no Supabase ou Supabase local exige acrescentar o endereço em `connect-src`.
+- **A CSP entregue usa o curinga `*.supabase.co`**, que permite enviar dados a qualquer projeto Supabase. Troque pelo host exato antes de abrir (passo 3 de "Antes de abrir ao público"). Domínio próprio no Supabase ou Supabase local exige acrescentar o endereço em `connect-src`.
+- **Edição simultânea em dois aparelhos: vale a que for enviada por último.** Quando o banco já tem uma versão com data maior que a da edição enviada (outro aparelho, ou relógio atrasado), o app lê a linha por id e, se o conteúdo for diferente, regrava a edição local com data acima da do banco para o texto digitado não se perder. Em compensação, uma edição antiga feita offline pode sobrescrever uma mais nova feita em outro aparelho. Linha apagada no banco continua valendo: a exclusão vence.
+- **Cota:** lápides contam como linha e nada as remove do servidor, então uma conta com muita exclusão ao longo do tempo pode chegar aos 20 mil registros. Limpar lápides antigas é trabalho futuro.
+- **Importar ou restaurar substitui tudo, em todos os aparelhos.** O app mostra as contagens (apaga, mantém, novos) e só troca depois da confirmação. Guarda uma única cópia, a do estado anterior à última troca (`organizador-v3-backup:<uid>`), restaurável em Ajustes; se o navegador estiver sem espaço, a cópia pode não caber e o app avisa.
 - **`style-src 'unsafe-inline'` continua ligado**, porque as visões usam `style=` para cores e posições. A validação de `cor` e de ids fecha a entrada desses valores.
 - **O link de e-mail precisa abrir no navegador que o pediu** (PKCE). Em outro navegador a pessoa vê um aviso e pede um novo. Filtros de e-mail corporativos que visitam links podem consumi-lo antes dela; nesse caso também aparece o aviso.
 - **Login não funciona em `file://`:** o retorno do e-mail precisa de uma URL real. Sem conta, prefira `iniciar.bat`, que abre em `http://localhost:8080`.

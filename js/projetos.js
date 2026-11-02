@@ -83,7 +83,8 @@
       const et = p.etapas || [];
       const pr = App.projetos.progresso(p);
       const lig = App.projetos.ligadas(p);
-      const cmd = p.local ? `cd "${p.local}"; claude --continue` : '';
+      const localOk = !!p.local && !App.u.localInvalido(p.local); // dado antigo ou da nuvem com aspas, ; | & etc.: não vira comando
+      const cmd = localOk ? `cd "${p.local}"; claude --continue` : '';
       dlg.corpo.style.setProperty('--c', cv(p.cor));
       dlg.corpo.innerHTML = `
         <div class="heroi">
@@ -100,8 +101,10 @@
           <div class="campo"><span>${T('Progresso')}</span><span class="val">${pr.total ? `${pr.pct}% · ${pr.feitas}/${pr.total} ${T(pr.fonte === 'tarefas' ? 'tarefas' : 'etapas')}` : '—'}</span></div>
         </div>
         ${p.local || p.link ? `<div class="grupo">
-          ${p.local ? `<div class="campo"><span>${T('Pasta')}</span><span class="val">${esc(p.local)}</span><button type="button" class="ib" data-copiar="${esc(p.local)}" aria-label="${T('Copiar caminho')}" title="${T('Copiar caminho')}">${icone('copy')}</button></div>
-          <div class="campo"><span>${T('Retomar')}</span><span class="val">claude --continue</span><button type="button" class="ib" data-copiar="${esc(cmd)}" aria-label="${T('Copiar comando para o terminal')}" title="${T('Copiar comando para o terminal')}">${icone('copy')}</button></div>` : ''}
+          ${p.local ? `<div class="campo"><span>${T('Pasta')}</span><span class="val">${esc(p.local)}</span>${localOk ? `<button type="button" class="ib" data-copiar="${esc(p.local)}" aria-label="${T('Copiar caminho')}" title="${T('Copiar caminho')}">${icone('copy')}</button>` : ''}</div>
+          ${localOk
+            ? `<div class="campo"><span>${T('Retomar')}</span><span class="val">${esc(cmd)}</span><button type="button" class="ib" data-copiar="${esc(cmd)}" aria-label="${T('Copiar comando para o terminal')}" title="${T('Copiar comando para o terminal')}">${icone('copy')}</button></div>`
+            : `<div class="campo"><span>${T('Retomar')}</span><span class="val">${T('Pasta com caracteres não permitidos: o comando não é gerado.')}</span></div>`}` : ''}
           ${p.link ? `<div class="campo"><span>${T('Link')}</span><span class="val"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\//, ''))}</a></span><a class="ib" href="${esc(p.link)}" target="_blank" rel="noopener" aria-label="${T('Abrir link')}" title="${T('Abrir')}">${icone('ext')}</a></div>` : ''}
         </div>` : ''}
         <div>

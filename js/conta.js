@@ -20,7 +20,7 @@
   const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
 
   let cliente = null, usuario = null, roteadorLigado = false, saindo = false, verificando = null, posPullEmCurso = null;
-  let timerReenvio = null, secaoAjustes = null, modoAjustes = null, msgAjustes = '';
+  let timerReenvio = null, secaoAjustes = null, modoAjustes = null, msgAjustes = '', timerVerificar = null, falhasVerificacao = 0;
 
   const T = (texto, vars) => App.u.esc(App.t(texto, vars));
   const ler = k => { try { return localStorage.getItem(k); } catch (err) { return null; } };
@@ -172,6 +172,10 @@
     limparUrl();
     cliente.auth.onAuthStateChange(aoMudarSessao);
     App.on('sync:situacao', s => { mostrarSituacao(s); if (s === 'sincronizado') posPull(); });
+    App.on('sync:cota', cheia => { // limite de registros ou de tamanho da conta: os dados seguem neste navegador, só não sobem
+      if (cheia) App.toast(App.t('Limite da conta atingido: o que você criar agora fica só neste navegador, sem sincronizar.'), { ms: 12000 });
+      if (secaoAjustes && secaoAjustes.isConnected && !modoAjustes) desenharConta();
+    });
     if (sessao) return abrirSessao(sessao.user);
     // Sem rede e com token vencido a biblioteca não devolve sessão, mas a pessoa continua dentro: abre o local, e nada sobe até o servidor confirmar.
     const lembrada = (() => { try { return JSON.parse(ler(CHAVE_CONTA)); } catch (err) { return null; } })();
@@ -195,7 +199,7 @@
     mostrarSituacao(App.sync.situacao());
     // Aparelho novo espera o primeiro pull, para não mostrar conta vazia. Os demais abrem na hora e sincronizam atrás.
     if (App.sync.jaSincronizou() || navigator.onLine === false) mostrarApp();
-    await verificarSessao();
+    try { await verificarSessao(); } catch (err) { console.error(err); } // falha daqui não pode deixar o app sem tela
     if (!saindo) mostrarApp();
   }
 
@@ -204,20 +208,27 @@
     if (!verificando) verificando = verificar().finally(() => { verificando = null; });
     return verificando;
   }
+  // O servidor disse que esta sessão não vale: sem sessão, token recusado, usuário que não existe mais. Qualquer outro erro (429, 5xx, formato novo) é do servidor, não da sessão.
+  const sessaoMorta = e => !!e && (e.status === 401 || e.status === 403 || e.status === 404 || e.name === 'AuthSessionMissingError' || e.code === 'session_not_found' || e.code === 'user_not_found');
+  // Só o código ou a mensagem do Auth para "usuário não existe" apaga dados locais. Um 404 qualquer (proxy, URL errada) só encerra a sessão.
+  const contaInexistente = e => !!e && (e.code === 'user_not_found' || /user from sub claim in jwt does not exist|user not found/i.test(e.message || ''));
   async function verificar() {
     let data = null, error = null;
     try { ({ data, error } = await cliente.auth.getUser()); } catch (err) { error = err; }
+    if (!error && !(data && data.user)) error = { name: 'AuthSessionMissingError' };
     if (error) {
-      if (erroDeRede(error)) {
-        if (!App.sync.ativo()) { // ainda sem confirmação: nada sobe; tenta de novo ao voltar a rede, ou mais tarde
-          App.sync.definir('offline');
-          window.addEventListener('online', verificarSessao, { once: true });
-          setTimeout(verificarSessao, 60000);
-        }
-        return;
+      if (sessaoMorta(error)) return sessaoEncerrada(contaInexistente(error));
+      if (!App.sync.ativo()) { // ainda sem confirmação: nada sobe; tenta de novo ao voltar a rede, ou mais tarde (com espera crescente se for erro do servidor)
+        const rede = erroDeRede(error);
+        App.sync.definir(rede ? 'offline' : 'erro');
+        window.addEventListener('online', verificarSessao, { once: true });
+        clearTimeout(timerVerificar);
+        falhasVerificacao++;
+        timerVerificar = setTimeout(verificarSessao, rede ? 60000 : Math.min(300000, 5000 * 2 ** falhasVerificacao));
       }
-      return sessaoEncerrada();
+      return;
     }
+    falhasVerificacao = 0;
     if (data.user.id !== usuario.id) { location.reload(); return; }
     usuario.email = data.user.email || usuario.email;
     gravar(CHAVE_CONTA, JSON.stringify(usuario));
@@ -225,21 +236,24 @@
     await App.sync.iniciar(cliente, usuario.id);
     await posPull();
   }
-  // Sessão recusada pelo servidor (vencida, revogada, conta apagada em outro aparelho). Os dados locais ficam para quando a mesma pessoa voltar.
-  async function sessaoEncerrada() {
+  // Sessão recusada pelo servidor (vencida, revogada). Os dados locais ficam para quando a mesma pessoa voltar.
+  // Conta que não existe mais (apagada em outro aparelho): os dados dela saem deste navegador, como a tela de exclusão promete.
+  // A cópia de antes do login não é da conta e fica onde está.
+  async function sessaoEncerrada(excluida) {
     saindo = true;
     App.sync.parar();
     await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
-    tirar(CHAVE_CONTA);
-    try { sessionStorage.setItem(CHAVE_AVISO, 'Sua sessão terminou. Entre de novo para continuar.'); } catch (err) { /* sem aviso */ }
+    if (excluida) limparDaConta(); else tirar(CHAVE_CONTA);
+    try { sessionStorage.setItem(CHAVE_AVISO, excluida ? 'Sua conta foi excluída.' : 'Sua sessão terminou. Entre de novo para continuar.'); } catch (err) { /* sem aviso */ }
     location.reload();
   }
 
+  // Um erro ao desenhar a primeira tela não pode impedir a verificação da sessão e a sincronização que vêm depois (abrirSessao).
   function mostrarApp() {
     fecharTela();
     if (roteadorLigado) return;
     roteadorLigado = true;
-    App.iniciarRoteador();
+    try { App.iniciarRoteador(); } catch (err) { console.error(err); }
     App.emit('mudou'); // rail, navbar, tema e idioma passam a refletir o estado do usuário
   }
 
@@ -260,12 +274,56 @@
       if (pend && pend.versao && (!atual || atual.versao !== pend.versao)) { App.estado.perfil.aceite = pend; App.salvar(); }
       tirar(CHAVE_ACEITE);
     }
+    // Só agora o estado da conta está completo: itens da Lixeira com mais de 30 dias saem do servidor, não só da tela.
+    try { if (App.lixeira) App.lixeira.purgar(); } catch (err) { console.error(err); }
+    // Termos mudaram desde o último aceite desta conta (ou nunca houve registro): pede de novo antes de seguir.
+    const aceite = App.estado.perfil.aceite;
+    if (!aceite || aceite.versao !== VERSAO_TERMOS) await pedirAceite(!!aceite);
   }
 
+  function pedirAceite(mudou) {
+    return new Promise(fim => {
+      const t = tela(`<h1 tabindex="-1">${T(mudou ? 'Os termos mudaram' : 'Aceite os termos')}</h1>
+        <p class="ct-texto">${T(mudou ? 'Atualizamos os Termos de Uso e a Política de Privacidade. Leia e aceite para continuar usando o Organizador.' : 'Para continuar usando o Organizador, leia e aceite os Termos de Uso e a Política de Privacidade.')}</p>
+        <form class="ct-form" novalidate>
+          <label class="ct-aceite"><input type="checkbox" name="aceite" required><span>${textoAceite()}</span></label>
+          <button type="submit" class="ct-primario">${T('Aceitar e continuar')}</button>
+          <button type="button" class="link" data-sair>${T('Sair')}</button>
+          <p class="ct-msg" role="alert" data-msg></p>
+        </form>`);
+      t.querySelector('h1').focus();
+      const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
+      f.addEventListener('submit', ev => {
+        ev.preventDefault();
+        if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
+        App.estado.perfil.aceite = { em: new Date().toISOString(), versao: VERSAO_TERMOS };
+        App.salvar();
+        fecharTela();
+        fim();
+      });
+      t.querySelector('[data-sair]').addEventListener('click', async ev => {
+        ev.target.disabled = true;
+        msg.textContent = App.t('Enviando alterações…');
+        await Promise.race([App.sync.enviarAgora(), pausa(8000)]);
+        if (App.sync.temPendencias()) { ev.target.disabled = false; msg.textContent = App.t('Algumas alterações não foram enviadas. Aceite para continuar ou tente sair de novo quando houver conexão.'); return; }
+        encerrar();
+      });
+    });
+  }
+
+  // Até 3 títulos do que está guardado, para a pessoa reconhecer se os dados são dela antes de levá-los para a própria conta.
+  function amostraAnonima(anon) {
+    const titulo = s => String(s || '').trim().slice(0, 60);
+    return [...anon.itens.map(x => titulo(x.titulo)), ...anon.projetos.map(x => titulo(x.nome)),
+      ...anon.janelas.filter(j => !j.id || !['tarefas', 'projetos'].includes(j.id)).map(x => titulo(x.nome))].filter(Boolean).slice(0, 3);
+  }
   function perguntarAnonimo(anon) {
     return new Promise(fim => {
+      const amostra = amostraAnonima(anon);
       const t = tela(`<h1 tabindex="-1">${T('Levar estes dados para a sua conta?')}</h1>
         <p class="ct-texto">${T('Este navegador tem dados salvos antes do login ({n}). Uma cópia de segurança fica guardada aqui em qualquer caso.', { n: App.u.pl(anon.qtd, 'registro', 'registros') })}</p>
+        ${amostra.length ? `<p class="ct-texto ct-amostra-tit">${T('Alguns deles:')}</p><ul class="ct-amostra">${amostra.map(x => `<li>${App.u.esc(x)}</li>`).join('')}</ul>` : ''}
+        <p class="ct-texto">${T('Esta cópia não é apagada pelo app: fica neste navegador, sem prazo, até você remover os dados do site nas configurações do navegador. Quem usar este navegador pode vê-la.')}</p>
         <div class="ct-acoes">
           <button type="button" class="ct-primario" data-sim>${T('Sim')}</button>
           <button type="button" class="botao" data-nao>${T('Não')}</button>
@@ -314,6 +372,7 @@
     sec.innerHTML = `<h2>${T('Conta')}</h2>
       <p class="subtitulo ct-email">${App.u.esc(usuario.email)}</p>
       <p class="ct-situacao" role="status" data-conta-situacao data-situacao="${App.u.esc(s)}">${T(ROTULOS[s] || ROTULOS.sincronizando)}</p>
+      ${App.sync.cotaExcedida() ? `<p class="ct-cota" role="alert">${T('Limite da conta atingido (20 mil registros ou 50 MB). Seus dados continuam neste navegador, mas o que não coube não sobe. Apague itens e esvazie a Lixeira para liberar espaço; exportar uma cópia também ajuda.')}</p>` : ''}
       ${modoAjustes ? '' : `<div class="ajustes-acoes">
         <button type="button" class="botao" data-aj="exportar">${T('Exportar meus dados')}</button>
         <button type="button" class="botao" data-conta="sair">${T('Sair')}</button>
@@ -359,11 +418,8 @@
     }
     await encerrar();
   }
-  // Fecha a sessão e tira deste navegador tudo que é da conta.
-  async function encerrar() {
-    saindo = true;
-    App.sync.parar();
-    await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
+  // Tira deste navegador tudo que é da conta: token, estado, fila de sincronização, cópia de segurança.
+  function limparDaConta() {
     try {
       const prefixo = cliente.auth.storageKey;
       if (prefixo) for (const k of Object.keys(localStorage)) if (k.startsWith(prefixo)) localStorage.removeItem(k);
@@ -371,6 +427,13 @@
     App.registros.apagarLocal(usuario.id);
     tirar(CHAVE_CONTA);
     tirar(CHAVE_ACEITE);
+  }
+  // Fecha a sessão e tira deste navegador tudo que é da conta.
+  async function encerrar() {
+    saindo = true;
+    App.sync.parar();
+    await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
+    limparDaConta();
     location.reload();
   }
   async function excluir() {

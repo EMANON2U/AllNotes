@@ -18,6 +18,10 @@
     projetos: { nome: 'Projetos em andamento', desc: 'Cartões com progresso', icone: 'projetos', tam: 'M', w: 32, h: 38, min: { w: 14, h: 20 } }
   };
   const PESO = { alta: 0, media: 1, baixa: 2 };
+  // tipo, tamanho e prioridade vêm de dado salvo ou importado: só vale chave própria ('toString' e afins herdam de Object.prototype).
+  const tipoDe = t => (typeof t === 'string' && Object.hasOwn(TIPOS, t) ? TIPOS[t] : null);
+  const legado = t => (typeof t === 'string' && Object.hasOwn(LEGADO, t) ? LEGADO[t] : undefined);
+  const peso = p => (typeof p === 'string' && Object.hasOwn(PESO, p) ? PESO[p] : 3);
   const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
   Object.assign(App.I18N.en, {
@@ -105,7 +109,7 @@
   function migrarLegado(ws) {
     const ocup = [];
     const pos = ws.map(w => {
-      const span = Math.max(LEGADO[w.tamanho] || LEGADO[TIPOS[w.tipo].tam], Math.ceil(TIPOS[w.tipo].min.w / 4)); // nunca abaixo do mínimo do tipo
+      const span = Math.max(legado(w.tamanho) || LEGADO[TIPOS[w.tipo].tam], Math.ceil(TIPOS[w.tipo].min.w / 4)); // nunca abaixo do mínimo do tipo
       for (let r = 0; ; r++) {
         const linha = ocup[r] || (ocup[r] = Array(12).fill(false));
         for (let c = 0; c + span <= 12; c++) {
@@ -136,7 +140,7 @@
     const e = App.estado;
     const antes = JSON.stringify(e.painel);
     const bruto = e.painel && Array.isArray(e.painel.widgets) ? e.painel.widgets : null;
-    const validos = bruto ? bruto.filter(w => w && typeof w === 'object' && TIPOS[w.tipo]) : [];
+    const validos = bruto ? bruto.filter(w => w && typeof w === 'object' && tipoDe(w.tipo)) : [];
     if (!bruto || (!validos.length && bruto.length)) e.painel = { widgets: padrao() };
     else e.painel.widgets = validos;
     const p = e.painel;
@@ -153,7 +157,7 @@
       resolver(com, null, false);
       sem.forEach(w => {
         const t = TIPOS[w.tipo];
-        w.w = LEGADO[w.tamanho] ? LEGADO[w.tamanho] * 4 : t.w;
+        w.w = legado(w.tamanho) ? legado(w.tamanho) * 4 : t.w;
         w.h = t.h;
         achar(w, com);
         com.push(w);
@@ -179,7 +183,7 @@
   function ordenar(a, b) {
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
-    if (PESO[a.prioridade] !== PESO[b.prioridade]) return PESO[a.prioridade] - PESO[b.prioridade];
+    if (peso(a.prioridade) !== peso(b.prioridade)) return peso(a.prioridade) - peso(b.prioridade);
     return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
@@ -387,7 +391,7 @@
   const salvar = () => App.salvar();
 
   function adicionar(tipo) {
-    if (!TIPOS[tipo]) return;
+    if (!tipoDe(tipo)) return;
     const p = painel();
     const w = { id: App.u.id('w'), tipo, x: 0, y: 0, w: TIPOS[tipo].w, h: TIPOS[tipo].h };
     achar(w, p.widgets);

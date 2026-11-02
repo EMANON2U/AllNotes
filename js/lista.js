@@ -6,6 +6,7 @@
 
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
   const PESO = { alta: 0, media: 1, baixa: 2, nenhuma: 3 };
+  const peso = p => (Object.hasOwn(PESO, p) ? PESO[p] : PESO.nenhuma); // prioridade vem de dado salvo
   const ALCA = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7.5" cy="5" r="1.4"/><circle cx="12.5" cy="5" r="1.4"/><circle cx="7.5" cy="10" r="1.4"/><circle cx="12.5" cy="10" r="1.4"/><circle cx="7.5" cy="15" r="1.4"/><circle cx="12.5" cy="15" r="1.4"/></svg>';
   const FILTROS = [
     { id: 'todas', nome: 'Todas', f: () => true },
@@ -36,7 +37,7 @@
     { id: 'za', nome: 'Z–A', cmp: (a, b) => alfa(b.titulo, a.titulo) },
     { id: 'adicao', nome: 'Data de adição', cmp: (a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '') },
     { id: 'modificacao', nome: 'Data de modificação', cmp: (a, b) => (b.atualizadoEm || '').localeCompare(a.atualizadoEm || '') },
-    { id: 'prioridade', nome: 'Prioridade', cmp: (a, b) => PESO[a.prioridade] - PESO[b.prioridade] }
+    { id: 'prioridade', nome: 'Prioridade', cmp: (a, b) => peso(a.prioridade) - peso(b.prioridade) }
   ];
   const ordemSd = j => ORDENS_SD.find(o => o.id === j.ordemSemData) || ORDENS_SD[0];
   const ordenarSd = (its, j) => {
@@ -72,7 +73,7 @@
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
     if (!a.data && !b.data && !a.feito && a.ordemLista !== b.ordemLista) return a.ordemLista - b.ordemLista; // "Sem data": ordem manual
-    if (PESO[a.prioridade] !== PESO[b.prioridade]) return PESO[a.prioridade] - PESO[b.prioridade];
+    if (peso(a.prioridade) !== peso(b.prioridade)) return peso(a.prioridade) - peso(b.prioridade);
     return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
