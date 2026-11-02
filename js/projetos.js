@@ -123,7 +123,7 @@
               : `<div class="campo"><span class="val">${esc(App.t('Nenhuma tarefa ligada'))}</span></div>`}
             <div class="etapa"><button type="button" class="link" data-acao="nova-tarefa">+ ${esc(App.t('Nova tarefa'))}</button></div>
           </div></div>
-        ${p.notas ? `<div><p class="ghead">${T('Notas')}</p><div class="grupo"><div class="campo bloco"><p class="notas">${esc(p.notas)}</p></div></div></div>` : ''}
+        ${p.notas ? `<div><p class="ghead">${T('Notas')}</p><div class="grupo"><div class="campo bloco"><div class="notas md">${App.md.html(p.notas)}</div></div></div></div>` : ''}
         <div class="rodape-acoes">
           <button type="button" class="link" data-acao="editar">${T('Editar projeto')}</button>
           <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>

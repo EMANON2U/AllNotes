@@ -15,7 +15,8 @@
     relogio: { nome: 'Data e hora', desc: 'Relógio e data de hoje', icone: 'clock', tam: 'P', w: 16, h: 24, min: { w: 12, h: 18 } },
     semana: { nome: 'Semana', desc: 'Tarefas dos 7 dias', icone: 'cal', tam: 'M', w: 32, h: 56, min: { w: 22, h: 24 } },
     estatisticas: { nome: 'Estatísticas', desc: 'Concluídas, atrasadas e para hoje', icone: 'tarefas', tam: 'P', w: 16, h: 40, min: { w: 12, h: 24 } },
-    projetos: { nome: 'Projetos em andamento', desc: 'Cartões com progresso', icone: 'projetos', tam: 'M', w: 32, h: 38, min: { w: 14, h: 20 } }
+    projetos: { nome: 'Projetos em andamento', desc: 'Cartões com progresso', icone: 'projetos', tam: 'M', w: 32, h: 38, min: { w: 14, h: 20 } },
+    fotos: { nome: 'Fotos', desc: 'Álbum com troca suave', icone: 'estrela', tam: 'P', w: 16, h: 32, min: { w: 12, h: 16 }, opcional: true } // opcional: fora do painel padrão
   };
   const PESO = { alta: 0, media: 1, baixa: 2 };
   // tipo, tamanho e prioridade vêm de dado salvo ou importado: só vale chave própria ('toString' e afins herdam de Object.prototype).
@@ -41,6 +42,15 @@
     'Widget {nome} removido': 'Widget {nome} removed',
     'Remover widget {nome}': 'Remove widget {nome}',
     'Remover': 'Remove',
+    'Fotos': 'Photos',
+    'Álbum com troca suave': 'Album with a soft fade',
+    'Carregando fotos…': 'Loading photos…',
+    'Nenhuma foto. Use Personalizar para adicionar.': 'No photos. Use Customize to add some.',
+    'Adicionar foto': 'Add photo',
+    'Remover foto {n}': 'Remove photo {n}',
+    'Foto {n} de {total}': 'Photo {n} of {total}',
+    'Foto adicionada': 'Photo added',
+    'Foto removida': 'Photo removed',
     'Widgets do painel': 'Dashboard widgets',
     'Nenhum widget no painel. Use “Adicionar widget” para começar.': 'No widgets on the dashboard. Use “Add widget” to start.'
   });
@@ -55,6 +65,7 @@
   let editando = false, menuAberto = false, subTipos = false, focoMenu = false;
   let semanaOff = 0, diaSel = null;
   let novoId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '';
+  let fotoIdx = 0, fotoTick = 0, fotoAviso = '', fotoOcupada = false;
 
   const reduzido = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const movel = () => window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches;
@@ -151,7 +162,7 @@
   }
 
   const padrao = () => {
-    const ws = Object.keys(TIPOS).map(t => ({ id: t, tipo: t, tamanho: TIPOS[t].tam }));
+    const ws = Object.keys(TIPOS).filter(t => !TIPOS[t].opcional).map(t => ({ id: t, tipo: t, tamanho: TIPOS[t].tam }));
     migrarLegado(ws);
     ws.forEach(w => { delete w.tamanho; });
     return ws;
@@ -313,7 +324,29 @@
     };
   }
 
-  const RENDER = { relogio: wRelogio, semana: wSemana, estatisticas: wEstatisticas, projetos: wProjetos };
+  // Álbum: as fotos ficam empilhadas e a troca é só a opacidade (tick avança a foto "on"). Controles só no modo Personalizar.
+  function wFotos() {
+    const F = App.fotos;
+    F.carregar();
+    const lista = F.lista();
+    if (fotoIdx >= lista.length) fotoIdx = 0;
+    let palco;
+    if (!F.carregado()) palco = `<p class="ini-fotos-msg">${T('Carregando fotos…')}</p>`;
+    else if (F.falha()) palco = `<p class="ini-fotos-msg">${esc(F.mensagem({ codigo: F.falha() }))}</p>`;
+    else if (!lista.length) palco = `<p class="ini-fotos-msg">${T('Nenhuma foto. Use Personalizar para adicionar.')}</p>`;
+    else palco = lista.map((f, i) => `<img class="${i === fotoIdx ? 'on' : ''}" src="${f.url}" alt="${esc(App.t('Foto {n} de {total}', { n: i + 1, total: lista.length }))}" draggable="false">`).join('');
+    let edicao = '';
+    if (editando) {
+      const minis = lista.map((f, i) => `<span><img src="${f.url}" alt="" draggable="false"><button type="button" data-acao="foto-remover" data-id="${esc(f.id)}" data-foco="fx:${esc(f.id)}" aria-label="${T('Remover foto {n}', { n: i + 1 })}" title="${T('Remover')}">${icone('x')}</button></span>`).join('');
+      edicao = `<div class="ini-fotos-edit">${minis ? `<div class="ini-fotos-mini">${minis}</div>` : ''}
+        <button type="button" class="botao" data-acao="foto-add" data-foco="fa"${F.carregado() && !F.falha() && lista.length < F.MAX && !fotoOcupada ? '' : ' disabled'}>${T('Adicionar foto')} (${lista.length}/${F.MAX})</button>
+        <input type="file" class="visually-hidden" data-foto-input accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true">
+        ${fotoAviso ? `<p class="ini-fotos-aviso" role="alert">${esc(fotoAviso)}</p>` : ''}</div>`;
+    }
+    return { acoes: '', corpo: `<div class="ini-fotos">${palco}</div>${edicao}` };
+  }
+
+  const RENDER = { relogio: wRelogio, semana: wSemana, estatisticas: wEstatisticas, projetos: wProjetos, fotos: wFotos };
 
   function widget(w, d) {
     const t = TIPOS[w.tipo];
@@ -703,6 +736,11 @@
       case 'abrir': return item && App.abrirItem(item);
       case 'projeto': { const pr = App.estado.projetos.find(x => x.id === el.dataset.id); return pr && App.abrirProjeto(pr); }
       case 'remover': return w && editando && remover(w.dataset.id);
+      case 'foto-add': { if (!editando) return; const inp = w && w.querySelector('[data-foto-input]'); return inp && inp.click(); }
+      case 'foto-remover':
+        if (!editando) return;
+        fotoAviso = '';
+        return App.fotos.remover(el.dataset.id).then(() => { aviso = App.t('Foto removida'); desenhar(); }, e => { fotoAviso = App.fotos.mensagem(e); desenhar(); });
       default:
     }
   }
@@ -732,13 +770,27 @@
     }
   }
 
+  function adicionarFoto(arquivo) {
+    fotoAviso = ''; fotoOcupada = true; desenhar();
+    App.fotos.adicionar(arquivo).then(() => { aviso = App.t('Foto adicionada'); }, e => { fotoAviso = App.fotos.mensagem(e); })
+      .then(() => { fotoOcupada = false; desenhar(); });
+  }
+
   function tick() {
-    if (!atual || !atual.raiz.isConnected) { clearInterval(relogio); relogio = null; return; }
+    if (!atual || !atual.raiz.isConnected) { clearInterval(relogio); relogio = null; App.fotos.liberar(); return; } // URLs de blob saem junto com a visão
     if (hoje() !== diaRender) return desenhar();
     const agora = new Date();
     atual.conteudo.querySelectorAll('[data-relogio="hora"]').forEach(e => { e.textContent = horaTxt(agora); });
     atual.conteudo.querySelectorAll('[data-relogio="data"]').forEach(e => { e.textContent = dataTxt(agora); });
     atual.conteudo.querySelectorAll('[data-saudacao]').forEach(e => { e.textContent = saudacao(agora); });
+    if (++fotoTick % 6 === 0) { // a cada 6 s, uma foto some e outra aparece (a transição é do CSS)
+      const fotos = atual.conteudo.querySelectorAll('.ini-fotos > img');
+      const n = App.fotos.lista().length;
+      if (n > 1) {
+        fotoIdx = (fotoIdx + 1) % n;
+        fotos.forEach(im => { im.classList.toggle('on', [...im.parentNode.children].indexOf(im) === fotoIdx); });
+      }
+    }
   }
 
   document.addEventListener('click', ev => {
@@ -759,6 +811,13 @@
       editando = false; menuAberto = false; subTipos = false; focoMenu = false; semanaOff = 0; diaSel = null; novoId = null; arrastando = null; aviso = ''; focoPend = null;
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('keydown', teclar);
+      raiz.addEventListener('change', ev => {
+        const inp = ev.target.closest && ev.target.closest('[data-foto-input]');
+        if (!inp || !editando) return;
+        const arquivo = inp.files && inp.files[0];
+        inp.value = '';
+        if (arquivo) adicionarFoto(arquivo);
+      });
       raiz.addEventListener('pointerdown', ev => {
         const alca = ev.target.closest('.ini-alca');
         if (alca) return iniciarGesto(ev, alca, 'mover');
@@ -771,4 +830,5 @@
     }
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+  App.fotos.aoMudar(() => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();

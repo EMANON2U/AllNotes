@@ -61,6 +61,22 @@
   const opcoes = (lista, sel) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
   const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${T(rotulo)}</span>${ctl}</label>`;
   const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}">${esc(v || '')}</textarea></label>`;
+  // Campo de notas em Markdown: o textarea continua sendo o editor; Prévia mostra App.md.html do que está digitado.
+  Object.assign(App.I18N.en, { 'Editar': 'Edit', 'Prévia': 'Preview', 'Nada para mostrar.': 'Nothing to show.' });
+  const areaNotas = (nome, ph, v) => `<div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>${area(nome, ph, v)}<div class="notas md md-previa" data-md-previa hidden></div>`;
+  function ligarPrevia(dlg) {
+    const troca = dlg.querySelector('.md-troca'), ta = dlg.querySelector('textarea[name="notas"]'), box = dlg.querySelector('[data-md-previa]');
+    if (!troca || !ta || !box) return;
+    troca.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-md]');
+      if (!b) return;
+      const prev = b.dataset.md === 'previa';
+      troca.querySelectorAll('[data-md]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      if (prev) box.innerHTML = ta.value.trim() ? App.md.html(ta.value) : `<p class="md-previa-vazio">${T('Nada para mostrar.')}</p>`;
+      box.hidden = !prev;
+      ta.closest('label').hidden = prev;
+    });
+  }
   const alfa = (a, b) => String(a).localeCompare(String(b), App.u.locale);
   const num = v => v === '' || v == null ? null : Number(v);
   // Nomes das cores e dos ícones (os ids são internos; o texto visível é traduzido)
@@ -218,7 +234,7 @@
             `<button type="button" class="det-chip" data-chip="${id}" aria-pressed="false">${esc(nome)}</button>`).join('')}</div>
         </div></div>
         <div class="det-lista">
-      ${det('notas', 'Notas', `<div class="grupo">${area('notas', 'Notas', v.notas)}</div>`)}
+      ${det('notas', 'Notas', `<div class="grupo">${areaNotas('notas', 'Notas', v.notas)}</div>`)}
       ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}
         ${campo('Tipo de aviso', `<select name="lembreteModo">${opcoes([['', App.t('Padrão')], ['popup', App.t('Pop-up')], ['sutil', App.t('Sutil')]], v.lembreteModo || '')}</select>`)}</div>`)}
       ${det('prazo', 'Prazo', `<div class="grupo">${campoData('Prazo', 'prazo', v.prazo || '')}</div>`)}
@@ -258,6 +274,7 @@
         };
         subs();
         ligarDatas(dlg);
+        ligarPrevia(dlg);
         const mais = dlg.querySelector('.mais-det'), maisBtn = dlg.querySelector('[data-mais]');
         const maisTxt = dlg.querySelector('[data-mais-txt]');
         const abrirMais = abre => {
@@ -385,12 +402,13 @@
         ${campo('Link', `<input name="link" type="text" inputmode="url" placeholder="https://…" autocomplete="off" value="${esc(p.link || '')}">`)}
       </div>
       <div><p class="ghead">${T('Etapas')}</p><div class="grupo">${area('etapas', 'Uma por linha', (p.etapas || []).map(s => s.t).join('\n'))}</div></div>
-      <div><p class="ghead">${T('Notas')}</p><div class="grupo">${area('notas', 'Anotações', p.notas)}</div></div>
+      <div><p class="ghead">${T('Notas')}</p><div class="grupo">${areaNotas('notas', 'Anotações', p.notas)}</div></div>
       ${projeto ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir projeto')}</button></div>` : ''}`;
     App.folha({
       titulo: App.t(projeto ? 'Editar projeto' : 'Novo projeto'), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
         ligarDatas(dlg);
+        ligarPrevia(dlg);
         // A pasta entra num comando de terminal ("cd ...; claude --continue"): recusa o que fecha aspas ou encadeia comando.
         const validarLocal = () => f.local.setCustomValidity(App.u.localInvalido(f.local.value) ? App.t('A pasta só pode ter letras, números, espaço e \\ / : . _ - ( ).') : '');
         f.local.addEventListener('input', validarLocal);

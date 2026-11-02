@@ -106,7 +106,7 @@
         </div>
         ${aberta ? `<div class="detalhes">
           <div class="meta">${meta.join('')}</div>
-          ${i.notas ? `<p class="notas">${esc(i.notas)}</p>` : ''}
+          ${i.notas ? `<div class="notas md">${App.md.html(i.notas)}</div>` : ''}
           ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}" data-acao="sub" data-n="${n}" aria-pressed="${!!s.feito}"><span class="mini">${icone('check')}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
           <div class="acoes">
             <button type="button" class="link" data-acao="editar">${T('Editar')}</button>

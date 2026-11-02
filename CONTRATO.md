@@ -28,16 +28,19 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/ajustes.js`, `css/ajustes.css` | fase 4 | Visão Ajustes (menu de seções), aparência livre, categorias, `App.seletorIcone`, ícones `.ic-img`/`.ic-emoji` |
 | `js/menu.js`, `css/menu.css` | fase 4 | Menu de botão direito / toque longo (`App.menu`) e estilo da janela de atalhos |
 | `js/atalhos.js` | fase 4 | Atalhos de teclado e janela `?` (`App.atalhos`) |
+| `js/markdown.js`, `css/markdown.css` | conteúdo | `App.md.html(texto, { videos })`: Markdown seguro das notas (escapa tudo antes de formatar; links só http/https/mailto com `rel="noopener noreferrer nofollow"` e `target="_blank"`; títulos, negrito, itálico, riscado, código, citação, listas, tarefas só leitura, régua). Com `videos` (padrão `true`), linha só com link do YouTube ou Vimeo vira cartão neutro sem requisição; o clique cria o iframe (`youtube-nocookie.com` / `player.vimeo.com`, `sandbox`, `referrerpolicy`, 16:9). Usado nas notas da lista e do detalhe do projeto, e na prévia do formulário |
+| `js/fotos.js` | conteúdo | `App.fotos`: widget de fotos do Início, até 4 por conta (`MAX`). `processar(arquivo)` valida cabeçalho + `createImageBitmap`, reduz a 1600 px e regrava JPEG (≤ 2 MB, sem SVG). Com conta: bucket privado `fotos`, pasta `<uid>/` (`supabase/fotos.sql`, prova em `supabase/teste-fotos.sql`); sem conta: IndexedDB `allnotes-fotos`. `carregar/adicionar/remover/liberar/lista/falha/aoMudar`; URLs de blob revogadas em `liberar()`. `removerTodasDaConta` roda em `conta.js` antes de `excluir_minha_conta` |
 | `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seções Conta e iPhone de Ajustes |
 | `js/sync.js` | conta | Sincronização; só carrega com conta |
 | `js/vendor/supabase-2.117.3.js` | conta | Biblioteca (global `supabase`); não editar; só carrega com conta |
 | `supabase/schema.sql`, `supabase/teste-rls.sql` | conta | Esquema idempotente e prova de isolamento |
+| `supabase/fotos.sql`, `supabase/teste-fotos.sql` | conteúdo | Bucket privado `fotos` e políticas (o dono roda; não rodam sozinhos) e prova de isolamento com rollback |
 | `SEGURANCA.md` | conta | Modelo de ameaças e passos para publicar |
 | `iphone/organizador-widget.js`, `iphone/LEIA-ME.md` | conta | Widget do Scriptable (cola-se no app do iPhone, não é carregado pelo site) e passo a passo do widget e do atalho |
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `ajustes.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` registra a visão `ajustes` e precisa vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `markdown.js`, `fotos.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `ajustes.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` registra a visão `ajustes` e precisa vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 

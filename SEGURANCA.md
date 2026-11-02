@@ -7,6 +7,8 @@ Vale quando `js/config.js` está preenchido. Com os campos vazios o app roda só
 | Ameaça | Defesa |
 | --- | --- |
 | Uma pessoa ler ou mudar dados de outra | RLS forçada em `public.registros`; prova em `supabase/teste-rls.sql` |
+| Uma pessoa ler, gravar ou apagar fotos de outra | Bucket privado, políticas só para `authenticated` na pasta do próprio `auth.uid()`, 4 objetos por pessoa; prova em `supabase/teste-fotos.sql`. O navegador valida, reduz e regrava como JPEG (sem metadados); o servidor aceita só `image/jpeg` até 2 MB |
+| Notas com HTML ou link perigoso (Markdown) | `App.md.html` escapa tudo antes de formatar; links só http, https e mailto; vídeo só com id validado e só após clique, em iframe com `sandbox`; CSP `frame-src` só com youtube-nocookie.com e player.vimeo.com |
 | Visitante sem login mexer no banco | Privilégios de `anon` revogados; políticas só para `authenticated` |
 | Script injetado por dado salvo ou importado | Escape com `App.u.esc`, validação na importação e no pull, CSP sem `unsafe-inline` em scripts |
 | Link de e-mail interceptado | PKCE: o código só troca por sessão no navegador que pediu o link |
@@ -75,6 +77,8 @@ O widget (Scriptable) e o atalho (Atalhos) não recebem a sessão de login. Usam
 1. Crie o projeto em [supabase.com](https://supabase.com). Guarde a senha do banco fora do repositório.
 2. No **SQL Editor**, cole e execute `supabase/schema.sql`. Pode executar de novo depois de alterar: é idempotente.
 3. No **SQL Editor**, cole e execute `supabase/teste-rls.sql`. Sucesso é terminar sem erro. Uma mensagem `FALHA: ...` significa que **o app não pode ser aberto ao público** até a causa ser corrigida. O script desfaz tudo o que cria.
+   - **3a. Fotos (widget do Início).** Cole e execute `supabase/fotos.sql` (idempotente): cria o bucket privado `fotos` (só `image/jpeg`, 2 MB) e as políticas de `storage.objects` só para `authenticated`, restritas à pasta `<auth.uid()>/`, com no máximo 4 fotos por pessoa. Sem esse passo o widget mostra uma mensagem amigável e o resto do app funciona.
+   - **3b.** Cole e execute `supabase/teste-fotos.sql`. Sucesso é terminar sem erro. `FALHA: ...` significa que uma pessoa alcança a pasta de outra: **não abra ao público** com fotos ligadas até corrigir. Também desfaz tudo o que cria.
 4. Em **Authentication > URL Configuration**:
    - **Site URL**: a URL do GitHub Pages, por exemplo `https://usuario.github.io/organizador/`.
    - **Redirect URLs**: a mesma URL exata, sem curinga. Inclua `http://localhost:8080/` só se for testar localmente e retire antes de abrir ao público.

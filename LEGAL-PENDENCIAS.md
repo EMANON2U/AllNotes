@@ -58,6 +58,12 @@ Confirme estes pontos antes de publicar. O texto afirma:
 - **Versão em inglês:** tradução de cortesia. Se houver usuários na União Europeia, o GDPR pode se aplicar e este texto não o cobre.
 - **Registro das operações (art. 37)** e relatório de impacto: não criados aqui.
 
+## 4b. Fotos e vídeos (versão 2 da política, `VERSAO_TERMOS` = `2026-11-02.2`)
+
+**Português.** A política passou a dizer: (1) até 4 fotos por conta no widget do Início, guardadas no bucket privado `fotos` do Supabase, JPEG de até 2 MB, regravadas pelo navegador (metadados como localização saem), apagadas ao remover a foto ou ao excluir a conta (as fotos saem antes); sem conta, ficam só no navegador (IndexedDB). (2) Links de vídeo do YouTube (`youtube-nocookie.com`) e do Vimeo (`player.vimeo.com`) em notas só se conectam ao provedor depois do clique; antes disso não há requisição nem miniatura. A pessoa que clica passa a trocar dados com o provedor, que age por conta própria. Para o advogado: confirmar o papel do Supabase como operador para fotos (conteúdo livre pode mostrar pessoas), a base legal, o aviso sobre fotos de terceiros nos Termos (não alterados), o prazo de backup do Storage e se os provedores de vídeo exigem aviso adicional. Nenhuma data ou prazo foi inventado.
+
+**English.** The policy now says: (1) up to 4 photos per account in the Home widget, stored in the private Supabase bucket `fotos`, JPEG up to 2 MB, re-encoded by the browser (metadata such as location is dropped), deleted when the photo is removed or the account is deleted (photos go first); without an account they stay only in the browser (IndexedDB). (2) YouTube (`youtube-nocookie.com`) and Vimeo (`player.vimeo.com`) video links in notes connect to the provider only after the click; before that there is no request and no thumbnail. The person who clicks then exchanges data with the provider, which acts on its own. For the lawyer: confirm Supabase's role as processor for photos (free content may show people), the legal basis, a notice about photos of third parties in the Terms (not changed), the Storage backup period, and whether the video providers require extra notice. No date or period was invented.
+
 ## 5. O que os textos não fazem
 
 - Não inventam dados do responsável, certificações, prazos ou fornecedores além de GitHub Pages e Supabase (e o campo de e-mail a confirmar).

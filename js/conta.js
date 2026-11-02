@@ -14,7 +14,7 @@
     : '<script src="dados.exemplo.js"><\/script><script src="dados.local.js"><\/script>');
   if (!ativa) return;
 
-  const VERSAO_TERMOS = '2026-11-02'; // suba ao mudar termos.html ou privacidade.html
+  const VERSAO_TERMOS = '2026-11-02.2'; // suba ao mudar termos.html ou privacidade.html
   const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
   const ESPERA_REENVIO = 60;
   const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
@@ -588,7 +588,9 @@
     avisoAjustes(App.t('Excluindo…'));
     App.sync.parar(); // nada mais sobe enquanto a conta some
     let error = null;
-    try { ({ error } = await cliente.rpc('excluir_minha_conta')); } catch (err) { error = err; }
+    // As fotos saem primeiro: o Storage não some junto com a conta.
+    try { await App.fotos.removerTodasDaConta(cliente, usuario.id); } catch (err) { error = err; }
+    if (!error) { try { ({ error } = await cliente.rpc('excluir_minha_conta')); } catch (err) { error = err; } }
     if (error) {
       App.sync.iniciar(cliente, usuario.id);
       if (b) b.disabled = false;
@@ -599,5 +601,5 @@
     await encerrar();
   }
 
-  App.conta = { iniciar, montarAjustes, verificarSessao };
+  App.conta = { iniciar, montarAjustes, verificarSessao, sessao: () => (cliente && usuario ? { cliente, uid: usuario.id } : null) };
 })();
