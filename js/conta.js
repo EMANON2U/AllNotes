@@ -1,0 +1,394 @@
+/* Conta: decide o modo do app, login por link de e-mail, sessão e seção Conta de Ajustes.
+   Carrega ANTES de core.js: a parte de cima escolhe os scripts seguintes; o resto só usa App.t, App.u etc. dentro de funções. */
+(function () {
+  'use strict';
+  window.App = window.App || {};
+  const cfg = App.CONFIG || {};
+  const url = String(cfg.supabaseUrl || '').trim(), chaveAnon = String(cfg.supabaseAnonKey || '').trim();
+  const ativa = App.contaAtiva = !!(url && chaveAnon);
+
+  // Sem conta: como sempre, com os dados de exemplo e locais. Com conta: nunca pede dados.*.js, e a biblioteca só vem aqui.
+  // document.write é o que mantém a ordem síncrona, sem script inline, inclusive em file://.
+  document.write(ativa
+    ? '<script src="js/vendor/supabase-2.117.3.js"><\/script><script src="js/sync.js"><\/script>'
+    : '<script src="dados.exemplo.js"><\/script><script src="dados.local.js"><\/script>');
+  if (!ativa) return;
+
+  const VERSAO_TERMOS = '2026-11-02'; // suba ao mudar termos.html ou privacidade.html
+  const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
+  const ESPERA_REENVIO = 60;
+  const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
+
+  let cliente = null, usuario = null, roteadorLigado = false, saindo = false, verificando = null, posPullEmCurso = null;
+  let timerReenvio = null, secaoAjustes = null, modoAjustes = null, msgAjustes = '';
+
+  const T = (texto, vars) => App.u.esc(App.t(texto, vars));
+  const ler = k => { try { return localStorage.getItem(k); } catch (err) { return null; } };
+  const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (err) { /* sem armazenamento */ } };
+  const tirar = k => { try { localStorage.removeItem(k); } catch (err) { /* sem armazenamento */ } };
+  const pausa = n => new Promise(r => setTimeout(r, n));
+  const erroDeRede = e => navigator.onLine === false || !e || e.status === 0 || e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|load failed/i.test(e.message || '');
+
+  // A chave do cliente é pública. Secreta aqui daria a qualquer visitante acesso a todas as contas: recusa em vez de usar.
+  function chaveSecreta(k) {
+    if (/^sb_secret_/i.test(k)) return true;
+    try { return JSON.parse(atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role'; } catch (err) { return false; }
+  }
+
+  // ---------- Telas de tela cheia ----------
+  function tela(html) {
+    clearInterval(timerReenvio);
+    let t = document.getElementById('contaTela');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'contaTela';
+      t.className = 'ct-tela';
+      document.body.append(t);
+    }
+    document.body.classList.add('ct-bloqueado');
+    t.innerHTML = `<main class="ct-cartao">
+      <div class="ct-marca"><span class="ct-logo" aria-hidden="true">${App.u.icone('check')}</span><span>${T('Organizador')}</span></div>
+      ${html}</main>`;
+    return t;
+  }
+  const telaErro = texto => { tela(`<h1>${T('Não foi possível abrir')}</h1><p class="ct-texto" role="alert">${T(texto)}</p>`); };
+  const telaCarregando = () => { tela(`<p class="ct-texto ct-carregando" role="status">${T('Carregando seus dados…')}</p>`); };
+
+  function fecharTela() {
+    clearInterval(timerReenvio);
+    const t = document.getElementById('contaTela');
+    if (t) t.remove();
+    document.body.classList.remove('ct-bloqueado');
+  }
+
+  // ---------- Login ----------
+  function textoAceite() {
+    const link = (arquivo, nome) => `<a href="${arquivo}" target="_blank" rel="noopener">${T(nome)}</a>`;
+    return T('Li e aceito os {termos} e a {privacidade}')
+      .replace('{termos}', link('termos.html', 'Termos de Uso'))
+      .replace('{privacidade}', link('privacidade.html', 'Política de Privacidade'));
+  }
+
+  function mostrarLogin(aviso) {
+    const t = tela(`<h1>${T('Entrar')}</h1>
+      <p class="ct-texto">${T('Enviamos um link de acesso para o seu e-mail. Sem senha.')}</p>
+      <form class="ct-form" novalidate>
+        <label class="ct-campo">${T('E-mail')}
+          <input type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${T('voce@exemplo.com')}"></label>
+        <label class="ct-aceite"><input type="checkbox" name="aceite" required><span>${textoAceite()}</span></label>
+        <button type="submit" class="ct-primario">${T('Enviar link de acesso')}</button>
+        <p class="ct-msg" role="alert" data-msg>${aviso ? T(aviso) : ''}</p>
+      </form>`);
+    const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
+    f.email.focus();
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const email = f.email.value.trim();
+      if (!email || !f.email.validity.valid) { msg.textContent = App.t('Digite um e-mail válido.'); f.email.focus(); return; }
+      if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
+      const b = f.querySelector('button');
+      b.disabled = true;
+      msg.textContent = '';
+      gravar(CHAVE_ACEITE, JSON.stringify({ em: new Date().toISOString(), versao: VERSAO_TERMOS }));
+      const falha = await enviarLink(email);
+      b.disabled = false;
+      if (falha) msg.textContent = App.t(falha);
+      else mostrarEnviado(email);
+    });
+  }
+
+  // Devolve a mensagem de erro, ou null. Nenhuma diz se o e-mail tem conta: o que depende disso cai no mesmo estado de "enviado".
+  async function enviarLink(email) {
+    let error = null;
+    try {
+      ({ error } = await cliente.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split('#')[0], shouldCreateUser: true } }));
+    } catch (err) { error = err; }
+    if (!error) return null;
+    const codigo = error.code || '';
+    if (error.status === 429 || /rate_limit|too_many/i.test(codigo)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+    if (['signup_disabled', 'otp_disabled', 'user_not_found', 'email_not_confirmed'].includes(codigo)) return null;
+    if (codigo === 'email_address_invalid' || codigo === 'validation_failed') return 'Digite um e-mail válido.';
+    if (erroDeRede(error)) return 'Sem conexão. Verifique a internet e tente de novo.';
+    return 'Não foi possível enviar agora. Tente de novo em instantes.';
+  }
+
+  function mostrarEnviado(email) {
+    const t = tela(`<h1 tabindex="-1">${T('Confira seu e-mail')}</h1>
+      <p class="ct-texto">${T('Se {email} puder entrar, o link chega em instantes. Abra-o neste mesmo navegador e confira também o spam.', { email })}</p>
+      <div class="ct-acoes">
+        <button type="button" class="botao" data-reenviar disabled></button>
+        <button type="button" class="link" data-outro>${T('Usar outro e-mail')}</button>
+      </div>
+      <p class="ct-msg" role="alert" data-msg></p>`);
+    t.querySelector('h1').focus();
+    const b = t.querySelector('[data-reenviar]'), msg = t.querySelector('[data-msg]');
+    let resta = ESPERA_REENVIO;
+    const passo = () => {
+      b.disabled = resta > 0;
+      b.textContent = resta > 0 ? App.t('Reenviar em {s}s', { s: resta }) : App.t('Reenviar link');
+      if (resta <= 0) clearInterval(timerReenvio);
+      resta--;
+    };
+    const contar = () => { clearInterval(timerReenvio); resta = ESPERA_REENVIO; passo(); timerReenvio = setInterval(passo, 1000); };
+    contar();
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      msg.textContent = '';
+      const falha = await enviarLink(email);
+      msg.textContent = falha ? App.t(falha) : App.t('Link reenviado.');
+      contar();
+    });
+    t.querySelector('[data-outro]').addEventListener('click', () => mostrarLogin());
+  }
+
+  // ---------- Volta do e-mail ----------
+  function lerRetorno() {
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#\/?/, ''));
+    return { erro: !!(q.get('error') || q.get('error_code') || h.get('error') || h.get('error_code')), codigo: q.has('code') };
+  }
+  // Tira código e erros do endereço: não ficam no histórico nem em link copiado.
+  function limparUrl() {
+    const rota = location.hash.startsWith('#/') ? location.hash : '';
+    if (location.search || location.hash !== rota) history.replaceState(null, '', location.pathname + rota);
+  }
+
+  // ---------- Sessão ----------
+  async function iniciar() {
+    if (chaveSecreta(chaveAnon)) return telaErro('Configuração insegura: js/config.js traz uma chave secreta. Use somente a chave pública.');
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') return telaErro('Não foi possível carregar os arquivos do aplicativo. Recarregue a página.');
+    telaCarregando();
+    const retorno = lerRetorno();
+    try {
+      cliente = window.supabase.createClient(url, chaveAnon, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true } });
+    } catch (err) {
+      return telaErro('A configuração do aplicativo está incompleta.');
+    }
+    let sessao = null, falhaSessao = null;
+    try {
+      const { data, error } = await cliente.auth.getSession(); // espera a troca do código do link, se houver
+      sessao = data && data.session;
+      falhaSessao = error;
+    } catch (err) { falhaSessao = err; }
+    limparUrl();
+    cliente.auth.onAuthStateChange(aoMudarSessao);
+    App.on('sync:situacao', s => { mostrarSituacao(s); if (s === 'sincronizado') posPull(); });
+    if (sessao) return abrirSessao(sessao.user);
+    // Sem rede e com token vencido a biblioteca não devolve sessão, mas a pessoa continua dentro: abre o local, e nada sobe até o servidor confirmar.
+    const lembrada = (() => { try { return JSON.parse(ler(CHAVE_CONTA)); } catch (err) { return null; } })();
+    if (falhaSessao && erroDeRede(falhaSessao) && lembrada && lembrada.id) return abrirSessao(lembrada);
+    let aviso = null;
+    try { aviso = sessionStorage.getItem(CHAVE_AVISO); sessionStorage.removeItem(CHAVE_AVISO); } catch (err) { /* sem aviso */ }
+    if (retorno.erro || retorno.codigo) aviso = 'Este link não vale mais: expirou, já foi usado ou foi aberto em outro navegador. Peça um novo.';
+    return mostrarLogin(aviso);
+  }
+
+  // Sair ou entrar em outra aba: recarrega para esta aba não ficar com dados da sessão anterior. Sem chamar a biblioteca aqui dentro (ela pode travar).
+  function aoMudarSessao(evento, sessao) {
+    if (saindo) return;
+    if (evento === 'SIGNED_OUT' || (evento === 'SIGNED_IN' && sessao && (!usuario || sessao.user.id !== usuario.id))) setTimeout(() => location.reload(), 0);
+  }
+
+  async function abrirSessao(user) {
+    usuario = { id: user.id, email: user.email || '' };
+    App.registros.abrir(usuario.id);
+    App.sync.preparar();
+    mostrarSituacao(App.sync.situacao());
+    // Aparelho novo espera o primeiro pull, para não mostrar conta vazia. Os demais abrem na hora e sincronizam atrás.
+    if (App.sync.jaSincronizou() || navigator.onLine === false) mostrarApp();
+    await verificarSessao();
+    if (!saindo) mostrarApp();
+  }
+
+  // Confirma a sessão no servidor. Só depois disso a sincronização liga.
+  function verificarSessao() {
+    if (!verificando) verificando = verificar().finally(() => { verificando = null; });
+    return verificando;
+  }
+  async function verificar() {
+    let data = null, error = null;
+    try { ({ data, error } = await cliente.auth.getUser()); } catch (err) { error = err; }
+    if (error) {
+      if (erroDeRede(error)) {
+        if (!App.sync.ativo()) { // ainda sem confirmação: nada sobe; tenta de novo ao voltar a rede, ou mais tarde
+          App.sync.definir('offline');
+          window.addEventListener('online', verificarSessao, { once: true });
+          setTimeout(verificarSessao, 60000);
+        }
+        return;
+      }
+      return sessaoEncerrada();
+    }
+    if (data.user.id !== usuario.id) { location.reload(); return; }
+    usuario.email = data.user.email || usuario.email;
+    gravar(CHAVE_CONTA, JSON.stringify(usuario));
+    if (App.sync.ativo()) return; // sessão válida e sincronização já ligada: quem chamou segue com a própria espera
+    await App.sync.iniciar(cliente, usuario.id);
+    await posPull();
+  }
+  // Sessão recusada pelo servidor (vencida, revogada, conta apagada em outro aparelho). Os dados locais ficam para quando a mesma pessoa voltar.
+  async function sessaoEncerrada() {
+    saindo = true;
+    App.sync.parar();
+    await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
+    tirar(CHAVE_CONTA);
+    try { sessionStorage.setItem(CHAVE_AVISO, 'Sua sessão terminou. Entre de novo para continuar.'); } catch (err) { /* sem aviso */ }
+    location.reload();
+  }
+
+  function mostrarApp() {
+    fecharTela();
+    if (roteadorLigado) return;
+    roteadorLigado = true;
+    App.iniciarRoteador();
+    App.emit('mudou'); // rail, navbar, tema e idioma passam a refletir o estado do usuário
+  }
+
+  // Depois do primeiro pull, para o mais novo vencer de verdade: dados de antes do login e registro do aceite.
+  // Quem chamar enquanto a pergunta está aberta espera a resposta.
+  function posPull() {
+    if (!App.sync.jaSincronizou()) return Promise.resolve();
+    return posPullEmCurso || (posPullEmCurso = executarPosPull());
+  }
+  async function executarPosPull() {
+    const anon = App.sync.anonimoPendente();
+    if (anon) await perguntarAnonimo(anon);
+    const bruto = ler(CHAVE_ACEITE);
+    if (bruto) {
+      let pend = null;
+      try { pend = JSON.parse(bruto); } catch (err) { /* ignora */ }
+      const atual = App.estado.perfil.aceite;
+      if (pend && pend.versao && (!atual || atual.versao !== pend.versao)) { App.estado.perfil.aceite = pend; App.salvar(); }
+      tirar(CHAVE_ACEITE);
+    }
+  }
+
+  function perguntarAnonimo(anon) {
+    return new Promise(fim => {
+      const t = tela(`<h1 tabindex="-1">${T('Levar estes dados para a sua conta?')}</h1>
+        <p class="ct-texto">${T('Este navegador tem dados salvos antes do login ({n}). Uma cópia de segurança fica guardada aqui em qualquer caso.', { n: App.u.pl(anon.qtd, 'registro', 'registros') })}</p>
+        <div class="ct-acoes">
+          <button type="button" class="ct-primario" data-sim>${T('Sim')}</button>
+          <button type="button" class="botao" data-nao>${T('Não')}</button>
+        </div>`);
+      t.querySelector('h1').focus();
+      const responder = sim => { App.sync.responderAnonimo(anon, sim); App.sync.enviarAgora(); fecharTela(); fim(); };
+      t.querySelector('[data-sim]').addEventListener('click', () => responder(true));
+      t.querySelector('[data-nao]').addEventListener('click', () => responder(false));
+    });
+  }
+
+  // ---------- Situação da sincronização ----------
+  function mostrarSituacao(s) {
+    const rotulo = App.t(ROTULOS[s] || ROTULOS.sincronizando);
+    const p = document.getElementById('syncPonto');
+    if (p) {
+      p.hidden = s === 'sincronizado';
+      p.dataset.situacao = s;
+      p.title = rotulo;
+      p.setAttribute('aria-label', rotulo);
+    }
+    const linha = secaoAjustes && secaoAjustes.querySelector('[data-conta-situacao]');
+    if (linha) { linha.textContent = rotulo; linha.dataset.situacao = s; }
+  }
+
+  // ---------- Ajustes: seção Conta ----------
+  function desenharConta() {
+    const sec = secaoAjustes;
+    if (!sec || !usuario) return;
+    const s = App.sync.situacao();
+    let extra = '';
+    if (modoAjustes === 'sair-aviso') {
+      extra = `<div class="ct-confirma" role="alertdialog" aria-label="${T('Sair')}">
+        <p>${T('Algumas alterações não foram enviadas. Se sair agora, elas se perdem neste navegador. Exporte um arquivo antes, se quiser guardá-las.')}</p>
+        <div class="ajustes-acoes"><button type="button" class="botao perigo" data-conta="sair-mesmo">${T('Sair mesmo assim')}</button>
+          <button type="button" class="botao" data-aj="exportar">${T('Exportar meus dados')}</button>
+          <button type="button" class="botao" data-conta="cancelar">${T('Cancelar')}</button></div></div>`;
+    } else if (modoAjustes === 'excluir') {
+      extra = `<div class="ct-confirma" role="alertdialog" aria-label="${T('Excluir minha conta')}">
+        <p>${T('Isto apaga de vez a conta e todos os dados dela, em todos os aparelhos. Não dá para desfazer. Exporte seus dados antes, se quiser guardá-los.')}</p>
+        <label class="aj-campo">${T('Digite {email} para confirmar', { email: usuario.email })}
+          <input type="text" data-conta-confirma autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+        <div class="ajustes-acoes"><button type="button" class="botao perigo" data-conta="excluir-mesmo" disabled>${T('Excluir minha conta')}</button>
+          <button type="button" class="botao" data-conta="cancelar">${T('Cancelar')}</button></div></div>`;
+    }
+    sec.innerHTML = `<h2>${T('Conta')}</h2>
+      <p class="subtitulo ct-email">${App.u.esc(usuario.email)}</p>
+      <p class="ct-situacao" role="status" data-conta-situacao data-situacao="${App.u.esc(s)}">${T(ROTULOS[s] || ROTULOS.sincronizando)}</p>
+      ${modoAjustes ? '' : `<div class="ajustes-acoes">
+        <button type="button" class="botao" data-aj="exportar">${T('Exportar meus dados')}</button>
+        <button type="button" class="botao" data-conta="sair">${T('Sair')}</button>
+        <button type="button" class="botao perigo" data-conta="excluir">${T('Excluir minha conta')}</button></div>`}
+      ${extra}
+      <p class="aviso" role="status" data-conta-msg>${App.u.esc(msgAjustes)}</p>`;
+    const foco = sec.querySelector('[data-conta-confirma], [data-conta="sair-mesmo"]');
+    if (foco) foco.focus();
+  }
+
+  function montarAjustes(sec) {
+    secaoAjustes = sec;
+    modoAjustes = null;
+    msgAjustes = '';
+    desenharConta();
+    sec.addEventListener('input', ev => {
+      if (!ev.target.matches('[data-conta-confirma]')) return;
+      const b = sec.querySelector('[data-conta="excluir-mesmo"]');
+      if (b) b.disabled = ev.target.value.trim().toLowerCase() !== usuario.email.toLowerCase();
+    });
+    sec.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-conta]');
+      if (!b) return;
+      const a = b.dataset.conta;
+      msgAjustes = '';
+      if (a === 'sair') { b.disabled = true; sair(false); }
+      else if (a === 'sair-mesmo') { b.disabled = true; sair(true); }
+      else if (a === 'excluir-mesmo') excluir();
+      else { modoAjustes = a === 'excluir' ? 'excluir' : null; desenharConta(); }
+    });
+  }
+
+  function avisoAjustes(texto) {
+    const m = secaoAjustes && secaoAjustes.querySelector('[data-conta-msg]');
+    if (m) m.textContent = texto;
+  }
+
+  async function sair(forcar) {
+    if (!forcar) {
+      avisoAjustes(App.t('Enviando alterações…'));
+      await Promise.race([App.sync.enviarAgora(), pausa(8000)]);
+      if (App.sync.temPendencias()) { modoAjustes = 'sair-aviso'; desenharConta(); return; }
+    }
+    await encerrar();
+  }
+  // Fecha a sessão e tira deste navegador tudo que é da conta.
+  async function encerrar() {
+    saindo = true;
+    App.sync.parar();
+    await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
+    try {
+      const prefixo = cliente.auth.storageKey;
+      if (prefixo) for (const k of Object.keys(localStorage)) if (k.startsWith(prefixo)) localStorage.removeItem(k);
+    } catch (err) { /* sem armazenamento */ }
+    App.registros.apagarLocal(usuario.id);
+    tirar(CHAVE_CONTA);
+    tirar(CHAVE_ACEITE);
+    location.reload();
+  }
+  async function excluir() {
+    const b = secaoAjustes && secaoAjustes.querySelector('[data-conta="excluir-mesmo"]');
+    if (b) b.disabled = true;
+    avisoAjustes(App.t('Excluindo…'));
+    App.sync.parar(); // nada mais sobe enquanto a conta some
+    let error = null;
+    try { ({ error } = await cliente.rpc('excluir_minha_conta')); } catch (err) { error = err; }
+    if (error) {
+      App.sync.iniciar(cliente, usuario.id);
+      if (b) b.disabled = false;
+      avisoAjustes(App.t(erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.'));
+      return;
+    }
+    try { sessionStorage.setItem(CHAVE_AVISO, 'Sua conta foi excluída.'); } catch (err) { /* sem aviso */ }
+    await encerrar();
+  }
+
+  App.conta = { iniciar, montarAjustes, verificarSessao };
+})();

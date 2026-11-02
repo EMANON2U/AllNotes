@@ -2,8 +2,9 @@
 (function () {
   'use strict';
 
-  const App = window.App = {};
+  const App = window.App = window.App || {}; // js/config.js e js/conta.js carregam antes (App.CONFIG, App.contaAtiva)
   const CHAVE = 'organizador-v3', CHAVE_V2 = 'organizador-v2', CHAVE_V1 = 'minhas-tarefas-v1', CHAVE_BACKUP = 'organizador-v3-backup';
+  const COM_CONTA = !!App.contaAtiva;
   const clone = o => JSON.parse(JSON.stringify(o));
   const pad = n => String(n).padStart(2, '0');
 
@@ -185,7 +186,7 @@
     pastel: c => PASTEIS[c] ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} 24%, var(--card-solido))`,
     id: prefixo => (prefixo || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     agora: () => new Date().toISOString(),
-    icone: nome => ICONES[nome] || ICONES.janela,
+    icone: nome => (Object.prototype.hasOwnProperty.call(ICONES, nome) && ICONES[nome]) || ICONES.janela,
     repeticao(r) {
       if (!r || !REPETE[r.freq]) return '';
       const [um, varios] = REPETE[r.freq];
@@ -216,6 +217,124 @@
   const STATUS_V2 = { ideia: 'ideia', 'em andamento': 'andamento', andamento: 'andamento', pausado: 'pausado', concluido: 'concluido' };
   const colunaConcluida = j => j.colunas.find(c => c.concluida);
   const colunaAberta = j => j.colunas.find(c => !c.concluida) || j.colunas[0];
+
+  // ---------- Validação de dados de fora (importação e nuvem) ----------
+  // Chaves que nunca entram em objeto nosso; ids e cores viram atributos e estilos no HTML das visões.
+  const PROIBIDAS = new Set(['__proto__', 'prototype', 'constructor']);
+  const ID_OK = /^[^"'<>&`\\\u0000-\u001f]{1,128}$/;
+  const COR_OK = /^(?:[\w-]{1,40}|#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/]{1,60}\)|var\(--[\w-]{1,40}\))$/i;
+  const DATA_OK = /^\d{4}-\d{2}-\d{2}/;
+  const LIMITE_REGISTRO = 256 * 1024, LIMITE_LISTA = 50000;
+  const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
+  const ms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
+  const objeto = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  // Só http(s), mailto e afins: 'javascript:' e 'data:' num href viram script ou página falsa. Compara sem espaços nem caracteres de controle.
+  const linkSeguro = s => {
+    const txt = typeof s === 'string' ? s.trim() : '';
+    return /^(?:javascript|data|vbscript):/i.test(txt.replace(/[\s\u0000-\u001f]+/g, '')) ? '' : txt;
+  };
+  // Cópia só com dados JSON, sem chaves perigosas e com profundidade limitada.
+  const limparJSON = (v, nivel = 0) => {
+    if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (nivel > 12 || typeof v !== 'object') return null;
+    if (Array.isArray(v)) return v.map(x => limparJSON(x, nivel + 1));
+    const o = {};
+    for (const k of Object.keys(v)) if (!PROIBIDAS.has(k)) o[k] = limparJSON(v[k], nivel + 1);
+    return o;
+  };
+  // Campo inválido sai do objeto: a normalização põe o padrão no lugar, e o resto do registro não se perde.
+  const CAMPOS = {
+    item: { texto: ['titulo', 'notas', 'categoria', 'subcategoria', 'lembreteDisparadoEm'], num: ['ordem', 'ordemLista'], numNulo: ['valorMin', 'valorMax', 'valorPago'],
+      bool: ['feito', 'pago'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['subtarefas'] },
+    projeto: { texto: ['nome', 'descricao', 'ferramenta', 'local', 'notas', 'status', 'atualizado'], num: ['ordem'], numNulo: [], bool: [],
+      ref: ['coluna'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['etapas'] },
+    janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: [], ref: ['icone'], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
+  };
+  const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
+  const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.max(1, parseInt(r.intervalo, 10) || 1) } : null;
+
+  function limparColecao(tipo, o) {
+    if (typeof o.id === 'number') o.id = String(o.id);
+    if (typeof o.id !== 'string' || !ID_OK.test(o.id)) delete o.id; // sem id válido: a normalização cria outro
+    const c = CAMPOS[tipo];
+    for (const k of c.texto) if (k in o && typeof o[k] !== 'string') delete o[k];
+    for (const k of c.num) if (k in o && typeof o[k] !== 'number') delete o[k];
+    for (const k of c.numNulo) if (k in o && o[k] !== null && typeof o[k] !== 'number') o[k] = null;
+    for (const k of c.bool) if (k in o) o[k] = !!o[k];
+    for (const k of c.ref) if (k in o && !(typeof o[k] === 'string' && ID_OK.test(o[k]))) o[k] = null;
+    for (const k of c.tempo) if (k in o) { const n = o[k] === null ? 0 : ms(o[k]); if (n) o[k] = new Date(n).toISOString(); else if (k === 'excluidoEm') o[k] = null; else delete o[k]; }
+    for (const k of c.lista) if (k in o) o[k] = Array.isArray(o[k]) ? limparPassos(o[k]) : [];
+    if ('cor' in o && !(typeof o.cor === 'string' && COR_OK.test(o.cor))) delete o.cor;
+    if (tipo === 'item') {
+      if ('data' in o && !(typeof o.data === 'string' && DATA_OK.test(o.data))) o.data = null;
+      if ('lembrete' in o && !(typeof o.lembrete === 'string' && /^\d{1,2}:\d{2}$/.test(o.lembrete))) o.lembrete = null;
+      if ('prioridade' in o && !['alta', 'media', 'baixa', 'nenhuma'].includes(o.prioridade)) o.prioridade = 'nenhuma';
+      if ('recorrencia' in o) o.recorrencia = limparRepeticao(o.recorrencia);
+      if ('recorrenciaOrig' in o) o.recorrenciaOrig = limparRepeticao(o.recorrenciaOrig);
+    } else if (tipo === 'projeto') {
+      if ('link' in o) o.link = linkSeguro(o.link);
+      if ('inicio' in o && !(typeof o.inicio === 'string' && DATA_OK.test(o.inicio))) o.inicio = null;
+    } else {
+      if ('tipo' in o && !['tarefas', 'projetos', 'custom'].includes(o.tipo)) o.tipo = 'custom';
+      if ('colunas' in o) {
+        o.colunas = Array.isArray(o.colunas) ? o.colunas.filter(c2 => objeto(c2) && typeof c2.id === 'string' && ID_OK.test(c2.id))
+          .map(c2 => ({ id: c2.id, nome: typeof c2.nome === 'string' ? c2.nome : '', cor: typeof c2.cor === 'string' && COR_OK.test(c2.cor) ? c2.cor : 'gray', concluida: !!c2.concluida })) : [];
+      }
+    }
+    return o;
+  }
+  const limparCategorias = o => {
+    const novo = {};
+    for (const nome of Object.keys(o)) {
+      const c = o[nome];
+      if (nome.length > 200 || !objeto(c)) continue;
+      novo[nome] = { ...c, cor: typeof c.cor === 'string' && COR_OK.test(c.cor) ? c.cor : 'gray', subs: Array.isArray(c.subs) ? c.subs.filter(s => typeof s === 'string') : [] };
+    }
+    return novo;
+  };
+  const limparPainel = o => {
+    const widgets = Array.isArray(o.widgets) ? o.widgets.filter(objeto) : [];
+    widgets.forEach(w => {
+      if (typeof w.id !== 'string' || !ID_OK.test(w.id)) delete w.id;
+      for (const k of ['x', 'y', 'w', 'h']) if (k in w && typeof w[k] !== 'number') delete w[k];
+    });
+    return { ...o, widgets };
+  };
+  // Devolve cópia limpa do registro, ou null se não dá para aproveitar.
+  function validarRegistro(tipo, dados) {
+    if (!objeto(dados)) return null;
+    let bytes = 0;
+    try { bytes = new Blob([JSON.stringify(dados)]).size; } catch (err) { return null; }
+    if (bytes > LIMITE_REGISTRO) return null;
+    const o = limparJSON(dados);
+    if (CAMPOS[tipo]) return limparColecao(tipo, o);
+    if (tipo === 'categorias') return limparCategorias(o);
+    if (tipo === 'painel') return limparPainel(o);
+    if (tipo === 'perfil') {
+      const p = { ...o, nome: typeof o.nome === 'string' ? o.nome : '' };
+      if (!objeto(p.aceite) || typeof p.aceite.em !== 'string' || typeof p.aceite.versao !== 'string') delete p.aceite;
+      return p;
+    }
+    if (tipo === 'prefs') {
+      const p = {};
+      for (const k of Object.keys(o)) if (!objeto(o[k]) && !Array.isArray(o[k])) p[k] = o[k];
+      return p;
+    }
+    return null;
+  }
+  // Estado inteiro vindo de arquivo: registro ruim sai, o resto entra.
+  function limparEstado(bruto) {
+    const lista = (v, tipo) => {
+      if (!Array.isArray(v)) return [];
+      if (v.length > LIMITE_LISTA) throw new Error('lista grande demais');
+      return v.map(x => validarRegistro(tipo, x)).filter(Boolean);
+    };
+    const o = { versao: 3, janelas: lista(bruto.janelas, 'janela'), itens: lista(bruto.itens, 'item'), projetos: lista(bruto.projetos, 'projeto'),
+      categorias: validarRegistro('categorias', bruto.categorias) || {} };
+    for (const t of ['prefs', 'perfil', 'painel']) { const r = validarRegistro(t, bruto[t]); if (r) o[t] = r; }
+    return o;
+  }
 
   // ---------- Normalização e migração ----------
   function itemBase() {
@@ -252,7 +371,7 @@
     if (!Array.isArray(novo.subtarefas)) novo.subtarefas = [];
     if (!novo.id) novo.id = u.id('t');
     if (!(novo.ordem > 0 || novo.ordem === 0)) novo.ordem = i || 0;
-    if (typeof novo.categoria !== 'string') novo.categoria = '';
+    if (typeof novo.categoria !== 'string' || PROIBIDAS.has(novo.categoria)) novo.categoria = '';
     if (novo.categoria && !e.categorias[novo.categoria]) e.categorias[novo.categoria] = { cor: 'gray', subs: [] };
     novo.subcategoria = novo.subcategoria || '';
     Object.assign(it, novo);
@@ -279,6 +398,7 @@
     novo.criadoEm = novo.criadoEm || novo.atualizadoEm;
     novo.excluidoEm = novo.excluidoEm || null;
     if (!Array.isArray(novo.etapas)) novo.etapas = [];
+    novo.link = linkSeguro(novo.link);
     Object.assign(p, novo);
     return p;
   }
@@ -302,6 +422,7 @@
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
+      if (!j.id) j.id = u.id('j');
       const fixa = FIXAS[j.id] && FIXAS[j.id]();
       j.tipo = fixa ? fixa.tipo : (j.tipo || 'custom');
       j.nome = j.nome || (fixa ? fixa.nome : 'Janela');
@@ -333,6 +454,14 @@
     itens: o.tarefas.map((t, i) => ({ ordem: i, ...t, janelaId: 'tarefas' }))
   });
   const lido = k => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (err) { return null; } };
+  // Formatos antigos (v1, v2): mesma limpeza da v3, por registro.
+  const limparV2 = o => {
+    const l = limparEstado({ itens: o.tarefas, projetos: o.projetos, categorias: o.categorias });
+    return { categorias: l.categorias, tarefas: l.itens, projetos: l.projetos };
+  };
+  // Ids e nomes de dados.exemplo.js: exemplo intocado não vai para conta nenhuma, mesmo que tenha ficado no navegador.
+  const AMOSTRA = new Set(['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 'p1', 'p2']);
+  const CATEGORIAS_AMOSTRA = ['Casa', 'Estudos', 'Saúde', 'Finanças'];
 
   function prepararEstado(e) {
     const antes = App.estado;
@@ -342,7 +471,13 @@
     return e;
   }
 
+  // Com conta, os registros padrão nascem com data NUNCA: não sobem para a nuvem e perdem para qualquer versão real.
+  const NUNCA = '1970-01-01T00:00:00.000Z';
+  const estadoVazioConta = () => ({ versao: 3, categorias: {}, itens: [], projetos: [], selos: {},
+    janelas: Object.keys(FIXAS).map(id => ({ ...FIXAS[id](), atualizadoEm: NUNCA })) });
+
   function carregar() {
+    if (COM_CONTA) return prepararEstado(estadoVazioConta()); // nada anônimo nem de exemplo: App.registros.abrir troca pelo estado do usuário
     const v3 = lido(CHAVE);
     if (v3 && v3.versao === 3 && Array.isArray(v3.itens)) return prepararEstado(v3);
     const v2 = lido(CHAVE_V2);
@@ -367,9 +502,186 @@
   App.janela = id => App.estado.janelas.find(j => j.id === id) || null; // usada já na migração
   App.estado = carregar();
   App.busca = '';
-  const persistir = () => { try { localStorage.setItem(CHAVE, JSON.stringify(App.estado)); } catch (err) { /* sem armazenamento */ } };
+  // Sem conta a chave é fixa; com conta fica vazia até abrir a sessão, e nada é gravado antes disso.
+  let chave = COM_CONTA ? null : CHAVE, chaveBackup = COM_CONTA ? null : CHAVE_BACKUP;
+  const gravar = () => { if (chave) try { localStorage.setItem(chave, JSON.stringify(App.estado)); } catch (err) { /* sem armazenamento */ } };
+  const persistir = () => { if (rastreando) rastrear(); gravar(); };
   App.salvar = () => { persistir(); App.emit('mudou'); };
-  persistir(); // grava já a migração
+
+  // ---------- Rastreio de registros (só com conta; quem sincroniza é js/sync.js) ----------
+  // Registro = unidade de sincronização: item, projeto, janela, ou categorias/prefs/painel/perfil (um de cada, id 'geral').
+  // Vários módulos mudam o estado direto e chamam App.salvar. Por isso a comparação fica aqui, a cada gravação, contra a última foto:
+  // conteúdo novo sem data nova ganha carimbo, e id que sumiu vira lápide. estado.selos guarda as datas de categorias, prefs, painel e perfil.
+  const UNICOS = ['categorias', 'prefs', 'painel', 'perfil'];
+  // Valores deste aparelho: não sobem nem contam como mudança.
+  const SO_APARELHO = { janela: ['visao'], prefs: ['visao', 'avisosPerguntado'] };
+  let rastreando = false, importando = false, foto = new Map();
+
+  const paraEnvio = (tipo, dados) => {
+    const fora = SO_APARELHO[tipo];
+    if (!fora) return dados;
+    const o = { ...dados };
+    fora.forEach(k => { delete o[k]; });
+    return o;
+  };
+  const serial = (tipo, dados) => { const { atualizadoEm, ...resto } = paraEnvio(tipo, dados); return JSON.stringify(resto); };
+  function registrosDe(e) {
+    const m = new Map();
+    const por = (tipo, id, dados, t) => m.set(`${tipo}:${id}`, { tipo, id, dados, t: t || NUNCA });
+    e.janelas.forEach(x => por('janela', x.id, x, x.atualizadoEm));
+    e.itens.forEach(x => por('item', x.id, x, x.atualizadoEm));
+    e.projetos.forEach(x => por('projeto', x.id, x, x.atualizadoEm));
+    for (const t of UNICOS) if (e[t] !== undefined) por(t, 'geral', e[t], e.selos && e.selos[t]);
+    return m;
+  }
+  const carimbar = (r, t) => {
+    if (UNICOS.includes(r.tipo)) (App.estado.selos = App.estado.selos || {})[r.tipo] = t;
+    else r.dados.atualizadoEm = t;
+    r.t = t;
+  };
+  const fotografar = () => {
+    foto = new Map();
+    for (const [k, r] of registrosDe(App.estado)) foto.set(k, { s: serial(r.tipo, r.dados), t: r.t });
+  };
+  function rastrear() {
+    const atual = registrosDe(App.estado), agora = u.agora(), mudados = [], apagados = [];
+    for (const [k, r] of atual) {
+      const s = serial(r.tipo, r.dados), antes = foto.get(k);
+      if (antes && s === antes.s && ms(r.t) <= ms(antes.t)) { antes.t = r.t; continue; } // sem mudança; recorrencia.js pode recuar a data de propósito
+      if (!antes && r.tipo === 'painel' && r.t === NUNCA && !importando) { foto.set(k, { s, t: r.t }); continue; } // layout padrão criado ao desenhar o Início: não vale como edição
+      if (antes ? (s !== antes.s && ms(r.t) <= ms(antes.t)) : importando) carimbar(r, agora);
+      foto.set(k, { s, t: r.t });
+      mudados.push(k);
+    }
+    for (const [k, antes] of foto) {
+      if (atual.has(k)) continue;
+      foto.delete(k);
+      if (antes.t !== NUNCA) apagados.push({ k, t: new Date(Math.max(ms(agora), ms(antes.t) + 1)).toISOString() });
+    }
+    if (mudados.length || apagados.length) App.emit('registros:mudaram', { mudados, apagados });
+  }
+  const colecao = (e, tipo) => (tipo === 'item' ? e.itens : tipo === 'projeto' ? e.projetos : e.janelas);
+  const trocaInterna = (destino, origem) => { for (const k of Object.keys(destino)) if (!(k in origem)) delete destino[k]; Object.assign(destino, origem); };
+
+  App.registros = {
+    NUNCA,
+    TIPOS: ['janela', 'categorias', 'prefs', 'painel', 'perfil', 'projeto', 'item'], // janelas e categorias antes dos itens que apontam para elas
+    validar: validarRegistro,
+    idValido: (tipo, id) => (UNICOS.includes(tipo) ? id === 'geral' : typeof id === 'string' && ID_OK.test(id)),
+    paraEnvio,
+    mapa: () => registrosDe(App.estado),
+    chave: () => chave,
+    // Troca para o estado deste usuário neste navegador. Não toca na rede.
+    abrir(uid) {
+      chave = `${CHAVE}:${uid}`;
+      chaveBackup = `${CHAVE_BACKUP}:${uid}`;
+      const salvo = lido(chave);
+      App.estado = prepararEstado(salvo && salvo.versao === 3 && Array.isArray(salvo.itens) ? salvo : estadoVazioConta());
+      fotografar();
+      rastreando = true;
+      gravar();
+    },
+    // Outra aba gravou: lê de novo. As pendências já foram anotadas por ela.
+    recarregar() {
+      const salvo = chave && lido(chave);
+      if (!salvo || salvo.versao !== 3 || !Array.isArray(salvo.itens)) return false;
+      App.estado = prepararEstado(salvo);
+      fotografar();
+      return true;
+    },
+    // Aplica versões da nuvem: { tipo, id, t, dados } (dados null = apagado). Mantém os objetos existentes, que folhas e rotas podem estar usando.
+    aplicar(lista) {
+      const e = App.estado;
+      e.selos = e.selos || {};
+      for (const r of lista) {
+        const unico = UNICOS.includes(r.tipo);
+        if (!r.dados) {
+          if (unico) { delete e[r.tipo]; delete e.selos[r.tipo]; }
+          else if (r.tipo === 'item') e.itens = e.itens.filter(x => x.id !== r.id);
+          else if (r.tipo === 'projeto') e.projetos = e.projetos.filter(x => x.id !== r.id);
+          else e.janelas = e.janelas.filter(x => x.id !== r.id);
+          continue;
+        }
+        const novo = { ...r.dados };
+        const fora = SO_APARELHO[r.tipo] || [];
+        if (unico) {
+          fora.forEach(k => { if (e[r.tipo] && k in e[r.tipo]) novo[k] = e[r.tipo][k]; });
+          e[r.tipo] = novo;
+          e.selos[r.tipo] = r.t;
+          continue;
+        }
+        novo.id = r.id;
+        novo.atualizadoEm = r.t;
+        const lista2 = colecao(e, r.tipo), atual = lista2.find(x => x.id === r.id);
+        if (atual) { fora.forEach(k => { if (k in atual) novo[k] = atual[k]; }); trocaInterna(atual, novo); }
+        else lista2.push(novo);
+      }
+      prepararEstado(e);
+      fotografar();
+      gravar();
+    },
+    // A nuvem corrigiu a data (relógio adiantado): vale a dela.
+    carimbar(k, t) {
+      const r = registrosDe(App.estado).get(k);
+      if (!r) return;
+      carimbar(r, t);
+      if (foto.has(k)) foto.get(k).t = t;
+      gravar();
+    },
+    // Dados de antes do login: chaves antigas, sem o que for exemplo intocado. Devolve null se não houver conteúdo feito pelo usuário.
+    anonimo() {
+      let bruto = null, e = null;
+      const v3 = lido(CHAVE), v2 = lido(CHAVE_V2), v1 = lido(CHAVE_V1);
+      try {
+        if (v3 && v3.versao === 3 && Array.isArray(v3.itens)) { bruto = v3; e = limparEstado(v3); }
+        else if (v2 && Array.isArray(v2.tarefas)) { bruto = v2; e = deV2(limparV2(v2)); }
+        else if (v1 && Array.isArray(v1.tarefas)) { bruto = v1; e = deV2(limparV2(v1)); }
+      } catch (err) { return null; }
+      if (!e) return null;
+      prepararEstado(e);
+      const intocado = x => AMOSTRA.has(x.id) && x.atualizadoEm === x.criadoEm && !x.excluidoEm;
+      const padrao = j => { const f = FIXAS[j.id] && FIXAS[j.id](); return f && j.nome === f.nome && j.cor === f.cor && j.icone === f.icone && JSON.stringify(j.colunas) === JSON.stringify(f.colunas); };
+      const itens = e.itens.filter(x => !intocado(x)), projetos = e.projetos.filter(x => !intocado(x)), janelas = e.janelas.filter(j => !padrao(j));
+      const usadas = new Set(itens.map(x => x.categoria));
+      const categorias = {};
+      for (const nome of Object.keys(e.categorias)) if (usadas.has(nome) || !CATEGORIAS_AMOSTRA.includes(nome)) categorias[nome] = e.categorias[nome];
+      const qtd = itens.length + projetos.length + janelas.filter(j => !FIXAS[j.id]).length;
+      if (!qtd && !e.perfil.nome) return null;
+      return { bruto, qtd, itens, projetos, janelas, categorias, nome: e.perfil.nome, prefs: e.prefs, painel: e.painel };
+    },
+    // Leva para a conta o que App.registros.anonimo devolveu. Por id, o mais novo vence; o rastreio anota o que precisa subir.
+    trazer(a) {
+      const e = App.estado;
+      e.selos = e.selos || {};
+      const juntar = (lista, novos) => novos.forEach(r => {
+        const i = lista.findIndex(x => x.id === r.id);
+        if (i < 0) lista.push(r);
+        else if (ms(r.atualizadoEm) > ms(lista[i].atualizadoEm)) lista[i] = r;
+      });
+      juntar(e.janelas, a.janelas);
+      juntar(e.projetos, a.projetos);
+      juntar(e.itens, a.itens);
+      for (const nome of Object.keys(a.categorias)) {
+        const c = a.categorias[nome];
+        if (!e.categorias[nome]) e.categorias[nome] = c;
+        else c.subs.forEach(s => { if (!e.categorias[nome].subs.includes(s)) e.categorias[nome].subs.push(s); });
+      }
+      if (a.nome && !e.perfil.nome) e.perfil.nome = a.nome;
+      if (!e.selos.prefs) Object.assign(e.prefs, paraEnvio('prefs', a.prefs));
+      if (!e.selos.painel && a.painel) { e.painel = a.painel; e.selos.painel = u.agora(); }
+      prepararEstado(e);
+      App.salvar();
+    },
+    // Tira deste navegador tudo que é do usuário. Depois disso o app só deve recarregar.
+    apagarLocal(uid) {
+      rastreando = false;
+      chave = chaveBackup = null;
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith(`${CHAVE}:${uid}`) || k === `${CHAVE_BACKUP}:${uid}` || k === 'organizador-tema') localStorage.removeItem(k);
+      } catch (err) { /* sem armazenamento */ }
+    }
+  };
+  gravar(); // grava já a migração
 
   App.ativos = lista => lista.filter(x => !x.excluidoEm);
   const toque = o => { o.atualizadoEm = u.agora(); return o; };
@@ -453,6 +765,7 @@
       const p = achar(App.estado.projetos, id);
       if (!p) return null;
       Object.assign(p, patch);
+      if ('link' in patch) p.link = linkSeguro(p.link);
       toque(p);
       App.salvar();
       return p;
@@ -548,6 +861,7 @@
   App.categorias = {
     // Cria a lista/subcategoria se ainda não existir; quem chama salva depois.
     garantir(nome, sub) {
+      if (PROIBIDAS.has(nome)) return '';
       const cats = App.estado.categorias;
       if (!cats[nome]) cats[nome] = { cor: CORES_CAT[Object.keys(cats).length % CORES_CAT.length], subs: [] };
       if (sub && !cats[nome].subs.includes(sub)) cats[nome].subs.push(sub);
@@ -556,19 +870,26 @@
   };
 
   // ---------- Exportar / importar ----------
-  const backup = () => { try { localStorage.setItem(CHAVE_BACKUP, JSON.stringify(App.estado)); } catch (err) { /* ok */ } };
+  const backup = () => { if (chaveBackup) try { localStorage.setItem(chaveBackup, JSON.stringify(App.estado)); } catch (err) { /* ok */ } };
   const trocarEstado = novo => {
     backup();
     if (!novo.perfil) novo.perfil = clone(App.estado.perfil); // perfil e preferências sobrevivem a importações sem eles
     if (!novo.prefs) novo.prefs = clone(App.estado.prefs);
-    App.estado = prepararEstado(novo); App.salvar(); if (App.rota) rotear(); };
-  App.exportar = () => clone(App.estado);
+    if (COM_CONTA) novo.selos = App.estado.selos || {};
+    App.estado = prepararEstado(novo);
+    importando = rastreando; // o arquivo substitui tudo: registros dele valem como edição de agora, mesmo com data antiga
+    try { App.salvar(); } finally { importando = false; }
+    if (App.rota) rotear(); };
+  App.exportar = () => { const o = clone(App.estado); delete o.selos; return o; };
+  // Dado de arquivo não é confiável: limparEstado tira chaves perigosas, tipos errados e registros sem conserto.
   App.importar = obj => {
-    if (obj && obj.versao === 3 && Array.isArray(obj.itens)) { trocarEstado(clone(obj)); return { ok: true }; }
-    if (obj && Array.isArray(obj.tarefas) && obj.categorias && typeof obj.categorias === 'object') { trocarEstado(deV2(clone(obj))); return { ok: true }; }
+    try {
+      if (obj && obj.versao === 3 && Array.isArray(obj.itens)) { trocarEstado(limparEstado(obj)); return { ok: true }; }
+      if (obj && Array.isArray(obj.tarefas) && obj.categorias && typeof obj.categorias === 'object') { trocarEstado(deV2(limparV2(obj))); return { ok: true }; }
+    } catch (err) { /* cai em arquivo inválido */ }
     return { ok: false, erro: App.t('Arquivo inválido.') };
   };
-  App.restaurarExemplo = () => trocarEstado(deV2(globais()));
+  App.restaurarExemplo = () => { if (!COM_CONTA) trocarEstado(deV2(globais())); }; // com conta o exemplo nunca entra
 
   // ---------- Toast ----------
   let toastTimer;
@@ -606,6 +927,7 @@
   App.registrarVisao = (id, def) => { visoes[id] = def; };
   App.rota = null;
   App.rotaAnterior = null;
+  let redesenhando = false;
 
   // Preferência de visão: 'grade' é guardada como 'lista'. Não dispara 'mudou'.
   App.lembrarVisao = v => {
@@ -640,7 +962,7 @@
     if (App.rota && App.rota.hash !== r.hash) App.rotaAnterior = App.rota.hash;
     App.rota = r;
     const j = r.params.janela;
-    if (j) { // lembra a última visão usada, sem disparar 'mudou'
+    if (j && !redesenhando) { // lembra a última visão usada, sem disparar 'mudou'
       const visao = r.visao === 'kanban' ? 'kanban' : j.tipo === 'projetos' ? 'grade' : 'lista';
       if (j.visao !== visao) { j.visao = visao; persistir(); }
     }
@@ -651,7 +973,21 @@
     document.title = `${j ? u.nomeJanela(j) : v ? App.t(v.titulo) : App.t('Organizador')} · ${App.t('Organizador')}`;
     window.scrollTo(0, 0);
     App.emit('rota', { rota: r });
+    if (rastreando) persistir(); // fotografa o layout padrão que o Início acabou de criar
   }
+
+  // Redesenha a visão atual depois de dados chegarem de fora (nuvem, outra aba), sem mudar de lugar nem subir a página.
+  App.redesenhar = () => {
+    if (!App.rota) return;
+    const r = resolver(location.hash);
+    if (!r || r.hash !== App.rota.hash || r.params.janela !== App.rota.params.janela) {
+      const y = window.scrollY;
+      redesenhando = true; // sem gravar a visão: duas abas em visões diferentes ficariam se regravando sem parar
+      try { rotear(); } finally { redesenhando = false; }
+      window.scrollTo(0, y);
+    }
+    App.emit('mudou');
+  };
 
   App.ir = rota => {
     const h = rota.charAt(0) === '#' ? rota : '#' + rota;

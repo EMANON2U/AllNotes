@@ -1,6 +1,6 @@
 # Organizador v3 — contrato entre módulos
 
-App local sem build: `index.html` + scripts clássicos (sem ES modules, precisa abrir via `file://`). Tudo no objeto global `window.App`. Idioma da UI e do código: português.
+App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta configurada roda só local, inclusive via `file://`; com `js/config.js` preenchido, tem login e sincronização (ver "Contas e sincronização"). Tudo no objeto global `window.App`. Idioma da UI e do código: português.
 
 ## Arquivos e donos
 
@@ -21,10 +21,19 @@ App local sem build: `index.html` + scripts clássicos (sem ES modules, precisa 
 | `js/recorrencia.js` | fase 1 (D) | Repetição e lembretes |
 | `dados.exemplo.js` | fase 0 | Dados fictícios (versionado) |
 | `dados.local.js` | usuário | Dados reais (no `.gitignore`); sobrescreve o exemplo |
+| `js/config.js` | dono do site | `App.CONFIG = { supabaseUrl, supabaseAnonKey }`, públicos; vazio = só local |
+| `js/tema-inicial.js` | conta | Tema antes da primeira pintura (`window.aplicarTema`); no `<head>`, síncrono |
+| `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seção Conta de Ajustes |
+| `js/sync.js` | conta | Sincronização; só carrega com conta |
+| `js/vendor/supabase-2.117.3.js` | conta | Biblioteca (global `supabase`); não editar; só carrega com conta |
+| `supabase/schema.sql`, `supabase/teste-rls.sql` | conta | Esquema idempotente e prova de isolamento |
+| `SEGURANCA.md` | conta | Modelo de ameaças e passos para publicar |
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
-Ordem de carga: `dados.exemplo.js`, `dados.local.js` (404 é ok), `core.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
+
+`conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
 ## Dados (`localStorage['organizador-v3']`)
 
@@ -84,13 +93,56 @@ App.abrirItem(item|null, { janelaId, coluna, data }); App.abrirProjeto(projeto|n
 
 Visões re-renderizam ouvindo `'mudou'`. Nenhum módulo mexe no DOM de outro.
 
+## Contas e sincronização (só com `js/config.js` preenchido)
+
+```js
+App.contaAtiva                                 // definido por conta.js antes de core.js
+App.redesenhar()                               // redesenha a visão atual depois de dados chegarem de fora, sem subir a página
+App.registros = { NUNCA, TIPOS, validar(tipo, dados), paraEnvio(tipo, dados), mapa(), chave(),
+                  abrir(uid), recarregar(), aplicar(lista), carimbar(chave, t), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js
+App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), temPendencias(),
+             situacao(), definir(s), anonimoPendente(), responderAnonimo(anon, sim) }  // sync.js
+App.conta = { iniciar(), montarAjustes(secao), verificarSessao() }                     // conta.js
+// Eventos: 'registros:mudaram' { mudados: [chave], apagados: [{ k, t }] }, 'sync:situacao' 'sincronizado'|'sincronizando'|'offline'|'erro'
+```
+
+**Armazenamento neste navegador**
+
+| Chave | Conteúdo |
+| --- | --- |
+| `organizador-v3:<uid>` | Estado da conta; `estado.selos` guarda as datas de categorias, prefs, painel e perfil |
+| `organizador-v3:<uid>:sync` | `{ pendentes, lapides, rejeitados, cursor, completo }`: a fila sobrevive a recarregar |
+| `organizador-v3-backup:<uid>` | Cópia antes de importar |
+| `organizador-tema` | Só o tema, para `tema-inicial.js` não piscar |
+| `organizador-conta` | `{ id, email }`, para abrir offline com token vencido |
+| `organizador-v3`, `organizador-v3-anonimo-backup`, `organizador-v3-migracao` | Dados de antes do login, cópia deles e a resposta à pergunta (uma vez por navegador) |
+
+**Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, e um de cada `categorias`, `prefs`, `painel`, `perfil` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
+
+**Regras**
+
+- Quem muda o estado não precisa saber de sincronização: basta chamar `App.salvar()`. A cada gravação, `core.js` compara cada registro com a última foto; conteúdo novo sem data nova ganha carimbo, e id que sumiu vira lápide. Mudança direta e `filter` em `estado.itens` entram sozinhos. Mudou o estado e não salvou = não sobe.
+- Mais novo vence, por registro. Lápide (`apagado = true`, `dados = {}`) mais nova apaga; registro mais novo vence lápide mais velha. Categorias, prefs e painel são um registro só: edições simultâneas não se somam.
+- Só deste aparelho (`SO_APARELHO` em `core.js`): `janela.visao`, `prefs.visao`, `prefs.avisosPerguntado`. Não sobem, não contam como mudança e não são sobrescritos pelo pull.
+- Puxar usa `recebido_em` como cursor, com folga de 2 minutos. `atualizado_em` não serve de cursor: edição feita offline chega com data antiga.
+- O gatilho do banco é a autoridade: recusa versão mais velha (a linha não volta no `RETURNING`, e o cliente puxa de novo) e troca data mais de 5 minutos no futuro por agora (o cliente adota a data devolvida).
+- Linha que o banco recusa por tamanho ou formato vai para `rejeitados`: não trava a fila, situação fica em `erro` e sai quando o registro mudar.
+- Registros padrão têm data `App.registros.NUNCA`: nunca sobem e perdem para qualquer versão real. Aparelho novo não apaga o que já está na conta.
+- Nada sai antes de o servidor confirmar a sessão (`getUser`). Offline o app abre e grava local; a fila sobe depois.
+- Dados de `dados.*.js` nunca entram com conta: os arquivos nem são pedidos, e `App.restaurarExemplo` não faz nada. Exemplo intocado que tenha ficado no navegador também não sobe.
+- Aba: o evento `storage` relê o estado antes da próxima gravação. Quem redesenha por dado de fora usa `App.redesenhar`, que não grava a visão, senão duas abas se regravam sem parar.
+- Pull não fecha folha nem perde texto: objetos existentes são atualizados no lugar, e o redesenho espera sair do campo e soltar o ponteiro.
+- Tudo que vem de fora (arquivo importado, linha do pull) passa por `App.registros.validar`: ids e cores viram atributos e estilos no HTML das visões, então nada com aspas ou `<` entra. `__proto__`, `prototype` e `constructor` são descartados. Link com `javascript:`, `data:` ou `vbscript:` vira vazio.
+
+**CSP** (`<meta>` no `index.html`): sem script inline nem atributo `on*`; script novo vai em arquivo próprio, conexões só com `*.supabase.co`, imagens só próprias ou `data:`. `style=` é permitido. Detalhes e limites em `SEGURANCA.md`.
+
 ## Visual (app inteiro: vidro líquido e furta-cor, claro e escuro)
 
 Referência: vidro líquido da Apple, com acento furta-cor discreto. É uma ferramenta de uso diário: bonita e calma.
 
 - Fonte do sistema (`-apple-system`, `SF Pro`, `system-ui`, `Segoe UI`); sem web fonts nem bibliotecas.
 - **Tokens**: toda cor é variável CSS em `:root` (claro), redefinida em `:root[data-tema="escuro"]` (`css/base.css`). Nada de hex solto em CSS ou JS, inclusive `App.u.pastel`, que mistura com `var(--card-solido)`.
-- **Tema**: `App.estado.prefs.tema` = `auto` (padrão, acompanha `prefers-color-scheme` ao vivo), `claro` ou `escuro`. `index.html` aplica `data-tema` no `<head>` antes da primeira pintura, lendo `organizador-v3` em try/catch, e mantém `<meta name=theme-color>` e `color-scheme`. `js/app.js` reaplica ao mudar em Ajustes (seção Aparência) ou ao importar. Campos nativos seguem por `color-scheme`.
+- **Tema**: `App.estado.prefs.tema` = `auto` (padrão, acompanha `prefers-color-scheme` ao vivo), `claro` ou `escuro`. `js/tema-inicial.js` aplica `data-tema` no `<head>` antes da primeira pintura, lendo `organizador-tema` ou `organizador-v3` em try/catch, e mantém `<meta name=theme-color>` e `color-scheme`. `js/app.js` reaplica ao mudar em Ajustes (seção Aparência) ou ao importar. Campos nativos seguem por `color-scheme`.
 - **Fundo**: `--bg` + malha fixa e estática `--malha` (lavanda, céu, menta, pêssego) em `body::before`, de baixo contraste. Não anima: cada quadro obrigaria todo o vidro a refazer o blur.
 - **Vidro** (navbar, rail, folhas, toast, menus, cartões): preenchimento translúcido + `backdrop-filter` (`--vidro-blur`, ou `--vidro-blur-leve` em cartões), borda fina `--vidro-borda` e brilho interno `--vidro-brilho`. Sem suporte a `backdrop-filter`, `@supports not` troca os tokens por versões sólidas.
 - **Onde não usar `backdrop-filter`**: `.kb-col` (o cartão arrastado é `position: fixed` e o menu da coluna precisa passar por cima da vizinha), `.ini-hero` (o menu ficaria atrás dos widgets), `.kb-cartao` e linhas de lista (desempenho; linhas dentro de um cartão ficam transparentes) e nada dentro de outro vidro, exceto o topo fixo da folha, que precisa desfocar o conteúdo que rola por baixo.

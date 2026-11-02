@@ -1,0 +1,4 @@
+/* Configuração pública do Organizador. Com os dois campos vazios o app roda só local, sem login.
+   Coloque aqui apenas a URL do projeto e a chave pública (anon / publishable). Nunca a service_role / secret. Passo a passo em SEGURANCA.md. */
+window.App = window.App || {};
+App.CONFIG = { supabaseUrl: '', supabaseAnonKey: '' };

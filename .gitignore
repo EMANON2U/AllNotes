@@ -1,3 +1,9 @@
 dados.local.js
 *.diff
 .alethe/
+.env
+.env.*
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/

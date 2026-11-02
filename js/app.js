@@ -16,7 +16,7 @@
   ind.setAttribute('aria-hidden', 'true');
 
   function itemRail(chave, href, nome, ico) {
-    return `<a href="${href}" data-chave="${esc(chave)}" data-tip="${esc(nome)}" aria-label="${esc(nome)}">${icone(ico)}</a>`;
+    return `<a href="${esc(href)}" data-chave="${esc(chave)}" data-tip="${esc(nome)}" aria-label="${esc(nome)}">${icone(ico)}</a>`;
   }
   function chaveAtiva() {
     const r = App.rota;
@@ -175,10 +175,13 @@
 
   // ---------- Tema ----------
   // window.aplicarTema vem do <head> de index.html, que já aplicou o tema salvo antes da primeira pintura.
-  let temaAplicado = App.estado.prefs.tema;
-  window.aplicarTema(temaAplicado);
-  App.on('mudou', () => { // Ajustes e importação de arquivo
+  // Com conta o <head> não sabe qual chave ler: guarda só o tema, para a próxima abertura não piscar.
+  const lembrarTema = t => { if (App.contaAtiva && App.registros.chave()) try { localStorage.setItem('organizador-tema', t); } catch (err) { /* ok */ } };
+  let temaAplicado = App.contaAtiva ? null : App.estado.prefs.tema; // com conta, o tema do usuário entra no primeiro 'mudou'
+  if (!App.contaAtiva) window.aplicarTema(temaAplicado);
+  App.on('mudou', () => { // Ajustes, importação de arquivo e sincronização
     if (App.estado.prefs.tema !== temaAplicado) window.aplicarTema(temaAplicado = App.estado.prefs.tema);
+    lembrarTema(temaAplicado);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (App.estado.prefs.tema === 'auto') window.aplicarTema('auto');
@@ -188,6 +191,7 @@
   Object.assign(App.I18N.en, { 'Aparência': 'Appearance', 'Automático': 'Automatic', 'Claro': 'Light', 'Escuro': 'Dark' });
   const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
   let confirmando = false;
+  const LIMITE_IMPORTACAO = 25 * 1024 * 1024;
   // Idioma e região: [pref, rótulo do campo, opções [valor, texto]]. Os nomes dos idiomas ficam na própria língua.
   const EXEMPLO_DATA = '2026-12-25';
   const camposRegiao = () => {
@@ -206,6 +210,7 @@
       <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Ajustes')}</h1>
         <p class="subtitulo">${App.u.pl(App.ativos(e.itens).length, 'item', 'itens')} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
+        ${App.contaAtiva ? '<section class="cartao" data-aj-conta></section>' : ''}
         <section class="cartao">
           <h2>${T('Perfil')}</h2>
           <label class="aj-campo">${T('Seu nome')}
@@ -233,11 +238,11 @@
         </section>
         <section class="cartao">
           <h2>${T('Dados')}</h2>
-          <p class="subtitulo">${T('Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')}</p>
+          <p class="subtitulo">${T(App.contaAtiva ? 'Seus dados ficam neste navegador e sincronizam com a sua conta. Importar um arquivo substitui tudo, em todos os seus aparelhos.' : 'Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')}</p>
           <div class="ajustes-acoes">
             <button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>
             <button type="button" class="botao" data-aj="importar">${T('Importar')}</button>
-            ${confirmando
+            ${App.contaAtiva ? '' : confirmando
               ? `<span class="confirma">${T('Voltar aos dados de exemplo?')} <button type="button" class="botao perigo" data-aj="sim">${T('Restaurar')}</button><button type="button" class="botao" data-aj="nao">${T('Cancelar')}</button></span>`
               : `<button type="button" class="botao perigo" data-aj="restaurar">${T('Restaurar exemplo')}</button>`}
             <input type="file" accept="application/json,.json" hidden data-aj-arquivo>
@@ -245,6 +250,8 @@
           <p class="aviso" role="status" data-aj-msg></p>
         </section>
       </div>`;
+    const conta = el.querySelector('[data-aj-conta]');
+    if (conta) App.conta.montarAjustes(conta);
   }
   App.registrarVisao('ajustes', {
     titulo: 'Ajustes',
@@ -298,6 +305,7 @@
         if (!ev.target.matches('[data-aj-arquivo]')) return;
         const f = ev.target.files[0];
         if (!f) return;
+        if (f.size > LIMITE_IMPORTACAO) { msg(App.t('Arquivo inválido.')); ev.target.value = ''; return; }
         try {
           const r = App.importar(JSON.parse(await f.text()));
           if (r.ok) App.toast(App.t('Importado'));
@@ -329,7 +337,7 @@
     montarRail();
     atualizarEscopo(false);
     atualizarNovo();
-    App.ir(App.rota ? App.rota.hash : '#/inicio'); // redesenha a visão (re-roteia) e a migalha/título do documento
+    if (App.rota) App.ir(App.rota.hash); // redesenha a visão (re-roteia) e a migalha/título do documento; antes do roteador, não há o que redesenhar
   }
   App.on('mudou', () => {
     const s = assinaturaRegiao();
@@ -339,5 +347,6 @@
   });
   textosFixos();
 
-  App.iniciarRoteador();
+  if (App.contaAtiva) App.conta.iniciar(); // o roteador liga depois da sessão aberta
+  else App.iniciarRoteador();
 })();
