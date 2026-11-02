@@ -1,0 +1,24 @@
+/* Travas do workspace: botão de cadeado e menu pequeno (Início e Kanban). */
+.travas-box { position: relative; display: inline-flex; }
+.travas-btn.on { color: var(--acento-texto); border-color: var(--acento); background: var(--acento-suave); }
+.travas-btn[aria-expanded="true"] { color: var(--fg); background: var(--card-hover); }
+.travas-menu {
+  position: absolute; z-index: 45; top: calc(100% + 8px); right: 0; width: min(300px, calc(100vw - 32px)); padding: 6px;
+  display: flex; flex-direction: column; background: var(--menu); border: 1px solid var(--vidro-borda); border-radius: var(--raio-m);
+  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+  box-shadow: var(--vidro-brilho), var(--sombra-m);
+}
+.travas-i {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-align: left;
+}
+.travas-i:hover, .travas-i:focus-visible { background: var(--acento-suave); }
+.travas-i .ck { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border: 1.5px solid var(--contorno); border-radius: 6px; color: var(--sobre-acento); }
+.travas-i.on .ck { background: var(--acento); border-color: var(--acento); }
+.travas-i .ck svg { width: 14px; height: 14px; }
+.travas-i span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.travas-i b { font-weight: 600; font-size: 14.5px; }
+.travas-i small { font-size: 12.5px; color: var(--fg2); }
+@media (max-width: 719.98px) {
+  .travas-i { min-height: 52px; }
+  .travas-menu { width: min(300px, calc(100vw - 48px)); }
+}

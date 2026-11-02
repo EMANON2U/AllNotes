@@ -9,7 +9,8 @@
   const nomeCol = (j, c) => App.u.nomeColuna(j, c); // nome da coluna para exibir (embutidos traduzidos)
 
   const MAIS = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>';
-  const PALETA = ['blue', 'purple', 'pink', 'orange', 'yellow', 'teal', 'indigo', 'red'];
+  const ALCA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01"/></svg>';
+  const PALETA =['blue', 'purple', 'pink', 'orange', 'yellow', 'teal', 'indigo', 'red'];
   const MARGEM = 8; // margin-bottom de .kb-cartao e .kb-fantasma em kanban.css
 
   Object.assign(App.I18N.en, {
@@ -20,7 +21,10 @@
     'Remover coluna': 'Remove column', '1 cartão será movido para:': '1 card will be moved to:', '{n} cartões serão movidos para:': '{n} cards will be moved to:',
     'Coluna removida': 'Column removed', 'Desfazer': 'Undo', 'Prioridade alta': 'High priority', 'Mover cartão para': 'Move card to',
     'Alt + setas movem o cartão entre colunas e dentro da coluna. Enter abre.': 'Alt + arrow keys move the card between columns and within the column. Enter opens it.',
-    '{titulo} movido para {coluna}, posição {pos} de {total}': '{titulo} moved to {coluna}, position {pos} of {total}'
+    '{titulo} movido para {coluna}, posição {pos} de {total}': '{titulo} moved to {coluna}, position {pos} of {total}',
+    'Mover coluna {nome}. Arraste ou use as setas esquerda e direita': 'Move column {nome}. Drag or use the left and right arrow keys',
+    'Arraste ou use as setas': 'Drag or use the arrow keys',
+    'Coluna {nome} movida: posição {pos} de {total}': 'Column {nome} moved: position {pos} of {total}'
   });
 
   const estados = Object.create(null);
@@ -105,10 +109,12 @@
   }
 
   function moverColuna(j, id, dir) {
+    if (App.travas.layout()) return;
     const arr = j.colunas.slice(), n = arr.findIndex(c => c.id === id), m = n + dir;
     if (n < 0 || m < 0 || m >= arr.length) return;
     [arr[n], arr[m]] = [arr[m], arr[n]];
     salvarColunas(j, arr);
+    anunciar(App.t('Coluna {nome} movida: posição {pos} de {total}', { nome: nomeCol(j, arr[m]), pos: m + 1, total: arr.length }));
   }
 
   // A última coluna "concluída" não sai: sem ela, mover os cartões reabriria as tarefas feitas (e apagaria a próxima ocorrência de uma repetição).
@@ -173,10 +179,11 @@
       ? `<input class="kb-renome" data-col="${id}" data-foco="r:${id}" value="${nome}" maxlength="60" aria-label="${T('Nome da coluna')}" autocomplete="off">`
       : `<h2 class="kb-col-nome">${nome}</h2>`;
     const aberto = st.menu === c.id;
+    const travado = App.travas.layout();
     const menu = aberto ? `<div class="kb-menu" role="menu" aria-label="${T('Opções da coluna {nome}', { nome: nomeTxt })}">
         <button type="button" role="menuitem" data-acao="renomear" data-col="${id}" data-foco="i:renomear">${T('Renomear')}</button>
-        <button type="button" role="menuitem" data-acao="esq" data-col="${id}" data-foco="i:esq"${n === 0 ? ' disabled' : ''}>${T('Mover para a esquerda')}</button>
-        <button type="button" role="menuitem" data-acao="dir" data-col="${id}" data-foco="i:dir"${ultima ? ' disabled' : ''}>${T('Mover para a direita')}</button>
+        <button type="button" role="menuitem" data-acao="esq" data-col="${id}" data-foco="i:esq"${n === 0 || travado ? ' disabled' : ''}>${T('Mover para a esquerda')}</button>
+        <button type="button" role="menuitem" data-acao="dir" data-col="${id}" data-foco="i:dir"${ultima || travado ? ' disabled' : ''}>${T('Mover para a direita')}</button>
         <button type="button" role="menuitem" class="perigo" data-acao="remover" data-col="${id}" data-foco="i:remover"${unica ? ' disabled' : ''}>${T('Remover')}</button>
       </div>` : '';
     let confirma = '';
@@ -193,6 +200,7 @@
     }
     return `<section class="kb-col${c.concluida ? ' feita' : ''}" data-col="${id}" style="--c:${cv(c.cor)}">
       <header class="kb-col-topo">
+        ${travado ? '' : `<button type="button" class="kb-alca" data-foco="h:${id}" aria-label="${T('Mover coluna {nome}. Arraste ou use as setas esquerda e direita', { nome: nomeTxt })}" title="${T('Arraste ou use as setas')}">${ALCA}</button>`}
         <i class="kb-ponto" aria-hidden="true"></i>
         ${titulo}
         <span class="kb-n">${its.length}</span>
@@ -255,6 +263,7 @@
             <p class="subtitulo">${todos.length === 1 ? T('1 cartão') : T('{n} cartões', { n: todos.length })}</p>
           </div>
           <div class="cabeca-ctl">
+            ${App.travas.html()}
             <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('ajustes')}</button>
           </div>
         </div>
@@ -264,6 +273,10 @@
         <div class="kb-nova"><button type="button" class="kb-nova-btn" data-acao="nova-col" data-foco="n:">${icone('plus')}<span>${T('Nova coluna')}</span></button></div>
       </div>`;
 
+    raiz.classList.toggle('trava-cards', App.travas.cards());
+    raiz.classList.toggle('trava-layout', App.travas.layout());
+    const dica = raiz.querySelector('#kb-dica');
+    if (dica) dica.textContent = App.travas.cards() ? '' : App.t('Alt + setas movem o cartão entre colunas e dentro da coluna. Enter abre.');
     const quadro = conteudo.querySelector('.kb-quadro');
     quadro.scrollLeft = esq;
     conteudo.querySelectorAll('.kb-lista').forEach(l => { l.scrollTop = topos[l.dataset.col] || 0; });
@@ -296,6 +309,7 @@
 
   // ---------- Teclado: Alt + setas ----------
   function moverTeclado(card, tecla) {
+    if (App.travas.cards()) return;
     const ctx = atual, j = App.janela(ctx.janelaId), id = card.dataset.id;
     const x = cartoesDa(j).find(i => i.id === id);
     if (!x) return;
@@ -326,7 +340,7 @@
   // Nada é gravado até soltar.
   function iniciarArraste(ev) {
     const ctx = atual, card = ev.target.closest('.kb-cartao');
-    if (!card || ctx.arraste || ctx.pendente || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    if (!card || App.travas.cards() || ctx.arraste || ctx.pendente || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
     const quadro = ctx.conteudo.querySelector('.kb-quadro');
     if (!quadro) return;
     const toque = ev.pointerType === 'touch', reduz = reduzMovimento();
@@ -506,6 +520,162 @@
     if (toque) d.timer = setTimeout(ativar, 260);
   }
 
+  // ---------- Arrastar coluna (mouse, caneta e toque) ----------
+  // Mesma sensação do cartão: a coluna vira fixed e segue o ponteiro, um marcador guarda o lugar e as vizinhas deslizam (FLIP).
+  // Pega-se pelo cabeçalho (fora dos botões e do campo de nome). Nada é gravado até soltar.
+  function iniciarArrasteColuna(ev) {
+    const ctx = atual, topo = ev.target.closest('.kb-col-topo');
+    if (!topo || App.travas.layout() || ctx.arraste || ctx.pendente || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    if (ev.target.closest('button:not(.kb-alca), input, select, .kb-menu')) return;
+    const quadro = ctx.conteudo.querySelector('.kb-quadro'), col = topo.closest('.kb-col');
+    if (!quadro || !col) return;
+    const toque = ev.pointerType === 'touch', reduz = reduzMovimento();
+    const d = { col, id: col.dataset.col, pid: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, timer: 0, raf: 0, ativo: false, fantasma: null };
+    ctx.pendente = true;
+    let outros = []; // as colunas que ficam, com o centro que teriam sem a arrastada
+
+    const proximo = el => {
+      let n = el.nextElementSibling;
+      while (n && n === col) n = n.nextElementSibling;
+      return n;
+    };
+
+    // Escolhe o lugar pela posição horizontal do ponteiro; move o marcador se mudou.
+    const alvo = () => {
+      const q = quadro.getBoundingClientRect(), fant = d.fantasma;
+      const px = d.x - q.left - quadro.clientLeft + quadro.scrollLeft;
+      const k = outros.filter(o => o.centro < px).length;
+      const ref = k < outros.length ? outros[k].el : quadro.querySelector('.kb-nova');
+      if (proximo(fant) === ref) return;
+      const antes = new Map();
+      if (!reduz) [...quadro.children].forEach(c => { if (c !== col) antes.set(c, c.getBoundingClientRect().left); });
+      quadro.insertBefore(fant, ref);
+      if (reduz) return;
+      antes.forEach((x0, c) => {
+        const dx = x0 - c.getBoundingClientRect().left;
+        if (Math.abs(dx) > .5) { c.style.transition = 'none'; c.style.transform = `translateX(${dx}px)`; }
+      });
+      void quadro.offsetWidth; // fixa o ponto de partida antes de animar até a posição natural
+      antes.forEach((x0, c) => { c.style.transition = ''; c.style.transform = ''; });
+    };
+
+    const seguir = () => {
+      col.style.transform = `translate(${d.x - d.offX - d.r.left}px, ${d.y - d.offY - d.r.top}px)${reduz ? '' : ' scale(1.02)'}`;
+      alvo();
+    };
+
+    // Rolagem automática do quadro perto das bordas.
+    const tick = () => {
+      const Z = 64, vel = p => Math.round(4 + Math.min(1, p / Z) * 16);
+      const q = quadro.getBoundingClientRect();
+      let mexeu = false;
+      if (d.x < q.left + Z && quadro.scrollLeft > 0) { quadro.scrollLeft -= vel(q.left + Z - d.x); mexeu = true; }
+      else if (d.x > q.right - Z && quadro.scrollLeft < quadro.scrollWidth - quadro.clientWidth) { quadro.scrollLeft += vel(d.x - (q.right - Z)); mexeu = true; }
+      if (mexeu) alvo();
+      d.raf = requestAnimationFrame(tick);
+    };
+
+    const ativar = () => {
+      if (!ctx.pendente || d.ativo) return;
+      if (!col.isConnected) { desligar(); return; }
+      d.ativo = true;
+      const r = d.r = col.getBoundingClientRect();
+      d.offX = d.x - r.left;
+      d.offY = d.y - r.top;
+      const gap = parseFloat(getComputedStyle(quadro).columnGap) || 0, passo = col.offsetWidth + gap;
+      outros = [...quadro.querySelectorAll(':scope > .kb-col')].filter(c => c !== col).map(el => ({
+        el, centro: el.offsetLeft + el.offsetWidth / 2 - (col.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING ? passo : 0)
+      }));
+      d.fantasma = document.createElement('div');
+      d.fantasma.className = 'kb-col-fantasma';
+      d.fantasma.setAttribute('aria-hidden', 'true');
+      d.fantasma.style.flex = `0 0 ${r.width}px`;
+      quadro.insertBefore(d.fantasma, col);
+      Object.assign(col.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+      col.classList.add('arrastando');
+      quadro.classList.add('kb-em-arraste', 'kb-em-arraste-col');
+      ctx.arraste = d;
+      try { col.setPointerCapture(d.pid); } catch (err) { /* sem captura */ }
+      try { if (toque && navigator.vibrate) navigator.vibrate(8); } catch (err) { /* sem vibração */ }
+      if (window.getSelection) window.getSelection().removeAllRanges();
+      seguir();
+      d.raf = requestAnimationFrame(tick);
+    };
+
+    const desligar = () => {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', soltou);
+      window.removeEventListener('pointercancel', cancelou);
+      document.removeEventListener('keydown', tecla, true);
+      clearTimeout(d.timer);
+      cancelAnimationFrame(d.raf);
+      ctx.pendente = false;
+    };
+
+    const abortar = () => {
+      desligar();
+      ctx.arraste = null;
+      if (atual === ctx && ctx.raiz.isConnected) desenhar();
+    };
+
+    const finalizar = () => {
+      desligar();
+      const j = App.janela(ctx.janelaId);
+      if (!j) { ctx.arraste = null; return; }
+      const ordem = [...quadro.children].filter(c => c !== col && (c === d.fantasma || c.classList.contains('kb-col'))).map(c => c === d.fantasma ? d.id : c.dataset.col);
+      const novo = ordem.map(id => j.colunas.find(c => c.id === id)).filter(Boolean);
+      const moveu = novo.length === j.colunas.length && ordem.some((id, n) => id !== j.colunas[n].id);
+      if (moveu) escrever(() => salvarColunas(j, novo));
+      // Solta: a coluna desliza até o marcador e só então a tela é refeita.
+      const fr = d.fantasma.getBoundingClientRect();
+      col.classList.add('solta');
+      col.style.transform = `translate(${fr.left - d.r.left}px, ${fr.top - d.r.top}px)`;
+      ctx.semClique = true;
+      setTimeout(() => { ctx.semClique = false; }, 300);
+      const fim = () => {
+        ctx.arraste = null;
+        if (atual === ctx && ctx.raiz.isConnected) {
+          desenhar();
+          const c = j.colunas.find(k => k.id === d.id);
+          if (moveu && c) anunciar(App.t('Coluna {nome} movida: posição {pos} de {total}', { nome: nomeCol(j, c), pos: ordem.indexOf(d.id) + 1, total: ordem.length }));
+        }
+      };
+      if (reduz) fim(); else setTimeout(fim, 200);
+    };
+
+    function mover(e) {
+      if (e.pointerId !== d.pid) return;
+      d.x = e.clientX;
+      d.y = e.clientY;
+      if (d.ativo) return seguir();
+      const dist = Math.hypot(d.x - d.x0, d.y - d.y0);
+      if (toque) { if (dist > 8) desligar(); } // o dedo andou antes do toque longo: é rolagem
+      else if (dist > 5) ativar();
+    }
+    function soltou(e) {
+      if (e.pointerId !== d.pid) return;
+      if (!d.ativo) return desligar();
+      if (!ctx.raiz.isConnected) { desligar(); ctx.arraste = null; return; }
+      finalizar();
+    }
+    function cancelou(e) {
+      if (e.pointerId !== d.pid) return;
+      if (d.ativo) abortar(); else desligar();
+    }
+    function tecla(e) {
+      if (e.key !== 'Escape' || !d.ativo) return;
+      e.preventDefault();
+      e.stopPropagation();
+      abortar();
+    }
+
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltou);
+    window.addEventListener('pointercancel', cancelou);
+    document.addEventListener('keydown', tecla, true);
+    if (toque) d.timer = setTimeout(ativar, 260);
+  }
+
   // ---------- Eventos ----------
   function clicar(ev) {
     const ctx = atual, j = App.janela(ctx.janelaId);
@@ -570,6 +740,15 @@
       }
       return;
     }
+    if (t.classList && t.classList.contains('kb-alca')) { // alça da coluna: setas esquerda e direita movem a coluna
+      if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+        ev.preventDefault();
+        const j = App.janela(ctx.janelaId), id = t.closest('.kb-col').dataset.col;
+        st.focoApos = 'h:' + id;
+        if (j) moverColuna(j, id, ev.key === 'ArrowLeft' ? -1 : 1);
+      }
+      return;
+    }
     if (t.classList && t.classList.contains('kb-renome')) {
       if (ev.key === 'Enter') { ev.preventDefault(); return fecharRenome(t, true); }
       if (ev.key === 'Escape') { ev.preventDefault(); return fecharRenome(t, false); }
@@ -617,10 +796,11 @@
         reordenando: false, arraste: null, pendente: false, semClique: false, mostrarFoco: false };
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('pointerdown', iniciarArraste);
+      raiz.addEventListener('pointerdown', iniciarArrasteColuna);
       raiz.addEventListener('keydown', teclar);
       raiz.addEventListener('focusout', ev => { if (ev.target.classList && ev.target.classList.contains('kb-renome')) fecharRenome(ev.target, true); });
       raiz.addEventListener('change', ev => { if (ev.target.matches('[data-dest]')) ui(ctx.janelaId).destino = ev.target.value; });
-      raiz.addEventListener('contextmenu', ev => { if ((ctx.pendente || ctx.arraste) && ev.target.closest('.kb-cartao')) ev.preventDefault(); });
+      raiz.addEventListener('contextmenu', ev => { if ((ctx.pendente || ctx.arraste) && ev.target.closest('.kb-cartao, .kb-col-topo')) ev.preventDefault(); });
       // depois do toque longo, o dedo arrasta o cartão em vez de rolar a página
       raiz.addEventListener('touchmove', ev => { if (ctx.arraste && ev.cancelable) ev.preventDefault(); }, { passive: false });
       desenhar();

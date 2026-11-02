@@ -167,7 +167,7 @@
     for (let [nome, its] of grupos) {
       if (!its.length) continue;
       const semData = nome === 'Sem data';
-      const ordenavel = semData && ordemSd(j).id === 'manual';
+      const ordenavel = semData && ordemSd(j).id === 'manual' && !App.travas.cards(); // "Travar cards" tira alça e arraste
       if (semData) its = ordenarSd(its, j);
       let acoes = '';
       if (semData) acoes = menuOrdem(st, j);
@@ -261,7 +261,7 @@
   function iniciarArraste(ev) {
     const alca = ev.target.closest('[data-alca]');
     const li = alca && alca.closest('.tarefa');
-    if (!li || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    if (!li || App.travas.cards() ||(ev.pointerType === 'mouse' && ev.button !== 0)) return;
     const ul = li.parentElement;
     ev.preventDefault();
     const itens = [...ul.querySelectorAll(':scope > .tarefa')];

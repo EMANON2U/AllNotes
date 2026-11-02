@@ -95,6 +95,33 @@
 }
 .kb-em-arraste .kb-cartao:not(.arrastando), .kb-em-arraste .kb-fantasma { transition: transform var(--dur) var(--ease); }
 
+/* Arraste de coluna: pega-se pelo cabeçalho; a coluna sai do fluxo e segue o ponteiro, o marcador guarda o lugar */
+.kb-col-topo { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.kb-col-topo .kb-renome { cursor: text; user-select: text; -webkit-user-select: text; }
+.kb-col-topo button { cursor: pointer; }
+.kb-col-topo .kb-alca { cursor: grab; }
+.kb-alca {
+  flex: none; width: 20px; height: 28px; margin: 0 -6px 0 -8px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--fg3);
+  display: grid; place-items: center; cursor: grab; touch-action: none;
+}
+.kb-alca svg { width: 14px; height: 14px; }
+.kb-alca:hover, .kb-alca:focus-visible { color: var(--fg); background: var(--card2); }
+.kb-col.arrastando {
+  position: fixed; z-index: 1000; margin: 0; max-height: none; cursor: grabbing; background: var(--card-solido); box-shadow: var(--sombra-m);
+  outline: 2px solid var(--acento); outline-offset: -2px; transition: none; will-change: transform;
+}
+.kb-col.arrastando .kb-col-topo { cursor: grabbing; }
+.kb-col.arrastando.solta { transition: transform var(--dur) var(--ease); }
+.kb-col-fantasma {
+  min-width: 0; border: 1.5px dashed var(--acento); border-radius: var(--raio-m); background: var(--acento-suave); opacity: .75; pointer-events: none;
+}
+.kb-em-arraste-col .kb-col:not(.arrastando), .kb-em-arraste-col .kb-col-fantasma, .kb-em-arraste-col .kb-nova { transition: transform var(--dur) var(--ease); }
+.kb-quadro.kb-em-arraste-col { scroll-snap-type: none; }
+
+/* Travas: sem alça nem cursor de arrastar */
+.trava-layout .kb-col-topo { cursor: default; }
+.trava-cards .kb-cartao { cursor: pointer; }
+
 /* Nova coluna */
 .kb-nova { flex: 0 0 clamp(200px, 18vw, 240px); align-self: flex-start; }
 .kb-nova-btn {
@@ -128,5 +155,6 @@
   .kb-col { flex-basis: clamp(260px, 36vw, 320px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kb-em-arraste .kb-cartao, .kb-em-arraste .kb-fantasma, .kb-cartao.arrastando.solta { transition: none !important; }
+  .kb-em-arraste .kb-cartao, .kb-em-arraste .kb-fantasma, .kb-cartao.arrastando.solta,
+  .kb-em-arraste-col .kb-col, .kb-em-arraste-col .kb-col-fantasma, .kb-em-arraste-col .kb-nova, .kb-col.arrastando.solta { transition: none !important; }
 }

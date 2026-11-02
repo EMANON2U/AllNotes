@@ -14,8 +14,9 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/lista.js` | fase 0 | Visão lista de uma janela de itens (tarefas e janelas custom) |
 | `js/projetos.js` | fase 0 | Visão grade de projetos + detalhe |
 | `js/app.js` | fase 0 | Monta rail, navbar, busca, inicia roteador (carrega por último) |
-| `js/inicio.js`, `css/inicio.css` | fase 1 (E) | Dashboard |
-| `js/kanban.js`, `css/kanban.css` | fase 1 (A) | Visão kanban de qualquer janela, colunas editáveis |
+| `js/inicio.js`, `css/inicio.css` | fase 1 (E) | Dashboard: widgets numa grade de 48 colunas, modo Personalizar (mover, 8 lados de redimensionar, remover), sem buracos ao soltar |
+| `js/kanban.js`, `css/kanban.css` | fase 1 (A) | Visão kanban de qualquer janela, colunas editáveis; colunas e cartões arrastáveis por ponteiro e teclado |
+| `js/travas.js`, `css/travas.css` | fase 3B | `App.travas`: travas "layout" e "cards" (prefs), botão de cadeado e menu pequeno no cabeçalho do Início e do Kanban |
 | `js/lixeira.js` | fase 1 (B) | Visão lixeira |
 | `js/gastos.js`, `css/gastos.css` | fase 1 (C) | Visão gastos |
 | `js/recorrencia.js`, `css/lembrete.css` | fase 1 (D) | Repetição e lembretes (pop-up `<dialog>` ou toast sutil, adiar, fila) |
@@ -33,7 +34,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
@@ -78,6 +79,8 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcateg
 // Preferência de lembretes: estado.prefs.lembreteModo 'popup'|'sutil' (padrão 'popup'; normalizada). Pop-up = <dialog> modal (Concluir, Adiar 10 min, Abrir, Dispensar; Esc = Dispensar), um por vez, com fila;
 //   não abre com folha aberta nem com foco em campo de texto: espera soltar. Sutil = toast. Aba escondida: notificação do sistema além disso. Lembrete com mais de 1 dia de atraso: toast "perdido", sem pop-up.
 // Preferência extra: estado.prefs.avisosPerguntado (bool) — o pedido de permissão de notificação só aparece uma vez.
+// Travas (js/travas.js), sincronizadas com o resto de prefs: estado.prefs.travarLayout (bool; impede mover/redimensionar widgets do Início e mover colunas do Kanban)
+//   e estado.prefs.travarCards (bool; impede arrastar cartões do Kanban e reordenar tarefas sem data na lista). Ausente = false: só `=== true` vale, nada é gravado até alguém mexer.
 
 projeto = { id, nome, descricao, coluna, ferramenta, local, link, cor, inicio, notas, etapas: [{ t, feito }],
             ordem, criadoEm, atualizadoEm, excluidoEm }
@@ -107,6 +110,7 @@ App.toast(msg, { acao: { rotulo, fn } })      // excluir mostra "Desfazer"
 App.registrarVisao(id, { titulo, render(el, params) })
 App.ir(rota)                                   // hash: #/inicio, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes
                                                // <id> sempre vai por encodeURIComponent ao montar a rota (o id pode ter '/', '#', '?', '%'); o roteador decodifica
+App.travas = { layout(), cards(), html(), definir(chave, bool) }   // travas.js. layout()/cards() leem prefs; html() devolve o botão de cadeado (+ menu aberto) para o cabeçalho; definir('layout'|'cards', bool) grava e redesenha. Quem arrasta algo consulta antes de iniciar o gesto
 App.busca                                      // texto da busca da navbar (string)
 App.abrirItem(item|null, { janelaId, coluna, data, noLista, noKanban }); App.abrirProjeto(projeto|null); App.abrirJanela(janela|null)   // sheets.js
 ```
@@ -170,8 +174,9 @@ App.u.localInvalido(texto)                     // pasta de projeto só com letra
 - Dados de `dados.*.js` nunca entram com conta: os arquivos nem são pedidos, e `App.restaurarExemplo` não faz nada. Exemplo intocado que tenha ficado no navegador também não sobe.
 - Aba: o evento `storage` relê o estado antes da próxima gravação. Quem redesenha por dado de fora usa `App.redesenhar`, que não grava a visão, senão duas abas se regravam sem parar.
 - Pull não fecha folha nem perde texto: objetos existentes são atualizados no lugar, e o redesenho espera sair do campo e soltar o ponteiro. Visões que refazem o HTML ao ouvir `'mudou'` (detalhe do projeto, nome de coluna do kanban) guardam o texto digitado, o foco e a seleção antes e os devolvem depois.
-- Painel do Início (`estado.painel.widgets`): widget de `tipo` que esta versão não conhece fica no dado e só deixa de ser desenhado. Desenhar o Início não grava nada; só adicionar, remover, mover ou redimensionar widget grava (`gravar` em `inicio.js`, que devolve os desconhecidos ao fim da lista). Layout de formato antigo é normalizado em memória a cada desenho.
+- Painel do Início (`estado.painel.widgets`): widget de `tipo` que esta versão não conhece fica no dado e só deixa de ser desenhado. Desenhar o Início não grava nada; só adicionar, remover, mover ou redimensionar widget grava (`gravar` em `inicio.js`, que devolve os desconhecidos ao fim da lista). Layout de formato antigo é normalizado em memória a cada desenho. Controles (alça de mover, remover, 8 alças de redimensionar: `n s e w ne nw se sw`) só existem no DOM no modo Personalizar e sem `travarLayout`. Ao soltar um gesto, usar o teclado ou remover, `fechar` (`inicio.js`) fecha os buracos: cada widget sobe e vai para a esquerda até encostar, e depois estica para a direita até o vizinho da faixa ou a borda (nunca encolhe nem sobrepõe); por isso o último widget de cada linha sempre chega à borda direita. Pelo teclado, a alça de mover troca de lugar com o vizinho em que o passo cai; a borda que o teclado mexe segue a seta.
 - Kanban: a última coluna `concluida` de uma janela não pode ser removida (o menu desabilita), e o formulário de janela exige ao menos uma coluna aberta e uma concluída.
+- Kanban, colunas: arrastam-se pelo cabeçalho (ou pela alça `.kb-alca`, que também aceita setas esquerda e direita) com a mesma mecânica do cartão (coluna `fixed`, marcador `.kb-col-fantasma`, vizinhas deslizam) e gravam com `App.janelas.atualizar(id, { colunas })` ao soltar. `travarLayout` tira alça e arraste das colunas e desabilita "Mover para a esquerda/direita"; `travarCards` desliga o arraste de cartões e o Alt + setas, e na lista a alça de reordenar "Sem data".
 - Tudo que vem de fora (arquivo importado, linha do pull) passa por `App.registros.validar`: ids e cores viram atributos e estilos no HTML das visões, então nada com aspas ou `<` entra. `__proto__`, `prototype` e `constructor` são descartados. Link com `javascript:`, `data:` ou `vbscript:` vira vazio.
 
 **Código do iPhone** (widget do Scriptable e atalho do Atalhos; ameaças em `SEGURANCA.md`)

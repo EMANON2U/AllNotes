@@ -13,14 +13,15 @@
 }
 .ini-deco { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .ini-deco::before { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 130% at 88% -10%, var(--heroi-brilho), transparent 60%); }
-.ini-hero-txt { position: relative; min-width: 0; padding-right: 48px; }
+.ini-hero-txt { position: relative; min-width: 0; padding-right: 92px; }
 .ini-hero .eyebrow { color: var(--heroi-acento); }
 .ini-saud { margin: 0; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.18; font-weight: 700; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .ini-resumo { margin: 6px 0 0; font-size: clamp(14px, 1.3vw, 17px); color: var(--heroi-fg2); }
 .ini-resumo strong { color: var(--fg); }
 
 /* botão "…" no canto superior direito */
-.ini-add { position: absolute; z-index: 5; top: clamp(10px, 1.6vw, 18px); right: clamp(10px, 1.6vw, 18px); }
+.ini-add { position: absolute; z-index: 5; top: clamp(10px, 1.6vw, 18px); right: clamp(10px, 1.6vw, 18px); display: flex; align-items: center; gap: 8px; }
+.ini-add > .ini-menu { top: calc(100% + 8px); }
 .ini-mais {
   width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--vidro-borda, transparent); border-radius: 999px;
   background: var(--vidro); color: var(--fg2);
@@ -29,9 +30,15 @@
 }
 .ini-mais svg { width: 20px; height: 20px; }
 .ini-mais:hover { color: var(--fg); }
+.ini-add .travas-btn { width: 36px; height: 36px; border-radius: 999px; background: var(--vidro); -webkit-backdrop-filter: var(--vidro-blur-leve); backdrop-filter: var(--vidro-blur-leve); opacity: 0; transition: opacity var(--dur, .2s) var(--ease, ease), background var(--dur, .2s) var(--ease, ease), color var(--dur, .2s) var(--ease, ease); }
+.ini-add .travas-btn svg { width: 18px; height: 18px; }
+.ini-add .travas-btn.on { background: var(--acento-suave); }
 .ini-mais.on { background: var(--furta) border-box; border-color: transparent; color: var(--sobre-furta); }
-.ini-hero:hover .ini-mais, .ini-hero:focus-within .ini-mais, .ini-hero.menu-aberto .ini-mais { opacity: 1; }
-@media (hover: none) { .ini-mais { opacity: .85; } }
+.ini-hero:hover .ini-mais, .ini-hero:focus-within .ini-mais, .ini-hero.menu-aberto .ini-mais,
+.ini-hero:hover .travas-btn, .ini-hero:focus-within .travas-btn, .ini-add .travas-btn.on, .ini-add .travas-btn[aria-expanded="true"] { opacity: 1; }
+.ini-menu-i:disabled { opacity: .6; cursor: default; }
+.ini-menu-i:disabled:hover { background: none; }
+@media (hover: none) { .ini-mais, .ini-add .travas-btn { opacity: .85; } }
 
 .ini-menu {
   position: absolute; z-index: 45; top: calc(100% + 8px); right: 0; width: min(300px, calc(100vw - 32px)); padding: 6px;
@@ -97,16 +104,13 @@
 .ini-guia.h { height: 1px; }
 .ini-vazio { margin: 0; padding: 18px 0; text-align: center; color: var(--fg2); }
 
-/* controles do widget: flutuam no canto; só em edição, ao passar o mouse ou com foco dentro */
+/* controles do widget: flutuam no canto; só existem no modo Personalizar (o JS não os desenha fora dele) */
 .ini-ctl {
-  position: absolute; z-index: 6; top: -14px; right: 12px; display: flex; align-items: center; gap: 8px; padding: 4px;
+  position: absolute; z-index: 8; top: -14px; right: 12px; display: flex; align-items: center; gap: 8px; padding: 4px;
   border-radius: 999px; border: 1px solid var(--vidro-borda);
   background: var(--menu); /* sem blur: dentro do widget só enxergaria o próprio widget */
   box-shadow: var(--vidro-brilho), var(--sombra-s);
-  opacity: 0; transform: translateY(4px); pointer-events: none;
-  transition: opacity var(--dur, .2s) var(--ease, ease), transform var(--dur, .2s) var(--ease, ease);
 }
-.editando .ini-ctl, .ini-w:hover .ini-ctl, .ini-w:focus-within .ini-ctl { opacity: 1; transform: none; pointer-events: auto; }
 .ini-alca, .ini-rm { width: 32px; height: 32px; border: 0; border-radius: 999px; background: var(--card-forte); color: var(--fg2); display: grid; place-items: center; padding: 0; box-shadow: var(--sombra-s); }
 .ini-alca { cursor: grab; touch-action: none; }
 .ini-alca:hover, .ini-rm:hover { color: var(--fg); }
@@ -114,25 +118,33 @@
 .ini-alca svg { width: 20px; height: 20px; }
 .ini-rm svg { width: 16px; height: 16px; }
 
-/* alças de redimensionar: borda direita, borda inferior e canto; mesma regra de visibilidade dos controles */
+/* alças de redimensionar: 4 bordas e 4 cantos; só existem no modo Personalizar */
 .ini-redim {
   position: absolute; z-index: 7; padding: 0; border: 0; background: none; touch-action: none;
-  opacity: 0; pointer-events: none; transition: opacity var(--dur, .2s) var(--ease, ease);
 }
 .ini-redim::after { content: ""; position: absolute; background: var(--acento); border-radius: 999px; transition: background var(--dur, .15s) var(--ease, ease); }
 .ini-redim-e { top: 32px; bottom: 28px; right: -8px; width: 16px; cursor: ew-resize; }
 .ini-redim-e::after { top: 50%; right: 6px; width: 4px; height: min(44px, 60%); transform: translateY(-50%); }
 .ini-redim-s { left: 28px; right: 28px; bottom: -8px; height: 16px; cursor: ns-resize; }
 .ini-redim-s::after { left: 50%; bottom: 6px; height: 4px; width: min(44px, 60%); transform: translateX(-50%); }
-.ini-redim-se { right: -8px; bottom: -8px; width: 28px; height: 28px; cursor: nwse-resize; }
-.ini-redim-se { --grip: var(--acento); }
-.ini-redim-se::after {
-  right: 7px; bottom: 7px; width: 12px; height: 12px; border-radius: 0 0 8px 0;
-  background: linear-gradient(var(--grip), var(--grip)) right / 4px 100% no-repeat, linear-gradient(var(--grip), var(--grip)) bottom / 100% 4px no-repeat;
+.ini-redim-w { top: 32px; bottom: 28px; left: -8px; width: 16px; cursor: ew-resize; }
+.ini-redim-w::after { top: 50%; left: 6px; width: 4px; height: min(44px, 60%); transform: translateY(-50%); }
+.ini-redim-n { left: 28px; right: 28px; top: -8px; height: 16px; cursor: ns-resize; }
+.ini-redim-n::after { left: 50%; top: 6px; height: 4px; width: min(44px, 60%); transform: translateX(-50%); }
+.ini-redim-se, .ini-redim-sw, .ini-redim-ne, .ini-redim-nw { width: 28px; height: 28px; --grip: var(--acento); }
+.ini-redim-se { right: -8px; bottom: -8px; cursor: nwse-resize; }
+.ini-redim-nw { left: -8px; top: -8px; cursor: nwse-resize; }
+.ini-redim-ne { right: -8px; top: -8px; cursor: nesw-resize; }
+.ini-redim-sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
+.ini-redim-se::after, .ini-redim-sw::after, .ini-redim-ne::after, .ini-redim-nw::after {
+  width: 12px; height: 12px; background: none; border-radius: 0; border: 0 solid var(--grip); transition: border-color var(--dur, .15s) var(--ease, ease);
 }
-.editando .ini-redim, .ini-w:hover .ini-redim, .ini-w:focus-within .ini-redim, .ini-w.redimensionando .ini-redim { opacity: 1; pointer-events: auto; }
-.ini-redim-e:hover::after, .ini-redim-s:hover::after { background-color: var(--acento-texto); }
-.ini-redim-se:hover { --grip: var(--acento-texto); }
+.ini-redim-se::after { right: 7px; bottom: 7px; border-width: 0 4px 4px 0; border-bottom-right-radius: 8px; }
+.ini-redim-sw::after { left: 7px; bottom: 7px; border-width: 0 0 4px 4px; border-bottom-left-radius: 8px; }
+.ini-redim-ne::after { right: 7px; top: 7px; border-width: 4px 4px 0 0; border-top-right-radius: 8px; }
+.ini-redim-nw::after { left: 7px; top: 7px; border-width: 4px 0 0 4px; border-top-left-radius: 8px; }
+.ini-redim-e:hover::after, .ini-redim-s:hover::after, .ini-redim-w:hover::after, .ini-redim-n:hover::after { background-color: var(--acento-texto); }
+.ini-redim-se:hover, .ini-redim-sw:hover, .ini-redim-ne:hover, .ini-redim-nw:hover { --grip: var(--acento-texto); }
 .ini-redim:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; border-radius: 8px; }
 .visao-inicio.arrastando-ativo .ini-redim, .visao-inicio.arrastando-ativo .ini-alca { cursor: inherit; }
 
@@ -253,11 +265,12 @@
 }
 @media (max-width: 719.98px) {
   .ini-hero { padding: 16px 16px 14px; gap: 8px; border-radius: var(--raio-m); margin-bottom: 12px; }
-  .ini-hero-txt { padding-right: 48px; }
+  .ini-hero-txt { padding-right: 100px; }
   .ini-saud { font-size: 24px; }
   .ini-resumo { font-size: 14px; }
-  .ini-add { top: 6px; right: 6px; }
-  .ini-mais { width: 44px; height: 44px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ini-add { top: 6px; right: 6px; gap: 4px; }
+  .ini-mais, .ini-add .travas-btn { width: 44px; height: 44px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ini-add .travas-btn.on { background: var(--acento-suave); }
   .ini-menu { right: 0; width: min(300px, calc(100vw - 48px)); max-width: calc(100vw - 48px); }
   .ini-menu-i { min-height: 52px; }
   .ini-w { padding: 14px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }

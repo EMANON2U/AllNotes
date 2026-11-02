@@ -30,6 +30,11 @@
     'Redimensionar widget {nome}: largura. Use as setas esquerda e direita (Shift = 4 passos)': 'Resize widget {nome}: width. Use the left and right arrow keys (Shift = 4 steps)',
     'Redimensionar widget {nome}: altura. Use as setas para cima e para baixo (Shift = 4 passos)': 'Resize widget {nome}: height. Use the up and down arrow keys (Shift = 4 steps)',
     'Redimensionar widget {nome}: largura e altura. Use as setas (Shift = 4 passos)': 'Resize widget {nome}: width and height. Use the arrow keys (Shift = 4 steps)',
+    'Redimensionar widget {nome}: borda esquerda. Use as setas esquerda e direita (Shift = 4 passos)': 'Resize widget {nome}: left edge. Use the left and right arrow keys (Shift = 4 steps)',
+    'Redimensionar widget {nome}: borda de cima. Use as setas para cima e para baixo (Shift = 4 passos)': 'Resize widget {nome}: top edge. Use the up and down arrow keys (Shift = 4 steps)',
+    'Redimensionar widget {nome}: canto superior esquerdo. Use as setas (Shift = 4 passos)': 'Resize widget {nome}: top left corner. Use the arrow keys (Shift = 4 steps)',
+    'Redimensionar widget {nome}: canto superior direito. Use as setas (Shift = 4 passos)': 'Resize widget {nome}: top right corner. Use the arrow keys (Shift = 4 steps)',
+    'Redimensionar widget {nome}: canto inferior esquerdo. Use as setas (Shift = 4 passos)': 'Resize widget {nome}: bottom left corner. Use the arrow keys (Shift = 4 steps)',
     'Widget {nome} movido: coluna {x} de {n}, linha {y}': 'Widget {nome} moved: column {x} of {n}, row {y}',
     'Widget {nome} redimensionado: largura {w} de {n} colunas, altura {h} linhas': 'Widget {nome} resized: width {w} of {n} columns, height {h} rows',
     'Widget {nome} adicionado': 'Widget {nome} added',
@@ -92,6 +97,23 @@
       if (livre(w.y)) { if (subir) while (w.y > 0 && livre(w.y - 1)) w.y--; }
       else while (!livre(w.y)) w.y++;
       postos.push(w);
+    });
+  }
+
+  // Sem buracos: cada widget sobe e vai para a esquerda até encostar em outro (ou na borda); depois cada um estica para a direita
+  // até o vizinho da sua faixa ou, se não há vizinho, até a borda. Nunca encolhe nem sobrepõe. Muda x/y/w dos objetos de ws.
+  function fechar(ws) {
+    const livre = (w, x, y) => !ws.some(o => o !== w && bate({ x, y, w: w.w, h: w.h }, o));
+    for (let mexeu = true, volta = 0; mexeu && volta < 400; volta++) {
+      mexeu = false;
+      ws.slice().sort(porPosicao).forEach(w => {
+        while (w.y > 0 && livre(w, w.x, w.y - 1)) { w.y--; mexeu = true; }
+        while (w.x > 0 && livre(w, w.x - 1, w.y)) { w.x--; mexeu = true; }
+      });
+    }
+    ws.forEach(w => {
+      const lim = ws.reduce((m, o) => (o !== w && o.x >= w.x + w.w && o.y < w.y + w.h && w.y < o.y + o.h ? Math.min(m, o.x) : m), COLS);
+      w.w = Math.max(w.w, lim - w.x);
     });
   }
 
@@ -298,6 +320,11 @@
     const r = RENDER[w.tipo](d);
     const nomeT = App.t(t.nome);
     const nome = esc(nomeT);
+    // Fora do modo Personalizar o widget não leva controle nenhum (alça, remover, bordas): nada aparece ao passar o mouse.
+    const cabeca = `<header class="ini-w-cab"><h2 id="ini-t-${esc(w.id)}">${nome}</h2><div class="ini-w-acoes">${r.acoes}</div></header>
+      <div class="ini-w-corpo">${r.corpo}</div>`;
+    const abre = `<section class="ini-w t-${w.tipo} ${w.id === novoId ? 'entra' : ''}" data-id="${esc(w.id)}" style="--gx:${w.x};--gy:${w.y};--gw:${w.w};--gh:${w.h}" aria-labelledby="ini-t-${esc(w.id)}">`;
+    if (!editando) return `${abre}\n      ${cabeca}\n    </section>`;
     const ctl = `<div class="ini-ctl">
       <button type="button" class="ini-alca" data-acao="mover" data-foco="h:${esc(w.id)}" aria-label="${esc(App.t('Mover widget {nome}. Arraste ou use as setas do teclado (Shift = 4 passos)', { nome: nomeT }))}" title="${esc(App.t('Arraste ou use as setas'))}">${ALCA}</button>
       <button type="button" class="ini-rm" data-acao="remover" data-foco="x:${esc(w.id)}" aria-label="${esc(App.t('Remover widget {nome}', { nome: nomeT }))}" title="${esc(App.t('Remover'))}">${icone('x')}</button>
@@ -305,14 +332,18 @@
     const rotulo = {
       e: 'Redimensionar widget {nome}: largura. Use as setas esquerda e direita (Shift = 4 passos)',
       s: 'Redimensionar widget {nome}: altura. Use as setas para cima e para baixo (Shift = 4 passos)',
-      se: 'Redimensionar widget {nome}: largura e altura. Use as setas (Shift = 4 passos)'
+      se: 'Redimensionar widget {nome}: largura e altura. Use as setas (Shift = 4 passos)',
+      w: 'Redimensionar widget {nome}: borda esquerda. Use as setas esquerda e direita (Shift = 4 passos)',
+      n: 'Redimensionar widget {nome}: borda de cima. Use as setas para cima e para baixo (Shift = 4 passos)',
+      nw: 'Redimensionar widget {nome}: canto superior esquerdo. Use as setas (Shift = 4 passos)',
+      ne: 'Redimensionar widget {nome}: canto superior direito. Use as setas (Shift = 4 passos)',
+      sw: 'Redimensionar widget {nome}: canto inferior esquerdo. Use as setas (Shift = 4 passos)'
     };
     const redim = Object.keys(rotulo).map(b =>
       `<button type="button" class="ini-redim ini-redim-${b}" data-borda="${b}" data-foco="r:${esc(w.id)}:${b}" aria-label="${esc(App.t(rotulo[b], { nome: nomeT }))}"></button>`).join('');
-    return `<section class="ini-w t-${w.tipo} ${w.id === novoId ? 'entra' : ''}" data-id="${esc(w.id)}" style="--gx:${w.x};--gy:${w.y};--gw:${w.w};--gh:${w.h}" aria-labelledby="ini-t-${esc(w.id)}">
+    return `${abre}
       ${ctl}
-      <header class="ini-w-cab"><h2 id="ini-t-${esc(w.id)}">${nome}</h2><div class="ini-w-acoes">${r.acoes}</div></header>
-      <div class="ini-w-corpo">${r.corpo}</div>
+      ${cabeca}
       ${redim}
     </section>`;
   }
@@ -324,11 +355,12 @@
     if (a) txt += ' ' + App.t('e {x}', { x: `<strong>${a} ${App.t(a === 1 ? 'atrasada' : 'atrasadas')}</strong>` });
     const itemMenu = (acao, ic, nome, desc, extra = '') =>
       `<button type="button" role="menuitem" class="ini-menu-i" data-acao="${acao}"${extra}><span class="chip">${icone(ic)}</span><span><b>${T(nome)}</b><small>${T(desc)}</small></span></button>`;
+    const travado = App.travas.layout();
     let menu = '';
     if (menuAberto) {
       menu = subTipos
         ? `<div class="ini-menu" id="ini-menu" role="menu" aria-label="${T('Tipos de widget')}">${Object.keys(TIPOS).map(k => itemMenu('add', TIPOS[k].icone, TIPOS[k].nome, TIPOS[k].desc, ` data-tipo="${k}"`)).join('')}</div>`
-        : `<div class="ini-menu" id="ini-menu" role="menu" aria-label="${T('Opções do painel')}">${itemMenu('editar', 'ajustes', editando ? 'Concluir' : 'Personalizar', editando ? 'Terminar a edição do painel' : 'Mover, redimensionar e remover widgets')}${itemMenu('menu-add', 'plus', 'Adicionar widget', 'Escolher um novo widget')}</div>`;
+        : `<div class="ini-menu" id="ini-menu" role="menu" aria-label="${T('Opções do painel')}">${travado ? itemMenu('editar', 'cadeado', 'Personalizar', 'Destrave o layout no cadeado para personalizar', ' disabled aria-disabled="true"') : itemMenu('editar', 'ajustes', editando ? 'Concluir' : 'Personalizar', editando ? 'Terminar a edição do painel' : 'Mover, redimensionar e remover widgets')}${itemMenu('menu-add', 'plus', 'Adicionar widget', 'Escolher um novo widget')}</div>`;
     }
     return `<section class="ini-hero ${menuAberto ? 'menu-aberto' : ''}" aria-labelledby="ini-saud">
       <span class="ini-deco" aria-hidden="true"></span>
@@ -338,6 +370,7 @@
         <p class="ini-resumo">${txt}.</p>
       </div>
       <div class="ini-add">
+        ${App.travas.html()}
         <button type="button" class="botao-icone ini-mais ${editando ? 'on' : ''}" data-acao="menu" data-foco="mais" aria-haspopup="menu" aria-expanded="${menuAberto}"${menuAberto ? ' aria-controls="ini-menu"' : ''} aria-label="${T('Opções do painel')}" title="${T('Opções do painel')}">${sv('<path d="M4.5 10h.01M10 10h.01M15.5 10h.01" stroke-width="3"/>', 3)}</button>
         ${menu}
       </div>
@@ -347,6 +380,7 @@
   function desenhar() {
     if (!atual || arrastando) return;
     const { raiz, conteudo, status } = atual;
+    if (editando && App.travas.layout()) editando = false; // travar o layout encerra a edição (também vindo de outro aparelho)
     const ativo = document.activeElement;
     const foco = focoPend || (ativo && conteudo.contains(ativo) ? ativo.dataset.foco : null);
     focoPend = null;
@@ -362,7 +396,7 @@
         : `<p class="ini-vazio-geral cartao">${esc(App.t('Nenhum widget no painel. Use “Adicionar widget” para começar.'))}</p>`}`;
 
     if (foco) { const alvo = conteudo.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus({ preventScroll: true }); }
-    if (menuAberto && focoMenu) { const i = conteudo.querySelector('.ini-menu-i'); if (i) i.focus(); }
+    if (menuAberto && focoMenu) { const i = conteudo.querySelector('.ini-menu-i:not(:disabled)'); if (i) i.focus(); }
     focoMenu = false;
 
     const novo = novoId && conteudo.querySelector('.ini-w.entra');
@@ -411,7 +445,7 @@
       const w = p.widgets.find(x => x.id === id);
       if (!w) return;
       p.widgets = p.widgets.filter(x => x.id !== id);
-      resolver(p.widgets, null, true); // os de baixo sobem para ocupar o vazio
+      fechar(p.widgets); // o vazio fecha: os de baixo sobem e a última de cada linha estica
       p.widgets.sort(porPosicao);
       aviso = App.t('Widget {nome} removido', { nome: App.t(TIPOS[w.tipo].nome) });
       focoPend = 'mais';
@@ -441,35 +475,52 @@
     gravar(p);
   }
 
-  // Aplica `rect` a um widget: empurra os que colidem para baixo e compacta os demais para cima.
-  function alterar(id, rect, foco, modo) {
+  // Aplica `rect` a um widget: empurra os que colidem para baixo, fecha os buracos e estica a última de cada linha.
+  // `troca` = [widget, patch]: um vizinho que muda de lugar junto (troca de posição pelo teclado).
+  function alterar(id, rect, foco, modo, troca) {
     const copia = clonar(painel().widgets);
     const mov = copia.find(w => w.id === id);
     if (!mov) return;
     Object.assign(mov, rect);
+    if (troca) Object.assign(copia.find(w => w.id === troca[0]), troca[1]);
     resolver(copia, mov, true);
+    fechar(copia);
     confirmar(copia, mov, foco, modo);
   }
 
-  // Teclado: setas movem/redimensionam um passo (Shift = 4).
+  // Teclado: setas movem/redimensionam um passo (Shift = 4). Como o painel não tem buracos, o passo que cai em cima de um vizinho
+  // troca os dois de lugar; um passo para o vazio é desfeito pelo fechamento dos buracos.
   function moverTeclado(id, dx, dy) {
     const p = painel();
     const w = p.widgets.find(x => x.id === id);
     if (!w) return;
-    const topo = p.widgets.filter(o => o !== w).reduce((m, o) => Math.max(m, o.y + o.h), 0);
+    const outros = p.widgets.filter(o => o !== w);
+    const topo = outros.reduce((m, o) => Math.max(m, o.y + o.h), 0);
     const x = clamp(w.x + dx, 0, COLS - w.w), y = clamp(w.y + dy, 0, topo);
     if (x === w.x && y === w.y) return;
-    alterar(id, { x, y, w: w.w, h: w.h }, `h:${id}`, 'mover');
+    const area = o => Math.max(0, Math.min(x + w.w, o.x + o.w) - Math.max(x, o.x)) * Math.max(0, Math.min(y + w.h, o.y + o.h) - Math.max(y, o.y));
+    const viz = outros.reduce((m, o) => (area(o) > (m ? area(m) : 0) ? o : m), null);
+    if (!viz) return alterar(id, { x, y, w: w.w, h: w.h }, `h:${id}`, 'mover');
+    const eu = { x: w.x, y: w.y, w: w.w, h: w.h }, outro = { x: viz.x, y: viz.y };
+    if (dx) { eu.x = dx > 0 ? viz.x + viz.w - w.w : viz.x; outro.x = dx > 0 ? w.x : w.x + w.w - viz.w; }
+    if (dy) { eu.y = dy > 0 ? viz.y + viz.h - w.h : viz.y; outro.y = dy > 0 ? w.y : w.y + w.h - viz.h; }
+    eu.x = clamp(eu.x, 0, COLS - w.w); outro.x = clamp(outro.x, 0, COLS - viz.w);
+    eu.y = Math.max(0, eu.y); outro.y = Math.max(0, outro.y);
+    alterar(id, eu, `h:${id}`, 'mover', [viz.id, outro]);
   }
 
+  // A borda que o teclado mexe segue a seta: seta para fora cresce, seta para dentro encolhe.
   function redimTeclado(id, borda, dx, dy) {
     const w = painel().widgets.find(x => x.id === id);
     if (!w) return;
     const m = TIPOS[w.tipo].min;
-    const nw = borda.includes('e') ? clamp(w.w + dx, m.w, COLS - w.x) : w.w;
-    const nh = borda.includes('s') ? clamp(w.h + dy, m.h, MAXH) : w.h;
-    if (nw === w.w && nh === w.h) return;
-    alterar(id, { x: w.x, y: w.y, w: nw, h: nh }, `r:${id}:${borda}`, 'redim');
+    const r = { x: w.x, y: w.y, w: w.w, h: w.h };
+    if (borda.includes('e')) r.w = clamp(w.w + dx, m.w, COLS - w.x);
+    if (borda.includes('w')) { r.x = clamp(w.x + dx, Math.max(0, w.x + w.w - COLS), w.x + w.w - m.w); r.w = w.x + w.w - r.x; }
+    if (borda.includes('s')) r.h = clamp(w.h + dy, m.h, MAXH);
+    if (borda.includes('n')) { r.y = clamp(w.y + dy, Math.max(0, w.y + w.h - MAXH), w.y + w.h - m.h); r.h = w.y + w.h - r.y; }
+    if (r.x === w.x && r.y === w.y && r.w === w.w && r.h === w.h) return;
+    alterar(id, r, `r:${id}:${borda}`, 'redim');
   }
 
   // ---------- Mover e redimensionar (mouse e toque) ----------
@@ -492,8 +543,9 @@
   // Linhas finas de acento nas bordas que coincidem com as de outros widgets (ou na largura/altura igual, ao redimensionar).
   function desenharGuias(a, r, outros) {
     const g = a.gap / 2, linhas = [];
-    const xs = a.modo === 'mover' ? [0, 1] : a.borda.includes('e') ? [1] : [];
-    const ys = a.modo === 'mover' ? [0, 1] : a.borda.includes('s') ? [1] : [];
+    const lados = (menos, mais) => [...(a.borda.includes(menos) ? [0] : []), ...(a.borda.includes(mais) ? [1] : [])]; // 0 = borda esquerda/de cima
+    const xs = a.modo === 'mover' ? [0, 1] : lados('w', 'e');
+    const ys = a.modo === 'mover' ? [0, 1] : lados('n', 's');
     const ex = [r.x, r.x + r.w], ey = [r.y, r.y + r.h];
     outros.forEach(o => {
       const ox = [o.x, o.x + o.w], oy = [o.y, o.y + o.h];
@@ -520,13 +572,24 @@
       r.x = clamp(encaixar(px / a.cw, [0, r.w], alvosX, limX), 0, COLS - r.w);
       r.y = clamp(encaixar(py / LINHA, [0, r.h], alvosY, limY), 0, topo);
     } else {
+      const dir0 = a.eu.x + a.eu.w, base0 = a.eu.y + a.eu.h; // bordas que não se mexem quando o lado oposto é o arrastado
       if (a.borda.includes('e')) {
         const dir = encaixar(px / a.cw, [0], alvosX.concat(outros.map(o => r.x + o.w)), limX);
         r.w = clamp(dir - r.x, m.w, COLS - r.x);
       }
+      if (a.borda.includes('w')) {
+        const esq = encaixar(px / a.cw, [0], alvosX.concat(outros.map(o => dir0 - o.w)), limX);
+        r.x = clamp(esq, Math.max(0, dir0 - COLS), dir0 - m.w);
+        r.w = dir0 - r.x;
+      }
       if (a.borda.includes('s')) {
         const base = encaixar(py / LINHA, [0], alvosY.concat(outros.map(o => r.y + o.h)), limY);
         r.h = clamp(base - r.y, m.h, MAXH);
+      }
+      if (a.borda.includes('n')) {
+        const topo = encaixar(py / LINHA, [0], alvosY.concat(outros.map(o => base0 - o.h)), limY);
+        r.y = clamp(topo, Math.max(0, base0 - MAXH), base0 - m.h);
+        r.h = base0 - r.y;
       }
     }
     const copia = clonar(a.base);
@@ -551,9 +614,9 @@
     a.raf = requestAnimationFrame(rolar);
   }
 
-  // modo 'mover' (alça) ou 'redim' (borda 'e', 's' ou 'se'). A pré-visualização mexe só no DOM; o estado muda ao soltar.
+  // modo 'mover' (alça) ou 'redim' (um dos 8 lados: 'n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'). A pré-visualização mexe só no DOM; o estado muda ao soltar.
   function iniciarGesto(ev, ctl, modo, borda) {
-    if (arrastando || ev.button > 0 || movel()) return;
+    if (arrastando || ev.button > 0 || movel() || !editando || App.travas.layout()) return;
     const el = ctl.closest('.ini-w');
     if (!el) return;
     const grade = el.parentElement;
@@ -565,7 +628,8 @@
     const cw = grade.clientWidth / COLS;
     const gap = Math.max(0, 2 * (el.getBoundingClientRect().left - gr.left - eu.x * cw)); // folga entre cartões
     const gx = ev.clientX - gr.left, gy = ev.clientY - gr.top;
-    const refX = modo === 'mover' ? eu.x : eu.x + eu.w, refY = modo === 'mover' ? eu.y : eu.y + eu.h;
+    // borda de referência do ponteiro: no 'mover' o canto de cima à esquerda; no 'redim' a própria borda arrastada (o outro eixo não conta)
+    const refX = modo === 'mover' || borda.includes('w') ? eu.x : eu.x + eu.w, refY = modo === 'mover' || borda.includes('n') ? eu.y : eu.y + eu.h;
     const a = arrastando = {
       modo, borda, el, ctl, grade, id: eu.id, base, eu: { ...eu }, cw, gap, prev: base, alvo: eu, raf: 0, fim: false, moveu: false,
       ox: gx - refX * cw, oy: gy - refY * LINHA, x: ev.clientX, y: ev.clientY,
@@ -606,7 +670,8 @@
       const copia = clonar(a.base);
       const mov = copia.find(w => w.id === a.id);
       Object.assign(mov, { x: a.alvo.x, y: a.alvo.y, w: a.alvo.w, h: a.alvo.h });
-      resolver(copia, mov, true); // ao soltar, empurra quem colide e compacta o resto para cima
+      resolver(copia, mov, true); // ao soltar, empurra quem colide, fecha os buracos e estica a última de cada linha
+      fechar(copia);
       confirmar(copia, mov, foco, modo);
     };
     const soltar = () => encerrar(false);
@@ -627,7 +692,7 @@
     const li = el.closest('.ini-row');
     const item = li && App.estado.itens.find(x => x.id === li.dataset.id);
     switch (acao) {
-      case 'editar': editando = !editando; menuAberto = false; subTipos = false; focoPend = 'mais'; return desenhar();
+      case 'editar': if (App.travas.layout()) return; editando = !editando; menuAberto = false; subTipos = false; focoPend = 'mais'; return desenhar();
       case 'menu': menuAberto = !menuAberto; subTipos = false; focoMenu = menuAberto; focoPend = menuAberto ? null : 'mais'; return desenhar();
       case 'menu-add': subTipos = true; focoMenu = true; return desenhar();
       case 'add': return adicionar(el.dataset.tipo);
@@ -637,7 +702,7 @@
       case 'toggle': return item && App.itens.concluir(item.id, !item.feito);
       case 'abrir': return item && App.abrirItem(item);
       case 'projeto': { const pr = App.estado.projetos.find(x => x.id === el.dataset.id); return pr && App.abrirProjeto(pr); }
-      case 'remover': return w && remover(w.dataset.id);
+      case 'remover': return w && editando && remover(w.dataset.id);
       default:
     }
   }
@@ -655,7 +720,8 @@
       return;
     }
     if (ev.target.closest('.ini-menu')) {
-      const itens = [...atual.conteudo.querySelectorAll('.ini-menu-i')];
+      const itens = [...atual.conteudo.querySelectorAll('.ini-menu-i:not(:disabled)')];
+      if (!itens.length) return;
       const i = itens.indexOf(document.activeElement);
       if (ev.key === 'ArrowDown') { ev.preventDefault(); itens[(i + 1) % itens.length].focus(); return; }
       if (ev.key === 'ArrowUp') { ev.preventDefault(); itens[(i - 1 + itens.length) % itens.length].focus(); return; }
@@ -677,7 +743,7 @@
 
   document.addEventListener('click', ev => {
     if (!menuAberto || !atual || !atual.raiz.isConnected) return;
-    if (ev.composedPath().some(n => n.classList && n.classList.contains('ini-add'))) return;
+    if (ev.composedPath().some(n => n.classList && (n.classList.contains('ini-mais') || n.classList.contains('ini-menu')))) return; // o cadeado, no mesmo canto, fecha este menu
     menuAberto = false; subTipos = false;
     desenhar();
   });

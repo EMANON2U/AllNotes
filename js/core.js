@@ -50,7 +50,9 @@
     carrinho: svg('<path d="M3 4h2.2l1.7 8.2h7.6L16 6.5H6"/><circle cx="8" cy="15.5" r="1.1"/><circle cx="14" cy="15.5" r="1.1"/>'),
     maleta: svg('<rect x="3" y="6.5" width="14" height="10" rx="2"/><path d="M7.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 12.5 5v1.5M3 11h14"/>'),
     raio: svg('<path d="M11 2.5 4.5 11H10l-1 6.5L15.5 9H10z"/>'),
-    janela: svg('<rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="M3 8h14"/>')
+    janela: svg('<rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="M3 8h14"/>'),
+    cadeado: svg('<rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>'),
+    'cadeado-aberto': svg('<rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 5.6-1.5"/>')
   };
   App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio'];
   App.CORES = ['blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'gray'];
