@@ -1,14 +1,22 @@
-/* Seletor de escopo da busca: aparece junto com o campo, sem alterar a expansão por hover/foco. */
+/* Busca da navbar, numa linha só, alinhada à esquerda: lupa, seletor de escopo compacto, divisor fino e o campo de texto ocupando o resto.
+   O seletor e o campo aparecem juntos, na mesma expansão por hover/foco. */
 .busca-escopo {
-  flex: none; width: 0; min-width: 0; opacity: 0; margin-left: 0; padding: 0; border: 0; outline: 0;
-  font: inherit; font-size: 12px; font-weight: 500; color: var(--fg2); background: none; cursor: pointer;
-  text-overflow: ellipsis; text-align: right; text-align-last: right;
+  flex: none; width: 0; min-width: 0; height: 28px; opacity: 0; margin-left: 0; padding: 0; border: 0; outline: 0;
+  font: inherit; font-size: 12px; font-weight: 500; line-height: 28px; color: var(--fg2); background: none; cursor: pointer;
+  text-overflow: ellipsis; text-align: left; text-align-last: left;
   transition: width .25s ease, opacity .25s ease, margin-left .25s ease, background-color .15s ease;
 }
+.busca-escopo option { background: var(--card-solido); color: var(--fg); }
 .busca:focus-within .busca-escopo, .busca.aberta .busca-escopo, .busca:has(input:not(:placeholder-shown)) .busca-escopo {
-  width: min(96px, 18vw); opacity: 1; margin-left: 6px; padding: 4px 6px; border-radius: 999px;
+  width: min(96px, 18vw); opacity: 1; margin-left: 2px; padding: 0 6px; border-radius: 999px;
 }
-@media (hover: hover) { .busca:hover .busca-escopo { width: min(96px, 18vw); opacity: 1; margin-left: 6px; padding: 4px 6px; border-radius: 999px; } }
+.busca:focus-within input, .busca.aberta input, .busca:has(input:not(:placeholder-shown)) input {
+  flex: 1 1 auto; height: 28px; margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--vidro-borda);
+}
+@media (hover: hover) {
+  .busca:hover .busca-escopo { width: min(96px, 18vw); opacity: 1; margin-left: 2px; padding: 0 6px; border-radius: 999px; }
+  .busca:hover input { flex: 1 1 auto; height: 28px; margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--vidro-borda); }
+}
 .busca-escopo:hover { background: var(--card2); color: var(--fg); }
 .busca-escopo:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .busca-escopo { transition: none; } }
@@ -18,9 +26,9 @@
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .marca-nav { display: none; }
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca { grid-column: 1 / 3; }
   .navbar .busca:focus-within input, .navbar .busca.aberta input, .navbar .busca:has(input:not(:placeholder-shown)) input {
-    flex: 1 1 auto; width: auto; min-width: 0; height: 44px; font-size: 16px; margin-left: 2px;
+    flex: 1 1 auto; width: auto; min-width: 0; height: 44px; font-size: 16px; margin-left: 4px; padding-left: 8px;
   }
   .navbar .busca:focus-within .busca-escopo, .navbar .busca.aberta .busca-escopo, .navbar .busca:has(input:not(:placeholder-shown)) .busca-escopo {
-    width: auto; max-width: 38%; height: 44px; font-size: 16px; padding: 0 8px;
+    width: auto; max-width: 38%; height: 44px; font-size: 16px; line-height: 44px; padding: 0 8px;
   }
 }

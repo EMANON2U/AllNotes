@@ -1,4 +1,4 @@
-// Organizador: widget do iPhone para o app Scriptable.
+// AllNotes: widget do iPhone para o app Scriptable.
 // Cole este arquivo inteiro em um script novo do Scriptable e rode uma vez dentro do app. Passo a passo em iphone/LEIA-ME.md.
 // Guarda URL, chave pública e código no Keychain do iPhone (nada fica escrito aqui) e chama só a função widget_resumo do Supabase.
 // Scriptable globais usados: Request, ListWidget, Keychain, FileManager, Alert, config, Script, Device, Color, Font, LinearGradient.
@@ -19,17 +19,17 @@ const LOCALE = (() => {
 
 const TEXTOS = {
   pt: {
-    nome: 'Organizador', hoje: 'Hoje', atrasadas: 'Atrasadas', amanha: 'Amanhã', semTitulo: '(sem título)',
+    nome: 'AllNotes', hoje: 'Hoje', atrasadas: 'Atrasadas', amanha: 'Amanhã', semTitulo: '(sem título)',
     vazio: 'Nada atrasado nem para os próximos 7 dias.', offline: 'Offline', atualizado: 'atualizado',
     semConfig: 'Abra o script no app Scriptable para configurar.',
-    codigo: 'O código ou a chave foram recusados (o código pode ter sido revogado). Gere outro no Organizador, em Ajustes, Conta, iPhone, e configure de novo.',
+    codigo: 'O código ou a chave foram recusados (o código pode ter sido revogado). Gere outro no AllNotes, em Ajustes, Conta, iPhone, e configure de novo.',
     rede: 'Sem conexão e ainda sem dados salvos.',
     servidor: 'O servidor não respondeu direito. Tentamos de novo em breve.',
     relogio: 'A data do iPhone parece errada. Confira em Ajustes, Geral, Data e Hora.',
-    cfgTitulo: 'Organizador: configurar',
-    cfgMsg: 'Copie estes dados do Organizador e do painel do Supabase. O código fica só no Keychain do iPhone.',
+    cfgTitulo: 'AllNotes: configurar',
+    cfgMsg: 'Copie estes dados do AllNotes e do painel do Supabase. O código fica só no Keychain do iPhone.',
     campoUrl: 'URL do projeto (https://….supabase.co)', campoChave: 'Chave pública (anon / publishable)',
-    campoCodigo: 'Código do iPhone (ow_…)', campoCodigoManter: 'Código (vazio = manter o atual)', campoSite: 'Endereço do site do Organizador (opcional)',
+    campoCodigo: 'Código do iPhone (ow_…)', campoCodigoManter: 'Código (vazio = manter o atual)', campoSite: 'Endereço do site do AllNotes (opcional)',
     salvar: 'Salvar', cancelar: 'Cancelar',
     erroUrl: 'A URL do projeto precisa começar com https:// e ser só o endereço.',
     erroChave: 'A chave pública não parece válida.',
@@ -40,17 +40,17 @@ const TEXTOS = {
     reconfigurar: 'Mudar configuração', apagar: 'Apagar dados salvos', fechar: 'Fechar'
   },
   en: {
-    nome: 'Organizer', hoje: 'Today', atrasadas: 'Overdue', amanha: 'Tomorrow', semTitulo: '(untitled)',
+    nome: 'AllNotes', hoje: 'Today', atrasadas: 'Overdue', amanha: 'Tomorrow', semTitulo: '(untitled)',
     vazio: 'Nothing overdue or due in the next 7 days.', offline: 'Offline', atualizado: 'updated',
     semConfig: 'Open the script in the Scriptable app to set it up.',
-    codigo: 'The code or key was refused (the code may have been revoked). Generate a new one in Organizer, under Settings, Account, iPhone, and set up again.',
+    codigo: 'The code or key was refused (the code may have been revoked). Generate a new one in AllNotes, under Settings, Account, iPhone, and set up again.',
     rede: 'No connection and no saved data yet.',
     servidor: 'The server did not answer properly. We will try again soon.',
     relogio: 'The iPhone date looks wrong. Check Settings, General, Date & Time.',
-    cfgTitulo: 'Organizer: set up',
-    cfgMsg: 'Copy these from Organizer and from the Supabase dashboard. The code stays only in the iPhone Keychain.',
+    cfgTitulo: 'AllNotes: set up',
+    cfgMsg: 'Copy these from AllNotes and from the Supabase dashboard. The code stays only in the iPhone Keychain.',
     campoUrl: 'Project URL (https://….supabase.co)', campoChave: 'Public key (anon / publishable)',
-    campoCodigo: 'iPhone code (ow_…)', campoCodigoManter: 'Code (empty = keep the current one)', campoSite: 'Organizer site address (optional)',
+    campoCodigo: 'iPhone code (ow_…)', campoCodigoManter: 'Code (empty = keep the current one)', campoSite: 'AllNotes site address (optional)',
     salvar: 'Save', cancelar: 'Cancel',
     erroUrl: 'The project URL must start with https:// and be only the address.',
     erroChave: 'The public key does not look valid.',

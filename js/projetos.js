@@ -6,7 +6,7 @@
   const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
   Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Nova tarefa': 'New task' });
   let atual = null;
-  const filtros = {}; // coluna escolhida por janela ('' = todos)
+  const filtros = Object.create(null); // coluna escolhida por janela ('' = todos)
 
   function cartao(p, j) {
     const col = j.colunas.find(c => c.id === p.coluna);
@@ -37,7 +37,7 @@
     const ordem = id => j.colunas.findIndex(c => c.id === id);
     const lista = buscados.filter(p => !fil || p.coluna === fil)
       .sort((a, b) => ordem(a.coluna) - ordem(b.coluna) || (b.atualizadoEm || '').localeCompare(a.atualizadoEm || ''));
-    const emAndamento = todos.filter(p => p.coluna === 'andamento').length;
+    const emAndamento = App.projetos.andamento().length;
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
     raiz.innerHTML = `
       <div class="cabeca cabeca-col">

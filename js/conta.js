@@ -52,7 +52,7 @@
     }
     document.body.classList.add('ct-bloqueado');
     t.innerHTML = `<main class="ct-cartao">
-      <div class="ct-marca"><span class="ct-logo" aria-hidden="true">${App.u.icone('check')}</span><span>${T('Organizador')}</span></div>
+      <div class="ct-marca"><span class="ct-logo" aria-hidden="true">${App.u.icone('check')}</span><span>${T('AllNotes')}</span></div>
       ${html}</main>`;
     return t;
   }
@@ -280,7 +280,8 @@
       let pend = null;
       try { pend = JSON.parse(bruto); } catch (err) { /* ignora */ }
       const atual = App.estado.perfil.aceite;
-      if (pend && pend.versao && (!atual || atual.versao !== pend.versao)) { App.estado.perfil.aceite = pend; App.salvar(); }
+      // versões são datas ISO: só um aceite pendente mais novo que o da conta o substitui
+      if (pend && typeof pend.versao === 'string' && (!atual || typeof atual.versao !== 'string' || pend.versao > atual.versao)) { App.estado.perfil.aceite = pend; App.salvar(); }
       tirar(CHAVE_ACEITE);
     }
     // Só agora o estado da conta está completo: itens da Lixeira com mais de 30 dias saem do servidor, não só da tela.
@@ -293,7 +294,7 @@
   function pedirAceite(mudou) {
     return new Promise(fim => {
       const t = tela(`<h1 tabindex="-1">${T(mudou ? 'Os termos mudaram' : 'Aceite os termos')}</h1>
-        <p class="ct-texto">${T(mudou ? 'Atualizamos os Termos de Uso e a Política de Privacidade. Leia e aceite para continuar usando o Organizador.' : 'Para continuar usando o Organizador, leia e aceite os Termos de Uso e a Política de Privacidade.')}</p>
+        <p class="ct-texto">${T(mudou ? 'Atualizamos os Termos de Uso e a Política de Privacidade. Leia e aceite para continuar usando o AllNotes.' : 'Para continuar usando o AllNotes, leia e aceite os Termos de Uso e a Política de Privacidade.')}</p>
         <form class="ct-form" novalidate>
           <label class="ct-aceite"><input type="checkbox" name="aceite" required><span>${textoAceite()}</span></label>
           <button type="submit" class="ct-primario">${T('Aceitar e continuar')}</button>

@@ -1,4 +1,4 @@
-/* Organizador v3: tokens, casca e componentes comuns. Vidro líquido com acento furta-cor; claro em :root, escuro em :root[data-tema="escuro"]. */
+/* AllNotes v3: tokens, casca e componentes comuns. Vidro líquido com acento furta-cor; claro em :root, escuro em :root[data-tema="escuro"]. */
 :root {
   /* fundo e malha furta-cor: fixa, estática e de baixo contraste, para o vidro ter o que refratar */
   --bg: #F1F2F6;

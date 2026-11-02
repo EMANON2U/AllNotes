@@ -5,6 +5,7 @@
   const EN = App.I18N.en;
   EN['Próxima em {data}'] = 'Next on {data}';
   EN['Lembrete: {titulo}'] = 'Reminder: {titulo}';
+  EN['Lembrete perdido: {titulo}'] = 'Missed reminder: {titulo}';
   EN['Abrir'] = 'Open';
   EN['Ativar avisos'] = 'Enable alerts';
   EN['Ative os avisos para receber lembretes fora do site'] = 'Enable alerts to get reminders outside the site';
@@ -57,12 +58,30 @@
     }
   }
 
+  // A próxima está "em uso" se a pessoa mexeu no conteúdo dela. Reordenar no kanban/lista (ordem, ordemLista) carimba atualizadoEm, mas não conta.
+  const IGNORA_USO = new Set(['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm',
+    'data', 'recorrenciaDia', 'feito', 'coluna', 'valorPago', 'pago', 'subtarefas', 'recorrencia']);
+  function emUso(prox, item) {
+    if (prox.feito || prox.pago || prox.valorPago != null) return true;
+    if (JSON.stringify(prox.recorrencia) !== JSON.stringify(item.recorrenciaOrig)) return true;
+    const sub = s => JSON.stringify((s || []).map(x => ({ ...x, feito: false })));
+    if (sub(prox.subtarefas) !== sub(item.subtarefas) || (prox.subtarefas || []).some(s => s.feito)) return true;
+    for (const k of new Set([...Object.keys(prox), ...Object.keys(item)])) {
+      if (!IGNORA_USO.has(k) && JSON.stringify(prox[k]) !== JSON.stringify(item[k])) return true;
+    }
+    const rec = item.recorrenciaOrig;
+    if (rec && prox.data !== somar(item.data, rec.freq, Math.max(1, parseInt(rec.intervalo, 10) || 1), prox.recorrenciaDia)) return true;
+    const j = App.janela(prox.janelaId);
+    const aberta = j && (j.colunas.find(c => !c.concluida) || j.colunas[0]);
+    return !!(prox.coluna && aberta && prox.coluna !== aberta.id);
+  }
+
   function desfazer(item) {
     if (!item.recorrenciaProx || processando.has(item.id)) return;
     processando.add(item.id);
     try {
       const prox = App.estado.itens.find(x => x.id === item.recorrenciaProx);
-      if (prox && !prox.excluidoEm && (prox.feito || prox.atualizadoEm !== prox.criadoEm)) return; // próxima já em uso: mantém a cadeia
+      if (prox && !prox.excluidoEm && emUso(prox, item)) return; // próxima já em uso: mantém a cadeia
       if (prox && !prox.excluidoEm) App.itens.apagar(prox.id);
       App.itens.atualizar(item.id, { recorrencia: item.recorrenciaOrig || null, recorrenciaProx: null, recorrenciaOrig: null });
     } finally {
@@ -107,6 +126,7 @@
       if (t > agora) { pendente = true; continue; }
       disparados.add(it.id + '|' + k);
       if (agora - t <= DIA) avisar(it);
+      else App.toast(App.t('Lembrete perdido: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } }); // só uma vez: `disparados` e lembreteDisparadoEm impedem repetir
       // Grava o campo direto, sem App.itens.atualizar: ele carimbaria a cópia com a hora de agora e, com a cópia velha,
       // subiria por cima de uma edição ou exclusão feita em outro aparelho. O campo é só deste aparelho (SO_APARELHO em core.js).
       it.lembreteDisparadoEm = k;

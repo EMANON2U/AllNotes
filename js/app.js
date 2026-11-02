@@ -238,9 +238,9 @@
             <select data-aj-pref="${pref}">${opcoes.map(([v, txt]) => `<option value="${v}"${e.prefs[pref] === v ? ' selected' : ''}>${esc(txt)}</option>`).join('')}</select></label>`).join('')}
         </section>
         <section class="cartao">
-          <h2>${T('Ao trocar de lista')}</h2>
+          <h2>${T('Ao trocar de janela')}</h2>
           <fieldset class="aj-radios">
-            <legend class="visually-hidden">${T('Ao trocar de lista')}</legend>
+            <legend class="visually-hidden">${T('Ao trocar de janela')}</legend>
             <label class="aj-radio"><input type="radio" name="aj-troca" value="manter" ${e.prefs.trocarLista === 'lista' ? '' : 'checked'}><span>${T('Manter a visualização atual')}</span></label>
             <label class="aj-radio"><input type="radio" name="aj-troca" value="lista" ${e.prefs.trocarLista === 'lista' ? 'checked' : ''}><span>${T('Sempre abrir em Lista')}</span></label>
           </fieldset>
@@ -300,8 +300,13 @@
         else if (a === 'importar-sim') {
           const { pronto, origem } = importacao || {};
           if (!pronto) return;
-          importacao = null;
           const r = App.aplicarImportacao(pronto); // troca o estado e redesenha a rota: esta tela é refeita
+          if (!r.ok) { // os dados mudaram desde que as contagens foram mostradas: mostra as novas e pede a confirmação de novo
+            desenharAjustes(raiz);
+            App.toast(App.t('Os dados mudaram. Confira as novas contagens e confirme de novo.'));
+            return;
+          }
+          importacao = null;
           App.toast(App.t(!r.copia ? 'A troca foi feita, mas a cópia de segurança não coube no navegador' : origem === 'copia' ? 'Cópia restaurada' : 'Importado'), r.copia ? {} : { ms: 8000 });
         } else if (a === 'restaurar') { confirmando = true; desenharAjustes(raiz); raiz.querySelector('[data-aj="nao"]').focus(); }
         else if (a === 'nao') { confirmando = false; desenharAjustes(raiz); raiz.querySelector('[data-aj="restaurar"]').focus(); }
@@ -359,7 +364,7 @@
     bb.setAttribute('aria-label', App.t('Buscar'));
     bb.title = App.t('Buscar');
     escopoSel.setAttribute('aria-label', App.t('Buscar em'));
-    document.getElementById('marcaNome').textContent = App.t('Organizador');
+    document.getElementById('marcaNome').textContent = App.t('AllNotes');
     fab.setAttribute('aria-label', App.t('Nova tarefa'));
     fab.title = App.t('Nova tarefa');
   }

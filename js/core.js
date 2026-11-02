@@ -1,4 +1,4 @@
-/* Núcleo do Organizador v3: estado, migração, eventos, utilitários, CRUD, toast, roteador. */
+/* Núcleo do AllNotes v3: estado, migração, eventos, utilitários, CRUD, toast, roteador. */
 (function () {
   'use strict';
 
@@ -166,7 +166,7 @@
     nomeJanela: j => { const f = fixaDe(j.id); return f && j.nome === f.nome ? App.t(j.nome) : j.nome; },
     nomeColuna: (j, c) => u.tem(NOMES_COLUNAS, j.id) && u.tem(NOMES_COLUNAS[j.id], c.id) && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,
     // Pasta que vira `cd "<pasta>"` num terminal: nada que feche aspas ou encadeie comando.
-    localInvalido: s => typeof s === 'string' && LOCAL_PROIBIDO.test(s),
+    localInvalido: s => typeof s === 'string' && !LOCAL_OK.test(s),
     rotuloData(s) {
       const d = u.dias(s);
       if (d === 0) return App.t('Hoje');
@@ -185,7 +185,7 @@
       if (max == null) max = min;
       return min === max ? u.brl(min) : `${u.brl(min)} – ${Number(max).toLocaleString(u.locale)}`;
     },
-    cv: c => !c ? 'var(--gray)' : /^(#|rgb|hsl|var\()/.test(c) ? c : `var(--${c})`,
+    cv: c => !c || typeof c !== 'string' || !COR_OK.test(c) ? 'var(--gray)' : /^(#|rgb|hsl|var\()/.test(c) ? c : `var(--${c})`,
     pastel: c => u.tem(PASTEIS, c) ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} 24%, var(--card-solido))`,
     id: prefixo => (prefixo || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     agora: () => new Date().toISOString(),
@@ -227,8 +227,16 @@
   const PROIBIDAS = new Set(['__proto__', 'prototype', 'constructor']);
   const ID_OK = /^[^"'<>&`\\\u0000-\u001f]{1,128}$/;
   const COR_OK = /^(?:[\w-]{1,40}|#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/]{1,60}\)|var\(--[\w-]{1,40}\))$/i;
-  const DATA_OK = /^\d{4}-\d{2}-\d{2}/;
-  const LOCAL_PROIBIDO = /["`$;|&\u0000-\u001f\u007f]/; // aspas, crase, $, ;, |, & e quebra de linha ou outro controle
+  const DATA_OK = { // AAAA-MM-DD exato e que existe no calendário
+    test: s => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+      if (!m) return false;
+      const d = new Date(+m[1], +m[2] - 1, +m[3]);
+      return d.getFullYear() === +m[1] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+    }
+  };
+  // Lista permitida (vira comando de terminal): letras, dígitos, espaço e \ / : . _ - ( ). Aspas retas ou curvas, crase, $, ;, |, & e quebras ficam de fora.
+  const LOCAL_OK = /^[\p{L}\p{N} \\/:._\-()]*$/u;
   const LIMITE_REGISTRO = 256 * 1024, LIMITE_LISTA = 50000;
   const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
   const ms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
@@ -280,7 +288,7 @@
       if ('recorrenciaOrig' in o) o.recorrenciaOrig = limparRepeticao(o.recorrenciaOrig);
     } else if (tipo === 'projeto') {
       if ('link' in o) o.link = linkSeguro(o.link);
-      if ('local' in o && LOCAL_PROIBIDO.test(o.local)) o.local = ''; // vira comando de terminal: caminho com aspas ou ; | & não entra
+      if ('local' in o && typeof o.local === 'string' && !LOCAL_OK.test(o.local)) o.local = ''; // vira comando de terminal: caminho com aspas ou ; | & não entra
       if ('inicio' in o && !(typeof o.inicio === 'string' && DATA_OK.test(o.inicio))) o.inicio = null;
     } else {
       if ('tipo' in o && !['tarefas', 'projetos', 'custom'].includes(o.tipo)) o.tipo = 'custom';
@@ -404,7 +412,10 @@
       novo.coluna = (j.colunas.find(c => c.id === chave) || porNome || colunaAberta(j)).id;
     }
     delete novo.status;
-    if (!novo.atualizadoEm) novo.atualizadoEm = novo.atualizado ? new Date(novo.atualizado + 'T12:00:00').toISOString() : agora;
+    if (!novo.atualizadoEm) {
+      const d = novo.atualizado ? new Date(novo.atualizado + 'T12:00:00') : null;
+      novo.atualizadoEm = d && !isNaN(d) ? d.toISOString() : agora;
+    }
     delete novo.atualizado;
     novo.criadoEm = novo.criadoEm || novo.atualizadoEm;
     novo.excluidoEm = novo.excluidoEm || null;
@@ -512,12 +523,12 @@
     if (v3 && v3.versao === 3 && Array.isArray(v3.itens)) return prepararEstado(higienizar(v3));
     if (textoV3) protegerIlegivel(textoV3);
     const v2 = lido(CHAVE_V2);
-    if (v2 && Array.isArray(v2.tarefas)) return prepararEstado(deV2(v2));
+    if (v2 && Array.isArray(v2.tarefas)) return prepararEstado(deV2(limparV2(v2)));
     const v1 = lido(CHAVE_V1);
     if (v1 && Array.isArray(v1.tarefas)) {
-      const cats = v1.categorias || {};
-      for (const [nome, c] of Object.entries(cats)) c.cor = (window.CATEGORIAS && window.CATEGORIAS[nome] && window.CATEGORIAS[nome].cor) || 'gray';
-      return prepararEstado(deV2({ categorias: cats, tarefas: v1.tarefas, projetos: globais().projetos }));
+      const cats = objeto(v1.categorias) ? v1.categorias : {};
+      for (const [nome, c] of Object.entries(cats)) if (objeto(c)) c.cor = (window.CATEGORIAS && window.CATEGORIAS[nome] && window.CATEGORIAS[nome].cor) || 'gray';
+      return prepararEstado(deV2(limparV2({ categorias: cats, tarefas: v1.tarefas, projetos: globais().projetos })));
     }
     return prepararEstado(deV2(globais()));
   }
@@ -831,7 +842,8 @@
       if (!it) return;
       it.excluidoEm = null;
       const j = App.janela(it.janelaId);
-      if (j && j.excluidoEm) { j.excluidoEm = null; toque(j); }
+      // janela excluída continua excluída: o item sozinho vai para 'tarefas' ("Restaurar janela" traz a janela inteira)
+      if (j && j.excluidoEm) { it.janelaId = 'tarefas'; it.coluna = null; reconciliar(it, 'feito'); }
       toque(it);
       App.salvar();
     },
@@ -873,7 +885,6 @@
       p.excluidoEm = u.agora();
       toque(p);
       App.salvar();
-      App.emit('projeto:excluido', { projeto: p });
       App.toast(App.t('Projeto excluído'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.projetos.restaurar(id) } });
     },
     restaurar(id) {
@@ -886,6 +897,14 @@
     apagar(id) {
       App.estado.projetos = App.estado.projetos.filter(x => x.id !== id);
       App.salvar();
+    },
+    // Projetos "em andamento": colunas com esse nome; sem nenhuma, todas as colunas não concluídas. Início e subtítulo da janela usam a mesma regra.
+    andamento() {
+      const j = App.janela('projetos');
+      let cols = j ? j.colunas.filter(c => c.id === 'andamento' || u.norm(c.nome).includes('andamento')) : [];
+      if (!cols.length && j) cols = j.colunas.filter(c => !c.concluida);
+      const ids = new Set(cols.map(c => c.id));
+      return App.ativos(App.estado.projetos).filter(p => ids.has(p.coluna)).sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
     },
     ligadas: p => App.ativos(App.estado.itens).filter(i => i.projetoId === p.id),
     // Progresso: tarefas ligadas concluídas; sem tarefas ligadas, usa as etapas.
@@ -912,9 +931,15 @@
     atualizar(id, patch) {
       const j = App.janela(id);
       if (!j) return null;
+      const antes = new Map(j.colunas.map(c => [c.id, !!c.concluida]));
       Object.assign(j, patch);
       if (patch.colunas) {
         const ids = new Set(j.colunas.map(c => c.id));
+        // coluna que virou (ou deixou de ser) "Concluída": os itens dela acompanham agora, não só no próximo carregamento
+        if (j.tipo !== 'projetos') {
+          const mudou = new Set(j.colunas.filter(c => antes.has(c.id) && antes.get(c.id) !== !!c.concluida).map(c => c.id));
+          if (mudou.size) App.estado.itens.filter(i => i.janelaId === id && mudou.has(i.coluna)).forEach(i => { reconciliar(i, 'coluna'); toque(i); });
+        }
         // itens ou projetos em colunas removidas voltam para a primeira coluna aberta (ou concluída, se feitos)
         if (j.tipo === 'projetos') {
           App.estado.projetos.filter(p => !ids.has(p.coluna)).forEach(p => { p.coluna = colunaAberta(j).id; toque(p); });
@@ -1022,7 +1047,15 @@
     return { ok: false, erro: App.t('Arquivo inválido.') };
   };
   // Segunda metade: só depois de a pessoa ver as contagens e confirmar. { ok, copia }: copia = false se a cópia de segurança não coube.
-  App.aplicarImportacao = pronto => ({ ok: true, copia: trocarEstado(pronto.novo) });
+  // Se os dados mudaram desde a confirmação (ex.: a nuvem trouxe itens), as contagens mostradas estão velhas: atualiza o resumo e não troca.
+  App.aplicarImportacao = pronto => {
+    const agora = resumir(pronto.novo), visto = pronto.resumo || {};
+    if (['itens', 'projetos', 'janelas'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
+      pronto.resumo = { ...agora, descartados: visto.descartados || 0 };
+      return { ok: false, mudou: true };
+    }
+    return { ok: true, copia: trocarEstado(pronto.novo) };
+  };
   // Cópia de segurança da última troca (importação ou restauração), ou null. Passa pelo mesmo caminho e pela mesma confirmação de um arquivo.
   App.copiaAnterior = () => {
     const c = chaveBackup && lido(chaveBackup);
@@ -1117,7 +1150,7 @@
         el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Não foi possível mostrar esta página'))}</h2><p>${u.esc(App.t('Algum dado dela está com problema. Volte ao Início ou recarregue a página.'))}</p><p><a href="#/inicio">${u.esc(App.t('Ir para o Início'))}</a></p></div>`;
       }
     } else el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Página não encontrada'))}</h2></div>`;
-    document.title = `${j ? u.nomeJanela(j) : v ? App.t(v.titulo) : App.t('Organizador')} · ${App.t('Organizador')}`;
+    document.title = `${j ? u.nomeJanela(j) : v ? App.t(v.titulo) : App.t('AllNotes')} · ${App.t('AllNotes')}`;
     window.scrollTo(0, 0);
     App.emit('rota', { rota: r });
     if (rastreando) persistir(); // fotografa o que a visão acabou de criar no estado, se criou algo

@@ -143,8 +143,8 @@
       ].filter(Boolean).join(' · ');
     })();
     const idMais = App.u.id('mais');
-    const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prioridade', 'Prioridade'], ['coluna', 'Status'], ['lista', 'Lista'],
-      ['subcategoria', 'Sublista'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
+    const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prioridade', 'Prioridade'], ['coluna', 'Status'], ['lista', 'Categoria'],
+      ['subcategoria', 'Subcategoria'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
       ['repeticao', 'Repetição'], ['subtarefas', 'Subtarefas'], ...(janelasItens.length > 1 ? [['janela', 'Mover para']] : [])];
     const det = (id, nome, interno) => `<div class="det-campo" data-det="${id}" hidden>
       <p class="ghead">${T(nome)}</p>
@@ -183,10 +183,10 @@
         ${campo('Mover para', `<select name="janelaId">${opcoes(janelasItens.map(j => [j.id, App.u.nomeJanela(j)]).sort((a, b) => alfa(a[1], b[1])), jId)}</select>`)}</div>`) : ''}
       ${det('coluna', 'Status', `<div class="grupo">
         ${campo('Status', `<select name="coluna">${colunasHtml(jId)}</select>`)}</div>`)}
-      ${det('lista', 'Lista', `<div class="grupo">
-        ${campo('Lista', `<select name="categoria">${opcoes([['', App.t('Nenhuma')], ...[...cats].sort(alfa).map(c => [c, c])], catSel)}<option value="__nova">${T('Nova lista…')}</option></select>`)}
-        ${campo('Nome da lista', `<input name="novaLista" placeholder="${T('Nova lista')}" autocomplete="off">`, 'data-nova hidden')}</div>`)}
-      ${det('subcategoria', 'Sublista', `<div class="grupo">${campo('Sublista', `<input name="subcategoria" list="dlSubs" placeholder="${T('Nenhuma')}" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
+      ${det('lista', 'Categoria', `<div class="grupo">
+        ${campo('Categoria', `<select name="categoria">${opcoes([['', App.t('Nenhuma')], ...[...cats].sort(alfa).map(c => [c, c])], catSel)}<option value="__nova">${T('Nova categoria…')}</option></select>`)}
+        ${campo('Nome da categoria', `<input name="novaLista" placeholder="${T('Nova categoria')}" autocomplete="off">`, 'data-nova hidden')}</div>`)}
+      ${det('subcategoria', 'Subcategoria', `<div class="grupo">${campo('Subcategoria', `<input name="subcategoria" list="dlSubs" placeholder="${T('Nenhuma')}" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
       ${det('projeto', 'Projeto', `<div class="grupo">${campo('Projeto', `<select name="projetoId">${opcoes([['', App.t('Nenhum')], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
       ${det('valor', 'Valor previsto', `<div class="grupo">
         ${campo('Mínimo', `<input type="number" name="valorMin" min="0" step="any" placeholder="R$ 0" value="${v.valorMin ?? ''}">`)}
@@ -286,7 +286,7 @@
       </div>
       <div class="grupo">
         ${campo('Pasta', `<input name="local" placeholder="C:\\Users\\..." autocomplete="off" value="${esc(p.local || '')}">`)}
-        ${campo('Link', `<input name="link" type="url" placeholder="https://…" autocomplete="off" value="${esc(p.link || '')}">`)}
+        ${campo('Link', `<input name="link" type="text" inputmode="url" placeholder="https://…" autocomplete="off" value="${esc(p.link || '')}">`)}
       </div>
       <div><p class="ghead">${T('Etapas')}</p><div class="grupo">${area('etapas', 'Uma por linha', (p.etapas || []).map(s => s.t).join('\n'))}</div></div>
       <div><p class="ghead">${T('Notas')}</p><div class="grupo">${area('notas', 'Anotações', p.notas)}</div></div>
@@ -296,7 +296,7 @@
       aoMontar(dlg, f) {
         ligarDatas(dlg);
         // A pasta entra num comando de terminal ("cd ...; claude --continue"): recusa o que fecha aspas ou encadeia comando.
-        const validarLocal = () => f.local.setCustomValidity(App.u.localInvalido(f.local.value) ? App.t('A pasta não pode ter aspas, crase, $, ;, | ou &.') : '');
+        const validarLocal = () => f.local.setCustomValidity(App.u.localInvalido(f.local.value) ? App.t('A pasta só pode ter letras, números, espaço e \\ / : . _ - ( ).') : '');
         f.local.addEventListener('input', validarLocal);
         validarLocal();
         const ex = dlg.querySelector('[data-excluir]');
@@ -379,12 +379,10 @@
         }).filter(Boolean);
         if (!colunas.length) colunas = [{ id: 'a-fazer', nome: App.t('A fazer'), cor: 'gray', concluida: false }, { id: 'feito', nome: App.t('Feito'), cor: 'green', concluida: true }];
         if (!colunas.some(c => c.concluida)) {
-          if (colunas.length > 1) colunas[colunas.length - 1].concluida = true;
-          else {
-            let id = 'feito';
-            for (let n = 2; usados.has(id) || (janela && janela.colunas.some(c => c.id === id)); n++) id = `feito-${n}`;
-            colunas.push({ id, nome: App.t('Feito'), cor: 'green', concluida: true });
-          }
+          const marca = f.querySelector('[name=col-feita]');
+          marca.setCustomValidity(App.t('Marque ao menos uma coluna como “Concluída”.'));
+          marca.reportValidity();
+          return false;
         }
         // Sem coluna aberta, "Novo cartão", novo projeto e reabrir uma tarefa não têm onde pôr o que está por fazer.
         if (colunas.every(c => c.concluida)) {

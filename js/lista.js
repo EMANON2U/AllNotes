@@ -25,7 +25,7 @@
   const lembrar = v => App.lembrarVisao(v);
   const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const estados = {};
+  const estados = Object.create(null);
   let atual = null;
   const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set(), menuSd: false });
   const alfa = (a, b) => a.localeCompare(b, App.u.locale);
@@ -135,7 +135,7 @@
       }
       return h;
     }).join('');
-    return `<aside class="painel cartao" aria-label="${T('Listas')}"><h2>${T('Listas')}</h2><div class="lista-cats">${itens}</div></aside>`;
+    return `<aside class="painel cartao" aria-label="${T('Categorias')}"><h2>${T('Categorias')}</h2><div class="lista-cats">${itens}</div></aside>`;
   }
 
   function desenhar() {

@@ -1,7 +1,7 @@
 /* Visão lixeira: itens, projetos e janelas excluídos. Some de vez após 30 dias. */
 (function () {
   'use strict';
-  const { esc, icone, iso, fmtData, pl } = App.u;
+  const { esc, icone, iso, fmtData } = App.u;
   const t = App.t;
 
   const DIA = 864e5, PRAZO_DIAS = 30;
@@ -19,7 +19,8 @@
   const excluidos = lista => lista.filter(x => x.excluidoEm).sort((a, b) => b.excluidoEm.localeCompare(a.excluidoEm));
 
   function apagarJanela(id) {
-    // itens da janela saem junto: sem a janela, a normalização os levaria para 'tarefas'
+    // itens excluídos da janela saem junto; os ativos (criados em outro aparelho depois da exclusão) vão para 'tarefas'
+    App.estado.itens.filter(i => i.janelaId === id && !i.excluidoEm).forEach(i => App.itens.atualizar(i.id, { janelaId: 'tarefas', coluna: null }));
     App.estado.itens = App.estado.itens.filter(i => i.janelaId !== id);
     App.estado.janelas = App.estado.janelas.filter(j => j.id !== id);
     App.salvar();

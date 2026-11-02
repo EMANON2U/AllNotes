@@ -23,7 +23,7 @@
     '{titulo} movido para {coluna}, posição {pos} de {total}': '{titulo} moved to {coluna}, position {pos} of {total}'
   });
 
-  const estados = {};
+  const estados = Object.create(null);
   let atual = null;
   const ui = id => estados[id] || (estados[id] = { menu: null, renomeando: null, remover: null, destino: null, focoApos: null, rolarPara: null });
 

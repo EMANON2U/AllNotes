@@ -1,7 +1,7 @@
 /* Visão Início: dashboard personalizável (data e hora, semana, estatísticas, projetos em andamento). */
 (function () {
   'use strict';
-  const { esc, icone, hoje, iso, parse, cv, pastel, norm, pl } = App.u;
+  const { esc, icone, hoje, iso, parse, cv, pastel, pl } = App.u;
 
   // Grade fina: COLS colunas fluidas × linhas de LINHA px. Posição e tamanho dos widgets em unidades da grade.
   const COLS = 48;
@@ -273,13 +273,7 @@
     };
   }
 
-  function projetosAndamento() {
-    const j = App.janela('projetos');
-    let cols = j ? j.colunas.filter(c => c.id === 'andamento' || norm(c.nome).includes('andamento')) : [];
-    if (!cols.length && j) cols = j.colunas.filter(c => !c.concluida);
-    const ids = new Set(cols.map(c => c.id));
-    return App.ativos(App.estado.projetos).filter(p => ids.has(p.coluna)).sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
-  }
+  const projetosAndamento = () => App.projetos.andamento();
 
   function wProjetos() {
     const ps = projetosAndamento();

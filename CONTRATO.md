@@ -1,4 +1,4 @@
-# Organizador v3 — contrato entre módulos
+# AllNotes v3 — contrato entre módulos
 
 App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta configurada roda só local, inclusive via `file://`; com `js/config.js` preenchido, tem login e sincronização (ver "Contas e sincronização"). Tudo no objeto global `window.App`. Idioma da UI e do código: português.
 
@@ -49,8 +49,8 @@ janela = { id, nome, tipo: 'tarefas'|'projetos'|'custom', icone, cor, ordem,
 
 categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …] }, … }   // globais, usadas por itens de qualquer janela
 
-// categoria pode ser '' (sem lista): nunca é forçada a um padrão e '' não vira entrada em estado.categorias.
-item = { id, janelaId, titulo, notas, categoria /*'' = sem lista*/, subcategoria, data /*YYYY-MM-DD|null*/, prioridade: 'alta'|'media'|'baixa'|'nenhuma' /*padrão; valor desconhecido vira 'nenhuma'*/,
+// categoria pode ser '' (sem categoria): nunca é forçada a um padrão e '' não vira entrada em estado.categorias.
+item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcategoria, data /*YYYY-MM-DD|null*/, prioridade: 'alta'|'media'|'baixa'|'nenhuma' /*padrão; valor desconhecido vira 'nenhuma'*/,
          valorMin, valorMax, valorPago /*number|null*/, pago: false,
          feito, coluna, ordem /*posição na coluna do kanban*/, ordemLista /*ordem manual de "Sem data" na lista*/, projetoId /*id|null*/,
          recorrencia /*null|{ freq: 'diaria'|'semanal'|'mensal'|'anual', intervalo: 1 }*/,
@@ -114,7 +114,7 @@ App.aplicarImportacao(pronto)                  // troca o estado; { ok, copia } 
 App.copiaAnterior()                            // { dados, em } da última cópia guardada, ou null; passa por prepararImportacao como um arquivo
 App.avisarArmazenamento()                      // disco cheio ou bloqueado: emite 'armazenamento:falhou' e mostra aviso
 App.u.tem(obj, chave)                          // Object.hasOwn para valor guardado que vira chave de tabela; use no lugar de obj[valor]
-App.u.localInvalido(texto)                     // pasta de projeto com aspas, crase, $, ;, | ou & (ou controle): nunca vira comando
+App.u.localInvalido(texto)                     // pasta de projeto só com letras, dígitos, espaço e \ / : . _ - ( ): aspas retas ou curvas, crase, $, ;, |, & e quebras nunca viram comando
 // Eventos: 'registros:mudaram' { mudados: [chave], apagados: [{ k, t }] }, 'sync:situacao' 'sincronizado'|'sincronizando'|'offline'|'erro',
 //          'sync:cota' boolean (limite da conta atingido), 'armazenamento:falhou'
 ```
@@ -193,11 +193,11 @@ Referência: vidro líquido da Apple, com acento furta-cor discreto. É uma ferr
 - Raios: `--raio-xs` 8, `--raio-s` 12, `--raio-m` 16, `--raio-l` 24, pílula 999px. Espaços: `--esp-1` a `--esp-6`. Profundidade: no claro, sombras em camadas (`--sombra-s`, `-m`, `-l`); no escuro, borda e brilho, com sombra só para assentar.
 - Movimento: pressionar = `scale(.98)` em `--dur-press`; hover curto em `--dur`; tudo respeita `prefers-reduced-motion`. Barras de rolagem finas com `--rolagem`, inclusive nas listas do kanban.
 - **Rail** (substitui o menu ☰): pílula de vidro fixa à esquerda (16px das bordas, 64px de largura, raio 32px). Topo: marca do app. Itens: Início, Tarefas, Projetos, janelas custom, `+` nova janela; embaixo: Gastos, Lixeira, Ajustes. Ícone `--fg2`; ativo = indicador 44px raio 14 em `--furta`; tooltip pílula `--vidro-escuro` à direita no hover/foco. ≤720px vira barra inferior flutuante horizontal com rolagem.
-- **Navbar**: pílula de vidro no topo do conteúdo, altura 56. Esquerda: busca. Centro: logo + "Organizador". Direita: botão redondo `--tinta` "+" (cria item na janela atual ou projeto).
+- **Navbar**: pílula de vidro no topo do conteúdo, altura 56. Esquerda: busca. Centro: logo + "AllNotes". Direita: botão redondo `--tinta` "+" (cria item na janela atual ou projeto).
 - Cabeçalho de página: título 32px/700 + subtítulo `--fg2`; à direita, pílulas de filtro (ativa em `--furta`) e alternador Lista/Kanban.
 - Linha de tarefa limpa: círculo, título, `!!!` em `--alerta` se alta, data à direita (`--erro` atrasada, `--acento-texto` hoje). Detalhes só ao expandir. Linha focável (Enter/Espaço).
 - Cartões de projeto/janela: miniatura pastel com chip de ícone 44px no centro e etiqueta pílula no canto.
-- Tarefas: painel à direita "Listas" (categorias com contagem e barra fina).
+- Tarefas: painel à direita "Categorias" (categorias com contagem e barra fina).
 - Modais: folhas no estilo iOS (Cancelar · título · Salvar), vidro `--folha` com grupos `--card` e linhas.
 - Acessível: foco visível com anel `--acento` e halo furta-cor, `aria-current` no rail, contraste AA.
 
@@ -208,4 +208,4 @@ Referência: vidro líquido da Apple, com acento furta-cor discreto. É uma ferr
 - Nomes embutidos: `App.u.nomeJanela(j)` e `App.u.nomeColuna(j, c)` exibem traduzidos 'Tarefas', 'Projetos' e as colunas padrão dessas duas janelas, sem alterar o dado salvo. Use sempre eles em vez de `j.nome` / `c.nome` ao exibir.
 - Locale e formatos: `App.u.locale` é dinâmico (pref idioma: `pt` → pt-BR, `en` → en-US, `auto` → `navigator.language` se começar com `pt` ou `en`, senão en-US). Use-o em todo `Intl`, `toLocale*` e `localeCompare`. Datas guardadas sempre `YYYY-MM-DD`; exibir com `App.u.fmtData`, digitar com `App.u.maskData`/`lerData`/`modeloData` (pref `formatoData`: `auto` | `dmy` | `mdy` | `ymd`). Horas com `App.u.fmtHora(Date|'HH:MM', { seg })` (pref `formatoHora`: `auto` | `24` | `12`). `auto` segue o locale.
 - Mudou idioma, formato de data ou relógio em Ajustes: `js/app.js` atualiza `<html lang>`, textos fixos, rail e navbar e redesenha a visão atual, sem recarregar.
-- Cores só por tokens CSS de `css/base.css`, nunca hex solto, para o modo escuro funcionar. Exceção documentada: `css/legal.css` (`termos.html`, `privacidade.html`, fora do tema do app) tem as próprias cores em hex.
+- Cores só por tokens CSS de `css/base.css`, nunca hex solto, para o modo escuro funcionar. Exceções documentadas: `js/tema-inicial.js` repete `--bg` claro e escuro em hex (roda antes do CSS carregar, para o tema não piscar; mantenha igual a `css/base.css`); `css/legal.css` (`termos.html`, `privacidade.html`, fora do tema do app) tem as próprias cores em hex.
