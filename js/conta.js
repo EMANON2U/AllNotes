@@ -20,7 +20,7 @@
   const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
 
   let cliente = null, usuario = null, roteadorLigado = false, saindo = false, verificando = null, posPullEmCurso = null;
-  let timerReenvio = null, secaoAjustes = null, modoAjustes = null, msgAjustes = '', timerVerificar = null, falhasVerificacao = 0;
+  let timerReenvio = null, secaoAjustes = null, secaoIphone = null, modoAjustes = null, msgAjustes = '', timerVerificar = null, falhasVerificacao = 0;
   // Código do iPhone (widget e atalho): só o estado da tela. O código em si fica na memória até a pessoa copiar; nunca em localStorage.
   const widget = { estado: 'vazio', tem: false, criadoEm: null, usadoEm: null, ocupado: false, msg: '' };
   let tokenNovo = null, modoWidget = null, timerToken = null, seqWidget = 0;
@@ -388,7 +388,6 @@
         <button type="button" class="botao" data-conta="sair">${T('Sair')}</button>
         <button type="button" class="botao perigo" data-conta="excluir">${T('Excluir minha conta')}</button></div>`}
       ${extra}
-      ${modoAjustes ? '' : blocoIphone()}
       <p class="aviso" role="status" data-conta-msg>${App.u.esc(msgAjustes)}</p>`;
     const foco = sec.querySelector('[data-conta-confirma], [data-conta="sair-mesmo"]');
     if (foco) foco.focus();
@@ -434,10 +433,10 @@
 
   // Troca só o bloco do iPhone, sem refazer a seção: não apaga o que se digita na confirmação de excluir conta.
   function redesenharWidget(foco) {
-    const bloco = secaoAjustes && secaoAjustes.isConnected && secaoAjustes.querySelector('[data-widget-bloco]');
+    const bloco = secaoIphone && secaoIphone.isConnected && secaoIphone.querySelector('[data-widget-bloco]');
     if (!bloco) return;
     bloco.outerHTML = blocoIphone();
-    const el = foco && secaoAjustes.querySelector(foco);
+    const el = foco && secaoIphone.querySelector(foco);
     if (el) el.focus();
   }
 
@@ -515,13 +514,16 @@
     redesenharWidget('[data-widget="gerar"]');
   }
 
-  function montarAjustes(sec) {
+  // sec = seção Conta; iph = seção iPhone (própria, para o menu de Ajustes mostrar cada uma sozinha)
+  function montarAjustes(sec, iph) {
     secaoAjustes = sec;
+    secaoIphone = iph;
+    iph.innerHTML = blocoIphone();
     modoAjustes = null;
     msgAjustes = '';
     desenharConta();
     carregarWidget();
-    sec.addEventListener('click', ev => {
+    iph.addEventListener('click', ev => {
       const b = ev.target.closest('[data-widget]');
       if (!b || b.disabled) return;
       const a = b.dataset.widget;

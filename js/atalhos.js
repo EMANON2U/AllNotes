@@ -1,0 +1,75 @@
+/* Atalhos de teclado: Esc, N, /, 1 a 9, K e ?. Nada dispara enquanto se digita, com a folha aberta ou com Ctrl, Alt ou Cmd. */
+(function () {
+  'use strict';
+  const { esc } = App.u;
+  const T = (texto, vars) => esc(App.t(texto, vars));
+
+  Object.assign(App.I18N.en, {
+    'Fecha o que estiver aberto (menu, folha ou pop-up)': 'Closes whatever is open (menu, sheet or pop-up)',
+    'Nova tarefa (ou novo projeto, numa janela de projetos)': 'New task (or new project, in a projects window)',
+    'Buscar': 'Search', 'Trocar para a janela de mesmo número': 'Switch to the window with that number',
+    'Alternar entre Lista e Kanban': 'Toggle between List and Kanban', 'Mostrar a lista de atalhos': 'Show the shortcut list', 'Fechar': 'Close'
+  });
+
+  // [tecla, descrição]; a mesma lista aparece em Ajustes > Atalhos
+  const LISTA = [
+    ['Esc', 'Fecha o que estiver aberto (menu, folha ou pop-up)'],
+    ['N', 'Nova tarefa (ou novo projeto, numa janela de projetos)'],
+    ['/', 'Buscar'],
+    ['1 – 9', 'Trocar para a janela de mesmo número'],
+    ['K', 'Alternar entre Lista e Kanban'],
+    ['?', 'Mostrar a lista de atalhos']
+  ];
+  App.atalhos = { lista: () => LISTA.map(x => x.slice()), abrirAjuda };
+
+  let ajuda = null;
+  function abrirAjuda() {
+    if (ajuda && ajuda.isConnected) return;
+    ajuda = document.createElement('dialog');
+    ajuda.className = 'atalhos';
+    ajuda.setAttribute('aria-labelledby', 'atalhos-t');
+    ajuda.innerHTML = `<div class="atalhos-corpo"><h2 id="atalhos-t">${T('Atalhos de teclado')}</h2>
+      <p class="subtitulo">${T('Os atalhos não funcionam enquanto você digita num campo.')}</p>
+      <dl class="aj-atalhos">${LISTA.map(([t, d]) => `<dt><kbd class="tecla">${esc(t)}</kbd></dt><dd>${T(d)}</dd>`).join('')}</dl>
+      <button type="button" class="botao" data-fechar>${T('Fechar')}</button></div>`;
+    ajuda.addEventListener('click', ev => { if (ev.target.closest('[data-fechar]') || ev.target === ajuda) ajuda.close(); });
+    ajuda.addEventListener('close', () => { ajuda.remove(); });
+    document.body.append(ajuda);
+    ajuda.showModal();
+    ajuda.querySelector('[data-fechar]').focus();
+  }
+
+  const DIGITA = 'textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=color]):not([type=file])';
+  const digitando = el => el instanceof Element && !!el.closest(DIGITA);
+  const janelaDaRota = () => App.rota && App.rota.params && App.rota.params.janela;
+
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.key === 'Escape') {
+      if (App.menu && App.menu.aberto()) { ev.preventDefault(); App.menu.fechar(); return; }
+      if (digitando(ev.target) || document.querySelector('dialog[open]')) return; // folhas e pop-ups fecham sozinhos com Esc
+      const aberto = document.querySelector('[aria-haspopup][aria-expanded="true"]'); // menu da coluna, travas, ordem...
+      if (aberto) { ev.preventDefault(); aberto.click(); }
+      return;
+    }
+    if (ev.repeat || digitando(ev.target) || document.querySelector('dialog[open]') || (App.menu && App.menu.aberto())) return;
+    const k = ev.key;
+    if (k === '?') { ev.preventDefault(); abrirAjuda(); return; }
+    if (ev.shiftKey) return;
+    if (k === 'n' || k === 'N') {
+      const fab = document.getElementById('btnFab');
+      if (fab && !fab.hidden) { ev.preventDefault(); fab.click(); }
+    } else if (k === '/') {
+      ev.preventDefault();
+      document.getElementById('btnBusca').click();
+    } else if (/^[1-9]$/.test(k)) {
+      const j = App.janelas()[Number(k) - 1];
+      if (j) { ev.preventDefault(); App.ir(`#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`); }
+    } else if (k === 'k' || k === 'K') {
+      const j = janelaDaRota();
+      if (!j || !App.kanbanAtivo(j)) return;
+      ev.preventDefault();
+      App.ir(`#/janela/${encodeURIComponent(j.id)}${App.rota.visao === 'kanban' ? '' : '/kanban'}`);
+    }
+  });
+})();

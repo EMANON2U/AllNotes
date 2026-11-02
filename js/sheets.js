@@ -96,6 +96,34 @@
   // Cor atual fora da paleta (importada, ou de outra versão) aparece como mais uma opção: salvar sem mexer não a troca por azul.
   const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${(sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES).map(c =>
     `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}</div>`;
+  // Cor livre: campo de texto hexadecimal ao lado da paleta. Hex válido vence a paleta; inválido bloqueia o Salvar.
+  const hexTexto = v => App.u.hex(/^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(String(v).trim()) ? '#' + String(v).trim() : v);
+  App.corCampo = {
+    swatches,
+    livre: sel => `<div class="cor-livre"><label for="cor-hex">${T('Cor livre')}</label>
+      <input type="text" id="cor-hex" name="cor-hex" value="${esc(App.u.hex(sel) || '')}" placeholder="#RRGGBB" maxlength="7" autocomplete="off" spellcheck="false" aria-label="${T('Cor em hexadecimal, como #3A7BFF')}"></div>`,
+    ligar(raiz) {
+      const txt = raiz.querySelector('input[name=cor-hex]');
+      if (!txt) return;
+      txt.addEventListener('input', () => {
+        const h = txt.value.trim() ? hexTexto(txt.value) : null;
+        txt.setCustomValidity('');
+        if (txt.value.trim() && !h) txt.setAttribute('aria-invalid', 'true'); else txt.removeAttribute('aria-invalid');
+        if (h) raiz.querySelectorAll('input[name=cor]').forEach(r => { r.checked = false; });
+      });
+      raiz.addEventListener('change', ev => { if (ev.target.name === 'cor') { txt.value = ''; txt.removeAttribute('aria-invalid'); txt.setCustomValidity(''); } });
+    },
+    // Cor escolhida: o hex digitado, senão a da paleta. false = hex inválido (o campo avisa).
+    ler(f) {
+      const txt = f.querySelector('input[name=cor-hex]');
+      if (txt && txt.value.trim()) {
+        const h = hexTexto(txt.value);
+        if (!h) { txt.setCustomValidity(App.t('Use o formato #RRGGBB.')); txt.reportValidity(); return false; }
+        return h;
+      }
+      return (f.querySelector('input[name=cor]:checked') || {}).value || null;
+    }
+  };
   const linhas = (txt) => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean);
   // Subtarefas e etapas: cada linha nova herda o estado da linha antiga de mesmo texto (cada antiga vale uma vez, então linhas iguais
   // não compartilham estado); texto editado no lugar herda o da linha antiga da mesma posição, se ninguém a reivindicou.
@@ -119,7 +147,7 @@
     const v = item || {};
     const janelasItens = App.janelas().filter(j => j.tipo !== 'projetos');
     const jId = item ? item.janelaId : (janelasItens.some(j => j.id === opc.janelaId) ? opc.janelaId : 'tarefas');
-    const cats = Object.keys(e.categorias);
+    const cats = App.categorias.nomes();
     const catSel = v.categoria || (opc.categoria && App.u.tem(e.categorias, opc.categoria) ? opc.categoria : '');
     const rec = v.recorrencia || null;
     const noLista = typeof opc.noLista === 'boolean' ? opc.noLista : item ? !!v.noLista : e.prefs.destinoNovo !== 'kanban';
@@ -200,7 +228,7 @@
       ${det('coluna', 'Status', `<div class="grupo">
         ${campo('Status', `<select name="coluna">${colunasHtml(jId)}</select>`)}</div>`)}
       ${det('lista', 'Categoria', `<div class="grupo">
-        ${campo('Categoria', `<select name="categoria">${opcoes([['', App.t('Nenhuma')], ...[...cats].sort(alfa).map(c => [c, c])], catSel)}<option value="__nova">${T('Nova categoria…')}</option></select>`)}
+        ${campo('Categoria', `<select name="categoria">${opcoes([['', App.t('Nenhuma')], ...cats.map(c => [c, c])], catSel)}<option value="__nova">${T('Nova categoria…')}</option></select>`)}
         ${campo('Nome da categoria', `<input name="novaLista" placeholder="${T('Nova categoria')}" autocomplete="off">`, 'data-nova hidden')}</div>`)}
       ${det('subcategoria', 'Subcategoria', `<div class="grupo">${campo('Subcategoria', `<input name="subcategoria" list="dlSubs" placeholder="${T('Nenhuma')}" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
       ${det('projeto', 'Projeto', `<div class="grupo">${campo('Projeto', `<select name="projetoId">${opcoes([['', App.t('Nenhum')], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
@@ -386,87 +414,43 @@
   };
 
   // ---------- Janela ----------
+  // Colunas não se editam aqui: o próprio Kanban renomeia, move, cria e remove colunas. Janela nova nasce com as colunas padrão.
   App.abrirJanela = function (janela) {
-    const j = janela || { nome: '', icone: 'janela', cor: 'blue', colunas: [
-      { nome: App.t('A fazer'), concluida: false }, { nome: App.t('Fazendo'), concluida: false }, { nome: App.t('Feito'), concluida: true }] };
+    const j = janela || { nome: '', icone: 'janela', cor: 'blue', kanbanAtivo: true };
     const fixa = janela && (janela.id === 'tarefas' || janela.id === 'projetos');
-    // Os nomes embutidos aparecem traduzidos; ao salvar sem mexer neles, vale o nome guardado (data-raw / data-exib).
-    const linhaColuna = c => {
-      const exib = janela && c.id ? App.u.nomeColuna(janela, c) : c.nome;
-      return `<div class="coluna-linha">
-      <input name="col-nome" value="${esc(exib)}" placeholder="${T('Nome da coluna')}" aria-label="${T('Nome da coluna')}" autocomplete="off" data-id="${esc(c.id || '')}" data-cor="${esc(c.cor || '')}" data-raw="${esc(c.nome)}" data-exib="${esc(exib)}">
-      <label class="mini-chave"><input type="checkbox" name="col-feita"${c.concluida ? ' checked' : ''}><span>${T('Concluída')}</span></label>
-      <button type="button" class="x" data-rm aria-label="${T('Remover coluna')}">${icone('x')}</button></div>`;
-    };
     const nomeExib = janela ? App.u.nomeJanela(janela) : '';
     const html = `
       <div class="grupo">
         <label class="campo pilha"><input name="nome" placeholder="${T('Nome da janela')}" required autocomplete="off" value="${esc(nomeExib)}"></label>
       </div>
-      <div><p class="ghead">${T('Ícone')}</p><div class="grupo"><div class="icones" role="radiogroup" aria-label="${T('Ícone')}">${App.ICONES_JANELA.map(n =>
-        `<label title="${T(App.u.tem(NOME_ICONE, n) ? NOME_ICONE[n] : n)}"><input type="radio" name="icone" value="${n}"${n === j.icone ? ' checked' : ''}><span>${icone(n)}</span><span class="visually-hidden">${T(App.u.tem(NOME_ICONE, n) ? NOME_ICONE[n] : n)}</span></label>`).join('')}</div></div></div>
-      <div class="grupo"><div class="campo"><span>${T('Cor')}</span>${swatches(j.cor)}</div></div>
-      <div><p class="ghead">${T('Colunas')}</p><div class="grupo" id="colunas">${j.colunas.map(linhaColuna).join('')}
-        <button type="button" class="adicionar" data-add>${icone('plus')}${T('Adicionar coluna')}</button></div></div>
+      <div><p class="ghead">${T('Ícone')}</p><div class="grupo">${App.seletorIcone.html(j.icone, 'janela')}</div></div>
+      <div class="grupo"><div class="campo"><span>${T('Cor')}</span>${swatches(j.cor)}</div>${App.corCampo.livre(j.cor)}</div>
+      <div class="grupo">${campo('Habilitar Kanban', `<input type="checkbox" name="kanbanAtivo" class="chave" role="switch"${App.kanbanAtivo(j) ? ' checked' : ''}>`)}
+        <p class="dica-campo">${T('Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.')}</p></div>
       ${janela && !fixa ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir janela')}</button></div>` : ''}`;
     App.folha({
       titulo: App.t(janela ? 'Editar janela' : 'Nova janela'), html,
       aoMontar(dlg, f) {
-        const box = dlg.querySelector('#colunas');
-        box.addEventListener('click', ev => {
-          const rm = ev.target.closest('[data-rm]');
-          if (rm && box.querySelectorAll('.coluna-linha').length > 1) { rm.closest('.coluna-linha').remove(); dlg.marcarSujo(); }
-          if (ev.target.closest('[data-add]')) {
-            dlg.marcarSujo();
-            box.querySelector('[data-add]').insertAdjacentHTML('beforebegin', linhaColuna({ nome: '', concluida: false }));
-            const ins = box.querySelectorAll('.coluna-linha input[name=col-nome]');
-            ins[ins.length - 1].focus();
-          }
-        });
-        box.addEventListener('change', ev => { if (ev.target.name === 'col-feita') box.querySelectorAll('[name=col-feita]').forEach(c => c.setCustomValidity('')); });
-        box.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.name === 'col-nome') { ev.preventDefault(); box.querySelector('[data-add]').click(); } });
+        App.seletorIcone.ligar(dlg);
+        App.corCampo.ligar(dlg);
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.janelas.excluir(janela.id); });
         if (!janela) f.nome.focus();
       },
       aoSalvar(f) {
-        const usados = new Set();
-        let colunas = [...f.querySelectorAll('.coluna-linha')].map((li, i) => {
-          const inp = li.querySelector('[name=col-nome]');
-          let nome = inp.value.trim();
-          if (!nome) return null;
-          if (inp.dataset.exib !== undefined && inp.dataset.id && nome === inp.dataset.exib) nome = inp.dataset.raw; // nome embutido intocado
-          let id = inp.dataset.id;
-          if (!id) {
-            const base = App.u.norm(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'col';
-            id = base;
-            for (let n = 2; usados.has(id) || (janela && janela.colunas.some(c => c.id === id)); n++) id = `${base}-${n}`;
-          }
-          usados.add(id);
-          return { id, nome, cor: inp.dataset.cor || App.CORES[i % App.CORES.length], concluida: li.querySelector('[name=col-feita]').checked };
-        }).filter(Boolean);
-        if (!colunas.length) colunas = [{ id: 'a-fazer', nome: App.t('A fazer'), cor: 'gray', concluida: false }, { id: 'feito', nome: App.t('Feito'), cor: 'green', concluida: true }];
-        if (!colunas.some(c => c.concluida)) {
-          const marca = f.querySelector('[name=col-feita]');
-          marca.setCustomValidity(App.t('Marque ao menos uma coluna como “Concluída”.'));
-          marca.reportValidity();
-          return false;
-        }
-        // Sem coluna aberta, "Novo cartão", novo projeto e reabrir uma tarefa não têm onde pôr o que está por fazer.
-        if (colunas.every(c => c.concluida)) {
-          const marca = f.querySelector('[name=col-feita]');
-          marca.setCustomValidity(App.t('Deixe ao menos uma coluna sem “Concluída”.'));
-          marca.reportValidity();
-          return false;
-        }
+        const cor = App.corCampo.ler(f);
+        if (cor === false) return false;
         const patch = {
           nome: janela && f.nome.value.trim() === nomeExib ? janela.nome : f.nome.value.trim(),
-          icone: (f.querySelector('input[name=icone]:checked') || {}).value || 'janela',
-          cor: (f.querySelector('input[name=cor]:checked') || {}).value || 'blue',
-          colunas
+          icone: App.u.iconeOk(f.icone.value) ? f.icone.value : 'janela',
+          cor: cor || 'blue',
+          kanbanAtivo: f.kanbanAtivo.checked
         };
-        if (janela) App.janelas.atualizar(janela.id, patch);
-        else App.ir('/janela/' + encodeURIComponent(App.janelas.criar(patch).id));
+        if (janela) {
+          App.janelas.atualizar(janela.id, patch);
+          const r = App.rota; // Kanban desligado enquanto se está nele: volta para a Lista (ou grade)
+          if (!patch.kanbanAtivo && r && r.visao === 'kanban' && r.params.janelaId === janela.id) App.ir('#/janela/' + encodeURIComponent(janela.id));
+        } else App.ir('/janela/' + encodeURIComponent(App.janelas.criar(patch).id));
       }
     });
   };

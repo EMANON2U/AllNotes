@@ -52,9 +52,17 @@
     raio: svg('<path d="M11 2.5 4.5 11H10l-1 6.5L15.5 9H10z"/>'),
     janela: svg('<rect x="3" y="4" width="14" height="12" rx="2.5"/><path d="M3 8h14"/>'),
     cadeado: svg('<rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>'),
-    'cadeado-aberto': svg('<rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 5.6-1.5"/>')
+    'cadeado-aberto': svg('<rect x="4.5" y="9" width="11" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 5.6-1.5"/>'),
+    carro: svg('<path d="M3.5 12.5v-3l1.6-3.4a1.5 1.5 0 0 1 1.4-.9h7a1.5 1.5 0 0 1 1.4.9l1.6 3.4v3a.8.8 0 0 1-.8.8H4.3a.8.8 0 0 1-.8-.8z"/><path d="M3.5 10h13"/><circle cx="6.5" cy="13" r="1"/><circle cx="13.5" cy="13" r="1"/>'),
+    pessoas: svg('<circle cx="7.5" cy="7" r="2.6"/><path d="M2.8 16c0-2.6 2.1-4.4 4.7-4.4s4.7 1.8 4.7 4.4"/><circle cx="13.6" cy="7.6" r="2.1"/><path d="M14 11.8c2 .1 3.5 1.5 3.5 3.7"/>'),
+    saude: svg('<path d="M8 3.5h4V8h4.5v4H12v4.5H8V12H3.5V8H8z"/>'),
+    chip: svg('<rect x="5.5" y="5.5" width="9" height="9" rx="1.8"/><path d="M8 2.5v3M12 2.5v3M8 14.5v3M12 14.5v3M2.5 8h3M2.5 12h3M14.5 8h3M14.5 12h3"/>'),
+    tag: svg('<path d="M3.5 4.5v5l7 7 6-6-7-7h-5a1 1 0 0 0-1 1z"/><circle cx="7" cy="8" r="1"/>'),
+    sino: svg('<path d="M5 13.5V9a5 5 0 0 1 10 0v4.5l1.3 1.5H3.7z"/><path d="M8.5 17h3"/>'),
+    pin: svg('<path d="M10 17.5s5.5-4.9 5.5-9a5.5 5.5 0 0 0-11 0c0 4.1 5.5 9 5.5 9z"/><circle cx="10" cy="8.5" r="2"/>'),
+    sol: svg('<circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>')
   };
-  App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio'];
+  App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio', 'carro', 'pessoas', 'saude', 'chip', 'tag', 'sino', 'pin', 'sol', 'gastos'];
   App.CORES = ['blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'gray'];
 
   // ---------- Utilitários ----------
@@ -203,6 +211,21 @@
     id: prefixo => (prefixo || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     agora: () => new Date().toISOString(),
     icone: nome => (Object.prototype.hasOwnProperty.call(ICONES, nome) && ICONES[nome]) || ICONES.janela,
+    // Cor livre: só #rgb ou #rrggbb entram; devolve '#rrggbb' minúsculo ou null. Tudo que vira estilo CSS passa por aqui.
+    hex: v => {
+      const m = typeof v === 'string' ? /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v.trim()) : null;
+      if (!m) return null;
+      return '#' + (m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1]).toLowerCase();
+    },
+    // Ícone de janela ou categoria: nome da biblioteca, 'emoji:<emoji>' ou 'img:data:image/(png|jpeg);base64,…' (nunca SVG).
+    iconeOk: v => iconeValido(v),
+    // Devolve o HTML do ícone (SVG da biblioteca, emoji ou <img>); valor inválido cai no ícone padrão.
+    iconeHtml: v => {
+      if (typeof v !== 'string' || !iconeValido(v)) return ICONES.janela;
+      if (v.startsWith('emoji:')) return `<span class="ic-emoji" aria-hidden="true">${u.esc(v.slice(6))}</span>`;
+      if (v.startsWith('img:')) return `<img class="ic-img" src="${v.slice(4)}" alt="" draggable="false">`;
+      return u.icone(v);
+    },
     repeticao(r) {
       if (!r || !u.tem(REPETE, r.freq)) return '';
       const [um, varios] = REPETE[r.freq];
@@ -240,7 +263,16 @@
   const PROIBIDAS = new Set(['__proto__', 'prototype', 'constructor']);
   const ID_OK = /^[^"'<>&`\\\u0000-\u001f]{1,128}$/;
   const COR_OK = /^(?:[\w-]{1,40}|#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/]{1,60}\)|var\(--[\w-]{1,40}\))$/i;
-  const HORA_OK = /^(?:[01]\d|2[0-3]):[0-5]\d$/; // HH:MM exato
+  const ICONE_IMG = /^data:image\/(?:png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/)[A-Za-z0-9+/]+={0,2}$/;
+  const ICONE_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️)+$/u;
+  const LIMITE_ICONE_IMG = 24000; // data URL de até 128 x 128 px, pequena o bastante para o registro de categorias e o banco
+  function iconeValido(v) {
+    if (typeof v !== 'string') return false;
+    if (v.startsWith('img:')) return v.length <= LIMITE_ICONE_IMG && ICONE_IMG.test(v.slice(4));
+    if (v.startsWith('emoji:')) return v.length <= 30 && ICONE_EMOJI.test(v.slice(6)) && /\p{Extended_Pictographic}/u.test(v);
+    return /^[\w-]{1,40}$/.test(v);
+  }
+  const HORA_OK =/^(?:[01]\d|2[0-3]):[0-5]\d$/; // HH:MM exato
   const DATA_OK = { // AAAA-MM-DD exato e que existe no calendário
     test: s => {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -276,7 +308,7 @@
       bool: ['feito', 'pago', 'noLista', 'noKanban'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm', 'lembreteAdiadoAte'], lista: ['subtarefas'] },
     projeto: { texto: ['nome', 'descricao', 'ferramenta', 'local', 'notas', 'status', 'atualizado'], num: ['ordem'], numNulo: [], bool: [],
       ref: ['coluna'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['etapas'] },
-    janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: [], ref: ['icone'], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
+    janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: ['kanbanAtivo'], ref: [], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
   };
   const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
   const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.max(1, parseInt(r.intervalo, 10) || 1) } : null;
@@ -309,6 +341,7 @@
       if ('inicio' in o && !(typeof o.inicio === 'string' && DATA_OK.test(o.inicio))) o.inicio = null;
     } else {
       if ('tipo' in o && !['tarefas', 'projetos', 'custom'].includes(o.tipo)) o.tipo = 'custom';
+      if ('icone' in o && !iconeValido(o.icone)) delete o.icone;
       if ('colunas' in o) {
         o.colunas = Array.isArray(o.colunas) ? o.colunas.filter(c2 => objeto(c2) && typeof c2.id === 'string' && ID_OK.test(c2.id))
           .map(c2 => ({ id: c2.id, nome: typeof c2.nome === 'string' ? c2.nome : '', cor: typeof c2.cor === 'string' && COR_OK.test(c2.cor) ? c2.cor : 'gray', concluida: !!c2.concluida })) : [];
@@ -322,6 +355,8 @@
       const c = o[nome];
       if (nome.length > 200 || !objeto(c)) continue;
       novo[nome] = { ...c, cor: typeof c.cor === 'string' && COR_OK.test(c.cor) ? c.cor : 'gray', subs: Array.isArray(c.subs) ? c.subs.filter(s => typeof s === 'string') : [] };
+      if ('icone' in c && !iconeValido(c.icone)) delete novo[nome].icone;
+      if ('ordem' in c && !Number.isFinite(c.ordem)) delete novo[nome].ordem;
     }
     return novo;
   };
@@ -474,6 +509,11 @@
     if (!['lista', 'kanban', 'ambos'].includes(e.prefs.destinoNovo)) e.prefs.destinoNovo = 'lista';
     if (!u.horaOk(e.prefs.horaPadrao)) e.prefs.horaPadrao = '09:00';
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
+    // Aparência livre (js/ajustes.js): cor inválida ou fora da faixa some, e o padrão do tema vale. Valores chegam planos, sem objeto.
+    for (const k of ['apCor', 'apFundo', 'apSuperficie']) if (k in e.prefs && !u.hex(e.prefs[k])) delete e.prefs[k]; else if (k in e.prefs) e.prefs[k] = u.hex(e.prefs[k]);
+    for (const [k, min, max] of [['apCantos', 0, 200], ['apVidro', 0, 100]]) if (k in e.prefs && !(Number.isFinite(e.prefs[k]) && e.prefs[k] >= min && e.prefs[k] <= max)) delete e.prefs[k];
+    if ('apDensidade' in e.prefs && !['compacta', 'ampla'].includes(e.prefs.apDensidade)) delete e.prefs.apDensidade;
+    if ('apFonte' in e.prefs && !/^[a-z]{1,20}$/.test(e.prefs.apFonte)) delete e.prefs.apFonte;
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
@@ -483,6 +523,7 @@
       j.nome = j.nome || (fixa ? fixa.nome : 'Janela');
       j.icone = j.icone || (fixa ? fixa.icone : 'janela');
       j.cor = j.cor || (fixa ? fixa.cor : 'blue');
+      j.kanbanAtivo = j.kanbanAtivo !== false; // desligar só esconde o Kanban da janela; nada é apagado
       j.ordem = j.ordem ?? i + 1;
       j.visao = j.visao || (fixa ? fixa.visao : 'lista');
       if (!['manual', 'az', 'za', 'adicao', 'modificacao', 'prioridade'].includes(j.ordemSemData)) j.ordemSemData = 'manual';
@@ -546,7 +587,10 @@
 
   // Com conta, os registros padrão nascem com data NUNCA: não sobem para a nuvem e perdem para qualquer versão real.
   const NUNCA = '1970-01-01T00:00:00.000Z';
-  const estadoVazioConta = () => ({ versao: 3, categorias: {}, itens: [], projetos: [], selos: {},
+  const CATEGORIAS_PADRAO = [['Carro', 'blue', 'carro'], ['Casa', 'orange', 'casa'], ['Finanças', 'green', 'gastos'], ['Pessoal', 'purple', 'estrela'],
+    ['Pessoas', 'pink', 'pessoas'], ['Saúde', 'red', 'saude'], ['Tecnologia', 'teal', 'chip'], ['Trabalho', 'indigo', 'maleta']];
+  const estadoVazioConta = () => ({ versao: 3, itens: [], projetos: [], selos: {},
+    categorias: Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, icone], ordem) => [nome, { cor, icone, subs: [], ordem }])),
     janelas: Object.keys(FIXAS).map(id => ({ ...FIXAS[id](), atualizadoEm: NUNCA })) });
 
   function carregar() {
@@ -1004,7 +1048,7 @@
   const janelasAtivas = () => App.estado.janelas.filter(j => !j.excluidoEm).sort((a, b) => a.ordem - b.ordem);
   App.janelas = Object.assign(janelasAtivas, {
     criar(dados = {}) {
-      const j = { id: u.id('j'), nome: String(dados.nome || 'Nova janela').trim(), tipo: 'custom', icone: dados.icone || 'janela', cor: dados.cor || 'blue',
+      const j = { id: u.id('j'), nome: String(dados.nome || 'Nova janela').trim(), tipo: 'custom', icone: iconeValido(dados.icone) ? dados.icone : 'janela', cor: dados.cor || 'blue', kanbanAtivo: dados.kanbanAtivo !== false,
         ordem: App.estado.janelas.reduce((m, x) => Math.max(m, x.ordem || 0), 0) + 1, visao: 'lista',
         colunas: dados.colunas && dados.colunas.length ? dados.colunas : colunasTarefas(), atualizadoEm: u.agora(), excluidoEm: null };
       App.estado.janelas.push(j);
@@ -1065,6 +1109,68 @@
       if (!u.tem(cats, nome)) cats[nome] = { cor: CORES_CAT[Object.keys(cats).length % CORES_CAT.length], subs: [] };
       if (sub && !cats[nome].subs.includes(sub)) cats[nome].subs.push(sub);
       return nome;
+    },
+    // Nomes na ordem escolhida em Ajustes; sem `ordem` valem a ordem em que foram criadas (o banco não guarda a ordem das chaves).
+    nomes() {
+      const cats = App.estado.categorias, ks = Object.keys(cats);
+      return ks.map((n, i) => [n, Number.isFinite(cats[n].ordem) ? cats[n].ordem : i]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+    },
+    // Cria categoria nova no fim. Devolve o nome, ou '' se vazio, repetido (sem distinguir maiúsculas) ou reservado.
+    criar(nome, dados = {}) {
+      nome = String(nome || '').trim().slice(0, 60);
+      const cats = App.estado.categorias;
+      if (!nome || PROIBIDAS.has(nome) || Object.keys(cats).some(n => u.norm(n) === u.norm(nome))) return '';
+      const c = { cor: u.hex(dados.cor) || CORES_CAT[Object.keys(cats).length % CORES_CAT.length], subs: [], ordem: Object.keys(cats).length };
+      if (iconeValido(dados.icone)) c.icone = dados.icone;
+      cats[nome] = c;
+      App.salvar();
+      return nome;
+    },
+    // cor: token ou hex; icone: '' tira o ícone. Só mexe no que vem no patch.
+    atualizar(nome, patch) {
+      const c = u.tem(App.estado.categorias, nome) && App.estado.categorias[nome];
+      if (!c) return false;
+      if (patch.cor !== undefined) c.cor = App.CORES.includes(patch.cor) ? patch.cor : (u.hex(patch.cor) || c.cor);
+      if (patch.icone !== undefined) { if (iconeValido(patch.icone)) c.icone = patch.icone; else delete c.icone; }
+      App.salvar();
+      return true;
+    },
+    // Troca o nome e leva junto as tarefas. Devolve false se o novo nome é vazio ou já existe em outra categoria.
+    renomear(nome, novo) {
+      novo = String(novo || '').trim().slice(0, 60);
+      const cats = App.estado.categorias;
+      if (!u.tem(cats, nome) || !novo || PROIBIDAS.has(novo)) return false;
+      if (novo === nome) return true;
+      if (Object.keys(cats).some(n => n !== nome && u.norm(n) === u.norm(novo))) return false;
+      const ordem = App.categorias.nomes();
+      cats[novo] = cats[nome];
+      delete cats[nome];
+      ordem.forEach((n, i) => { cats[n === nome ? novo : n].ordem = i; });
+      App.estado.itens.forEach(i => { if (i.categoria === nome) { i.categoria = novo; toque(i); } });
+      App.salvar();
+      return true;
+    },
+    // Quantas tarefas ativas usam a categoria.
+    uso(nome) { return App.ativos(App.estado.itens).filter(i => i.categoria === nome).length; },
+    // Exclui a categoria; as tarefas (também as da Lixeira) ficam sem categoria.
+    remover(nome) {
+      if (!u.tem(App.estado.categorias, nome)) return 0;
+      let n = 0;
+      App.estado.itens.forEach(i => { if (i.categoria === nome) { i.categoria = ''; i.subcategoria = ''; toque(i); if (!i.excluidoEm) n++; } });
+      delete App.estado.categorias[nome];
+      App.categorias.nomes().forEach((m, i) => { App.estado.categorias[m].ordem = i; });
+      App.salvar();
+      return n;
+    },
+    // Põe a categoria na posição `para` (0 = primeira) da ordem escolhida.
+    mover(nome, para) {
+      const lista = App.categorias.nomes(), de = lista.indexOf(nome);
+      if (de < 0) return false;
+      lista.splice(de, 1);
+      lista.splice(Math.max(0, Math.min(lista.length, para)), 0, nome);
+      lista.forEach((n, i) => { App.estado.categorias[n].ordem = i; });
+      App.salvar();
+      return true;
     }
   };
 
@@ -1182,6 +1288,7 @@
   // ---------- Visões e roteador ----------
   const visoes = {};
   App.registrarVisao = (id, def) => { visoes[id] = def; };
+  App.kanbanAtivo = j => !!j && j.kanbanAtivo !== false; // Habilitar Kanban da janela (padrão: sim)
   App.rota = null;
   let redesenhando = false;
 
@@ -1208,7 +1315,8 @@
       if (!j || j.excluidoEm) return null;
       const params = { janela: j, janelaId: j.id };
       const id = encodeURIComponent(j.id); // o id pode ter '/', '#', '?' ou '%': na rota ele vai codificado, e acima volta pelo decodeURIComponent
-      if (c === 'kanban') return { visao: 'kanban', params, hash: `#/janela/${id}/kanban` };
+      if (c === 'kanban' && App.kanbanAtivo(j)) return { visao: 'kanban', params, hash: `#/janela/${id}/kanban` };
+      if (c === 'kanban') return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}`, corrigir: true }; // Kanban desligado nesta janela
       return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}` };
     }
     if (['lixeira', 'gastos', 'ajustes'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
@@ -1219,6 +1327,7 @@
     const r = resolver(location.hash);
     if (!r) { history.replaceState(null, '', '#/inicio'); return rotear(); }
     const el = document.getElementById('view');
+    if (r.corrigir) history.replaceState(null, '', r.hash);
     App.rota = r;
     const j = r.params.janela;
     if (j && !redesenhando) { // lembra a última visão usada, sem disparar 'mudou'

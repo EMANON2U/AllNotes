@@ -111,7 +111,7 @@
           <div class="acoes">
             <button type="button" class="link" data-acao="editar">${T('Editar')}</button>
             <button type="button" class="link" data-acao="amanha">${T('Mover para amanhã')}</button>
-            <button type="button" class="link" data-acao="kanban" data-foco="b:${esc(i.id)}">${T(i.noKanban ? 'Tirar do Kanban' : 'Enviar ao Kanban')}</button>
+            ${App.kanbanAtivo(j) ? `<button type="button" class="link" data-acao="kanban" data-foco="b:${esc(i.id)}">${T(i.noKanban ? 'Tirar do Kanban' : 'Enviar ao Kanban')}</button>` : ''}
             <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
           </div>
         </div>` : ''}
@@ -121,7 +121,7 @@
 
   function painelListas(todos, st) {
     const e = App.estado;
-    const nomes = Object.keys(e.categorias).filter(n => n !== '' && atual.janelaId === 'tarefas' || todos.some(i => i.categoria === n)).sort(alfa);
+    const nomes = App.categorias.nomes().filter(n => n !== '' && atual.janelaId === 'tarefas' || todos.some(i => i.categoria === n));
     if (!nomes.length) return '';
     const itens = nomes.map(nome => {
       const cat = e.categorias[nome];
@@ -130,7 +130,7 @@
       const pct = dela.length ? Math.round((dela.length - pend) / dela.length * 100) : 0;
       const ativa = st.cat === nome;
       let h = `<button type="button" class="lista-cat ${ativa && !st.sub ? 'on' : ''}" data-acao="cat" data-cat="${esc(nome)}" data-foco="k:${esc(nome)}" aria-pressed="${ativa && !st.sub}" style="--c:${cv(cat.cor)}">
-        <span class="nome"><i></i>${esc(nome)}</span><span class="n">${pend}</span><span class="barra"><b style="width:${pct}%"></b></span></button>`;
+        <span class="nome">${cat.icone ? `<span class="cat-ic">${App.u.iconeHtml(cat.icone)}</span>` : '<i></i>'}${esc(nome)}</span><span class="n">${pend}</span><span class="barra"><b style="width:${pct}%"></b></span></button>`;
       if (ativa) for (const s of [...cat.subs].sort(alfa)) {
         const n = dela.filter(i => !i.feito && i.subcategoria === s).length;
         h += `<button type="button" class="lista-cat sub ${st.sub === s ? 'on' : ''}" data-acao="cat" data-cat="${esc(nome)}" data-sub="${esc(s)}" data-foco="k:${esc(nome)}/${esc(s)}" aria-pressed="${st.sub === s}" style="--c:${cv(cat.cor)}">
@@ -146,7 +146,7 @@
     const j = App.janela(janelaId);
     if (!j) return;
     const e = App.estado, st = ui(janelaId);
-    const todos = App.ativos(e.itens).filter(i => i.janelaId === j.id && i.noLista);
+    const todos = App.ativos(e.itens).filter(i => i.janelaId === j.id && (i.noLista || !App.kanbanAtivo(j)));
     const q = norm(App.busca);
     const noContexto = todos
       .filter(i => !q || norm([i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)].join(' ')).includes(q))
@@ -203,10 +203,10 @@
             ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : App.u.nomeJanela(j))}</p>` : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
-              <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
+              ${App.kanbanAtivo(j) ? `<div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
                 <a href="#/janela/${encodeURIComponent(j.id)}" aria-current="page" aria-label="${T('Lista')}" title="${T('Lista')}">${icone('lista')}</a>
                 <a href="#/janela/${encodeURIComponent(j.id)}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
-              </div>
+              </div>` : ''}
             </div>
             <p class="subtitulo">${partes.join(' · ')}</p>
           </div>

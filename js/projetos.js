@@ -14,7 +14,7 @@
     return `<button type="button" class="cartao-projeto" data-id="${esc(p.id)}" style="--c:${cv(p.cor)}">
       <span class="miniatura" style="background:${pastel(p.cor)}">
         <span class="etiqueta">${esc(col ? App.u.nomeColuna(j, col) : '')}</span>
-        <span class="chip">${icone(j.icone)}</span>
+        <span class="chip">${App.u.iconeHtml(j.icone)}</span>
       </span>
       <span class="info">
         <span class="nome">${esc(p.nome)}</span>
@@ -46,10 +46,10 @@
             ${App.migalhas(j, 'Grade', null)}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
-              <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
+              ${App.kanbanAtivo(j) ? `<div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
                 <a href="#/janela/${encodeURIComponent(j.id)}" aria-current="page" aria-label="${T('Grade')}" title="${T('Grade')}">${icone('grade')}</a>
                 <a href="#/janela/${encodeURIComponent(j.id)}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
-              </div>
+              </div>` : ''}
             </div>
             <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${T('{n} em andamento', { n: emAndamento })}` : ''}</p>
           </div>
@@ -91,7 +91,7 @@
       dlg.corpo.style.setProperty('--c', cv(p.cor));
       dlg.corpo.innerHTML = `
         <div class="heroi">
-          <span class="chip grande" style="background:${pastel(p.cor)}">${icone(j.icone)}</span>
+          <span class="chip grande" style="background:${pastel(p.cor)}">${App.u.iconeHtml(j.icone)}</span>
           <h3>${esc(p.nome)}</h3>
           ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ''}
           <span class="selo">${esc(col ? App.u.nomeColuna(j, col) : '')}</span>

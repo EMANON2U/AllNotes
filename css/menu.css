@@ -1,0 +1,30 @@
+/* Menu de botão direito / toque longo (js/menu.js) e janela de atalhos (js/atalhos.js) */
+.menu-app {
+  position: fixed; z-index: 90; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  border-radius: var(--raio-m); background: var(--menu); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-brilho), var(--sombra-l);
+  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur); max-height: calc(100vh - 16px); overflow-y: auto;
+}
+.menu-app-i {
+  display: flex; align-items: center; min-height: 40px; width: 100%; padding: 0 12px; border: 0; border-radius: var(--raio-s); background: none;
+  color: var(--fg); font-size: 14px; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease);
+}
+.menu-app-i:hover, .menu-app-i:focus-visible { background: var(--card2); outline: 0; }
+.menu-app-i:focus-visible { box-shadow: inset 0 0 0 2px var(--acento); }
+.menu-app-i.perigo { color: var(--erro); }
+.menu-app-i:disabled { opacity: .4; cursor: default; }
+.menu-app-sep { height: 1px; margin: 4px 6px; background: var(--linha); }
+@media (pointer: coarse) { .menu-app-i { min-height: 46px; font-size: 15px; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .menu-app { background: var(--vidro-solido); } }
+
+/* Toque longo não abre o menu de imagem/texto do sistema nos itens que têm menu próprio */
+.tarefa, .kb-cartao, .cartao-projeto, .ini-w, .kb-col, .ini-row { -webkit-touch-callout: none; }
+
+/* Lista de atalhos (?) */
+dialog.atalhos {
+  width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--vidro-borda); border-radius: var(--raio-l);
+  background: var(--folha); color: var(--fg); box-shadow: var(--vidro-brilho), var(--sombra-l); -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+}
+dialog.atalhos::backdrop { background: var(--folha-veu); }
+.atalhos-corpo { padding: 20px 22px; overflow-y: auto; max-height: calc(100vh - 48px); }
+.atalhos-corpo h2 { margin: 0 0 4px; font-size: 18px; }
+.atalhos-corpo .botao { margin-top: 18px; }

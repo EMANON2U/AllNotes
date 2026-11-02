@@ -25,7 +25,10 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `dados.local.js` | usuário | Dados reais (no `.gitignore`); sobrescreve o exemplo |
 | `js/config.js` | dono do site | `App.CONFIG = { supabaseUrl, supabaseAnonKey }`, públicos; vazio = só local |
 | `js/tema-inicial.js` | conta | Tema antes da primeira pintura (`window.aplicarTema`); no `<head>`, síncrono |
-| `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seção Conta de Ajustes |
+| `js/ajustes.js`, `css/ajustes.css` | fase 4 | Visão Ajustes (menu de seções), aparência livre, categorias, `App.seletorIcone`, ícones `.ic-img`/`.ic-emoji` |
+| `js/menu.js`, `css/menu.css` | fase 4 | Menu de botão direito / toque longo (`App.menu`) e estilo da janela de atalhos |
+| `js/atalhos.js` | fase 4 | Atalhos de teclado e janela `?` (`App.atalhos`) |
+| `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seções Conta e iPhone de Ajustes |
 | `js/sync.js` | conta | Sincronização; só carrega com conta |
 | `js/vendor/supabase-2.117.3.js` | conta | Biblioteca (global `supabase`); não editar; só carrega com conta |
 | `supabase/schema.sql`, `supabase/teste-rls.sql` | conta | Esquema idempotente e prova de isolamento |
@@ -34,7 +37,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `ajustes.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` registra a visão `ajustes` e precisa vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
@@ -43,13 +46,17 @@ Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois
 ```js
 estado = { versao: 3, janelas: [], categorias: {}, itens: [], projetos: [] }
 
-janela = { id, nome, tipo: 'tarefas'|'projetos'|'custom', icone, cor, ordem,
+janela = { id, nome, tipo: 'tarefas'|'projetos'|'custom', icone, cor, ordem, kanbanAtivo /*bool, padrão true; false esconde o Kanban e a alternância Lista/Kanban da janela (rota /kanban cai na lista) sem apagar nada; com false a lista mostra também itens que só estavam no Kanban*/,
            visao: 'lista'|'kanban'|'grade',            // última visão usada
            ordemSemData: 'manual'|'az'|'za'|'adicao'|'modificacao'|'prioridade',  // ordem do grupo "Sem data" na lista; padrão 'manual'
            colunas: [{ id, nome, cor, concluida: false }] }  // kanban; 'concluida' marca item como feito
 // Fixas: id 'tarefas' (colunas a-fazer, fazendo, feito[concluida]) e id 'projetos' (colunas ideia, andamento, pausado, concluido[concluida]).
 
-categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …] }, … }   // globais, usadas por itens de qualquer janela
+categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …], icone?, ordem? }, … }   // globais, usadas por itens de qualquer janela
+// cor (de categoria, janela, projeto e coluna): token ('blue'…) ou hex livre '#rgb'/'#rrggbb' (App.u.hex normaliza para '#rrggbb'; nada fora desse formato vira CSS).
+// icone (janela e categoria): nome da biblioteca (App.ICONES_JANELA), 'emoji:<emoji>' ou 'img:data:image/(png|jpeg);base64,…' (até 24000 caracteres, reduzida a 128x128 por canvas; PNG começa por iVBORw0KGgo, JPEG por /9j/). SVG nunca é aceito: o que não passa em App.u.iconeOk é descartado na validação e vira o ícone padrão.
+// ordem (categoria): posição escolhida em Ajustes (o banco não guarda a ordem das chaves); sem ela vale a ordem de criação. Leia sempre por App.categorias.nomes().
+// Contas novas (e só elas) nascem com Carro, Casa, Finanças, Pessoal, Pessoas, Saúde, Tecnologia e Trabalho, com ícone e ordem; como "registro padrão" valem NUNCA até a primeira edição.
 
 // categoria pode ser '' (sem categoria): nunca é forçada a um padrão e '' não vira entrada em estado.categorias.
 item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcategoria, data /*YYYY-MM-DD|null*/, hora /*'HH:MM'|null*/, prazo /*YYYY-MM-DD|null*/,
@@ -79,6 +86,7 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcateg
 // Preferência de lembretes: estado.prefs.lembreteModo 'popup'|'sutil' (padrão 'popup'; normalizada). Pop-up = <dialog> modal (Concluir, Adiar 10 min, Abrir, Dispensar; Esc = Dispensar), um por vez, com fila;
 //   não abre com folha aberta nem com foco em campo de texto: espera soltar. Sutil = toast. Aba escondida: notificação do sistema além disso. Lembrete com mais de 1 dia de atraso: toast "perdido", sem pop-up.
 // Preferência extra: estado.prefs.avisosPerguntado (bool) — o pedido de permissão de notificação só aparece uma vez.
+// Aparência livre (js/ajustes.js), em prefs, só valores planos, todos opcionais (ausente = padrão do tema): apCor, apFundo, apSuperficie (hex '#rrggbb'), apCantos (0–200, % do raio; padrão 100), apDensidade ('compacta'|'ampla'), apVidro (0–100; padrão 50, escala o blur), apFonte (chave de FONTES: 'serifa'|'mono'|'arredondada'|'humanista'; ausente = fonte do sistema). Valor inválido é apagado na normalização e ignorado ao aplicar.
 // Travas (js/travas.js), sincronizadas com o resto de prefs: estado.prefs.travarLayout (bool; impede mover/redimensionar widgets do Início e mover colunas do Kanban)
 //   e estado.prefs.travarCards (bool; impede arrastar cartões do Kanban e reordenar tarefas sem data na lista). Ausente = false: só `=== true` vale, nada é gravado até alguém mexer.
 
@@ -106,6 +114,15 @@ App.importador = { ler(texto, nomeArquivo), abrir() }  // importar.js. ler é pu
 App.itens.definirLugar(id, 'lista'|'kanban', bool)  // tirar do último lugar: toast e false; ir ao Kanban: fim da primeira coluna aberta, salvo item feito
 App.projetos.criar / atualizar / mover / excluir / restaurar / apagar   // mesmas assinaturas
 App.janelas.criar(dados) / atualizar(id, patch) / excluir(id)           // excluir janela leva itens para a lixeira
+App.kanbanAtivo(janela)                        // false só se janela.kanbanAtivo === false
+App.categorias = { nomes(), criar(nome, { cor, icone }), atualizar(nome, { cor, icone }), renomear(nome, novo), uso(nome), remover(nome), mover(nome, posicao), garantir(nome, sub) }
+                                               // nomes() na ordem escolhida; renomear leva as tarefas; remover deixa as tarefas com categoria '' (devolve quantas ativas); criar/renomear recusam nome vazio ou repetido (sem distinguir maiúsculas)
+App.u.hex(v) / App.u.iconeOk(v) / App.u.iconeHtml(v)   // cor livre validada ('#rrggbb' ou null); ícone válido?; HTML do ícone (SVG da biblioteca, emoji ou <img> de data URL validada). Use iconeHtml em vez de icone() onde o ícone vem de janela ou categoria
+App.seletorIcone = { html(valor, padrao), ligar(raiz) }   // ajustes.js: biblioteca + emoji + imagem PNG/JPEG; guarda o resultado no <input type=hidden name=icone>
+App.corCampo = { swatches(sel), livre(sel), ligar(raiz), ler(form) }   // sheets.js: paleta + hex livre (name=cor-hex); ler devolve a cor, null (nenhuma) ou false (hex inválido, o campo avisa)
+App.aparencia = { aplicar(), avisos(), chaves }   // ajustes.js: aplica as prefs ap* como variáveis CSS no <html> (ouve 'mudou'); avisos() lista os pares de texto abaixo de AA (4,5:1)
+App.menu = { abrir(x, y, itens, origem), fechar(), aberto() }   // menu.js: itens [{ rotulo, fn, perigo, desabilitado } | 'sep']
+App.atalhos = { lista(), abrirAjuda() }        // atalhos.js: lista() = [[tecla, descrição]], a mesma de Ajustes > Atalhos
 App.toast(msg, { acao: { rotulo, fn } })      // excluir mostra "Desfazer"
 App.registrarVisao(id, { titulo, render(el, params) })
 App.ir(rota)                                   // hash: #/inicio, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes
@@ -126,7 +143,7 @@ App.registros = { NUNCA, TIPOS, validar(tipo, dados), paraEnvio(tipo, dados), ma
                   abrir(uid), recarregar(), gravacaoFalhou(), aplicar(lista), carimbar(chave, t), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js
 App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), temPendencias(), cotaExcedida(),
              situacao(), definir(s), anonimoPendente(), responderAnonimo(anon, sim) }  // sync.js
-App.conta = { iniciar(), montarAjustes(secao), verificarSessao() }                     // conta.js
+App.conta = { iniciar(), montarAjustes(secaoConta, secaoIphone), verificarSessao() }   // conta.js; as duas seções são elementos de Ajustes
 App.lixeira = { purgar() }                                                             // lixeira.js; conta.js chama em executarPosPull
 App.prepararImportacao(obj)                    // { ok, novo, resumo: { itens, projetos, janelas: { apaga, mantem, novos }, descartados } } ou { ok: false, erro }; não troca nada
 App.aplicarImportacao(pronto)                  // troca o estado; { ok, copia } (copia = false: a cópia de segurança não coube)
