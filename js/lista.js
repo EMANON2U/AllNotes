@@ -22,7 +22,7 @@
     const nome = esc(App.u.nomeJanela(j));
     return `<nav class="migalhas" aria-label="${T('Você está em')}">${pai ? `<a href="${esc(pai)}">${nome}</a>` : `<span>${nome}</span>`}<span class="sep" aria-hidden="true">/</span><span aria-current="page">${T(nomeVisao)}</span></nav>`;
   };
-  const lembrar = v => { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(v); };
+  const lembrar = v => App.lembrarVisao(v);
   const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const estados = {};
@@ -87,18 +87,18 @@
     }
     const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
     const col = j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
-    const cat = i.categoria && e.categorias[i.categoria];
+    const cat = i.categoria && App.u.tem(e.categorias, i.categoria) ? e.categorias[i.categoria] : null;
     const meta = i.categoria ? [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`] : [];
     if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
     if (i.valorPago != null || i.pago) meta.push(`<span>${T(i.pago ? 'Pago' : 'Pago parcial')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
     if (proj) meta.push(`<span>${T('Projeto: {nome}', { nome: proj.nome })}</span>`);
     if (col) meta.push(`<span>${esc(App.u.nomeColuna(j, col))}</span>`);
     if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
-    return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${i.id}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(cat ? cat.cor : j.cor)}">
+    return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${esc(i.id)}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(cat ? cat.cor : j.cor)}">
       ${ordenavel ? `<span class="alca" data-alca title="${T('Arraste para reordenar')}">${ALCA}</span>` : ''}
-      <button type="button" class="check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
+      <button type="button" class="check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
       <div class="corpo">
-        <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${i.id}" aria-expanded="${aberta}">
+        <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${esc(i.id)}" aria-expanded="${aberta}">
           <div class="titulo">${i.prioridade === 'alta' && !i.feito ? `<span class="bang" title="${T('Prioridade alta')}" aria-label="${T('Prioridade alta')}">!!!</span>` : ''}${esc(i.titulo)}</div>
           ${quando}
         </div>
@@ -108,7 +108,7 @@
           ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}" data-acao="sub" data-n="${n}" aria-pressed="${!!s.feito}"><span class="mini">${icone('check')}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
           <div class="acoes">
             <button type="button" class="link" data-acao="editar">${T('Editar')}</button>
-            <button type="button" class="link" data-acao="amanha">${T('Adiar para amanhã')}</button>
+            <button type="button" class="link" data-acao="amanha">${T('Mover para amanhã')}</button>
             <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
           </div>
         </div>` : ''}
@@ -191,7 +191,7 @@
 
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
     const titulo = st.cat ? (st.sub || st.cat) : App.u.nomeJanela(j);
-    raiz.style.setProperty('--c', cv(st.cat ? e.categorias[st.cat] && e.categorias[st.cat].cor : j.cor));
+    raiz.style.setProperty('--c', cv(st.cat ? App.u.tem(e.categorias, st.cat) && e.categorias[st.cat].cor : j.cor));
     raiz.innerHTML = `
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
@@ -201,8 +201,8 @@
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
               <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="#/janela/${j.id}" aria-current="page" aria-label="${T('Lista')}" title="${T('Lista')}">${icone('lista')}</a>
-                <a href="#/janela/${j.id}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
+                <a href="#/janela/${encodeURIComponent(j.id)}" aria-current="page" aria-label="${T('Lista')}" title="${T('Lista')}">${icone('lista')}</a>
+                <a href="#/janela/${encodeURIComponent(j.id)}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
               </div>
             </div>
             <p class="subtitulo">${partes.join(' · ')}</p>
@@ -235,14 +235,19 @@
 
   const feitasVisiveis = () => (atual.feitas || []).filter(i => i.feito && !i.excluidoEm);
 
-  // Renumera o grupo "Sem data" (ids na nova ordem); um único redesenho no fim.
+  // Renumera o grupo "Sem data" inteiro da janela (ids = os visíveis, na nova ordem); um único redesenho no fim.
+  // Busca, filtro ou lista escolhida escondem parte do grupo: os escondidos mantêm o lugar relativo e os visíveis ocupam, na nova ordem,
+  // as posições que eles tinham. Sem isso, os números dos escondidos ficariam repetidos.
   function reordenar(ids) {
+    const grupo = App.ativos(App.estado.itens).filter(i => i.janelaId === atual.janelaId && !i.feito && !i.data)
+      .map((it, n) => ({ it, n })).sort((a, b) => ((a.it.ordemLista || 0) - (b.it.ordemLista || 0)) || (a.n - b.n)).map(p => p.it);
+    const porId = new Map(grupo.map(i => [i.id, i]));
+    const novos = ids.map(id => porId.get(id)).filter(Boolean), movidos = new Set(novos);
+    let k = 0;
+    const final = grupo.map(i => (movidos.has(i) ? novos[k++] : i));
     atual.reordenando = true;
     try {
-      ids.forEach((id, n) => {
-        const it = App.estado.itens.find(x => x.id === id);
-        if (it && it.ordemLista !== n + 1) App.itens.atualizar(id, { ordemLista: n + 1 });
-      });
+      final.forEach((it, n) => { if (it.ordemLista !== n + 1) App.itens.atualizar(it.id, { ordemLista: n + 1 }); });
     } finally { atual.reordenando = false; }
     desenhar();
   }

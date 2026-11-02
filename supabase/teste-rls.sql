@@ -14,6 +14,8 @@ declare
   l bigint;
   bts bigint;
   bts2 bigint;
+  lap bigint;
+  lap2 bigint;
   t timestamptz;
   txt text;
 begin
@@ -59,6 +61,14 @@ begin
   end if;
   if not has_table_privilege('authenticated', 'public.uso', 'select') then
     raise exception 'FALHA: authenticated não pode ler a própria linha de public.uso';
+  end if;
+
+  select count(*) into n from information_schema.columns
+    where table_schema = 'public' and table_name = 'uso' and column_name in ('linhas', 'lapides', 'bytes');
+  if n <> 3 then raise exception 'FALHA: public.uso precisa das colunas linhas, lapides e bytes (achei %)', n; end if;
+  if has_function_privilege('anon', 'public.recalcular_uso()', 'execute')
+     or has_function_privilege('authenticated', 'public.recalcular_uso()', 'execute') then
+    raise exception 'FALHA: anon ou authenticated pode executar recalcular_uso';
   end if;
 
   select count(*) into n from pg_trigger
@@ -217,10 +227,11 @@ begin
   -- ---------- Cota: uso confere com as linhas, ninguém edita uso, teto de linhas ----------
   select count(*) into n from public.uso;
   if n <> 1 then raise exception 'FALHA: A devia ver só a própria linha de uso, viu %', n; end if;
-  select count(*), coalesce(sum(octet_length(dados::text)), 0) into n, bts2 from public.registros;
-  select linhas, bytes into l, bts from public.uso;
-  if l <> n or bts <> bts2 then
-    raise exception 'FALHA: uso de A (% linhas, % bytes) não bate com as linhas reais (% linhas, % bytes)', l, bts, n, bts2;
+  select count(*) filter (where not apagado), count(*) filter (where apagado), coalesce(sum(octet_length(dados::text)), 0)
+    into n, lap2, bts2 from public.registros;
+  select linhas, lapides, bytes into l, lap, bts from public.uso;
+  if l <> n or lap <> lap2 or bts <> bts2 then
+    raise exception 'FALHA: uso de A (% ativos, % lápides, % bytes) não bate com as linhas reais (% ativos, % lápides, % bytes)', l, lap, bts, n, lap2, bts2;
   end if;
 
   begin
@@ -263,6 +274,64 @@ begin
   insert into public.registros (tipo, id, dados, atualizado_em) values ('item', 'depois-de-apagar', '{}', now());
   select linhas into l from public.uso;
   if l <> 20000 then raise exception 'FALHA: depois de apagar e inserir, uso.linhas devia ser 20000, é %', l; end if;
+
+  -- ---------- Lápides: contam à parte e não tomam a vaga dos registros ativos ----------
+  select lapides into lap from public.uso;
+  if lap <> 0 then raise exception 'FALHA: A ainda não tem lápide, mas uso.lapides é %', lap; end if;
+  -- Exclusão que sobe para a nuvem: o registro ativo vira lápide, sai da conta de ativos e entra na de lápides.
+  update public.registros set dados = '{}', apagado = true where id = 'q3';
+  select linhas, lapides into l, lap from public.uso;
+  if l <> 19999 or lap <> 1 then raise exception 'FALHA: ao virar lápide, uso devia ser 19999 ativos e 1 lápide, é % e %', l, lap; end if;
+  -- Com os 20000 ativos de novo, lápides novas entram: não disputam a vaga dos ativos.
+  insert into public.registros (tipo, id, dados, atualizado_em) values ('item', 'depois-da-lapide', '{}', now());
+  insert into public.registros (tipo, id, dados, atualizado_em, apagado)
+    select 'item', 'lap' || g, '{}'::jsonb, now(), true from generate_series(1, 100) g;
+  select linhas, lapides into l, lap from public.uso;
+  if l <> 20000 or lap <> 101 then raise exception 'FALHA: com 20000 ativos e 100 lápides novas, uso devia ser 20000 e 101, é % e %', l, lap; end if;
+  -- Reviver uma lápide com 20000 ativos passa do teto de ativos e é recusado.
+  begin
+    update public.registros set dados = '{"titulo":"de volta"}', apagado = false where id = 'q3';
+    raise exception 'FALHA: aceitou reviver lápide acima do teto de ativos';
+  exception when check_violation then
+    get stacked diagnostics txt = message_text;
+    if txt not like 'cota_excedida%' then raise exception 'FALHA: erro inesperado ao reviver lápide no teto: %', txt; end if;
+  end;
+  select linhas, lapides into l, lap from public.uso;
+  if l <> 20000 or lap <> 101 then raise exception 'FALHA: a lápide que não reviveu mudou os contadores (% ativos, % lápides)', l, lap; end if;
+
+  -- O recálculo (schema.sql) chega aos mesmos números, mesmo partindo de um contador estragado, e rodar de novo não muda nada.
+  select count(*) filter (where not apagado), count(*) filter (where apagado), coalesce(sum(octet_length(dados::text)), 0)
+    into n, lap2, bts2 from public.registros;
+  reset role;
+  update public.uso set linhas = 1, lapides = 1, bytes = 1 where user_id = a;
+  perform public.recalcular_uso();
+  perform public.recalcular_uso();
+  select linhas, lapides, bytes into l, lap, bts from public.uso where user_id = a;
+  if l <> n or lap <> lap2 or bts <> bts2 then
+    raise exception 'FALHA: recalcular_uso deu % ativos, % lápides, % bytes; o certo é %, % e %', l, lap, bts, n, lap2, bts2;
+  end if;
+
+  -- Teto de 200000 lápides, forçado aqui como administrador (criar 200 mil linhas seria lento).
+  update public.uso set lapides = 200000 where user_id = a;
+  set local role authenticated;
+  perform set_config('request.jwt.claims', claims_a, true);
+  begin
+    insert into public.registros (tipo, id, dados, atualizado_em, apagado) values ('item', 'lap-estouro', '{}', now(), true);
+    raise exception 'FALHA: aceitou lápide acima do teto de lápides';
+  exception when check_violation then
+    get stacked diagnostics txt = message_text;
+    if txt not like 'cota_excedida%' then raise exception 'FALHA: erro inesperado ao passar de 200000 lápides: %', txt; end if;
+  end;
+  select lapides into lap from public.uso;
+  if lap <> 200000 then raise exception 'FALHA: a lápide recusada mudou uso.lapides (%)', lap; end if;
+  -- No teto de lápides, editar um registro ativo continua valendo, e apagar uma lápide libera a vaga.
+  update public.registros set dados = '{"titulo":"editado com lápides no teto"}' where id = 'q1';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FALHA: não conseguiu editar registro ativo com as lápides no teto'; end if;
+  delete from public.registros where id = 'lap1';
+  insert into public.registros (tipo, id, dados, atualizado_em, apagado) values ('item', 'lap-nova', '{}', now(), true);
+  select linhas, lapides into l, lap from public.uso;
+  if l <> 20000 or lap <> 200000 then raise exception 'FALHA: depois de apagar e inserir lápide, uso devia ser 20000 e 200000, é % e %', l, lap; end if;
 
   -- ---------- Cota de bytes (B): 50 MB por pessoa; outra pessoa não lê o uso ----------
   perform set_config('request.jwt.claims', claims_b, true);

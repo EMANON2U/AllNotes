@@ -4,7 +4,7 @@
   const { esc, icone, cv, norm, dias, rotuloData } = App.u;
   const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
   const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lembrar = v => { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(v); };
+  const lembrar = v => App.lembrarVisao(v);
   const alfa = (a, b) => a.localeCompare(b, App.u.locale);
   const nomeCol = (j, c) => App.u.nomeColuna(j, c); // nome da coluna para exibir (embutidos traduzidos)
 
@@ -111,9 +111,13 @@
     salvarColunas(j, arr);
   }
 
+  // A última coluna "concluída" não sai: sem ela, mover os cartões reabriria as tarefas feitas (e apagaria a próxima ocorrência de uma repetição).
+  const ultimaConcluida = (j, c) => c.concluida && j.colunas.filter(k => k.concluida).length === 1;
+
   // Cartões da coluna vão para `destino` (no fim) antes de ela sair; nada se perde.
   function removerColuna(j, id, destino) {
     if (j.colunas.length < 2) return;
+    if (j.colunas.some(c => c.id === id && ultimaConcluida(j, c))) return;
     const todos = cartoesDa(j);
     const seus = ordenados(j, todos.filter(x => colDe(j, x) === id)).map(x => x.id);
     const antes = j.colunas.slice();
@@ -147,7 +151,7 @@
       </div>`;
     }
     const subs = x.subtarefas || [];
-    const cat = x.categoria && e.categorias[x.categoria];
+    const cat = x.categoria && App.u.tem(e.categorias, x.categoria) ? e.categorias[x.categoria] : null;
     const meta = [];
     if (x.data) {
       const d = dias(x.data);
@@ -162,7 +166,7 @@
   }
 
   function colunaHtml(j, c, n, st, its, total) {
-    const id = esc(c.id), nomeTxt = nomeCol(j, c), nome = esc(nomeTxt), ultima = n === j.colunas.length - 1, unica = j.colunas.length === 1;
+    const id = esc(c.id), nomeTxt = nomeCol(j, c), nome = esc(nomeTxt), ultima = n === j.colunas.length - 1, unica = j.colunas.length === 1 || ultimaConcluida(j, c);
     const titulo = st.renomeando === c.id
       ? `<input class="kb-renome" data-col="${id}" data-foco="r:${id}" value="${nome}" maxlength="60" aria-label="${T('Nome da coluna')}" autocomplete="off">`
       : `<h2 class="kb-col-nome">${nome}</h2>`;
@@ -230,17 +234,20 @@
     const topos = {};
     conteudo.querySelectorAll('.kb-lista').forEach(l => { topos[l.dataset.col] = l.scrollTop; });
     const foco = document.activeElement && conteudo.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+    // Nome de coluna em edição: o texto digitado, o foco e a seleção sobrevivem a um redesenho de fora (sincronização, lembrete).
+    const campo0 = conteudo.querySelector('.kb-renome');
+    const digitado = campo0 ? { col: campo0.dataset.col, valor: campo0.value, ini: campo0.selectionStart, fim: campo0.selectionEnd, focado: document.activeElement === campo0 } : null;
 
     conteudo.innerHTML = `
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
-            ${App.migalhas(j, App.t('Kanban'), '#/janela/' + j.id)}
+            ${App.migalhas(j, App.t('Kanban'), '#/janela/' + encodeURIComponent(j.id))}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
               <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="#/janela/${esc(j.id)}" data-visao="lista" aria-label="${proj ? T('Grade') : T('Lista')}" title="${proj ? T('Grade') : T('Lista')}">${icone(proj ? 'grade' : 'lista')}</a>
-                <a href="#/janela/${esc(j.id)}/kanban" data-visao="kanban" aria-current="page" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
+                <a href="#/janela/${encodeURIComponent(j.id)}" data-visao="lista" aria-label="${proj ? T('Grade') : T('Lista')}" title="${proj ? T('Grade') : T('Lista')}">${icone(proj ? 'grade' : 'lista')}</a>
+                <a href="#/janela/${encodeURIComponent(j.id)}/kanban" data-visao="kanban" aria-current="page" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
               </div>
             </div>
             <p class="subtitulo">${todos.length === 1 ? T('1 cartão') : T('{n} cartões', { n: todos.length })}</p>
@@ -267,7 +274,13 @@
     const achar = chave => chave ? conteudo.querySelector(`[data-foco="${CSS.escape(chave)}"]`) : null;
     if (st.renomeando) {
       const campo = conteudo.querySelector('.kb-renome');
-      if (campo) { campo.focus({ preventScroll: true }); campo.select(); }
+      if (campo && digitado && digitado.col === st.renomeando) {
+        campo.value = digitado.valor;
+        if (digitado.focado) {
+          campo.focus({ preventScroll: true });
+          try { campo.setSelectionRange(digitado.ini, digitado.fim); } catch (err) { /* sem seleção */ }
+        }
+      } else if (campo) { campo.focus({ preventScroll: true }); campo.select(); }
     } else {
       const alvo = achar(st.focoApos) || achar(foco);
       st.focoApos = null;
@@ -389,6 +402,7 @@
 
     const ativar = () => {
       if (!ctx.pendente || d.ativo) return;
+      if (!card.isConnected) { desligar(); return; } // a tela foi refeita durante o toque longo: este cartão já não existe
       d.ativo = true;
       const r = d.r = card.getBoundingClientRect();
       d.offX = d.x - r.left;
@@ -517,7 +531,7 @@
       if (acao === 'esq' || acao === 'dir') { st.menu = null; st.focoApos = 'm:' + col; return moverColuna(j, col, acao === 'esq' ? -1 : 1); }
       if (acao === 'remover') {
         st.menu = null;
-        if (j.colunas.length < 2) return desenhar();
+        if (j.colunas.length < 2 || j.colunas.some(c => c.id === col && ultimaConcluida(j, c))) return desenhar();
         if (!cartoesDa(j).some(x => colDe(j, x) === col)) return removerColuna(j, col, null);
         st.remover = col;
         st.destino = null;
@@ -610,5 +624,5 @@
       desenhar();
     }
   });
-  App.on('mudou', () => { if (atual && atual.raiz.isConnected && !atual.reordenando && !atual.arraste) desenhar(); });
+  App.on('mudou', () => { if (atual && atual.raiz.isConnected && !atual.reordenando && !atual.arraste && !atual.pendente) desenhar(); });
 })();

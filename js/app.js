@@ -9,7 +9,7 @@
   let assinatura = '';
 
   function destinoJanela(j) {
-    return `#/janela/${j.id}${App.visaoPara(j)}`;
+    return `#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`;
   }
   const ind = document.createElement('span');
   ind.className = 'rail-ind';
@@ -119,7 +119,7 @@
     const j = App.janela(escopo);
     const jr = janelaDaRota();
     if (!j || (jr && jr.id === j.id)) return false;
-    App.ir(`#/janela/${j.id}${App.visaoPara(j)}`);
+    App.ir(`#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`);
     return true;
   }
   busca.addEventListener('input', () => {

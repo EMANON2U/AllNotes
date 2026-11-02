@@ -68,14 +68,8 @@
   const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio' };
 
   // Datas: texto na ordem da preferência (dd/mm/aaaa, mm/dd/yyyy, yyyy-mm-dd) com máscara + botão que abre o calendário nativo (input date escondido).
-  const fmtData = s => !s ? '' : typeof App.u.fmtData === 'function' ? App.u.fmtData(s) : String(s).slice(0, 10).split('-').reverse().join('/');
-  const lerData = t => {
-    if (typeof App.u.lerData === 'function') return App.u.lerData(t);
-    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(t).trim());
-    if (!m) return null;
-    const d = new Date(+m[3], +m[2] - 1, +m[1]);
-    return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? `${m[3]}-${m[2]}-${m[1]}` : null;
-  };
+  const fmtData = s => !s ? '' : App.u.fmtData(s);
+  const lerData = t => App.u.lerData(t);
   const ICONE_CAL = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>';
   const campoData = (rotulo, nome, isoVal) => `<label class="campo campo-data"><span>${T(rotulo)}</span>
     <input type="text" name="${nome}" inputmode="numeric" placeholder="${esc(App.u.modeloData())}" maxlength="10" autocomplete="off" value="${esc(fmtData(isoVal))}">
@@ -99,10 +93,25 @@
     nat.addEventListener('change', () => { txt.value = fmtData(nat.value); validar(); });
     validar();
   });
-  const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${App.CORES.map(c =>
-    `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${c}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}</div>`;
+  // Cor atual fora da paleta (importada, ou de outra versão) aparece como mais uma opção: salvar sem mexer não a troca por azul.
+  const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${(sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES).map(c =>
+    `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}</div>`;
   const linhas = (txt) => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean);
-  const comEstado = (novas, antigas) => linhas(novas).map(t => ({ t, feito: !!antigas.find(a => a.t === t && a.feito) }));
+  // Subtarefas e etapas: cada linha nova herda o estado da linha antiga de mesmo texto (cada antiga vale uma vez, então linhas iguais
+  // não compartilham estado); texto editado no lugar herda o da linha antiga da mesma posição, se ninguém a reivindicou.
+  const comEstado = (novas, antigas) => {
+    const textos = linhas(novas), usada = new Set();
+    const casada = textos.map(t => {
+      const i = antigas.findIndex((a, k) => !usada.has(k) && a.t === t);
+      if (i >= 0) usada.add(i);
+      return i;
+    });
+    return textos.map((t, n) => {
+      let i = casada[n];
+      if (i < 0 && n < antigas.length && !usada.has(n)) { i = n; usada.add(n); }
+      return { t, feito: i >= 0 && !!antigas[i].feito };
+    });
+  };
 
   // ---------- Item ----------
   App.abrirItem = function (item, opc = {}) {
@@ -111,7 +120,7 @@
     const janelasItens = App.janelas().filter(j => j.tipo !== 'projetos');
     const jId = item ? item.janelaId : (janelasItens.some(j => j.id === opc.janelaId) ? opc.janelaId : 'tarefas');
     const cats = Object.keys(e.categorias);
-    const catSel = v.categoria || (opc.categoria && e.categorias[opc.categoria] ? opc.categoria : '');
+    const catSel = v.categoria || (opc.categoria && App.u.tem(e.categorias, opc.categoria) ? opc.categoria : '');
     const rec = v.recorrencia || null;
     const projetos = App.ativos(e.projetos);
     const colunasHtml = id => {
@@ -197,7 +206,7 @@
       titulo: App.t(item ? 'Editar tarefa' : 'Nova tarefa'), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
         const subs = () => {
-          const c = e.categorias[f.categoria.value];
+          const c = App.u.tem(e.categorias, f.categoria.value) ? e.categorias[f.categoria.value] : null;
           dlg.querySelector('#dlSubs').innerHTML = (c ? [...c.subs].sort(alfa) : []).map(s => `<option value="${esc(s)}">`).join('');
           dlg.querySelector('[data-nova]').hidden = f.categoria.value !== '__nova';
           if (f.categoria.value === '__nova') f.novaLista.focus();
@@ -269,7 +278,7 @@
         ${area('descricao', 'Descrição', p.descricao)}
       </div>
       <div class="grupo">
-        ${campo('Coluna', `<select name="coluna">${opcoes(jp.colunas.map(c => [c.id, App.u.nomeColuna(jp, c)]), p.coluna || jp.colunas.find(c => !c.concluida).id)}</select>`)}
+        ${campo('Coluna', `<select name="coluna">${opcoes(jp.colunas.map(c => [c.id, App.u.nomeColuna(jp, c)]), p.coluna || (jp.colunas.find(c => !c.concluida) || jp.colunas[0]).id)}</select>`)}
         ${campo('Ferramenta', `<input name="ferramenta" list="dlFerr" placeholder="Claude Code" autocomplete="off" value="${esc(projeto ? p.ferramenta : 'Claude Code')}">
           <datalist id="dlFerr"><option value="Claude Code"><option value="Claude.ai"><option value="Claude Projects"><option value="Claude Desktop"><option value="Codex"><option value="Outro"></datalist>`)}
         ${campoData('Início', 'inicio', projeto ? p.inicio || '' : hoje())}
@@ -346,6 +355,7 @@
             ins[ins.length - 1].focus();
           }
         });
+        box.addEventListener('change', ev => { if (ev.target.name === 'col-feita') box.querySelectorAll('[name=col-feita]').forEach(c => c.setCustomValidity('')); });
         box.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.name === 'col-nome') { ev.preventDefault(); box.querySelector('[data-add]').click(); } });
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.janelas.excluir(janela.id); });
@@ -368,7 +378,21 @@
           return { id, nome, cor: inp.dataset.cor || App.CORES[i % App.CORES.length], concluida: li.querySelector('[name=col-feita]').checked };
         }).filter(Boolean);
         if (!colunas.length) colunas = [{ id: 'a-fazer', nome: App.t('A fazer'), cor: 'gray', concluida: false }, { id: 'feito', nome: App.t('Feito'), cor: 'green', concluida: true }];
-        if (!colunas.some(c => c.concluida)) colunas[colunas.length - 1].concluida = true;
+        if (!colunas.some(c => c.concluida)) {
+          if (colunas.length > 1) colunas[colunas.length - 1].concluida = true;
+          else {
+            let id = 'feito';
+            for (let n = 2; usados.has(id) || (janela && janela.colunas.some(c => c.id === id)); n++) id = `feito-${n}`;
+            colunas.push({ id, nome: App.t('Feito'), cor: 'green', concluida: true });
+          }
+        }
+        // Sem coluna aberta, "Novo cartão", novo projeto e reabrir uma tarefa não têm onde pôr o que está por fazer.
+        if (colunas.every(c => c.concluida)) {
+          const marca = f.querySelector('[name=col-feita]');
+          marca.setCustomValidity(App.t('Deixe ao menos uma coluna sem “Concluída”.'));
+          marca.reportValidity();
+          return false;
+        }
         const patch = {
           nome: janela && f.nome.value.trim() === nomeExib ? janela.nome : f.nome.value.trim(),
           icone: (f.querySelector('input[name=icone]:checked') || {}).value || 'janela',
@@ -376,7 +400,7 @@
           colunas
         };
         if (janela) App.janelas.atualizar(janela.id, patch);
-        else App.ir('/janela/' + App.janelas.criar(patch).id);
+        else App.ir('/janela/' + encodeURIComponent(App.janelas.criar(patch).id));
       }
     });
   };

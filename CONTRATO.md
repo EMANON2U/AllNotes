@@ -49,7 +49,7 @@ janela = { id, nome, tipo: 'tarefas'|'projetos'|'custom', icone, cor, ordem,
 categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …] }, … }   // globais, usadas por itens de qualquer janela
 
 // categoria pode ser '' (sem lista): nunca é forçada a um padrão e '' não vira entrada em estado.categorias.
-item = { id, janelaId, titulo, notas, categoria /*'' = sem lista*/, subcategoria, data /*YYYY-MM-DD|null*/, prioridade: 'alta'|'media'|'baixa',
+item = { id, janelaId, titulo, notas, categoria /*'' = sem lista*/, subcategoria, data /*YYYY-MM-DD|null*/, prioridade: 'alta'|'media'|'baixa'|'nenhuma' /*padrão; valor desconhecido vira 'nenhuma'*/,
          valorMin, valorMax, valorPago /*number|null*/, pago: false,
          feito, coluna, ordem /*posição na coluna do kanban*/, ordemLista /*ordem manual de "Sem data" na lista*/, projetoId /*id|null*/,
          recorrencia /*null|{ freq: 'diaria'|'semanal'|'mensal'|'anual', intervalo: 1 }*/,
@@ -58,6 +58,9 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem lista*/, subcategoria
 
 // Campos extras de item (js/recorrencia.js), opcionais:
 //   recorrenciaProx /*id da próxima ocorrência criada ao concluir*/, recorrenciaOrig /*cópia da recorrencia original, para desfazer ao reabrir*/,
+//   recorrenciaDia /*1–31: dia do mês original de uma repetição mensal/anual; passa de ocorrência em ocorrência para um dia 31 que caiu no 28 em
+//                    fevereiro voltar ao 31 em março (e o 29/02 ao 29/02 em ano bissexto). Só vale enquanto a data do item é a que ele produz
+//                    (min(recorrenciaDia, último dia do mês)); se a pessoa mudou a data, vale o dia da data nova*/
 //   lembreteDisparadoEm /*chave `${data} ${lembrete}` do último aviso; muda a data/hora = avisa de novo*/
 // Ao concluir item com recorrencia: cria cópia com nova data (recorrencia vai para a cópia; no original fica null + recorrenciaProx/Orig).
 // Ao reabrir: se a próxima não foi concluída nem editada, é apagada e a recorrencia volta ao original.
@@ -78,7 +81,7 @@ projeto = { id, nome, descricao, coluna, ferramenta, local, link, cor, inicio, n
 ```js
 App.estado; App.salvar()                       // salvar emite 'mudou'
 App.on(evento, fn); App.emit(evento, dados)    // eventos: 'mudou', 'item:concluido' {item}, 'item:excluido' {item}, 'item:reaberto' {item}, 'rota' {rota}
-App.u = { esc, iso, hoje, dias, rotuloData, dataCurta, brl, faixa, cv /*token→var(--x)*/, id(prefixo), agora, icone(nome) }
+App.u = { esc, iso, hoje, dias, rotuloData, brl, faixa, cv /*token→var(--x)*/, id(prefixo), agora, icone(nome) }
 App.ativos(lista)                              // sem excluidoEm
 App.janela(id); App.janelas()                  // ordenadas
 App.itens.criar(dados) / atualizar(id, patch) / concluir(id, bool) / mover(id, colunaId, ordem) / excluir(id) / restaurar(id) / apagar(id)
@@ -87,6 +90,7 @@ App.janelas.criar(dados) / atualizar(id, patch) / excluir(id)           // exclu
 App.toast(msg, { acao: { rotulo, fn } })      // excluir mostra "Desfazer"
 App.registrarVisao(id, { titulo, render(el, params) })
 App.ir(rota)                                   // hash: #/inicio, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes
+                                               // <id> sempre vai por encodeURIComponent ao montar a rota (o id pode ter '/', '#', '?', '%'); o roteador decodifica
 App.busca                                      // texto da busca da navbar (string)
 App.abrirItem(item|null, { janelaId, coluna, data }); App.abrirProjeto(projeto|null); App.abrirJanela(janela|null)   // sheets.js
 ```
@@ -124,6 +128,7 @@ App.u.localInvalido(texto)                     // pasta de projeto com aspas, cr
 | `organizador-tema` | Só o tema, para `tema-inicial.js` não piscar |
 | `organizador-conta` | `{ id, email }`, para abrir offline com token vencido |
 | `organizador-v3`, `organizador-v3-anonimo-backup`, `organizador-v3-migracao` | Dados de antes do login, cópia deles e a resposta à pergunta (uma vez por navegador) |
+| `organizador-v3-corrompido` | Só modo local: texto cru de `organizador-v3` quando a chave existe e não foi lida (JSON cortado, `versao` de outro app). Uma cópia que já esteja lá não é trocada |
 
 **Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, e um de cada `categorias`, `prefs`, `painel`, `perfil` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
 
@@ -135,7 +140,8 @@ App.u.localInvalido(texto)                     // pasta de projeto com aspas, cr
 - Carimbo de edição = `max(agora, última data conhecida do registro + 1 ms)`: relógio atrasado nunca gera edição "mais velha" que a versão que já existe.
 - Registro enviado que o banco não devolve (ele tinha data maior): o cliente lê a linha por id (`resolverFaltantes` em `sync.js`). Mesmo conteúdo ou apagada lá: vale a do banco. Conteúdo diferente: a edição local ganha data acima da do banco e sobe de novo (até 3 tentativas por rodada; depois a situação fica em `erro`).
 - Puxar acumula todas as páginas antes de mesclar e aplicar, para janelas e categorias chegarem antes dos itens que apontam para elas.
-- Cota por pessoa (20 mil registros, 50 MB): o banco recusa com `23514` e mensagem `cota_excedida`. O registro vai para `rejeitados` e fica no navegador; `sync:cota` avisa. Apagar algo tenta de novo o que foi recusado, no máximo uma vez por minuto.
+- Cota por pessoa (20 mil registros ativos, 200 mil lápides, 50 MB): `public.uso` conta `linhas` (`apagado = false`), `lapides` (`apagado = true`) e `bytes` à parte, então exclusões antigas não ocupam a vaga dos registros vivos. O banco recusa o que aumenta um desses usos acima do teto dele, com `23514` e mensagem `cota_excedida`. O registro vai para `rejeitados` e fica no navegador; `sync:cota` avisa. Apagar algo tenta de novo o que foi recusado, no máximo uma vez por minuto. `public.recalcular_uso()` refaz os três números a partir de `public.registros` (idempotente).
+- Chave `organizador-v3` que existe mas não foi lida (JSON cortado, `versao` de outro app): o texto cru vai para `organizador-v3-corrompido`, o app abre com dados de exemplo **sem gravar** na chave original (toast de aviso, repetido a cada tentativa de gravar, no máximo uma vez por 30 s) e só volta a gravar depois de importar ou restaurar o exemplo, que são decisões explícitas. Estado lido do disco (local e da conta) passa por `limparEstado` como um arquivo importado, sem o limite de tamanho do banco: o que é válido fica.
 - Gravação em disco que falha (`gravar` em `core.js`) avisa na tela, e `sync.js` zera `completo` e `cursor`: o próximo carregamento puxa tudo de novo. Meta (`:sync`) que não grava fica na memória e a situação deixa de ser `sincronizado`.
 - Importar e restaurar cópia mostram contagens e pedem confirmação antes de trocar (`prepararImportacao` e `aplicarImportacao`). A troca preserva `perfil.aceite` da conta, não o do arquivo.
 - Termos: `VERSAO_TERMOS` (`conta.js`) é comparada com `perfil.aceite.versao` depois do primeiro pull; diferente ou ausente, a tela de aceite bloqueia o app até aceitar ou sair.
@@ -147,7 +153,9 @@ App.u.localInvalido(texto)                     // pasta de projeto com aspas, cr
 - Nada sai antes de o servidor confirmar a sessão (`getUser`). Offline o app abre e grava local; a fila sobe depois.
 - Dados de `dados.*.js` nunca entram com conta: os arquivos nem são pedidos, e `App.restaurarExemplo` não faz nada. Exemplo intocado que tenha ficado no navegador também não sobe.
 - Aba: o evento `storage` relê o estado antes da próxima gravação. Quem redesenha por dado de fora usa `App.redesenhar`, que não grava a visão, senão duas abas se regravam sem parar.
-- Pull não fecha folha nem perde texto: objetos existentes são atualizados no lugar, e o redesenho espera sair do campo e soltar o ponteiro.
+- Pull não fecha folha nem perde texto: objetos existentes são atualizados no lugar, e o redesenho espera sair do campo e soltar o ponteiro. Visões que refazem o HTML ao ouvir `'mudou'` (detalhe do projeto, nome de coluna do kanban) guardam o texto digitado, o foco e a seleção antes e os devolvem depois.
+- Painel do Início (`estado.painel.widgets`): widget de `tipo` que esta versão não conhece fica no dado e só deixa de ser desenhado. Desenhar o Início não grava nada; só adicionar, remover, mover ou redimensionar widget grava (`gravar` em `inicio.js`, que devolve os desconhecidos ao fim da lista). Layout de formato antigo é normalizado em memória a cada desenho.
+- Kanban: a última coluna `concluida` de uma janela não pode ser removida (o menu desabilita), e o formulário de janela exige ao menos uma coluna aberta e uma concluída.
 - Tudo que vem de fora (arquivo importado, linha do pull) passa por `App.registros.validar`: ids e cores viram atributos e estilos no HTML das visões, então nada com aspas ou `<` entra. `__proto__`, `prototype` e `constructor` são descartados. Link com `javascript:`, `data:` ou `vbscript:` vira vazio.
 
 **CSP** (`<meta>` no `index.html`): sem script inline nem atributo `on*`; script novo vai em arquivo próprio, conexões só com `*.supabase.co`, imagens só próprias ou `data:`. `style=` é permitido. Detalhes e limites em `SEGURANCA.md`.
@@ -183,4 +191,4 @@ Referência: vidro líquido da Apple, com acento furta-cor discreto. É uma ferr
 - Nomes embutidos: `App.u.nomeJanela(j)` e `App.u.nomeColuna(j, c)` exibem traduzidos 'Tarefas', 'Projetos' e as colunas padrão dessas duas janelas, sem alterar o dado salvo. Use sempre eles em vez de `j.nome` / `c.nome` ao exibir.
 - Locale e formatos: `App.u.locale` é dinâmico (pref idioma: `pt` → pt-BR, `en` → en-US, `auto` → `navigator.language` se começar com `pt` ou `en`, senão en-US). Use-o em todo `Intl`, `toLocale*` e `localeCompare`. Datas guardadas sempre `YYYY-MM-DD`; exibir com `App.u.fmtData`, digitar com `App.u.maskData`/`lerData`/`modeloData` (pref `formatoData`: `auto` | `dmy` | `mdy` | `ymd`). Horas com `App.u.fmtHora(Date|'HH:MM', { seg })` (pref `formatoHora`: `auto` | `24` | `12`). `auto` segue o locale.
 - Mudou idioma, formato de data ou relógio em Ajustes: `js/app.js` atualiza `<html lang>`, textos fixos, rail e navbar e redesenha a visão atual, sem recarregar.
-- Cores só por tokens CSS de `css/base.css`, nunca hex solto, para o modo escuro funcionar.
+- Cores só por tokens CSS de `css/base.css`, nunca hex solto, para o modo escuro funcionar. Exceção documentada: `css/legal.css` (`termos.html`, `privacidade.html`, fora do tema do app) tem as próprias cores em hex.

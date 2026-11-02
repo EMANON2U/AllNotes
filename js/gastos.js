@@ -71,7 +71,7 @@
   }
 
   function linha(i) {
-    const cat = i.categoria && App.estado.categorias[i.categoria];
+    const cat = i.categoria && App.u.tem(App.estado.categorias, i.categoria) ? App.estado.categorias[i.categoria] : null;
     const lista = i.categoria ? i.categoria + (i.subcategoria ? ' · ' + i.subcategoria : '') : t('Sem lista');
     const p = previsto(i), pg = pagoDe(i);
     return `<li class="gs-linha ${i.pago ? 'paga' : ''}" data-id="${esc(i.id)}" role="button" tabindex="0" data-foco="l:${esc(i.id)}" style="--c:${cv(cat ? cat.cor : 'gray')}">
@@ -104,7 +104,7 @@
         <section class="cartao gs-bloco" aria-label="${esc(t('Por lista'))}">
           <h2>${esc(t('Por lista'))}</h2>
           <ul class="gs-listas">${grupos.map(g => {
-            const cat = g.nome && App.estado.categorias[g.nome];
+            const cat = g.nome && App.u.tem(App.estado.categorias, g.nome) ? App.estado.categorias[g.nome] : null;
             return `<li style="--c:${cv(cat ? cat.cor : 'gray')}">
               <div class="gs-lh"><span class="gs-ln"><i></i>${esc(g.nome || t('Sem lista'))}</span>
                 <span class="gs-lv">${esc(mostrarFaixa(g.prev))}${g.pago != null ? `<span class="gs-lp"> · ${esc(t('pago'))} ${esc(brl(g.pago))}</span>` : ''}</span></div>

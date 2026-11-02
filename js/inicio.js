@@ -49,7 +49,7 @@
   let atual = null, relogio = null;
   let editando = false, menuAberto = false, subTipos = false, focoMenu = false;
   let semanaOff = 0, diaSel = null;
-  let novoId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '', pendSalvar = false;
+  let novoId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '';
 
   const reduzido = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const movel = () => window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches;
@@ -58,7 +58,7 @@
   const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
   const fmt = (dia, opc) => parse(dia).toLocaleDateString(App.u.locale, opc);
   const horaTxt = d => App.u.fmtHora(d, { seg: true });
-  const fmtData = v => App.u.fmtData ? App.u.fmtData(v) : String(v).slice(0, 10).split('-').reverse().join('/');
+  const fmtData = v => App.u.fmtData(v);
   const diaTxt = dia => `${cap(fmt(dia, { weekday: 'long' }))}, ${fmtData(dia)}`;
   const dataTxt = d => diaTxt(iso(d));
   const nomeDono = () => String((App.estado.perfil && App.estado.perfil.nome) || '').trim();
@@ -135,18 +135,26 @@
     return ws;
   };
 
-  // Lê e normaliza o layout salvo. Só recai no padrão se não houver layout aproveitável.
+  // Widget que esta versão não desenha: tem tipo (texto) que não está em TIPOS, vindo de uma versão mais nova. Fica no dado como está.
+  const desconhecido = w => !!w && typeof w === 'object' && typeof w.tipo === 'string' && !tipoDe(w.tipo);
+
+  // Lê o layout salvo e devolve uma cópia normalizada, só com os widgets conhecidos. NÃO mexe em estado.painel: desenhar o Início não
+  // pode regravar o layout (isso carimbaria uma edição nova e apagaria o que outro aparelho acrescentou). Quem muda o layout chama gravar(p).
+  // Só recai no padrão se não houver layout aproveitável.
   function painel() {
     const e = App.estado;
-    const antes = JSON.stringify(e.painel);
     const bruto = e.painel && Array.isArray(e.painel.widgets) ? e.painel.widgets : null;
     const validos = bruto ? bruto.filter(w => w && typeof w === 'object' && tipoDe(w.tipo)) : [];
-    if (!bruto || (!validos.length && bruto.length)) e.painel = { widgets: padrao() };
-    else e.painel.widgets = validos;
-    const p = e.painel;
-    const vistos = new Set();
-    p.widgets.forEach(w => {
-      if (!w.id || vistos.has(w.id)) w.id = App.u.id('w');
+    const p = { ...(e.painel || {}), widgets: [] };
+    if (!bruto || (!validos.length && bruto.length && !bruto.some(desconhecido))) p.widgets = padrao();
+    else p.widgets = clonar(validos);
+    const vistos = new Set(bruto ? bruto.filter(desconhecido).map(w => w.id) : []);
+    p.widgets.forEach(w => { // id repetido ou ausente ganha um derivado do tipo (estável entre desenhos; o gravado muda só ao gravar)
+      if (typeof w.id !== 'string' || !w.id || vistos.has(w.id)) {
+        let id = w.tipo;
+        for (let n = 2; vistos.has(id); n++) id = `${w.tipo}-${n}`;
+        w.id = id;
+      }
       vistos.add(w.id);
     });
     const com = p.widgets.filter(geomValida);
@@ -164,8 +172,15 @@
       });
     }
     p.widgets.forEach(w => { delete w.tamanho; });
-    if (JSON.stringify(p) !== antes) pendSalvar = true;
     return p;
+  }
+
+  // Grava o layout `p` (de painel(), já alterado) em estado.painel, com os widgets desconhecidos de volta no fim.
+  function gravar(p) {
+    const e = App.estado;
+    const antigos = e.painel && Array.isArray(e.painel.widgets) ? e.painel.widgets : [];
+    e.painel = { ...p, widgets: [...p.widgets, ...antigos.filter(desconhecido)] };
+    App.salvar();
   }
 
   // ---------- Dados ----------
@@ -203,13 +218,13 @@
   }
 
   function linhaItem(i, h) {
-    const cat = i.categoria ? App.estado.categorias[i.categoria] : null;
+    const cat = i.categoria && App.u.tem(App.estado.categorias, i.categoria) ? App.estado.categorias[i.categoria] : null;
     const atras = !i.feito && i.data && i.data < h;
     const quando = atras ? `<span class="q atrasada">${T('Atrasada · {data}', { data: fmtData(i.data) })}</span>`
       : i.lembrete && !i.feito ? `<span class="q">${esc(App.u.fmtHora(i.lembrete))}</span>` : '';
-    return `<li class="ini-row ${i.feito ? 'feita' : ''}" data-id="${i.id}" style="--c:${cv(cat && cat.cor)}">
-      <button type="button" class="ini-check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
-      <button type="button" class="ini-row-t" data-acao="abrir" data-foco="r:${i.id}" aria-label="${T('Abrir')}: ${esc(i.titulo)}">
+    return `<li class="ini-row ${i.feito ? 'feita' : ''}" data-id="${esc(i.id)}" style="--c:${cv(cat && cat.cor)}">
+      <button type="button" class="ini-check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
+      <button type="button" class="ini-row-t" data-acao="abrir" data-foco="r:${esc(i.id)}" aria-label="${T('Abrir')}: ${esc(i.titulo)}">
         <span class="t">${i.prioridade === 'alta' && !i.feito ? '<span class="bang" aria-hidden="true">!!! </span>' : ''}${esc(i.titulo)}</span>${quando}
       </button></li>`;
   }
@@ -258,13 +273,6 @@
     };
   }
 
-  function progressoProjeto(p) {
-    if (App.projetos.progresso) return App.projetos.progresso(p);
-    const l = p.etapas || [];
-    const feitas = l.filter(x => x.feito).length;
-    return { feitas, total: l.length, pct: l.length ? Math.round(feitas / l.length * 100) : 0 };
-  }
-
   function projetosAndamento() {
     const j = App.janela('projetos');
     let cols = j ? j.colunas.filter(c => c.id === 'andamento' || norm(c.nome).includes('andamento')) : [];
@@ -276,8 +284,8 @@
   function wProjetos() {
     const ps = projetosAndamento();
     const cards = ps.map(p => {
-      const pr = progressoProjeto(p);
-      return `<button type="button" class="ini-proj" data-acao="projeto" data-id="${p.id}" data-foco="p:${p.id}" aria-label="${T('Abrir projeto {nome}, {estado}', { nome: p.nome, estado: pr.total ? App.t('{pct}% concluído', { pct: pr.pct }) : App.t('sem etapas') })}">
+      const pr = App.projetos.progresso(p);
+      return `<button type="button" class="ini-proj" data-acao="projeto" data-id="${esc(p.id)}" data-foco="p:${esc(p.id)}" aria-label="${T('Abrir projeto {nome}, {estado}', { nome: p.nome, estado: pr.total ? App.t('{pct}% concluído', { pct: pr.pct }) : App.t('sem etapas') })}">
         <span class="miniatura" style="background:${pastel(p.cor)}"><span class="etiqueta">${pr.total ? pr.pct + '%' : T('Sem etapas')}</span><span class="chip">${icone('projetos')}</span></span>
         <span class="info"><span class="nome">${esc(p.nome)}</span>
           <span class="progresso"><span class="barra"><b style="width:${pr.pct}%"></b></span><span>${pr.total ? pr.feitas + '/' + pr.total : '—'}</span></span></span>
@@ -297,8 +305,8 @@
     const nomeT = App.t(t.nome);
     const nome = esc(nomeT);
     const ctl = `<div class="ini-ctl">
-      <button type="button" class="ini-alca" data-acao="mover" data-foco="h:${w.id}" aria-label="${esc(App.t('Mover widget {nome}. Arraste ou use as setas do teclado (Shift = 4 passos)', { nome: nomeT }))}" title="${esc(App.t('Arraste ou use as setas'))}">${ALCA}</button>
-      <button type="button" class="ini-rm" data-acao="remover" data-foco="x:${w.id}" aria-label="${esc(App.t('Remover widget {nome}', { nome: nomeT }))}" title="${esc(App.t('Remover'))}">${icone('x')}</button>
+      <button type="button" class="ini-alca" data-acao="mover" data-foco="h:${esc(w.id)}" aria-label="${esc(App.t('Mover widget {nome}. Arraste ou use as setas do teclado (Shift = 4 passos)', { nome: nomeT }))}" title="${esc(App.t('Arraste ou use as setas'))}">${ALCA}</button>
+      <button type="button" class="ini-rm" data-acao="remover" data-foco="x:${esc(w.id)}" aria-label="${esc(App.t('Remover widget {nome}', { nome: nomeT }))}" title="${esc(App.t('Remover'))}">${icone('x')}</button>
     </div>`;
     const rotulo = {
       e: 'Redimensionar widget {nome}: largura. Use as setas esquerda e direita (Shift = 4 passos)',
@@ -306,7 +314,7 @@
       se: 'Redimensionar widget {nome}: largura e altura. Use as setas (Shift = 4 passos)'
     };
     const redim = Object.keys(rotulo).map(b =>
-      `<button type="button" class="ini-redim ini-redim-${b}" data-borda="${b}" data-foco="r:${w.id}:${b}" aria-label="${esc(App.t(rotulo[b], { nome: nomeT }))}"></button>`).join('');
+      `<button type="button" class="ini-redim ini-redim-${b}" data-borda="${b}" data-foco="r:${esc(w.id)}:${b}" aria-label="${esc(App.t(rotulo[b], { nome: nomeT }))}"></button>`).join('');
     return `<section class="ini-w t-${w.tipo} ${w.id === novoId ? 'entra' : ''}" data-id="${esc(w.id)}" style="--gx:${w.x};--gy:${w.y};--gw:${w.w};--gh:${w.h}" aria-labelledby="ini-t-${esc(w.id)}">
       ${ctl}
       <header class="ini-w-cab"><h2 id="ini-t-${esc(w.id)}">${nome}</h2><div class="ini-w-acoes">${r.acoes}</div></header>
@@ -373,7 +381,6 @@
       deslizar(w, r0.left - r1.left, r0.top - r1.top);
     });
     if (aviso) { const m = aviso; aviso = ''; status.textContent = ''; setTimeout(() => { status.textContent = m; }, 50); }
-    if (pendSalvar) { pendSalvar = false; setTimeout(salvar, 0); } // grava o layout migrado/normalizado
   }
 
   // Anima um elemento de (dx, dy) de volta à posição natural.
@@ -388,8 +395,6 @@
   }
 
   // ---------- Ações de layout ----------
-  const salvar = () => App.salvar();
-
   function adicionar(tipo) {
     if (!tipoDe(tipo)) return;
     const p = painel();
@@ -401,7 +406,7 @@
     menuAberto = false; subTipos = false;
     focoPend = 'mais';
     aviso = App.t('Widget {nome} adicionado', { nome: App.t(TIPOS[tipo].nome) });
-    salvar();
+    gravar(p);
   }
 
   function remover(id) {
@@ -416,7 +421,7 @@
       p.widgets.sort(porPosicao);
       aviso = App.t('Widget {nome} removido', { nome: App.t(TIPOS[w.tipo].nome) });
       focoPend = 'mais';
-      salvar();
+      gravar(p);
     };
     if (!el || reduzido()) return fim();
     el.classList.add('saindo');
@@ -439,7 +444,7 @@
     aviso = modo === 'mover'
       ? App.t('Widget {nome} movido: coluna {x} de {n}, linha {y}', { nome, x: mov.x + 1, n: COLS, y: mov.y + 1 })
       : App.t('Widget {nome} redimensionado: largura {w} de {n} colunas, altura {h} linhas', { nome, w: mov.w, n: COLS, h: mov.h });
-    salvar();
+    gravar(p);
   }
 
   // Aplica `rect` a um widget: empurra os que colidem para baixo e compacta os demais para cima.

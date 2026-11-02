@@ -226,7 +226,7 @@ Object.assign(App.I18N.en, {
   'Desmarcar': 'Unmark',
   'Concluir': 'Complete',
   'Editar': 'Edit',
-  'Adiar para amanhã': 'Postpone to tomorrow',
+  'Mover para amanhã': 'Move to tomorrow',
   'Excluir': 'Delete',
   'Listas': 'Lists',
   '{valor} previstos': '{valor} expected',
@@ -333,6 +333,8 @@ Object.assign(App.I18N.en, {
 
   // ----- Segurança e perda de dados: cota, importação, termos, erros -----
   'Sem espaço no navegador: as últimas alterações podem não ficar salvas aqui. Exporte seus dados e libere espaço.': 'Browser storage is full: your latest changes may not be saved here. Export your data and free up space.',
+  'Os dados salvos neste navegador não puderam ser lidos. O original foi mantido e uma cópia ficou em “organizador-v3-corrompido”. Nada será gravado por cima até você importar um arquivo.': 'The data saved in this browser could not be read. The original was kept and a copy was saved as “organizador-v3-corrompido”. Nothing will be written over it until you import a file.',
+  'Deixe ao menos uma coluna sem “Concluída”.': 'Leave at least one column without “Completed”.',
   'Não foi possível mostrar esta página': 'Could not show this page',
   'Algum dado dela está com problema. Volte ao Início ou recarregue a página.': 'Some of its data has a problem. Go back to Home or reload the page.',
   'Ir para o Início': 'Go to Home',

@@ -27,6 +27,7 @@
   const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (err) { /* sem armazenamento */ } };
   const tirar = k => { try { localStorage.removeItem(k); } catch (err) { /* sem armazenamento */ } };
   const pausa = n => new Promise(r => setTimeout(r, n));
+  const PRAZO_USUARIO = 10000; // ms que getUser pode levar antes de o app abrir como offline
   const erroDeRede = e => navigator.onLine === false || !e || e.status === 0 || e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|load failed/i.test(e.message || '');
 
   // A chave do cliente é pública. Secreta aqui daria a qualquer visitante acesso a todas as contas: recusa em vez de usar.
@@ -214,7 +215,9 @@
   const contaInexistente = e => !!e && (e.code === 'user_not_found' || /user from sub claim in jwt does not exist|user not found/i.test(e.message || ''));
   async function verificar() {
     let data = null, error = null;
-    try { ({ data, error } = await cliente.auth.getUser()); } catch (err) { error = err; }
+    // Sem prazo, um pedido pendurado deixaria "Carregando seus dados…" para sempre num aparelho novo: passou o prazo, segue como offline.
+    const prazo = pausa(PRAZO_USUARIO).then(() => ({ data: null, error: { name: 'TimeoutError', message: 'Failed to fetch (tempo esgotado)', status: 0 } }));
+    try { ({ data, error } = await Promise.race([cliente.auth.getUser(), prazo])); } catch (err) { error = err; }
     if (!error && !(data && data.user)) error = { name: 'AuthSessionMissingError' };
     if (error) {
       if (sessaoMorta(error)) return sessaoEncerrada(contaInexistente(error));

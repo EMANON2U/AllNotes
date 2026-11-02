@@ -12,14 +12,23 @@
   // ---------- Repetição ----------
   const processando = new Set();
 
-  function somar(data, freq, n) {
+  const ultimoDia = (ano, mes) => new Date(ano, mes + 1, 0).getDate();
+
+  // Dia do mês de onde a repetição mensal/anual parte: o `recorrenciaDia` guardado (dia 31 que caiu no 28 em fevereiro volta ao 31 em março).
+  // Só vale enquanto a data ainda é a que ele produz; se a pessoa mudou a data do item, vale o dia dela.
+  function diaBase(item) {
+    const d = parse(item.data || hoje()), dia = item.recorrenciaDia;
+    const coerente = Number.isInteger(dia) && dia >= 1 && dia <= 31 && d.getDate() === Math.min(dia, ultimoDia(d.getFullYear(), d.getMonth()));
+    return coerente ? dia : d.getDate();
+  }
+
+  function somar(data, freq, n, dia) {
     const d = parse(data || hoje());
     if (freq === 'diaria') return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
     if (freq === 'semanal') return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n));
     const meses = freq === 'anual' ? 12 * n : n;
     const alvo = new Date(d.getFullYear(), d.getMonth() + meses, 1);
-    const ultimo = new Date(alvo.getFullYear(), alvo.getMonth() + 1, 0).getDate();
-    return iso(new Date(alvo.getFullYear(), alvo.getMonth(), Math.min(d.getDate(), ultimo)));
+    return iso(new Date(alvo.getFullYear(), alvo.getMonth(), Math.min(dia || d.getDate(), ultimoDia(alvo.getFullYear(), alvo.getMonth()))));
   }
 
   function proxima(item) {
@@ -31,8 +40,10 @@
       const intervalo = Math.max(1, parseInt(rec.intervalo, 10) || 1);
       const dados = JSON.parse(JSON.stringify(item));
       for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm']) delete dados[k];
+      const dia = diaBase(item);
       Object.assign(dados, {
-        data: somar(item.data, rec.freq, intervalo),
+        data: somar(item.data, rec.freq, intervalo, dia),
+        recorrenciaDia: dia,
         feito: false, coluna: null, valorPago: null, pago: false,
         subtarefas: (item.subtarefas || []).map(s => ({ ...s, feito: false })),
         recorrencia: { ...rec }

@@ -1,8 +1,8 @@
 /* Visão grade de projetos + folha de detalhe. */
 (function () {
   'use strict';
-  const { esc, icone, cv, pastel, dataCurta, pl } = App.u;
-  const fmt = s => typeof App.u.fmtData === 'function' ? App.u.fmtData(s) : dataCurta(s);
+  const { esc, icone, cv, pastel, pl } = App.u;
+  const fmt = s => App.u.fmtData(s);
   const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
   Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Nova tarefa': 'New task' });
   let atual = null;
@@ -11,7 +11,7 @@
   function cartao(p, j) {
     const col = j.colunas.find(c => c.id === p.coluna);
     const pr = App.projetos.progresso(p);
-    return `<button type="button" class="cartao-projeto" data-id="${p.id}" style="--c:${cv(p.cor)}">
+    return `<button type="button" class="cartao-projeto" data-id="${esc(p.id)}" style="--c:${cv(p.cor)}">
       <span class="miniatura" style="background:${pastel(p.cor)}">
         <span class="etiqueta">${esc(col ? App.u.nomeColuna(j, col) : '')}</span>
         <span class="chip">${icone(j.icone)}</span>
@@ -43,12 +43,12 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
-            ${App.migalhas ? App.migalhas(j, 'Grade', null) : ''}
+            ${App.migalhas(j, 'Grade', null)}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
               <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="#/janela/${j.id}" aria-current="page" aria-label="${T('Grade')}" title="${T('Grade')}">${icone('grade')}</a>
-                <a href="#/janela/${j.id}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
+                <a href="#/janela/${encodeURIComponent(j.id)}" aria-current="page" aria-label="${T('Grade')}" title="${T('Grade')}">${icone('grade')}</a>
+                <a href="#/janela/${encodeURIComponent(j.id)}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
               </div>
             </div>
             <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${T('{n} em andamento', { n: emAndamento })}` : ''}</p>
@@ -83,6 +83,9 @@
       const et = p.etapas || [];
       const pr = App.projetos.progresso(p);
       const lig = App.projetos.ligadas(p);
+      // Etapa em digitação: o texto, o foco e a seleção sobrevivem a um redesenho de fora (sincronização, lembrete).
+      const campo0 = dlg.corpo.querySelector('#novaEtapa');
+      const digitado = campo0 ? { valor: campo0.value, ini: campo0.selectionStart, fim: campo0.selectionEnd, focado: document.activeElement === campo0 } : null;
       const localOk = !!p.local && !App.u.localInvalido(p.local); // dado antigo ou da nuvem com aspas, ; | & etc.: não vira comando
       const cmd = localOk ? `cd "${p.local}"; claude --continue` : '';
       dlg.corpo.style.setProperty('--c', cv(p.cor));
@@ -125,7 +128,15 @@
           <button type="button" class="link" data-acao="editar">${T('Editar projeto')}</button>
           <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
         </div>`;
-      if (focarEtapa) { focarEtapa = false; dlg.corpo.querySelector('#novaEtapa').focus(); }
+      const campo = dlg.corpo.querySelector('#novaEtapa');
+      if (focarEtapa) { focarEtapa = false; campo.focus(); } // acabou de adicionar uma etapa: campo limpo, pronto para a próxima
+      else if (digitado) {
+        campo.value = digitado.valor;
+        if (digitado.focado) {
+          campo.focus();
+          try { campo.setSelectionRange(digitado.ini, digitado.fim); } catch (err) { /* sem seleção */ }
+        }
+      }
     };
     let off = () => {};
     dlg = App.folha({
@@ -167,7 +178,7 @@
   function clicar(ev) {
     const j = App.janela(atual.janelaId);
     const vis = ev.target.closest('[data-visao]');
-    if (vis) { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(vis.dataset.visao); return; }
+    if (vis) { App.lembrarVisao(vis.dataset.visao); return; }
     const cartaoEl = ev.target.closest('.cartao-projeto[data-id]');
     if (cartaoEl) return detalhe(cartaoEl.dataset.id);
     const el = ev.target.closest('[data-acao]');
