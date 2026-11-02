@@ -99,7 +99,7 @@
       return min === max ? u.brl(min) : `${u.brl(min)} – ${Number(max).toLocaleString('pt-BR')}`;
     },
     cv: c => !c ? 'var(--gray)' : /^(#|rgb|hsl|var\()/.test(c) ? c : `var(--${c})`,
-    pastel: c => PASTEIS[c] ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} 24%, #fff)`,
+    pastel: c => PASTEIS[c] ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} 24%, var(--card-solido))`,
     id: prefixo => (prefixo || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     agora: () => new Date().toISOString(),
     icone: nome => ICONES[nome] || ICONES.janela,
@@ -208,6 +208,7 @@
     if (e.prefs.trocarLista !== 'lista') e.prefs.trocarLista = 'manter';
     if (e.prefs.visao !== 'kanban') e.prefs.visao = 'lista';
     if (!['auto', 'pt', 'en'].includes(e.prefs.idioma)) e.prefs.idioma = 'auto';
+    if (!['auto', 'claro', 'escuro'].includes(e.prefs.tema)) e.prefs.tema = 'auto';
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {

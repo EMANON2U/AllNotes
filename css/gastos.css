@@ -4,7 +4,7 @@
 .gs-card { padding: 18px 20px; min-width: 0; }
 .gs-rotulo { font-size: 13px; font-weight: 600; color: var(--fg2); }
 .gs-valor { margin-top: 6px; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.gs-card.ok .gs-valor { color: var(--green); }
+.gs-card.ok .gs-valor { color: var(--dinheiro); }
 .gs-card.pend .gs-valor { color: var(--alerta); }
 
 .gs-bloco { padding: 20px; margin-bottom: 24px; }

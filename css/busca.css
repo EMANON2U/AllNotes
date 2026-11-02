@@ -9,6 +9,6 @@
   width: min(96px, 18vw); opacity: 1; margin-left: 6px; padding: 4px 6px; border-radius: 999px;
 }
 @media (hover: hover) { .busca:hover .busca-escopo { width: min(96px, 18vw); opacity: 1; margin-left: 6px; padding: 4px 6px; border-radius: 999px; } }
-.busca-escopo:hover { background: rgba(17, 17, 20, .06); color: var(--fg); }
-.busca-escopo:focus-visible { outline: 2px solid var(--acento, #8B7CF6); outline-offset: 1px; }
+.busca-escopo:hover { background: var(--card2); color: var(--fg); }
+.busca-escopo:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .busca-escopo { transition: none; } }

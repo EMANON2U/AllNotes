@@ -170,7 +170,20 @@
   document.getElementById('icoNovo').innerHTML = icone('plus');
   document.getElementById('logo').innerHTML = icone('check');
 
+  // ---------- Tema ----------
+  // window.aplicarTema vem do <head> de index.html, que já aplicou o tema salvo antes da primeira pintura.
+  let temaAplicado = App.estado.prefs.tema;
+  window.aplicarTema(temaAplicado);
+  App.on('mudou', () => { // Ajustes e importação de arquivo
+    if (App.estado.prefs.tema !== temaAplicado) window.aplicarTema(temaAplicado = App.estado.prefs.tema);
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (App.estado.prefs.tema === 'auto') window.aplicarTema('auto');
+  });
+
   // ---------- Ajustes ----------
+  Object.assign(App.I18N.en, { 'Aparência': 'Appearance', 'Automático': 'Automatic', 'Claro': 'Light', 'Escuro': 'Dark' });
+  const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
   let confirmando = false;
   function desenharAjustes(el) {
     const e = App.estado;
@@ -189,6 +202,13 @@
             <legend class="visually-hidden">Ao trocar de lista</legend>
             <label class="aj-radio"><input type="radio" name="aj-troca" value="manter" ${e.prefs.trocarLista === 'lista' ? '' : 'checked'}><span>Manter a visualização atual</span></label>
             <label class="aj-radio"><input type="radio" name="aj-troca" value="lista" ${e.prefs.trocarLista === 'lista' ? 'checked' : ''}><span>Sempre abrir em Lista</span></label>
+          </fieldset>
+        </section>
+        <section class="cartao">
+          <h2>${esc(App.t('Aparência'))}</h2>
+          <fieldset class="aj-radios">
+            <legend class="visually-hidden">${esc(App.t('Aparência'))}</legend>
+            ${TEMAS.map(([v, rotulo]) => `<label class="aj-radio"><input type="radio" name="aj-tema" value="${v}" ${e.prefs.tema === v ? 'checked' : ''}><span>${esc(App.t(rotulo))}</span></label>`).join('')}
           </fieldset>
         </section>
         <section class="cartao">
@@ -237,6 +257,11 @@
         }
         if (ev.target.matches('input[name="aj-troca"]')) {
           App.estado.prefs.trocarLista = ev.target.value === 'lista' ? 'lista' : 'manter';
+          App.salvar();
+          return;
+        }
+        if (ev.target.matches('input[name="aj-tema"]')) {
+          App.estado.prefs.tema = ev.target.value;
           App.salvar();
           return;
         }

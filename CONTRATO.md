@@ -83,21 +83,29 @@ App.abrirItem(item|null, { janelaId, coluna, data }); App.abrirProjeto(projeto|n
 
 Visões re-renderizam ouvindo `'mudou'`. Nenhum módulo mexe no DOM de outro.
 
-## Visual (app inteiro, claro)
+## Visual (app inteiro: vidro líquido e furta-cor, claro e escuro)
 
-Referência: dashboards "Saved for later" / "Dashboard V18" e navbar estilo Apple.
+Referência: vidro líquido da Apple, com acento furta-cor discreto. É uma ferramenta de uso diário: bonita e calma.
 
-- Fonte Inter (Google Fonts). Fundo `#EEF0F4`; superfícies `#FFFFFF`, `#F6F7F9`; texto `#111114`, secundário `#6B6E76`, linha `#E6E8EC`.
-- Acento lavanda `#8B7CF6`, suave `#EDE9FE`. Pastéis de miniatura: lavanda `#E9E4FF`, menta `#DDF3E8`, rosa `#FCE1EC`, céu `#DCEBFF`, pêssego `#FFE8D6`, limão `#FFF6CC`. Cores de categoria continuam tokens (`orange`, `blue`…) mapeados para tons sóbrios.
-- Raio: cartão 20px, interno 14px, pílula 999px. Sombra `0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.06)`.
-- **Rail** (substitui o menu ☰): pílula preta `#111114` fixa à esquerda (16px das bordas, 64px de largura, raio 32px). Topo: marca do app. Itens: Início, Tarefas, Projetos, janelas custom, `+` nova janela; embaixo: Gastos, Lixeira, Ajustes. Ícone branco 55%; ativo = quadrado 44px raio 14 lavanda `#C9BFFF` com ícone preto; tooltip pílula escura à direita no hover/foco. ≤720px vira barra inferior flutuante horizontal com rolagem.
-- **Navbar**: pílula de vidro no topo do conteúdo (`rgba(255,255,255,.72)` + blur), altura 56. Esquerda: busca. Centro: logo + "Organizador". Direita: botão pílula preto "+ Novo" (cria item na janela atual ou projeto).
-- Cabeçalho de página: título 32px/700 + subtítulo cinza; à direita, pílulas de filtro (ativa preta) e alternador Lista/Kanban.
-- Linha de tarefa limpa: círculo, título, `!!!` laranja se alta, data à direita (vermelha atrasada, lavanda hoje). Detalhes só ao expandir. Linha focável (Enter/Espaço).
-- Cartões de projeto/janela: miniatura pastel com chip de ícone branco 44px no centro e etiqueta pílula branca no canto.
-- Tarefas: painel à direita "Listas" (categorias com contagem e barra fina), como o painel "Collections".
-- Modais: folhas no estilo iOS (Cancelar · título · Salvar), grupos brancos com linhas.
-- Acessível: foco visível lavanda, `aria-current` no rail, contraste AA.
+- Fonte do sistema (`-apple-system`, `SF Pro`, `system-ui`, `Segoe UI`); sem web fonts nem bibliotecas.
+- **Tokens**: toda cor é variável CSS em `:root` (claro), redefinida em `:root[data-tema="escuro"]` (`css/base.css`). Nada de hex solto em CSS ou JS, inclusive `App.u.pastel`, que mistura com `var(--card-solido)`.
+- **Tema**: `App.estado.prefs.tema` = `auto` (padrão, acompanha `prefers-color-scheme` ao vivo), `claro` ou `escuro`. `index.html` aplica `data-tema` no `<head>` antes da primeira pintura, lendo `organizador-v3` em try/catch, e mantém `<meta name=theme-color>` e `color-scheme`. `js/app.js` reaplica ao mudar em Ajustes (seção Aparência) ou ao importar. Campos nativos seguem por `color-scheme`.
+- **Fundo**: `--bg` + malha fixa e estática `--malha` (lavanda, céu, menta, pêssego) em `body::before`, de baixo contraste. Não anima: cada quadro obrigaria todo o vidro a refazer o blur.
+- **Vidro** (navbar, rail, folhas, toast, menus, cartões): preenchimento translúcido + `backdrop-filter` (`--vidro-blur`, ou `--vidro-blur-leve` em cartões), borda fina `--vidro-borda` e brilho interno `--vidro-brilho`. Sem suporte a `backdrop-filter`, `@supports not` troca os tokens por versões sólidas.
+- **Onde não usar `backdrop-filter`**: `.kb-col` (o cartão arrastado é `position: fixed` e o menu da coluna precisa passar por cima da vizinha), `.ini-hero` (o menu ficaria atrás dos widgets), `.kb-cartao` e linhas de lista (desempenho; linhas dentro de um cartão ficam transparentes) e nada dentro de outro vidro, exceto o topo fixo da folha, que precisa desfocar o conteúdo que rola por baixo.
+- **Furta-cor**: `--furta` (com texto `--sobre-furta`) só no botão flutuante, indicador ativo do rail, pílula ativa, barras de progresso e marca do app; `--furta-suave` no banner do Início; `--anel-foco` no halo do foco. Nunca em texto nem em blocos grandes de texto. Texto é sempre sólido.
+- **Estados**: `--erro` (atrasada), `--acento-texto` (hoje), `--alerta` (`!!!`, pendente), `--dinheiro` (pago), todos AA sobre vidro e direto sobre a malha, nos dois temas. Cores de categoria continuam tokens (`orange`, `blue`…) com valor próprio em cada tema; pastéis de miniatura também (`--pastel-*`). Sobre cor de categoria o ícone usa `--sobre-c`.
+- **Superfícies**: `--card` vidro; `--card2` preenchimento neutro de hover e campos; `--card-hover` hover de botão; `--card-forte` denso sem blur (cartão do kanban, controles); `--card-solido` opaco (item arrastado); `--menu`, `--folha`, `--folha-topo` e `--vidro-suave` (coluna do kanban); `--chip` (chip e etiqueta sobre miniatura); `--tinta` botão "Novo".
+- Raios: `--raio-xs` 8, `--raio-s` 12, `--raio-m` 16, `--raio-l` 24, pílula 999px. Espaços: `--esp-1` a `--esp-6`. Profundidade: no claro, sombras em camadas (`--sombra-s`, `-m`, `-l`); no escuro, borda e brilho, com sombra só para assentar.
+- Movimento: pressionar = `scale(.98)` em `--dur-press`; hover curto em `--dur`; tudo respeita `prefers-reduced-motion`. Barras de rolagem finas com `--rolagem`, inclusive nas listas do kanban.
+- **Rail** (substitui o menu ☰): pílula de vidro fixa à esquerda (16px das bordas, 64px de largura, raio 32px). Topo: marca do app. Itens: Início, Tarefas, Projetos, janelas custom, `+` nova janela; embaixo: Gastos, Lixeira, Ajustes. Ícone `--fg2`; ativo = indicador 44px raio 14 em `--furta`; tooltip pílula `--vidro-escuro` à direita no hover/foco. ≤720px vira barra inferior flutuante horizontal com rolagem.
+- **Navbar**: pílula de vidro no topo do conteúdo, altura 56. Esquerda: busca. Centro: logo + "Organizador". Direita: botão redondo `--tinta` "+" (cria item na janela atual ou projeto).
+- Cabeçalho de página: título 32px/700 + subtítulo `--fg2`; à direita, pílulas de filtro (ativa em `--furta`) e alternador Lista/Kanban.
+- Linha de tarefa limpa: círculo, título, `!!!` em `--alerta` se alta, data à direita (`--erro` atrasada, `--acento-texto` hoje). Detalhes só ao expandir. Linha focável (Enter/Espaço).
+- Cartões de projeto/janela: miniatura pastel com chip de ícone 44px no centro e etiqueta pílula no canto.
+- Tarefas: painel à direita "Listas" (categorias com contagem e barra fina).
+- Modais: folhas no estilo iOS (Cancelar · título · Salvar), vidro `--folha` com grupos `--card` e linhas.
+- Acessível: foco visível com anel `--acento` e halo furta-cor, `aria-current` no rail, contraste AA.
 
 ## Regras para telas novas
 
