@@ -400,9 +400,9 @@ async function noApp() {
     a.addDestructiveAction(t('apagar'));
     a.addCancelAction(t('fechar'));
     const i = await a.presentSheet();
-    if (i === 0) await (await montar('small')).presentSmall();
-    else if (i === 1) await (await montar('medium')).presentMedium();
-    else if (i === 2) await (await montar('large')).presentLarge();
+    if (i === 0) { await (await montar('small')).presentSmall(); return; }
+    else if (i === 1) { await (await montar('medium')).presentMedium(); return; }
+    else if (i === 2) { await (await montar('large')).presentLarge(); return; }
     else if (i === 3) await configurar();
     else if (i === 4) { apagarDados(); return; }
     else return;
