@@ -883,6 +883,94 @@ begin
 end;
 $$;
 
+-- ---------- Vault: tipos 'vaultmeta' e 'vault' aceitos e isolados como os outros ----------
+-- E e F são usuários novos. O bloco anterior terminou com reset role: este começa como administrador.
+do $$
+declare
+  ue uuid := '00000000-0000-4000-8000-00000000000e';
+  uf uuid := '00000000-0000-4000-8000-00000000000f';
+  claims_e text := json_build_object('sub', ue, 'role', 'authenticated')::text;
+  claims_f text := json_build_object('sub', uf, 'role', 'authenticated')::text;
+  claims_anon text := json_build_object('role', 'anon')::text;
+  h date := (now() at time zone 'UTC')::date;
+  n int;
+  tk text;
+  res jsonb;
+begin
+  select count(*) into n from pg_constraint
+    where conrelid = 'public.registros'::regclass and conname = 'registros_tipo_valido'
+      and pg_get_constraintdef(oid) like '%vaultmeta%' and pg_get_constraintdef(oid) like '%''vault''%';
+  if n <> 1 then raise exception 'FALHA: registros_tipo_valido sem os tipos do Vault: rode schema.sql de novo'; end if;
+
+  insert into auth.users (id, aud, role, email) values
+    (ue, 'authenticated', 'authenticated', 'teste-rls-e@exemplo.invalid'),
+    (uf, 'authenticated', 'authenticated', 'teste-rls-f@exemplo.invalid');
+
+  -- E grava e lê o Vault dela. A nota imita um item para provar, adiante, que widget_resumo olha só o tipo item.
+  perform set_config('request.jwt.claims', claims_e, true);
+  set local role authenticated;
+  insert into public.registros (tipo, id, dados, atualizado_em) values
+    ('vaultmeta', 'geral', '{"salt":"AAAAAAAAAAAAAAAAAAAAAA==","iter":600000}', now()),
+    ('vault', 'v1', jsonb_build_object('iv', 'AAAAAAAAAAAAAAAA', 'ct', 'CIFRADO-DE-E', 'titulo', 'VAULT-SECRETO-E', 'data', to_char(h, 'YYYY-MM-DD'), 'feito', false), now()),
+    ('vault', 'v2', '{"iv":"AAAAAAAAAAAAAAAA","ct":"CIFRADO-DE-E"}', now());
+  select count(*) into n from public.registros where tipo in ('vaultmeta', 'vault');
+  if n <> 3 then raise exception 'FALHA: E devia ver as 3 linhas do próprio Vault, viu %', n; end if;
+
+  -- F não lê, não altera, não apaga e não sobrescreve nada do Vault de E.
+  perform set_config('request.jwt.claims', claims_f, true);
+  select count(*) into n from public.registros where tipo in ('vaultmeta', 'vault');
+  if n <> 0 then raise exception 'FALHA: F leu % linha(s) do Vault de E', n; end if;
+  select count(*) into n from public.registros where user_id = ue;
+  if n <> 0 then raise exception 'FALHA: F leu o Vault de E filtrando por user_id'; end if;
+  update public.registros set dados = '{}' where user_id = ue and tipo in ('vaultmeta', 'vault');
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FALHA: F alterou % linha(s) do Vault de E', n; end if;
+  delete from public.registros where user_id = ue and tipo in ('vaultmeta', 'vault');
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FALHA: F apagou % linha(s) do Vault de E', n; end if;
+  begin
+    insert into public.registros (user_id, tipo, id, dados, atualizado_em) values (ue, 'vault', 'v3', '{}', now());
+    raise exception 'FALHA: F inseriu nota no Vault de E';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.registros (user_id, tipo, id, dados, atualizado_em) values (ue, 'vaultmeta', 'geral', '{"iter":1}', now() + interval '1 minute')
+      on conflict (user_id, tipo, id) do update set dados = excluded.dados, atualizado_em = excluded.atualizado_em;
+    raise exception 'FALHA: F sobrescreveu a meta do Vault de E';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- anon não alcança, nem fingindo ser E.
+  perform set_config('request.jwt.claims', claims_e, true);
+  set local role anon;
+  begin
+    select count(*) into n from public.registros where tipo in ('vaultmeta', 'vault');
+    raise exception 'FALHA: anon consultou o Vault (% linhas)', n;
+  exception when insufficient_privilege then null;
+  end;
+
+  -- O código do iPhone de E nunca devolve o Vault, mesmo com nota que parece tarefa de hoje.
+  set local role authenticated;
+  tk := public.widget_gerar_token();
+  perform set_config('request.jwt.claims', claims_anon, true);
+  set local role anon;
+  res := public.widget_resumo(tk, h);
+  if strpos(res::text, 'VAULT-SECRETO') > 0 or strpos(res::text, 'CIFRADO-DE-E') > 0 then
+    raise exception 'FALHA: widget_resumo devolveu conteúdo do Vault: %', res;
+  end if;
+
+  -- Lápide de nota vale como nos outros tipos, e E segue intacta.
+  perform set_config('request.jwt.claims', claims_e, true);
+  set local role authenticated;
+  update public.registros set dados = '{}', apagado = true, atualizado_em = now() + interval '1 second' where tipo = 'vault' and id = 'v2';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FALHA: E não conseguiu gravar a lápide da própria nota'; end if;
+  select count(*) into n from public.registros where tipo in ('vaultmeta', 'vault') and not apagado;
+  if n <> 2 then raise exception 'FALHA: E devia ter 2 linhas ativas do Vault, tem %', n; end if;
+  reset role;
+end;
+$$;
+
 -- Numa transação com erro este select também falha: ele não mostra sucesso falso.
 select 'Todos os testes de RLS passaram.' as resultado;
 

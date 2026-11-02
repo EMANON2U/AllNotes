@@ -14,7 +14,7 @@
     : '<script src="dados.exemplo.js"><\/script><script src="dados.local.js"><\/script>');
   if (!ativa) return;
 
-  const VERSAO_TERMOS = '2026-11-02.2'; // suba ao mudar termos.html ou privacidade.html
+  const VERSAO_TERMOS = '2026-11-02.3'; // suba ao mudar termos.html ou privacidade.html
   const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
   const ESPERA_REENVIO = 60;
   const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
@@ -249,6 +249,7 @@
   // Conta que não existe mais (apagada em outro aparelho): os dados dela saem deste navegador, como a tela de exclusão promete.
   // A cópia de antes do login não é da conta e fica onde está.
   async function sessaoEncerrada(excluida) {
+    App.vault.travar();
     saindo = true;
     App.sync.parar();
     await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
@@ -557,6 +558,7 @@
   }
 
   async function sair(forcar) {
+    App.vault.travar();
     if (!forcar) {
       avisoAjustes(App.t('Enviando alterações…'));
       await Promise.race([App.sync.enviarAgora(), pausa(8000)]);
@@ -583,6 +585,7 @@
     location.reload();
   }
   async function excluir() {
+    App.vault.travar();
     const b = secaoAjustes && secaoAjustes.querySelector('[data-conta="excluir-mesmo"]');
     if (b) b.disabled = true;
     avisoAjustes(App.t('Excluindo…'));

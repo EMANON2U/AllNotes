@@ -369,6 +369,32 @@
     });
     return { ...o, widgets };
   };
+  // Vault (js/vault.js): aqui só o formato do que está em claro. Tudo é recusado, nunca consertado: salt, iv e ct em base64 com tamanho exato ou limitado,
+  // iter dentro da faixa. iter abaixo do mínimo é recusado para um registro adulterado não enfraquecer a próxima cifragem. Campo fora da lista não passa.
+  const VAULT_ITER_MIN = 600000, VAULT_ITER_MAX = 10000000, VAULT_CT_MAX = 220000; // VAULT_CT_MAX em caracteres: cabe no limite de registro de sync.js
+  const b64Bytes = s => (typeof s === 'string' && s.length > 0 && s.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(s)
+    ? s.length / 4 * 3 - (s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0) : -1);
+  const instante = v => { const n = typeof v === 'string' ? ms(v) : 0; return n ? new Date(n).toISOString() : null; };
+  function limparVaultMeta(o) {
+    if (!objeto(o) || !objeto(o.verificador) || b64Bytes(o.salt) !== 16 || !Number.isInteger(o.iter) || o.iter < VAULT_ITER_MIN || o.iter > VAULT_ITER_MAX) return null;
+    const { iv, ct } = o.verificador, t = instante(o.atualizadoEm);
+    if (b64Bytes(iv) !== 12 || b64Bytes(ct) < 16 || ct.length > 512 || !t) return null;
+    return { salt: o.salt, iter: o.iter, verificador: { iv, ct }, atualizadoEm: t };
+  }
+  function limparVaultNota(o) {
+    if (!objeto(o) || typeof o.id !== 'string' || !ID_OK.test(o.id) || b64Bytes(o.iv) !== 12 || b64Bytes(o.ct) < 16 || o.ct.length > VAULT_CT_MAX) return null;
+    const criadoEm = instante(o.criadoEm), atualizadoEm = instante(o.atualizadoEm);
+    if (!criadoEm || !atualizadoEm || (o.excluidoEm != null && !instante(o.excluidoEm))) return null;
+    return { id: o.id, iv: o.iv, ct: o.ct, criadoEm, atualizadoEm, excluidoEm: o.excluidoEm == null ? null : instante(o.excluidoEm) };
+  }
+  // Vault inteiro (arquivo ou disco): sem meta válida não há como abrir, então é null; nota ruim sai e o resto fica.
+  function limparVault(v, local) {
+    const meta = limparVaultMeta(v);
+    if (!meta) return null;
+    const bruto = Array.isArray(v.entradas) ? v.entradas : [];
+    if (!local && bruto.length > LIMITE_LISTA) throw new Error('lista grande demais');
+    return { ...meta, entradas: [...new Map(bruto.map(limparVaultNota).filter(Boolean).map(n => [n.id, n])).values()] };
+  }
   // Devolve cópia limpa do registro, ou null se não dá para aproveitar. `local`: estado do próprio navegador, sem o limite de tamanho do banco.
   function validarRegistro(tipo, dados, local) {
     if (!objeto(dados)) return null;
@@ -377,6 +403,8 @@
       try { bytes = new Blob([JSON.stringify(dados)]).size; } catch (err) { return null; }
       if (bytes > LIMITE_REGISTRO) return null;
     }
+    if (tipo === 'vaultmeta') return limparVaultMeta(dados);
+    if (tipo === 'vault') return limparVaultNota(dados);
     const o = limparJSON(dados);
     if (CAMPOS[tipo]) return limparColecao(tipo, o);
     if (tipo === 'categorias') return limparCategorias(o);
@@ -403,6 +431,7 @@
     const o = { versao: 3, janelas: lista(bruto.janelas, 'janela'), itens: lista(bruto.itens, 'item'), projetos: lista(bruto.projetos, 'projeto'),
       categorias: validarRegistro('categorias', bruto.categorias, local) || {} };
     for (const t of ['prefs', 'perfil', 'painel']) { const r = validarRegistro(t, bruto[t], local); if (r) o[t] = r; }
+    o.vault = limparVault(bruto.vault, local); // sempre presente: higienizar espalha o bruto antes, e o que não passou não pode ficar
     return o;
   }
 
@@ -497,6 +526,7 @@
     if (!e.categorias || typeof e.categorias !== 'object') e.categorias = {};
     if (!Array.isArray(e.itens)) e.itens = [];
     if (!Array.isArray(e.projetos)) e.projetos = [];
+    if (e.vault === undefined) e.vault = null;
     if (!e.perfil || typeof e.perfil !== 'object') e.perfil = {};
     if (typeof e.perfil.nome !== 'string') e.perfil.nome = '';
     if (!e.prefs || typeof e.prefs !== 'object') e.prefs = {};
@@ -553,7 +583,19 @@
   const lido = k => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (err) { return null; } };
   // Estado lido do disco passa pela mesma limpeza de um arquivo importado (ids e cores viram atributos no HTML), mas sem o limite de
   // tamanho do banco: registro grande e válido fica. Sem conserto, vale o estado como veio.
-  const higienizar = bruto => { try { return { ...bruto, ...limparEstado(bruto, true) }; } catch (err) { return bruto; } };
+  // Vault em disco com algo que não passou na validação: o que sai fica numa cópia à parte (é só texto cifrado), para nada se perder em silêncio.
+  const CHAVE_VAULT_ILEGIVEL = 'organizador-v3-vault-ilegivel';
+  const guardarVaultIlegivel = (bruto, limpo) => {
+    if (!bruto || (limpo && Array.isArray(bruto.entradas) && limpo.entradas.length === bruto.entradas.length)) return;
+    try { if (localStorage.getItem(CHAVE_VAULT_ILEGIVEL) === null) localStorage.setItem(CHAVE_VAULT_ILEGIVEL, JSON.stringify(bruto)); } catch (err) { /* sem espaço */ }
+  };
+  const higienizar = bruto => {
+    try {
+      const limpo = limparEstado(bruto, true);
+      guardarVaultIlegivel(bruto.vault, limpo.vault);
+      return { ...bruto, ...limpo };
+    } catch (err) { return bruto; }
+  };
   // A chave do estado existe mas não foi lida (texto cortado por uma gravação parcial, versão de outro app): `bloqueada` impede gravar
   // por cima dela. O texto cru também vai para CHAVE_CORROMPIDO, sem trocar uma cópia que já esteja lá.
   const CHAVE_CORROMPIDO = 'organizador-v3-corrompido';
@@ -674,10 +716,15 @@
     e.itens.forEach(x => por('item', x.id, x, x.atualizadoEm));
     e.projetos.forEach(x => por('projeto', x.id, x, x.atualizadoEm));
     for (const t of UNICOS) if (e[t] !== undefined) por(t, 'geral', e[t], e.selos && e.selos[t]);
+    if (e.vault) { // só texto cifrado: a meta é um registro à parte, cada nota é outro
+      por('vaultmeta', 'geral', { salt: e.vault.salt, iter: e.vault.iter, verificador: e.vault.verificador, atualizadoEm: e.vault.atualizadoEm }, e.vault.atualizadoEm);
+      if (Array.isArray(e.vault.entradas)) e.vault.entradas.forEach(x => por('vault', x.id, x, x.atualizadoEm));
+    }
     return m;
   }
   const carimbar = (r, t) => {
     if (UNICOS.includes(r.tipo)) (App.estado.selos = App.estado.selos || {})[r.tipo] = t;
+    else if (r.tipo === 'vaultmeta') App.estado.vault.atualizadoEm = r.dados.atualizadoEm = t;
     else r.dados.atualizadoEm = t;
     r.t = t;
   };
@@ -703,14 +750,17 @@
     }
     if (mudados.length || apagados.length) App.emit('registros:mudaram', { mudados, apagados });
   }
-  const colecao = (e, tipo) => (tipo === 'item' ? e.itens : tipo === 'projeto' ? e.projetos : e.janelas);
+  const colecao = (e, tipo) => (tipo === 'item' ? e.itens : tipo === 'projeto' ? e.projetos : tipo === 'vault' ? e.vault.entradas : e.janelas);
   const trocaInterna = (destino, origem) => { for (const k of Object.keys(destino)) if (!(k in origem)) delete destino[k]; Object.assign(destino, origem); };
 
   // Outra aba gravou e esta ainda não processou o evento 'storage': gravar o estado inteiro apagaria o que ela fez.
   // Antes de gravar, traz para a memória o registro que só existe no disco (criado lá) e o que a outra aba editou sem esta mexer.
   // Apagado lá não volta a sumir aqui por este caminho: a lápide já está na fila compartilhada e o próximo pull confirma.
   function adotar(e, d, atual) {
-    if (UNICOS.includes(d.tipo)) {
+    if (d.tipo === 'vault' && !e.vault) return; // nota sem meta não abre: o próximo pull a traz junto com a meta
+    if (d.tipo === 'vaultmeta') {
+      e.vault = { ...(e.vault || { entradas: [] }), ...d.dados };
+    } else if (UNICOS.includes(d.tipo)) {
       e[d.tipo] = d.dados;
       if (d.t !== NUNCA) (e.selos = e.selos || {})[d.tipo] = d.t;
     } else if (atual) trocaInterna(atual.dados, d.dados);
@@ -735,9 +785,9 @@
 
   App.registros = {
     NUNCA,
-    TIPOS: ['janela', 'categorias', 'prefs', 'painel', 'perfil', 'projeto', 'item'], // janelas e categorias antes dos itens que apontam para elas
+    TIPOS: ['janela', 'categorias', 'prefs', 'painel', 'perfil', 'projeto', 'item', 'vaultmeta', 'vault'], // janelas e categorias antes dos itens que apontam para elas; meta do Vault antes das notas
     validar: validarRegistro,
-    idValido: (tipo, id) => (UNICOS.includes(tipo) ? id === 'geral' : typeof id === 'string' && ID_OK.test(id)),
+    idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : typeof id === 'string' && ID_OK.test(id)),
     paraEnvio,
     mapa: () => registrosDe(App.estado),
     chave: () => chave,
@@ -771,6 +821,18 @@
       const e = App.estado;
       e.selos = e.selos || {};
       for (const r of lista) {
+        if (r.tipo === 'vaultmeta') { // lápide da meta = Vault apagado; meta nova mantém as notas, que chegam como registros próprios
+          e.vault = r.dados ? { ...(e.vault || { entradas: [] }), ...r.dados, atualizadoEm: r.t } : null;
+          continue;
+        }
+        if (r.tipo === 'vault') {
+          if (!e.vault) continue; // sem meta a nota não abre, e aparelho que apagou o Vault não a quer de volta
+          const atual = e.vault.entradas.find(x => x.id === r.id);
+          if (!r.dados) e.vault.entradas = e.vault.entradas.filter(x => x.id !== r.id);
+          else if (atual) trocaInterna(atual, { ...r.dados, id: r.id, atualizadoEm: r.t });
+          else e.vault.entradas.push({ ...r.dados, id: r.id, atualizadoEm: r.t });
+          continue;
+        }
         const unico = UNICOS.includes(r.tipo);
         if (!r.dados) {
           if (unico) { delete e[r.tipo]; delete e.selos[r.tipo]; }
@@ -822,9 +884,9 @@
       const usadas = new Set(itens.map(x => x.categoria));
       const categorias = {};
       for (const nome of Object.keys(e.categorias)) if (usadas.has(nome) || !CATEGORIAS_AMOSTRA.includes(nome)) categorias[nome] = e.categorias[nome];
-      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length;
+      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length + (e.vault ? e.vault.entradas.length : 0);
       if (!qtd && !e.perfil.nome) return null;
-      return { bruto, qtd, itens, projetos, janelas, categorias, nome: e.perfil.nome, prefs: e.prefs, painel: e.painel };
+      return { bruto, qtd, itens, projetos, janelas, categorias, nome: e.perfil.nome, prefs: e.prefs, painel: e.painel, vault: e.vault };
     },
     // Leva para a conta o que App.registros.anonimo devolveu. Por id, o mais novo vence; o rastreio anota o que precisa subir.
     trazer(a) {
@@ -846,6 +908,7 @@
       if (a.nome && !e.perfil.nome) e.perfil.nome = a.nome;
       if (!e.selos.prefs) Object.assign(e.prefs, paraEnvio('prefs', a.prefs));
       if (!e.selos.painel && a.painel) { e.painel = a.painel; e.selos.painel = u.agora(); }
+      if (!e.vault && a.vault) e.vault = a.vault; // conta com Vault próprio fica com o dela; o anônimo segue na cópia de antes do login
       prepararEstado(e);
       App.salvar();
     },
@@ -854,7 +917,7 @@
       rastreando = false;
       chave = chaveBackup = null;
       try {
-        for (const k of Object.keys(localStorage)) if (k.startsWith(`${CHAVE}:${uid}`) || k.startsWith(`${CHAVE_BACKUP}:${uid}`) || k === 'organizador-tema') localStorage.removeItem(k);
+        for (const k of Object.keys(localStorage)) if (k.startsWith(`${CHAVE}:${uid}`) || k.startsWith(`${CHAVE_BACKUP}:${uid}`) || k === 'organizador-tema' || k === CHAVE_VAULT_ILEGIVEL) localStorage.removeItem(k);
       } catch (err) { /* sem armazenamento */ }
     }
   };
@@ -1193,6 +1256,7 @@
     bloqueada = false; // trocar é decisão explícita: o texto ilegível já está em CHAVE_CORROMPIDO
     if (!novo.perfil) novo.perfil = clone(App.estado.perfil); // perfil e preferências sobrevivem a importações sem eles
     if (!novo.prefs) novo.prefs = clone(App.estado.prefs);
+    if (!novo.vault) novo.vault = App.estado.vault || null; // arquivo sem Vault (ou com Vault recusado) não apaga o que está aqui
     // O registro do aceite dos termos é desta conta, não do arquivo: nem some nem é trocado por ele.
     novo.perfil = { ...novo.perfil };
     if (App.estado.perfil.aceite) novo.perfil.aceite = clone(App.estado.perfil.aceite); else delete novo.perfil.aceite;
@@ -1227,11 +1291,13 @@
         novo = limparEstado(obj);
         const bruto = ['janelas', 'itens', 'projetos'].reduce((s, c) => s + (Array.isArray(obj[c]) ? obj[c].length : 0), 0);
         descartados = Math.max(0, bruto - novo.janelas.length - novo.itens.length - novo.projetos.length);
+        if (obj.vault && !novo.vault) descartados++;
+        else if (novo.vault && Array.isArray(obj.vault.entradas)) descartados += Math.max(0, obj.vault.entradas.length - novo.vault.entradas.length);
       } else if (obj && Array.isArray(obj.tarefas) && obj.categorias && typeof obj.categorias === 'object') {
         novo = deV2(limparV2(obj));
         descartados = Math.max(0, obj.tarefas.length + (Array.isArray(obj.projetos) ? obj.projetos.length : 0) - novo.itens.length - novo.projetos.length);
       }
-      if (novo) return { ok: true, novo, resumo: { ...resumir(novo), descartados } };
+      if (novo) return { ok: true, novo, resumo: { ...resumir(novo), descartados, trocaVault: !!(novo.vault && App.estado.vault && novo.vault.salt !== App.estado.vault.salt) } };
     } catch (err) { /* cai em arquivo inválido */ }
     return { ok: false, erro: App.t('Arquivo inválido.') };
   };
@@ -1319,7 +1385,7 @@
       if (c === 'kanban') return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}`, corrigir: true }; // Kanban desligado nesta janela
       return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}` };
     }
-    if (['lixeira', 'gastos', 'ajustes'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
+    if (['lixeira', 'gastos', 'ajustes', 'vault'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
     return null;
   }
 

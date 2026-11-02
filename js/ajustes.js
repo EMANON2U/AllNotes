@@ -279,7 +279,7 @@
   const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
   const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
   const SECOES = [['conta', 'Conta'], ['aparencia', 'Aparência'], ['categorias', 'Categorias'], ['workspace', 'Workspace'], ['tarefas', 'Tarefas e lembretes'],
-    ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['iphone', 'iPhone'], ['legal', 'Legal']];
+    ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['iphone', 'iPhone'], ['legal', 'Legal']];
   let secao = 'conta';
   let confirmando = false;
   let importacao = null; // { pronto, origem: 'arquivo' | 'copia', em }: importação validada, à espera da confirmação com as contagens
@@ -307,6 +307,7 @@
       <p>${T(copia ? 'Isto troca tudo o que há aqui pela cópia de {data}. O estado de agora passa a ser a nova cópia.' : 'Isto troca tudo o que há aqui pelo conteúdo do arquivo. O estado de agora fica guardado e pode voltar em “Restaurar cópia”.', { data: quando })}${App.contaAtiva ? ' ' + T('A troca vale em todos os seus aparelhos.') : ''}</p>
       <ul class="aj-contagem">${linha('Itens', r.itens)}${linha('Projetos', r.projetos)}${linha('Janelas', r.janelas)}</ul>
       ${r.descartados ? `<p>${T('{n} registros do arquivo estão com problema e serão ignorados.', { n: r.descartados })}</p>` : ''}
+      ${r.trocaVault ? `<p>${T('O Vault daqui também será trocado pelo do arquivo, e a senha dele passa a valer.')}</p>` : ''}
       <div class="ajustes-acoes"><button type="button" class="botao perigo" data-aj="importar-sim">${T(copia ? 'Restaurar cópia' : 'Substituir')}</button>
         <button type="button" class="botao" data-aj="importar-nao">${T('Cancelar')}</button></div></div>`;
   }
@@ -421,6 +422,13 @@
               </div>`}
               <input type="file" accept="application/json,.json" hidden data-aj-arquivo>
               <p class="aviso" role="status" data-aj-msg></p>
+              <p class="subtitulo">${T('As notas do Vault entram no arquivo exportado só como texto cifrado: sem a senha, ninguém as lê.')}</p>
+            </section>`)}
+          ${painel('vault', `<section class="cartao">
+              <h2>${T('Vault')}</h2>
+              <p class="subtitulo">${T('O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.')}</p>
+              <label class="aj-campo">${T('Travar depois de')}
+                <select data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${T('{n} min', { n: m })}</option>`).join('')}</select></label>
             </section>`)}
           ${App.contaAtiva ? painel('iphone', '<section class="cartao" data-aj-iphone></section>') : ''}
           ${painel('legal', `<section class="cartao">
@@ -588,6 +596,12 @@
           App.estado.prefs.tema = t.value;
           App.salvar();
           atualizarAviso(raiz);
+          return;
+        }
+        if (t.matches('[data-aj-vault]')) {
+          if (!App.vault.MINUTOS.includes(Number(t.value))) { t.value = String(App.vault.minutos()); return; }
+          App.estado.prefs.vaultMinutos = Number(t.value);
+          App.salvar();
           return;
         }
         if (t.matches('[data-aj-novo]')) {

@@ -1,0 +1,42 @@
+/* Vault: telas de criar e destravar, lista de notas, folha. Cores só por tokens. */
+.vault { max-width: 760px; margin: 0 auto; min-width: 0; }
+.vault .cartao { margin-bottom: var(--esp-4); }
+.vault .cabeca-ctl .botao { display: inline-flex; align-items: center; gap: 6px; }
+.vault .cabeca-ctl .botao svg { width: 16px; height: 16px; }
+
+.vault input[type=password], .vault input[type=search], .vault input[type=text], .vault-folha input[type=password] {
+  width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--linha); border-radius: var(--raio-s);
+  background: var(--card2); color: var(--fg); font-size: 16px; font-weight: 400;
+}
+.vault input:focus-visible, .vault-folha input[type=password]:focus-visible { outline: 0; border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
+.vault-busca { margin-bottom: var(--esp-3); }
+
+.vault-aviso { margin: var(--esp-3) 0 0; padding: var(--esp-3); border: 1px solid var(--alerta); border-radius: var(--raio-s); color: var(--fg); font-size: 14px; line-height: 20px; }
+.vault [data-vault-recusado] .vault-aviso { margin: 0 0 var(--esp-3); }
+.vault-ciente { display: flex; align-items: flex-start; gap: 10px; margin-top: var(--esp-4); font-size: 14px; line-height: 20px; cursor: pointer; }
+.vault-ciente input { flex: none; margin-top: 3px; }
+.vault-ciente span { min-width: 0; }
+
+.vault-lista { list-style: none; margin: 0 0 var(--esp-3); padding: 0; }
+.vault-lista .vazio { padding: 40px 16px; }
+.vault-nota { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s); margin-bottom: var(--esp-2); }
+.vault-nota-linha { display: flex; align-items: center; gap: 12px; padding-right: 14px; min-width: 0; }
+.vault-nota-linha > .link { flex: none; }
+.vault-nota-abrir { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-align: left; }
+button.vault-nota-abrir:hover { background: var(--card2); }
+.vault-nota-titulo { font-size: 15px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+.vault-nota-data { font-size: 13px; line-height: 18px; color: var(--fg2); overflow-wrap: anywhere; }
+.vault-nota-erro .vault-nota-titulo { color: var(--erro); }
+.vault-nota-confirma { padding: 0 14px 12px; }
+.vault-nota-confirma p { margin: 0; font-size: 14px; }
+.vault-nota-rodape { margin-bottom: var(--esp-4); }
+
+.vault-folha textarea { min-height: 40vh; }
+.vault-folha .aviso:empty { display: none; }
+.vault-folha .md-previa { overflow-wrap: anywhere; }
+.vault-folha-senhas .aj-campo:first-child { margin-top: 0; }
+
+@media (max-width: 720px) {
+  .vault .cabeca-ctl { justify-content: flex-start; }
+  .vault-folha textarea { min-height: 45vh; }
+}

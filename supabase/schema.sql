@@ -17,7 +17,7 @@ alter table public.registros add column if not exists recebido_em timestamptz no
 
 alter table public.registros drop constraint if exists registros_tipo_valido;
 alter table public.registros add constraint registros_tipo_valido
-  check (tipo in ('item', 'projeto', 'janela', 'categorias', 'prefs', 'painel', 'perfil'));
+  check (tipo in ('item', 'projeto', 'janela', 'categorias', 'prefs', 'painel', 'perfil', 'vaultmeta', 'vault'));
 
 alter table public.registros drop constraint if exists registros_id_tamanho;
 alter table public.registros add constraint registros_id_tamanho

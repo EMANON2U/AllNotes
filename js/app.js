@@ -59,6 +59,7 @@
         </div>
         <div class="rail-grupo rodape">
           ${itemRail('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
+          ${itemRail('vault', '#/vault', App.t('Vault'), 'cadeado')}
           ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
           ${itemRail('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
         </div>`;
@@ -145,7 +146,7 @@
     const rotulo = App.t(j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
     fab.setAttribute('aria-label', rotulo);
     fab.title = rotulo;
-    fab.hidden = !App.rota;
+    fab.hidden = !App.rota || App.rota.visao === 'vault'; // no Vault o "+" criaria uma tarefa comum, sem cifra, onde a pessoa espera uma nota protegida
   }
   fab.addEventListener('click', () => {
     const j = janelaDaRota();

@@ -16,9 +16,10 @@ Vale quando `js/config.js` está preenchido. Com os campos vazios o app roda só
 | Relógio errado ou adulterado vencer para sempre | O gatilho do banco troca data mais de 5 minutos no futuro por agora |
 | Duas pessoas no mesmo navegador | `localStorage` separado por usuário; Sair apaga o que é da conta |
 | Encher o banco | Limite de 256 KB por registro e cota por pessoa de 20 mil registros ativos, 200 mil lápides (`lapides`, contadas à parte) ou 50 MB (`public.uso` e gatilho `registros_cota`). Escrito e coberto por `teste-rls.sql`, mas só vale depois que o teste passar no seu projeto. Contas criadas em massa continuam possíveis: ver CAPTCHA e "Confirm email" abaixo |
+| Quem administra o banco ler notas privadas | Vault: título e conteúdo cifrados no navegador; o servidor só guarda texto cifrado. Limites em "Vault" abaixo |
 | Perder o iPhone ou vazar o código do widget e do atalho | Código separado do login, revogável, que só lê as próximas tarefas e adiciona tarefas (até 60 por hora); no banco fica só o hash. Detalhes em "Código do iPhone" abaixo |
 
-Fora do escopo: navegador ou aparelho comprometido, extensões maliciosas, a própria pessoa alterar os dados dela (o servidor só garante que ela não alcança os dos outros). Os dados ficam no Supabase sem criptografia de ponta a ponta: quem administra o projeto consegue lê-los.
+Fora do escopo: navegador ou aparelho comprometido, extensões maliciosas, a própria pessoa alterar os dados dela (o servidor só garante que ela não alcança os dos outros). Fora do Vault, os dados ficam no Supabase sem criptografia de ponta a ponta: quem administra o projeto consegue lê-los.
 
 ## O que a RLS garante
 
@@ -71,6 +72,30 @@ O widget (Scriptable) e o atalho (Atalhos) não recebem a sessão de login. Usam
 - `gen_random_uuid()` e `sha256()` são nativos do Postgres 13 ou mais; o Supabase atual atende. Não se usa `pgcrypto`.
 - A chave pública (`anon` / `publishable`) é necessária no iPhone só para passar pelo gateway do Supabase; não dá acesso a dados. Com chave antiga (JWT, começa com `eyJ`), o script também manda `Authorization: Bearer`; com chave `publishable`, só `apikey`. Qual combinação o gateway do seu projeto aceita não foi testado.
 - O corpo do pedido (`POST`) leva o código; ele não vai na URL. Se o Supabase registra corpos de pedido nos logs da API do seu plano, não foi verificado.
+
+## Vault (notas cifradas no navegador)
+
+**Passo obrigatório ao atualizar um projeto existente:** rode de novo `supabase/schema.sql` (idempotente) no SQL Editor e depois `supabase/teste-rls.sql`. É o que acrescenta `vaultmeta` e `vault` à restrição `registros_tipo_valido`. Sem isso o banco recusa as linhas com `23514`: o Vault funciona neste navegador, nada se perde, e a tela avisa para rodar o SQL. Ao recarregar a página depois de rodar, o que foi recusado sobe sozinho.
+
+**Como funciona:** PBKDF2-SHA-256 com 600 mil iterações e salt aleatório de 16 bytes deriva uma chave AES-GCM de 256 bits não extraível. Cada cifragem usa IV aleatório de 12 bytes novo, e o id da nota entra como dado autenticado. Um verificador cifrado separa senha errada de dado bom. Valor de `iter` abaixo de 600 mil (ou acima de 10 milhões) é recusado na importação e no pull.
+
+**O que protege**
+
+- Quem administra o banco, quem lê um backup ou um vazamento dele, e quem abre o `localStorage` ou um arquivo exportado não leem título nem conteúdo. A segurança depende da força da senha: quem tem o texto cifrado pode tentar adivinhar offline, e o custo por tentativa é o do PBKDF2.
+- Texto cifrado alterado, truncado ou movido de uma nota para outra não abre: a nota aparece como ilegível, sem derrubar a tela e sem ser apagada.
+- Com o Vault travado (por botão, depois de 1 a 30 minutos sem uso, ao sair da conta ou ao recarregar), o app descarta a referência à chave e ao texto aberto, e limpa a tela.
+- A prévia usa `App.md.html(texto, { videos: false })`: nada no Vault cria conexão com terceiros sozinho. Um link só abre se a pessoa clicar nele, com `noreferrer`.
+- O texto aberto não vai para busca global, Início, Gastos, menu de contexto, avisos, Lixeira nem para as funções do iPhone.
+
+**O que não protege**
+
+- **Esquecer a senha perde o conteúdo para sempre.** Não há recuperação por ninguém.
+- **O código vem do servidor.** Quem controla a hospedagem pode entregar um JavaScript que copia a senha na próxima abertura. Isto protege contra leitura do banco, não contra quem altera o app publicado. Origem própria (passo 2 de "Antes de abrir ao público") importa mais aqui.
+- Aparelho ou navegador comprometido, extensão maliciosa e script injetado na página enquanto o Vault está destravado. JavaScript também não garante apagar a memória: "limpar" significa soltar as referências, e o coletor de lixo decide quando.
+- Metadados continuam em claro: id de cada nota, datas, quantidade de notas e tamanho aproximado do conteúdo.
+- O servidor não lê, mas pode apagar notas ou devolver uma versão antiga de uma nota. Quem tem a sessão aberta pode usar "Apagar Vault" sem a senha: essa é a única saída de quem a esqueceu.
+- Mais novo vence, por nota. Uma edição offline feita com a senha antiga em outro aparelho, depois de "Trocar senha", pode subir por cima e ficar ilegível com a nova senha. Ela não some, mas só abriria com um verificador antigo que não existe mais. Trave os outros aparelhos antes de trocar a senha.
+- A cópia de segurança da última importação (`organizador-v3-backup:<uid>`) e arquivos exportados guardam o texto cifrado de antes. Trocar a senha não recifra essas cópias: quem tem uma delas e a senha antiga ainda abre as notas daquela época.
 
 ## Configuração, nesta ordem
 

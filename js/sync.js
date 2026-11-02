@@ -58,6 +58,7 @@
   const ehSessao = e => e.status === 401 || e.status === 403 || e.code === 'PGRST301' || e.code === 'PGRST303' || e.code === '42501' || e.code === '23503';
   const ehDado = e => /^2[23]/.test(String(e.code || '')) && e.code !== '23503'; // 22xxx e 23xxx: o problema é a linha, não a conexão
   const ehCota = e => e.code === '23514' && /cota_excedida/i.test(e.message || ''); // gatilho registros_cota em supabase/schema.sql
+  const ehTipoRecusado = e => e.code === '23514' && /registros_tipo_valido/i.test(e.message || ''); // banco ainda sem os tipos do Vault: falta rodar schema.sql de novo
   function marcarCota(v) {
     if (v === cotaExcedida) return;
     cotaExcedida = v;
@@ -258,8 +259,10 @@
     const m = lerMeta();
     m.rejeitados[lote[0].k] = lote[0].atualizado_em;
     if (ehCota(e)) { m.cota = true; m.cotaEm = Date.now(); } // o dado continua aqui; só não sobe até haver espaço
+    if (ehTipoRecusado(e)) m.tipoRecusado = true; // idem: tenta de novo ao abrir o app (ver iniciar)
     gravarMeta(m);
     if (m.cota) marcarCota(true);
+    if (m.tipoRecusado) App.emit('sync:vaultRecusado');
     console.warn('Registro recusado pelo banco', lote[0].k, e.code);
     return undefined;
   }
@@ -389,6 +392,12 @@
       uid = id;
       ativo = true;
       marcarCota(!!lerMeta().cota); // recusa por limite de antes de recarregar: avisa de novo
+      const meta = lerMeta();
+      if (meta.tipoRecusado) { // o dono pode ter rodado schema.sql de novo: o que foi recusado por tipo tenta subir outra vez
+        for (const k of Object.keys(meta.rejeitados)) if (k.startsWith('vault')) delete meta.rejeitados[k];
+        delete meta.tipoRecusado;
+        gravarMeta(meta);
+      }
       clearInterval(timerPull);
       timerPull = setInterval(() => { if (!document.hidden) pedir(true); }, INTERVALO);
       return pedir(true);
@@ -401,6 +410,7 @@
     },
     ativo: () => ativo,
     cotaExcedida: () => cotaExcedida,
+    vaultRecusado: () => !!lerMeta().tipoRecusado,
     jaSincronizou: () => lerMeta().completo,
     enviarAgora: () => pedir(false),
     temPendencias,

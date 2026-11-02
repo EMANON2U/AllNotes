@@ -30,6 +30,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/atalhos.js` | fase 4 | Atalhos de teclado e janela `?` (`App.atalhos`) |
 | `js/markdown.js`, `css/markdown.css` | conteúdo | `App.md.html(texto, { videos })`: Markdown seguro das notas (escapa tudo antes de formatar; links só http/https/mailto com `rel="noopener noreferrer nofollow"` e `target="_blank"`; títulos, negrito, itálico, riscado, código, citação, listas, tarefas só leitura, régua). Com `videos` (padrão `true`), linha só com link do YouTube ou Vimeo vira cartão neutro sem requisição; o clique cria o iframe (`youtube-nocookie.com` / `player.vimeo.com`, `sandbox`, `referrerpolicy`, 16:9). Usado nas notas da lista e do detalhe do projeto, e na prévia do formulário |
 | `js/fotos.js` | conteúdo | `App.fotos`: widget de fotos do Início, até 4 por conta (`MAX`). `processar(arquivo)` valida cabeçalho + `createImageBitmap`, reduz a 1600 px e regrava JPEG (≤ 2 MB, sem SVG). Com conta: bucket privado `fotos`, pasta `<uid>/` (`supabase/fotos.sql`, prova em `supabase/teste-fotos.sql`); sem conta: IndexedDB `allnotes-fotos`. `carregar/adicionar/remover/liberar/lista/falha/aoMudar`; URLs de blob revogadas em `liberar()`. `removerTodasDaConta` roda em `conta.js` antes de `excluir_minha_conta` |
+| `js/vault.js`, `css/vault.css` | vault | Visão `#/vault`: notas cifradas no navegador (`App.vault`). Chave e texto aberto só na memória do módulo. Validação de formato em `core.js`; ameaças em `SEGURANCA.md` |
 | `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seções Conta e iPhone de Ajustes |
 | `js/sync.js` | conta | Sincronização; só carrega com conta |
 | `js/vendor/supabase-2.117.3.js` | conta | Biblioteca (global `supabase`); não editar; só carrega com conta |
@@ -40,14 +41,18 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `markdown.js`, `fotos.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `ajustes.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` registra a visão `ajustes` e precisa vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `markdown.js`, `fotos.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `ajustes.js`, `vault.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
 ## Dados (`localStorage['organizador-v3']`)
 
 ```js
-estado = { versao: 3, janelas: [], categorias: {}, itens: [], projetos: [] }
+estado = { versao: 3, janelas: [], categorias: {}, itens: [], projetos: [], vault: null }
+
+// Vault (js/vault.js): null, ou só o que pode ficar em claro. Base64 em salt (16 bytes), iv (12 bytes) e ct (no mínimo 16 bytes; nota até 220000 caracteres).
+vault = { salt, iter /*600000 a 10000000*/, verificador: { iv, ct }, atualizadoEm, entradas: [{ id, iv, ct /*título e conteúdo juntos, JSON { t, c }*/, criadoEm, atualizadoEm, excluidoEm /*sempre null nesta versão; apagar tira a nota da lista e gera lápide*/ }] }
+// Texto aberto nunca entra em estado. Preferência estado.prefs.vaultMinutos: 1, 5, 15 ou 30 (padrão 5; ausente até alguém mudar em Ajustes).
 
 janela = { id, nome, tipo: 'tarefas'|'projetos'|'custom', icone, cor, ordem, kanbanAtivo /*bool, padrão true; false esconde o Kanban e a alternância Lista/Kanban da janela (rota /kanban cai na lista) sem apagar nada; com false a lista mostra também itens que só estavam no Kanban*/,
            visao: 'lista'|'kanban'|'grade',            // última visão usada
@@ -128,7 +133,8 @@ App.menu = { abrir(x, y, itens, origem), fechar(), aberto() }   // menu.js: iten
 App.atalhos = { lista(), abrirAjuda() }        // atalhos.js: lista() = [[tecla, descrição]], a mesma de Ajustes > Atalhos
 App.toast(msg, { acao: { rotulo, fn } })      // excluir mostra "Desfazer"
 App.registrarVisao(id, { titulo, render(el, params) })
-App.ir(rota)                                   // hash: #/inicio, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes
+App.vault = { MINUTOS, minutos(), disponivel(), aberto(), travar(), _inatividadeTeste(ms) }   // vault.js. Não expõe chave nem texto; _inatividadeTeste só serve ao teste de navegador
+App.ir(rota)                                   // hash: #/inicio, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes, #/vault
                                                // <id> sempre vai por encodeURIComponent ao montar a rota (o id pode ter '/', '#', '?', '%'); o roteador decodifica
 App.travas = { layout(), cards(), html(), definir(chave, bool) }   // travas.js. layout()/cards() leem prefs; html() devolve o botão de cadeado (+ menu aberto) para o cabeçalho; definir('layout'|'cards', bool) grava e redesenha. Quem arrasta algo consulta antes de iniciar o gesto
 App.busca                                      // texto da busca da navbar (string)
@@ -144,7 +150,7 @@ App.contaAtiva                                 // definido por conta.js antes de
 App.redesenhar()                               // redesenha a visão atual depois de dados chegarem de fora, sem subir a página
 App.registros = { NUNCA, TIPOS, validar(tipo, dados), paraEnvio(tipo, dados), mapa(), chave(),
                   abrir(uid), recarregar(), gravacaoFalhou(), aplicar(lista), carimbar(chave, t), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js
-App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), temPendencias(), cotaExcedida(),
+App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), temPendencias(), cotaExcedida(), vaultRecusado(),
              situacao(), definir(s), anonimoPendente(), responderAnonimo(anon, sim) }  // sync.js
 App.conta = { iniciar(), montarAjustes(secaoConta, secaoIphone), verificarSessao() }   // conta.js; as duas seções são elementos de Ajustes
 App.lixeira = { purgar() }                                                             // lixeira.js; conta.js chama em executarPosPull
@@ -155,7 +161,7 @@ App.avisarArmazenamento()                      // disco cheio ou bloqueado: emit
 App.u.tem(obj, chave)                          // Object.hasOwn para valor guardado que vira chave de tabela; use no lugar de obj[valor]
 App.u.localInvalido(texto)                     // pasta de projeto só com letras, dígitos, espaço e \ / : . _ - ( ): aspas retas ou curvas, crase, $, ;, |, & e quebras nunca viram comando
 // Eventos: 'registros:mudaram' { mudados: [chave], apagados: [{ k, t }] }, 'sync:situacao' 'sincronizado'|'sincronizando'|'offline'|'erro',
-//          'sync:cota' boolean (limite da conta atingido), 'armazenamento:falhou'
+//          'sync:cota' boolean (limite da conta atingido), 'sync:vaultRecusado' (banco sem os tipos do Vault), 'armazenamento:falhou'
 ```
 
 **Armazenamento neste navegador**
@@ -163,14 +169,15 @@ App.u.localInvalido(texto)                     // pasta de projeto só com letra
 | Chave | Conteúdo |
 | --- | --- |
 | `organizador-v3:<uid>` | Estado da conta; `estado.selos` guarda as datas de categorias, prefs, painel e perfil |
-| `organizador-v3:<uid>:sync` | `{ pendentes, lapides, rejeitados, cursor, completo, cota?, cotaEm? }`: a fila sobrevive a recarregar |
+| `organizador-v3:<uid>:sync` | `{ pendentes, lapides, rejeitados, cursor, completo, cota?, cotaEm?, tipoRecusado? }`: a fila sobrevive a recarregar |
+| `organizador-v3-vault-ilegivel` | Só texto cifrado: cópia única do Vault lido do disco quando algo nele não passou na validação; o estado segue sem o que falhou. Sair apaga |
 | `organizador-v3-backup:<uid>` (e `:em`) | Única cópia, do estado antes da última importação ou restauração, e a data dela; lida por "Restaurar cópia" |
 | `organizador-tema` | Só o tema, para `tema-inicial.js` não piscar |
 | `organizador-conta` | `{ id, email }`, para abrir offline com token vencido |
 | `organizador-v3`, `organizador-v3-anonimo-backup`, `organizador-v3-migracao` | Dados de antes do login, cópia deles e a resposta à pergunta (uma vez por navegador) |
 | `organizador-v3-corrompido` | Só modo local: texto cru de `organizador-v3` quando a chave existe e não foi lida (JSON cortado, `versao` de outro app). Uma cópia que já esteja lá não é trocada |
 
-**Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, e um de cada `categorias`, `prefs`, `painel`, `perfil` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
+**Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, `vault` (uma nota), e um de cada `categorias`, `prefs`, `painel`, `perfil`, `vaultmeta` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
 
 **Regras**
 
@@ -197,6 +204,7 @@ App.u.localInvalido(texto)                     // pasta de projeto só com letra
 - Painel do Início (`estado.painel.widgets`): widget de `tipo` que esta versão não conhece fica no dado e só deixa de ser desenhado. Desenhar o Início não grava nada; só adicionar, remover, mover ou redimensionar widget grava (`gravar` em `inicio.js`, que devolve os desconhecidos ao fim da lista). Layout de formato antigo é normalizado em memória a cada desenho. Controles (alça de mover, remover, 8 alças de redimensionar: `n s e w ne nw se sw`) só existem no DOM no modo Personalizar e sem `travarLayout`. Ao soltar um gesto, usar o teclado ou remover, `fechar` (`inicio.js`) fecha os buracos: cada widget sobe e vai para a esquerda até encostar, e depois estica para a direita até o vizinho da faixa ou a borda (nunca encolhe nem sobrepõe); por isso o último widget de cada linha sempre chega à borda direita. Pelo teclado, a alça de mover troca de lugar com o vizinho em que o passo cai; a borda que o teclado mexe segue a seta.
 - Kanban: a última coluna `concluida` de uma janela não pode ser removida (o menu desabilita), e o formulário de janela exige ao menos uma coluna aberta e uma concluída.
 - Kanban, colunas: arrastam-se pelo cabeçalho (ou pela alça `.kb-alca`, que também aceita setas esquerda e direita) com a mesma mecânica do cartão (coluna `fixed`, marcador `.kb-col-fantasma`, vizinhas deslizam) e gravam com `App.janelas.atualizar(id, { colunas })` ao soltar. `travarLayout` tira alça e arraste das colunas e desabilita "Mover para a esquerda/direita"; `travarCards` desliga o arraste de cartões e o Alt + setas, e na lista a alça de reordenar "Sem data".
+- Vault: `vaultmeta` (salt, iter, verificador) e cada nota `vault` são registros separados, só com texto cifrado. Formato fora do esperado (base64, tamanhos, `iter` abaixo de 600000) é recusado por inteiro, sem conserto. Lápide de `vaultmeta` apaga o Vault deste aparelho. Nota que chega sem meta é ignorada. Salt diferente do da chave aberta (importação, outra aba, outro aparelho) trava na hora. Importar arquivo sem Vault mantém o daqui; arquivo com outro Vault troca, e a confirmação avisa. Criar Vault espera `jaSincronizou()`, para dois aparelhos não criarem dois verificadores. Banco sem os tipos (`23514` em `registros_tipo_valido`): a linha vai para `rejeitados`, `tipoRecusado` fica na meta, a tela avisa, e `App.sync.iniciar` tenta de novo a cada abertura. Notas apagadas não vão à Lixeira, que não consegue lê-las.
 - Tudo que vem de fora (arquivo importado, linha do pull) passa por `App.registros.validar`: ids e cores viram atributos e estilos no HTML das visões, então nada com aspas ou `<` entra. `__proto__`, `prototype` e `constructor` são descartados. Link com `javascript:`, `data:` ou `vbscript:` vira vazio.
 
 **Código do iPhone** (widget do Scriptable e atalho do Atalhos; ameaças em `SEGURANCA.md`)
@@ -232,9 +240,9 @@ Referência: vidro líquido da Apple, com acento furta-cor discreto. É uma ferr
 - **Superfícies**: `--card` vidro; `--card2` preenchimento neutro de hover e campos; `--card-hover` hover de botão; `--card-forte` denso sem blur (cartão do kanban, controles); `--card-solido` opaco (item arrastado); `--menu`, `--folha`, `--folha-topo` e `--vidro-suave` (coluna do kanban); `--chip` (chip e etiqueta sobre miniatura); `--tinta` botão primário de Conta.
 - Raios: `--raio-xs` 8, `--raio-s` 12, `--raio-m` 16, `--raio-l` 24, pílula 999px. Espaços: `--esp-1` a `--esp-6`. Profundidade: no claro, sombras em camadas (`--sombra-s`, `-m`, `-l`); no escuro, borda e brilho, com sombra só para assentar.
 - Movimento: pressionar = `scale(.98)` em `--dur-press`; hover curto em `--dur`; tudo respeita `prefers-reduced-motion`. Barras de rolagem finas com `--rolagem`, inclusive nas listas do kanban.
-- **Rail** (substitui o menu ☰): pílula de vidro fixa à esquerda (16px das bordas, 64px de largura, raio 32px). Topo: marca do app. Itens: Início, Tarefas, Projetos, janelas custom, `+` nova janela; embaixo: Gastos, Lixeira, Ajustes. Ícone `--fg2`; ativo = indicador 44px raio 14 em `--furta`; tooltip pílula `--vidro-escuro` à direita no hover/foco. ≤720px vira barra inferior flutuante horizontal com rolagem.
+- **Rail** (substitui o menu ☰): pílula de vidro fixa à esquerda (16px das bordas, 64px de largura, raio 32px). Topo: marca do app. Itens: Início, Tarefas, Projetos, janelas custom, `+` nova janela; embaixo: Gastos, Vault, Lixeira, Ajustes. Ícone `--fg2`; ativo = indicador 44px raio 14 em `--furta`; tooltip pílula `--vidro-escuro` à direita no hover/foco. ≤720px vira barra inferior flutuante horizontal com rolagem.
 - **Navbar**: pílula de vidro no topo do conteúdo, altura 56. Esquerda: busca. Centro: logo + "AllNotes". Direita: vazio, para a marca ficar centrada.
-- **Botão flutuante** (`#btnFab`): o único "novo" do app, em toda rota. Lista: `{ ...App.opcNovo(id), noLista: true, noKanban: false }`. Kanban: `{ janelaId: id, noLista: false, noKanban: true }`, e o "+" da coluna passa também a coluna. Janela de projetos (grade e kanban): `App.abrirProjeto(null)`. Outras rotas: `{ janelaId: 'tarefas' }`, com o lugar vindo de `prefs.destinoNovo`.
+- **Botão flutuante** (`#btnFab`): o único "novo" do app, em toda rota menos `#/vault` (lá criaria tarefa sem cifra; o Vault tem "Nova nota" próprio). Lista: `{ ...App.opcNovo(id), noLista: true, noKanban: false }`. Kanban: `{ janelaId: id, noLista: false, noKanban: true }`, e o "+" da coluna passa também a coluna. Janela de projetos (grade e kanban): `App.abrirProjeto(null)`. Outras rotas: `{ janelaId: 'tarefas' }`, com o lugar vindo de `prefs.destinoNovo`.
 - Cabeçalho de página: título 32px/700 + subtítulo `--fg2`; à direita, pílulas de filtro (ativa em `--furta`) e alternador Lista/Kanban.
 - Linha de tarefa limpa: círculo, título, `!!!` em `--alerta` se alta, data seguida da hora (`--erro` atrasada, `--acento-texto` hoje), etiqueta `Prazo dd/mm` (`--erro` se venceu e não foi feita). Detalhes só ao expandir. Linha focável (Enter/Espaço).
 - Cartões de projeto/janela: miniatura pastel com chip de ícone 44px no centro e etiqueta pílula no canto.
