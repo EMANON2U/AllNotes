@@ -2,8 +2,9 @@
 (function () {
   'use strict';
   const { esc, icone, cv, hoje } = App.u;
+  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
 
-  // Folha genérica: Cancelar · título · Salvar. aoSalvar(form) devolve false para manter aberta.
+  // Folha genérica: Cancelar · título · Salvar. `titulo` e `salvar` chegam já traduzidos. aoSalvar(form) devolve false para manter aberta.
   App.folha = function (opc) {
     const dlg = document.createElement('dialog');
     dlg.className = 'folha' + (opc.classe ? ' ' + opc.classe : '');
@@ -11,9 +12,9 @@
     dlg.setAttribute('aria-labelledby', idTit);
     dlg.innerHTML = `<form class="folha-form">
       <header class="folha-topo">
-        ${opc.salvar === null ? '<span></span>' : '<button type="button" class="link" data-fechar>Cancelar</button>'}
+        ${opc.salvar === null ? '<span></span>' : `<button type="button" class="link" data-fechar>${T('Cancelar')}</button>`}
         <h2 id="${idTit}">${esc(opc.titulo)}</h2>
-        ${opc.salvar === null ? '<button type="button" class="link forte" data-fechar>OK</button>' : `<button type="submit" class="link forte">${esc(opc.salvar || 'Salvar')}</button>`}
+        ${opc.salvar === null ? `<button type="button" class="link forte" data-fechar>${T('OK')}</button>` : `<button type="submit" class="link forte">${esc(opc.salvar || App.t('Salvar'))}</button>`}
       </header>
       <div class="folha-corpo">${opc.html || ''}</div>
     </form>`;
@@ -31,10 +32,10 @@
         box = document.createElement('div');
         box.className = 'folha-confirma';
         box.setAttribute('role', 'alertdialog');
-        box.setAttribute('aria-label', 'Descartar alterações?');
-        box.innerHTML = `<p>Descartar alterações?</p>
-          <div><button type="button" class="link perigo" data-descartar>Descartar</button>
-          <button type="button" class="link forte" data-continuar>Continuar editando</button></div>`;
+        box.setAttribute('aria-label', App.t('Descartar alterações?'));
+        box.innerHTML = `<p>${T('Descartar alterações?')}</p>
+          <div><button type="button" class="link perigo" data-descartar>${T('Descartar')}</button>
+          <button type="button" class="link forte" data-continuar>${T('Continuar editando')}</button></div>`;
         dlg.querySelector('.folha-topo').after(box);
         box.querySelector('[data-descartar]').addEventListener('click', () => dlg.close());
         box.querySelector('[data-continuar]').addEventListener('click', () => box.remove());
@@ -58,12 +59,15 @@
   };
 
   const opcoes = (lista, sel) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
-  const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${rotulo}</span>${ctl}</label>`;
-  const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${ph}">${esc(v || '')}</textarea></label>`;
-  const alfa = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
+  const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${T(rotulo)}</span>${ctl}</label>`;
+  const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}">${esc(v || '')}</textarea></label>`;
+  const alfa = (a, b) => String(a).localeCompare(String(b), App.u.locale);
   const num = v => v === '' || v == null ? null : Number(v);
+  // Nomes das cores e dos ícones (os ids são internos; o texto visível é traduzido)
+  const NOME_COR = { blue: 'Azul', indigo: 'Índigo', purple: 'Roxo', pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', yellow: 'Amarelo', green: 'Verde', teal: 'Verde-água', gray: 'Cinza' };
+  const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio' };
 
-  // Datas: texto dd/mm/aaaa com máscara + botão que abre o calendário nativo (input date escondido).
+  // Datas: texto na ordem da preferência (dd/mm/aaaa, mm/dd/yyyy, yyyy-mm-dd) com máscara + botão que abre o calendário nativo (input date escondido).
   const fmtData = s => !s ? '' : typeof App.u.fmtData === 'function' ? App.u.fmtData(s) : String(s).slice(0, 10).split('-').reverse().join('/');
   const lerData = t => {
     if (typeof App.u.lerData === 'function') return App.u.lerData(t);
@@ -73,16 +77,15 @@
     return d.getFullYear() === +m[3] && d.getMonth() === +m[2] - 1 && d.getDate() === +m[1] ? `${m[3]}-${m[2]}-${m[1]}` : null;
   };
   const ICONE_CAL = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>';
-  const campoData = (rotulo, nome, isoVal) => `<label class="campo campo-data"><span>${rotulo}</span>
-    <input type="text" name="${nome}" inputmode="numeric" placeholder="dd/mm/aaaa" maxlength="10" autocomplete="off" value="${esc(fmtData(isoVal))}">
-    <button type="button" class="cal-btn" data-cal aria-label="Abrir calendário" title="Abrir calendário">${ICONE_CAL}</button>
+  const campoData = (rotulo, nome, isoVal) => `<label class="campo campo-data"><span>${T(rotulo)}</span>
+    <input type="text" name="${nome}" inputmode="numeric" placeholder="${esc(App.u.modeloData())}" maxlength="10" autocomplete="off" value="${esc(fmtData(isoVal))}">
+    <button type="button" class="cal-btn" data-cal aria-label="${T('Abrir calendário')}" title="${T('Abrir calendário')}">${ICONE_CAL}</button>
     <input type="date" class="cal-nativo" tabindex="-1" aria-hidden="true"></label>`;
   const ligarDatas = raiz => raiz.querySelectorAll('.campo-data').forEach(c => {
     const txt = c.querySelector('input[type=text]'), nat = c.querySelector('.cal-nativo'), btn = c.querySelector('[data-cal]');
-    const validar = () => txt.setCustomValidity(!txt.value || lerData(txt.value) ? '' : 'Data inválida. Use dd/mm/aaaa ou dd/mm.');
+    const validar = () => txt.setCustomValidity(!txt.value || lerData(txt.value) ? '' : App.t('Data inválida. Use {completo} ou {curto}.', { completo: App.u.modeloData(), curto: App.u.modeloData(true) }));
     txt.addEventListener('input', () => {
-      const d = txt.value.replace(/\D/g, '').slice(0, 8);
-      txt.value = d.slice(0, 2) + (d.length > 2 ? '/' + d.slice(2, 4) : '') + (d.length > 4 ? '/' + d.slice(4) : '');
+      txt.value = App.u.maskData(txt.value);
       validar();
     });
     txt.addEventListener('blur', () => {
@@ -96,8 +99,8 @@
     nat.addEventListener('change', () => { txt.value = fmtData(nat.value); validar(); });
     validar();
   });
-  const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="Cor">${App.CORES.map(c =>
-    `<label style="--c:${cv(c)}" title="${c}"><input type="radio" name="cor" value="${c}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${c}</span></label>`).join('')}</div>`;
+  const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${App.CORES.map(c =>
+    `<label style="--c:${cv(c)}" title="${T(NOME_COR[c] || c)}"><input type="radio" name="cor" value="${c}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(NOME_COR[c] || c)}</span></label>`).join('')}</div>`;
   const linhas = (txt) => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean);
   const comEstado = (novas, antigas) => linhas(novas).map(t => ({ t, feito: !!antigas.find(a => a.t === t && a.feito) }));
 
@@ -114,20 +117,20 @@
     const colunasHtml = id => {
       const j = App.janela(id);
       const sel = (id === jId && v.coluna) || (opc.coluna && j.colunas.some(c => c.id === opc.coluna) && opc.coluna) || j.colunas.find(c => !c.concluida)?.id;
-      return opcoes(j.colunas.map(c => [c.id, c.nome]), sel);
+      return opcoes(j.colunas.map(c => [c.id, App.u.nomeColuna(j, c)]), sel);
     };
-    const PRIORIDADES = [['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa'], ['nenhuma', 'Sem prioridade']];
+    const PRIORIDADES = [['alta', App.t('Alta')], ['media', App.t('Média')], ['baixa', App.t('Baixa')], ['nenhuma', App.t('Sem prioridade')]];
     const resumo = !item ? '' : (() => {
       const proj = v.projetoId && projetos.find(p => p.id === v.projetoId);
       const prio = v.prioridade && v.prioridade !== 'nenhuma' && PRIORIDADES.find(([k]) => k === v.prioridade);
       const subsFeitas = (v.subtarefas || []).length;
       return [
         v.categoria ? v.categoria + (v.subcategoria ? ' › ' + v.subcategoria : '') : '',
-        prio ? prio[1] : '', v.lembrete || '', proj ? proj.nome : '',
+        prio ? prio[1] : '', v.lembrete ? App.u.fmtHora(v.lembrete) : '', proj ? proj.nome : '',
         v.valorMin != null || v.valorMax != null ? App.u.faixa(v.valorMin, v.valorMax) : '',
-        v.valorPago != null || v.pago ? (v.pago ? 'Pago' : 'Pago parcial') : '',
+        v.valorPago != null || v.pago ? App.t(v.pago ? 'Pago' : 'Pago parcial') : '',
         v.recorrencia ? App.u.repeticao(v.recorrencia) : '',
-        subsFeitas ? App.u.pl(subsFeitas, 'subtarefa', 'subtarefas') : '', v.notas ? 'Notas' : ''
+        subsFeitas ? App.u.pl(subsFeitas, 'subtarefa', 'subtarefas') : '', v.notas ? App.t('Notas') : ''
       ].filter(Boolean).join(' · ');
     })();
     const idMais = App.u.id('mais');
@@ -135,8 +138,8 @@
       ['subcategoria', 'Sublista'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
       ['repeticao', 'Repetição'], ['subtarefas', 'Subtarefas'], ...(janelasItens.length > 1 ? [['janela', 'Mover para']] : [])];
     const det = (id, nome, interno) => `<div class="det-campo" data-det="${id}" hidden>
-      <p class="ghead">${nome}</p>
-      <button type="button" class="det-x" data-det-rm="${id}" aria-label="Remover ${nome}" title="Remover">${icone('x')}</button>
+      <p class="ghead">${T(nome)}</p>
+      <button type="button" class="det-x" data-det-rm="${id}" aria-label="${T('Remover {nome}', { nome: App.t(nome) })}" title="${T('Remover')}">${icone('x')}</button>
       ${interno}</div>`;
     // Campos que já têm valor (ou vieram preenchidos) aparecem sozinhos.
     const colAberta = (App.janela(jId).colunas.find(c => !c.concluida) || {}).id;
@@ -150,32 +153,32 @@
     ].filter(Boolean));
     const html = `
       <div class="grupo">
-        <label class="campo pilha"><input name="titulo" placeholder="Título" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
+        <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
         ${campoData('Data', 'data', v.data || opc.data || '')}
       </div>
       <div class="mais-det">
         <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="${idMais}">
-          <span data-mais-txt>Mais detalhes</span>
+          <span data-mais-txt>${T('Mais detalhes')}</span>
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
         </button>
         ${resumo ? `<p class="mais-resumo">${esc(resumo)}</p>` : ''}
         <div class="mais-corpo" id="${idMais}"><div class="mais-in">
-          <div class="det-chips" role="group" aria-label="Campos extras">${[...DETALHES].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR')).map(([id, nome]) =>
-            `<button type="button" class="det-chip" data-chip="${id}" aria-pressed="false">${nome}</button>`).join('')}</div>
+          <div class="det-chips" role="group" aria-label="${T('Campos extras')}">${DETALHES.map(([id, nome]) => [id, App.t(nome)]).sort((a, b) => a[1].localeCompare(b[1], App.u.locale)).map(([id, nome]) =>
+            `<button type="button" class="det-chip" data-chip="${id}" aria-pressed="false">${esc(nome)}</button>`).join('')}</div>
         </div></div>
         <div class="det-lista">
       ${det('notas', 'Notas', `<div class="grupo">${area('notas', 'Notas', v.notas)}</div>`)}
       ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}</div>`)}
       ${det('prioridade', 'Prioridade', `<div class="grupo">${campo('Prioridade', `<select name="prioridade">${opcoes(PRIORIDADES, v.prioridade || 'nenhuma')}</select>`)}</div>`)}
       ${janelasItens.length > 1 ? det('janela', 'Mover para', `<div class="grupo">
-        ${campo('Mover para', `<select name="janelaId">${opcoes([...janelasItens].sort((a, b) => alfa(a.nome, b.nome)).map(j => [j.id, j.nome]), jId)}</select>`)}</div>`) : ''}
+        ${campo('Mover para', `<select name="janelaId">${opcoes(janelasItens.map(j => [j.id, App.u.nomeJanela(j)]).sort((a, b) => alfa(a[1], b[1])), jId)}</select>`)}</div>`) : ''}
       ${det('coluna', 'Status', `<div class="grupo">
         ${campo('Status', `<select name="coluna">${colunasHtml(jId)}</select>`)}</div>`)}
       ${det('lista', 'Lista', `<div class="grupo">
-        ${campo('Lista', `<select name="categoria">${opcoes([['', 'Nenhuma'], ...[...cats].sort(alfa).map(c => [c, c])], catSel)}<option value="__nova">Nova lista…</option></select>`)}
-        ${campo('Nome da lista', '<input name="novaLista" placeholder="Nova lista" autocomplete="off">', 'data-nova hidden')}</div>`)}
-      ${det('subcategoria', 'Sublista', `<div class="grupo">${campo('Sublista', `<input name="subcategoria" list="dlSubs" placeholder="Nenhuma" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
-      ${det('projeto', 'Projeto', `<div class="grupo">${campo('Projeto', `<select name="projetoId">${opcoes([['', 'Nenhum'], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
+        ${campo('Lista', `<select name="categoria">${opcoes([['', App.t('Nenhuma')], ...[...cats].sort(alfa).map(c => [c, c])], catSel)}<option value="__nova">${T('Nova lista…')}</option></select>`)}
+        ${campo('Nome da lista', `<input name="novaLista" placeholder="${T('Nova lista')}" autocomplete="off">`, 'data-nova hidden')}</div>`)}
+      ${det('subcategoria', 'Sublista', `<div class="grupo">${campo('Sublista', `<input name="subcategoria" list="dlSubs" placeholder="${T('Nenhuma')}" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
+      ${det('projeto', 'Projeto', `<div class="grupo">${campo('Projeto', `<select name="projetoId">${opcoes([['', App.t('Nenhum')], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
       ${det('valor', 'Valor previsto', `<div class="grupo">
         ${campo('Mínimo', `<input type="number" name="valorMin" min="0" step="any" placeholder="R$ 0" value="${v.valorMin ?? ''}">`)}
         ${campo('Máximo', `<input type="number" name="valorMax" min="0" step="any" placeholder="R$ 0" value="${v.valorMax ?? ''}">`)}</div>`)}
@@ -183,15 +186,15 @@
         ${campo('Valor pago', `<input type="number" name="valorPago" min="0" step="any" placeholder="R$ 0" value="${v.valorPago ?? ''}">`)}
         ${campo('Pago', `<input type="checkbox" name="pago" class="chave"${v.pago ? ' checked' : ''}>`)}</div>`)}
       ${det('repeticao', 'Repetição', `<div class="grupo">
-        ${campo('Repetir', `<select name="freq">${opcoes([['', 'Não repete'], ['diaria', 'Diária'], ['semanal', 'Semanal'], ['mensal', 'Mensal'], ['anual', 'Anual']], rec ? rec.freq : '')}</select>`)}
+        ${campo('Repetir', `<select name="freq">${opcoes([['', App.t('Não repete')], ['diaria', App.t('Diária')], ['semanal', App.t('Semanal')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
         ${campo('A cada', `<input type="number" name="intervalo" min="1" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}</div>`)}
       ${det('subtarefas', 'Subtarefas', `<div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'))}</div>`)}
         </div>
       </div>
-      ${item ? '<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>Excluir tarefa</button></div>' : ''}`;
+      ${item ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir tarefa')}</button></div>` : ''}`;
 
     App.folha({
-      titulo: item ? 'Editar tarefa' : 'Nova tarefa', html, classe: 'folha-edicao',
+      titulo: App.t(item ? 'Editar tarefa' : 'Nova tarefa'), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
         const subs = () => {
           const c = e.categorias[f.categoria.value];
@@ -206,7 +209,7 @@
         const abrirMais = abre => {
           mais.classList.toggle('abre', abre);
           maisBtn.setAttribute('aria-expanded', String(abre));
-          maisTxt.textContent = abre ? 'Menos detalhes' : 'Mais detalhes';
+          maisTxt.textContent = App.t(abre ? 'Menos detalhes' : 'Mais detalhes');
         };
         maisBtn.addEventListener('click', () => abrirMais(!mais.classList.contains('abre')));
         // Campos extras escolhidos pelos chips; os não mostrados mantêm o valor atual ao salvar.
@@ -262,25 +265,25 @@
     const jp = App.janela('projetos');
     const html = `
       <div class="grupo">
-        <label class="campo pilha"><input name="nome" placeholder="Nome do projeto" required autocomplete="off" value="${esc(p.nome || '')}"></label>
+        <label class="campo pilha"><input name="nome" placeholder="${T('Nome do projeto')}" required autocomplete="off" value="${esc(p.nome || '')}"></label>
         ${area('descricao', 'Descrição', p.descricao)}
       </div>
       <div class="grupo">
-        ${campo('Coluna', `<select name="coluna">${opcoes(jp.colunas.map(c => [c.id, c.nome]), p.coluna || jp.colunas.find(c => !c.concluida).id)}</select>`)}
+        ${campo('Coluna', `<select name="coluna">${opcoes(jp.colunas.map(c => [c.id, App.u.nomeColuna(jp, c)]), p.coluna || jp.colunas.find(c => !c.concluida).id)}</select>`)}
         ${campo('Ferramenta', `<input name="ferramenta" list="dlFerr" placeholder="Claude Code" autocomplete="off" value="${esc(projeto ? p.ferramenta : 'Claude Code')}">
           <datalist id="dlFerr"><option value="Claude Code"><option value="Claude.ai"><option value="Claude Projects"><option value="Claude Desktop"><option value="Codex"><option value="Outro"></datalist>`)}
         ${campoData('Início', 'inicio', projeto ? p.inicio || '' : hoje())}
-        <div class="campo"><span>Cor</span>${swatches(p.cor || App.CORES[App.estado.projetos.length % App.CORES.length])}</div>
+        <div class="campo"><span>${T('Cor')}</span>${swatches(p.cor || App.CORES[App.estado.projetos.length % App.CORES.length])}</div>
       </div>
       <div class="grupo">
         ${campo('Pasta', `<input name="local" placeholder="C:\\Users\\..." autocomplete="off" value="${esc(p.local || '')}">`)}
         ${campo('Link', `<input name="link" type="url" placeholder="https://…" autocomplete="off" value="${esc(p.link || '')}">`)}
       </div>
-      <div><p class="ghead">Etapas</p><div class="grupo">${area('etapas', 'Uma por linha', (p.etapas || []).map(s => s.t).join('\n'))}</div></div>
-      <div><p class="ghead">Notas</p><div class="grupo">${area('notas', 'Anotações', p.notas)}</div></div>
-      ${projeto ? '<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>Excluir projeto</button></div>' : ''}`;
+      <div><p class="ghead">${T('Etapas')}</p><div class="grupo">${area('etapas', 'Uma por linha', (p.etapas || []).map(s => s.t).join('\n'))}</div></div>
+      <div><p class="ghead">${T('Notas')}</p><div class="grupo">${area('notas', 'Anotações', p.notas)}</div></div>
+      ${projeto ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir projeto')}</button></div>` : ''}`;
     App.folha({
-      titulo: projeto ? 'Editar projeto' : 'Novo projeto', html, classe: 'folha-edicao',
+      titulo: App.t(projeto ? 'Editar projeto' : 'Novo projeto'), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
         ligarDatas(dlg);
         const ex = dlg.querySelector('[data-excluir]');
@@ -304,24 +307,29 @@
   // ---------- Janela ----------
   App.abrirJanela = function (janela) {
     const j = janela || { nome: '', icone: 'janela', cor: 'blue', colunas: [
-      { nome: 'A fazer', concluida: false }, { nome: 'Fazendo', concluida: false }, { nome: 'Feito', concluida: true }] };
+      { nome: App.t('A fazer'), concluida: false }, { nome: App.t('Fazendo'), concluida: false }, { nome: App.t('Feito'), concluida: true }] };
     const fixa = janela && (janela.id === 'tarefas' || janela.id === 'projetos');
-    const linhaColuna = c => `<div class="coluna-linha">
-      <input name="col-nome" value="${esc(c.nome)}" placeholder="Nome da coluna" aria-label="Nome da coluna" autocomplete="off" data-id="${esc(c.id || '')}" data-cor="${esc(c.cor || '')}">
-      <label class="mini-chave"><input type="checkbox" name="col-feita"${c.concluida ? ' checked' : ''}><span>Concluída</span></label>
-      <button type="button" class="x" data-rm aria-label="Remover coluna">${icone('x')}</button></div>`;
+    // Os nomes embutidos aparecem traduzidos; ao salvar sem mexer neles, vale o nome guardado (data-raw / data-exib).
+    const linhaColuna = c => {
+      const exib = janela && c.id ? App.u.nomeColuna(janela, c) : c.nome;
+      return `<div class="coluna-linha">
+      <input name="col-nome" value="${esc(exib)}" placeholder="${T('Nome da coluna')}" aria-label="${T('Nome da coluna')}" autocomplete="off" data-id="${esc(c.id || '')}" data-cor="${esc(c.cor || '')}" data-raw="${esc(c.nome)}" data-exib="${esc(exib)}">
+      <label class="mini-chave"><input type="checkbox" name="col-feita"${c.concluida ? ' checked' : ''}><span>${T('Concluída')}</span></label>
+      <button type="button" class="x" data-rm aria-label="${T('Remover coluna')}">${icone('x')}</button></div>`;
+    };
+    const nomeExib = janela ? App.u.nomeJanela(janela) : '';
     const html = `
       <div class="grupo">
-        <label class="campo pilha"><input name="nome" placeholder="Nome da janela" required autocomplete="off" value="${esc(j.nome)}"></label>
+        <label class="campo pilha"><input name="nome" placeholder="${T('Nome da janela')}" required autocomplete="off" value="${esc(nomeExib)}"></label>
       </div>
-      <div><p class="ghead">Ícone</p><div class="grupo"><div class="icones" role="radiogroup" aria-label="Ícone">${App.ICONES_JANELA.map(n =>
-        `<label title="${n}"><input type="radio" name="icone" value="${n}"${n === j.icone ? ' checked' : ''}><span>${icone(n)}</span><span class="visually-hidden">${n}</span></label>`).join('')}</div></div></div>
-      <div class="grupo"><div class="campo"><span>Cor</span>${swatches(j.cor)}</div></div>
-      <div><p class="ghead">Colunas</p><div class="grupo" id="colunas">${j.colunas.map(linhaColuna).join('')}
-        <button type="button" class="adicionar" data-add>${icone('plus')}Adicionar coluna</button></div></div>
-      ${janela && !fixa ? '<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>Excluir janela</button></div>' : ''}`;
+      <div><p class="ghead">${T('Ícone')}</p><div class="grupo"><div class="icones" role="radiogroup" aria-label="${T('Ícone')}">${App.ICONES_JANELA.map(n =>
+        `<label title="${T(NOME_ICONE[n] || n)}"><input type="radio" name="icone" value="${n}"${n === j.icone ? ' checked' : ''}><span>${icone(n)}</span><span class="visually-hidden">${T(NOME_ICONE[n] || n)}</span></label>`).join('')}</div></div></div>
+      <div class="grupo"><div class="campo"><span>${T('Cor')}</span>${swatches(j.cor)}</div></div>
+      <div><p class="ghead">${T('Colunas')}</p><div class="grupo" id="colunas">${j.colunas.map(linhaColuna).join('')}
+        <button type="button" class="adicionar" data-add>${icone('plus')}${T('Adicionar coluna')}</button></div></div>
+      ${janela && !fixa ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir janela')}</button></div>` : ''}`;
     App.folha({
-      titulo: janela ? 'Editar janela' : 'Nova janela', html,
+      titulo: App.t(janela ? 'Editar janela' : 'Nova janela'), html,
       aoMontar(dlg, f) {
         const box = dlg.querySelector('#colunas');
         box.addEventListener('click', ev => {
@@ -343,8 +351,9 @@
         const usados = new Set();
         let colunas = [...f.querySelectorAll('.coluna-linha')].map((li, i) => {
           const inp = li.querySelector('[name=col-nome]');
-          const nome = inp.value.trim();
+          let nome = inp.value.trim();
           if (!nome) return null;
+          if (inp.dataset.exib !== undefined && inp.dataset.id && nome === inp.dataset.exib) nome = inp.dataset.raw; // nome embutido intocado
           let id = inp.dataset.id;
           if (!id) {
             const base = App.u.norm(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'col';
@@ -354,10 +363,10 @@
           usados.add(id);
           return { id, nome, cor: inp.dataset.cor || App.CORES[i % App.CORES.length], concluida: li.querySelector('[name=col-feita]').checked };
         }).filter(Boolean);
-        if (!colunas.length) colunas = [{ id: 'a-fazer', nome: 'A fazer', cor: 'gray', concluida: false }, { id: 'feito', nome: 'Feito', cor: 'green', concluida: true }];
+        if (!colunas.length) colunas = [{ id: 'a-fazer', nome: App.t('A fazer'), cor: 'gray', concluida: false }, { id: 'feito', nome: App.t('Feito'), cor: 'green', concluida: true }];
         if (!colunas.some(c => c.concluida)) colunas[colunas.length - 1].concluida = true;
         const patch = {
-          nome: f.nome.value.trim(),
+          nome: janela && f.nome.value.trim() === nomeExib ? janela.nome : f.nome.value.trim(),
           icone: (f.querySelector('input[name=icone]:checked') || {}).value || 'janela',
           cor: (f.querySelector('input[name=cor]:checked') || {}).value || 'blue',
           colunas

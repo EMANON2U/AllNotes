@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { esc, icone, dias, hoje, iso, rotuloData, faixa, cv, norm, pl } = App.u;
+  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
 
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
   const PESO = { alta: 0, media: 1, baixa: 2, nenhuma: 3 };
@@ -15,9 +16,10 @@
     { id: 'feitas', nome: 'Concluídas', f: i => i.feito }
   ];
   // Migalhas "<Janela> / <Visão>": o nome da janela sobe exatamente um nível, para a rota-pai `pai` (hash usado como está).
-  // Sem `pai` (visão raiz da janela) o nome é texto simples.
+  // Sem `pai` (visão raiz da janela) o nome é texto simples. `nomeVisao` é uma chave de App.t.
   App.migalhas = function (j, nomeVisao, pai) {
-    return `<nav class="migalhas" aria-label="Você está em">${pai ? `<a href="${esc(pai)}">${esc(j.nome)}</a>` : `<span>${esc(j.nome)}</span>`}<span class="sep" aria-hidden="true">/</span><span aria-current="page">${nomeVisao}</span></nav>`;
+    const nome = esc(App.u.nomeJanela(j));
+    return `<nav class="migalhas" aria-label="${T('Você está em')}">${pai ? `<a href="${esc(pai)}">${nome}</a>` : `<span>${nome}</span>`}<span class="sep" aria-hidden="true">/</span><span aria-current="page">${T(nomeVisao)}</span></nav>`;
   };
   const lembrar = v => { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(v); };
   const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,7 +27,7 @@
   const estados = {};
   let atual = null;
   const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set(), menuSd: false });
-  const alfa = (a, b) => a.localeCompare(b, 'pt-BR');
+  const alfa = (a, b) => a.localeCompare(b, App.u.locale);
 
   // Valores de data/hora são ISO: mais recente primeiro. Empates caem na ordem manual.
   const ORDENS_SD = [
@@ -44,9 +46,9 @@
   function menuOrdem(st, j) {
     const o = ordemSd(j);
     return `<span class="grupo-acoes"><span class="menu-ord" data-menu-ord>
-      <button type="button" class="link" data-acao="ord-menu" data-foco="o:btn" aria-haspopup="menu" aria-expanded="${st.menuSd}" aria-controls="menu-ord-sd">Ordem: ${o.nome}</button>
-      <div class="menu-ord-lista" id="menu-ord-sd" role="menu" aria-label="Ordenar Sem data"${st.menuSd ? '' : ' hidden'}>${ORDENS_SD.map(x =>
-        `<button type="button" role="menuitemradio" aria-checked="${x.id === o.id}" data-acao="ord-sd" data-ord="${x.id}" data-foco="o:${x.id}" tabindex="${x.id === o.id ? 0 : -1}"><span class="ck">${x.id === o.id ? icone('check') : ''}</span>${x.nome}</button>`).join('')}</div>
+      <button type="button" class="link" data-acao="ord-menu" data-foco="o:btn" aria-haspopup="menu" aria-expanded="${st.menuSd}" aria-controls="menu-ord-sd">${T('Ordem: {nome}', { nome: App.t(o.nome) })}</button>
+      <div class="menu-ord-lista" id="menu-ord-sd" role="menu" aria-label="${T('Ordenar Sem data')}"${st.menuSd ? '' : ' hidden'}>${ORDENS_SD.map(x =>
+        `<button type="button" role="menuitemradio" aria-checked="${x.id === o.id}" data-acao="ord-sd" data-ord="${x.id}" data-foco="o:${x.id}" tabindex="${x.id === o.id ? 0 : -1}"><span class="ck">${x.id === o.id ? icone('check') : ''}</span>${T(x.nome)}</button>`).join('')}</div>
     </span></span>`;
   }
 
@@ -71,7 +73,7 @@
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
     if (!a.data && !b.data && !a.feito && a.ordemLista !== b.ordemLista) return a.ordemLista - b.ordemLista; // "Sem data": ordem manual
     if (PESO[a.prioridade] !== PESO[b.prioridade]) return PESO[a.prioridade] - PESO[b.prioridade];
-    return a.titulo.localeCompare(b.titulo, 'pt-BR');
+    return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
   function linha(i, j, aberta, ordenavel) {
@@ -80,23 +82,23 @@
     let quando = '';
     if (i.data) {
       const d = dias(i.data);
-      quando = `<span class="quando ${i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${rotuloData(i.data)}${i.lembrete && !i.feito ? ' · ' + esc(i.lembrete) : ''}</span>`;
+      quando = `<span class="quando ${i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${rotuloData(i.data)}${i.lembrete && !i.feito ? ' · ' + esc(App.u.fmtHora(i.lembrete)) : ''}</span>`;
     }
     const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
     const col = j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
     const cat = i.categoria && e.categorias[i.categoria];
     const meta = i.categoria ? [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`] : [];
     if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
-    if (i.valorPago != null || i.pago) meta.push(`<span>${i.pago ? 'Pago' : 'Pago parcial'}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
-    if (proj) meta.push(`<span>Projeto: ${esc(proj.nome)}</span>`);
-    if (col) meta.push(`<span>${esc(col.nome)}</span>`);
+    if (i.valorPago != null || i.pago) meta.push(`<span>${T(i.pago ? 'Pago' : 'Pago parcial')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
+    if (proj) meta.push(`<span>${T('Projeto: {nome}', { nome: proj.nome })}</span>`);
+    if (col) meta.push(`<span>${esc(App.u.nomeColuna(j, col))}</span>`);
     if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
     return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${i.id}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(cat ? cat.cor : j.cor)}">
-      ${ordenavel ? `<span class="alca" data-alca title="Arraste para reordenar">${ALCA}</span>` : ''}
-      <button type="button" class="check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${i.feito ? 'Desmarcar' : 'Concluir'}: ${esc(i.titulo)}">${icone('check')}</button>
+      ${ordenavel ? `<span class="alca" data-alca title="${T('Arraste para reordenar')}">${ALCA}</span>` : ''}
+      <button type="button" class="check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
       <div class="corpo">
         <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${i.id}" aria-expanded="${aberta}">
-          <div class="titulo">${i.prioridade === 'alta' && !i.feito ? '<span class="bang" title="Prioridade alta" aria-label="Prioridade alta">!!!</span>' : ''}${esc(i.titulo)}</div>
+          <div class="titulo">${i.prioridade === 'alta' && !i.feito ? `<span class="bang" title="${T('Prioridade alta')}" aria-label="${T('Prioridade alta')}">!!!</span>` : ''}${esc(i.titulo)}</div>
           ${quando}
         </div>
         ${aberta ? `<div class="detalhes">
@@ -104,9 +106,9 @@
           ${i.notas ? `<p class="notas">${esc(i.notas)}</p>` : ''}
           ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}" data-acao="sub" data-n="${n}" aria-pressed="${!!s.feito}"><span class="mini">${icone('check')}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
           <div class="acoes">
-            <button type="button" class="link" data-acao="editar">Editar</button>
-            <button type="button" class="link" data-acao="amanha">Adiar para amanhã</button>
-            <button type="button" class="link perigo" data-acao="excluir">Excluir</button>
+            <button type="button" class="link" data-acao="editar">${T('Editar')}</button>
+            <button type="button" class="link" data-acao="amanha">${T('Adiar para amanhã')}</button>
+            <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
           </div>
         </div>` : ''}
       </div>
@@ -132,7 +134,7 @@
       }
       return h;
     }).join('');
-    return `<aside class="painel cartao" aria-label="Listas"><h2>Listas</h2><div class="lista-cats">${itens}</div></aside>`;
+    return `<aside class="painel cartao" aria-label="${T('Listas')}"><h2>${T('Listas')}</h2><div class="lista-cats">${itens}</div></aside>`;
   }
 
   function desenhar() {
@@ -153,7 +155,7 @@
     const comValor = pend.filter(temValor);
     const partes = [pl(pend.length, 'pendente', 'pendentes')];
     if (feitas) partes.push(pl(feitas, 'concluída', 'concluídas'));
-    if (comValor.length) partes.push(faixa(comValor.reduce((s, i) => s + (i.valorMin ?? i.valorMax), 0), comValor.reduce((s, i) => s + (i.valorMax ?? i.valorMin), 0)) + ' previstos');
+    if (comValor.length) partes.push(App.t('{valor} previstos', { valor: faixa(comValor.reduce((s, i) => s + (i.valorMin ?? i.valorMax), 0), comValor.reduce((s, i) => s + (i.valorMax ?? i.valorMin), 0)) }));
 
     const grupos = new Map(ORDEM_GRUPOS.map(g => [g, []]));
     lista.forEach(i => grupos.get(grupoData(i)).push(i));
@@ -167,49 +169,49 @@
       if (semData) acoes = menuOrdem(st, j);
       if (nome === 'Concluídas') {
         acoes = st.confirmaApagar
-          ? `<span class="grupo-acoes" role="group" aria-label="Confirmar"><span class="confirma">Apagar ${pl(its.length, 'concluída', 'concluídas')}?</span>
-              <button type="button" class="link perigo" data-acao="apagar-sim">Apagar</button>
-              <button type="button" class="link" data-acao="apagar-nao" data-foco="a:nao">Cancelar</button></span>`
+          ? `<span class="grupo-acoes" role="group" aria-label="${T('Confirmar')}"><span class="confirma">${T('Apagar {x}?', { x: pl(its.length, 'concluída', 'concluídas') })}</span>
+              <button type="button" class="link perigo" data-acao="apagar-sim">${T('Apagar')}</button>
+              <button type="button" class="link" data-acao="apagar-nao" data-foco="a:nao">${T('Cancelar')}</button></span>`
           : `<span class="grupo-acoes">
-              <button type="button" class="link perigo" data-acao="apagar-feitas" data-foco="a:apagar">Apagar concluídas</button>
-              <button type="button" class="link" data-acao="reabrir-todas" data-foco="a:reabrir">Reabrir todas</button></span>`;
+              <button type="button" class="link perigo" data-acao="apagar-feitas" data-foco="a:apagar">${T('Apagar concluídas')}</button>
+              <button type="button" class="link" data-acao="reabrir-todas" data-foco="a:reabrir">${T('Reabrir todas')}</button></span>`;
       }
-      corpo += `<section class="grupo-lista"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${nome}<span class="c">${its.length}</span>${acoes}</h3>
+      corpo += `<section class="grupo-lista"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${T(nome)}<span class="c">${its.length}</span>${acoes}</h3>
         <ul class="cartao linhas"${ordenavel ? ' data-ord-lista' : ''}>${its.map(i => linha(i, j, st.abertas.has(i.id), ordenavel)).join('')}</ul></section>`;
     }
     atual.feitas = grupos.get('Concluídas');
     if (!atual.feitas.length) st.confirmaApagar = false;
     if (!lista.length) {
       if (st.filtro !== 'todas' || st.cat || App.busca) {
-        const onde = st.filtro !== 'todas' ? filtro.nome : st.cat ? (st.sub || st.cat) : 'busca';
-        corpo = `<div class="vazio">Nada em ${esc(onde)}<br><button type="button" class="link" data-acao="limpar" data-foco="v:limpar">Limpar filtros</button></div>`;
-      } else corpo = '<div class="vazio">Nada por aqui. Use o + para criar uma tarefa.</div>';
+        const onde = st.filtro !== 'todas' ? App.t(filtro.nome) : st.cat ? (st.sub || st.cat) : App.t('busca');
+        corpo = `<div class="vazio">${T('Nada em {onde}', { onde })}<br><button type="button" class="link" data-acao="limpar" data-foco="v:limpar">${T('Limpar filtros')}</button></div>`;
+      } else corpo = `<div class="vazio">${T('Nada por aqui. Use o + para criar uma tarefa.')}</div>`;
     }
 
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
-    const titulo = st.cat ? (st.sub || st.cat) : j.nome;
+    const titulo = st.cat ? (st.sub || st.cat) : App.u.nomeJanela(j);
     raiz.style.setProperty('--c', cv(st.cat ? e.categorias[st.cat] && e.categorias[st.cat].cor : j.cor));
     raiz.innerHTML = `
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
             ${App.migalhas(j, 'Lista', null)}
-            ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : j.nome)}</p>` : ''}
+            ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : App.u.nomeJanela(j))}</p>` : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
-              <div class="alterna so-icone" role="group" aria-label="Visão">
-                <a href="#/janela/${j.id}" aria-current="page" aria-label="Lista" title="Lista">${icone('lista')}</a>
-                <a href="#/janela/${j.id}/kanban" data-visao="kanban" aria-label="Kanban" title="Kanban">${icone('kanban')}</a>
+              <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
+                <a href="#/janela/${j.id}" aria-current="page" aria-label="${T('Lista')}" title="${T('Lista')}">${icone('lista')}</a>
+                <a href="#/janela/${j.id}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
               </div>
             </div>
             <p class="subtitulo">${partes.join(' · ')}</p>
           </div>
           <div class="cabeca-ctl">
-            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="Editar janela" title="Editar janela">${icone('ajustes')}</button>
+            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('ajustes')}</button>
           </div>
         </div>
-        <div class="pilulas filtros-linha" role="group" aria-label="Filtros">${FILTROS.map(f =>
-          `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${f.nome}<span class="n">${noContexto.filter(f.f).length}</span></button>`).join('')}</div>
+        <div class="pilulas filtros-linha" role="group" aria-label="${T('Filtros')}">${FILTROS.map(f =>
+          `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${T(f.nome)}<span class="n">${noContexto.filter(f.f).length}</span></button>`).join('')}</div>
       </div>
       <div class="duas-colunas">
         <div class="principal">${corpo}</div>
@@ -351,8 +353,8 @@
       atual.reordenando = true; // um único redesenho no fim
       try { ids.forEach(id => App.itens.excluir(id, { silencioso: true })); } finally { atual.reordenando = false; }
       desenhar();
-      if (ids.length) App.toast(ids.length === 1 ? '1 concluída apagada' : `${ids.length} concluídas apagadas`,
-        { acao: { rotulo: 'Desfazer', fn: () => ids.forEach(id => App.itens.restaurar(id)) } });
+      if (ids.length) App.toast(App.t(ids.length === 1 ? '1 concluída apagada' : '{n} concluídas apagadas', { n: ids.length }),
+        { acao: { rotulo: App.t('Desfazer'), fn: () => ids.forEach(id => App.itens.restaurar(id)) } });
       return;
     }
     if (acao === 'reabrir-todas') {
@@ -365,7 +367,7 @@
     if (acao === 'toggle') {
       const id = item.id, concluindo = !item.feito;
       App.itens.concluir(id, concluindo);
-      if (concluindo) App.toast('Concluída', { acao: { rotulo: 'Desfazer', fn: () => App.itens.concluir(id, false) } });
+      if (concluindo) App.toast(App.t('Concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.concluir(id, false) } });
       return;
     }
     if (acao === 'abrir') { st.abertas.has(item.id) ? st.abertas.delete(item.id) : st.abertas.add(item.id); return desenhar(); }

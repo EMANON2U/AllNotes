@@ -48,7 +48,7 @@
   function ordenar(a, b) {
     if (!!a.pago !== !!b.pago) return a.pago ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
-    return a.titulo.localeCompare(b.titulo, 'pt-BR');
+    return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
   function porLista(todos) {
@@ -61,7 +61,7 @@
     const linhas = [...mapa].map(([nome, its]) => {
       const prev = somar(its, previsto), pago = somar(its, i => { const p = pagoDe(i); return p == null ? null : { min: p, max: p }; });
       return { nome, prev, pago: pago ? pago.min : null, peso: prev ? (prev.min + prev.max) / 2 : 0, n: its.length };
-    }).sort((a, b) => b.peso - a.peso || (a.nome || '￿').localeCompare(b.nome || '￿', 'pt-BR'));
+    }).sort((a, b) => b.peso - a.peso || (a.nome || '￿').localeCompare(b.nome || '￿', App.u.locale));
     const maior = linhas.reduce((m, l) => Math.max(m, l.peso), 0);
     return linhas.map(l => ({ ...l, pct: maior ? Math.round(l.peso / maior * 100) : 0 }));
   }

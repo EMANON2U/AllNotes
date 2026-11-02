@@ -36,9 +36,16 @@
 .gs-vazio-ico { margin: 0 auto 12px; }
 
 @media (max-width: 720px) {
-  .gs-linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .gs-tit { grid-column: 1 / -1; }
-  .gs-val { text-align: left; }
+  .gs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .gs-card { padding: 14px; }
+  .gs-valor { font-size: 20px; line-height: 26px; }
+  .gs-bloco { padding: 16px; margin-bottom: 18px; }
+  .gs-linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px 12px; padding: 12px 14px; }
+  .gs-tit { grid-column: 1 / 3; grid-row: 1; }
+  .gs-btn { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; min-width: 44px; min-height: 44px; }
+  .gs-val { grid-row: 2; text-align: left; }
   .gs-r { display: block; }
-  .gs-btn { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 360px) {
+  .gs-cards { grid-template-columns: minmax(0, 1fr); }
 }

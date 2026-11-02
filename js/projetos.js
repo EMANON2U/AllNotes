@@ -3,6 +3,7 @@
   'use strict';
   const { esc, icone, cv, pastel, dataCurta, pl } = App.u;
   const fmt = s => typeof App.u.fmtData === 'function' ? App.u.fmtData(s) : dataCurta(s);
+  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
   Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Nova tarefa': 'New task' });
   let atual = null;
   const filtros = {}; // coluna escolhida por janela ('' = todos)
@@ -12,7 +13,7 @@
     const pr = App.projetos.progresso(p);
     return `<button type="button" class="cartao-projeto" data-id="${p.id}" style="--c:${cv(p.cor)}">
       <span class="miniatura" style="background:${pastel(p.cor)}">
-        <span class="etiqueta">${esc(col ? col.nome : '')}</span>
+        <span class="etiqueta">${esc(col ? App.u.nomeColuna(j, col) : '')}</span>
         <span class="chip">${icone(j.icone)}</span>
       </span>
       <span class="info">
@@ -20,7 +21,7 @@
         ${p.descricao ? `<span class="desc">${esc(p.descricao)}</span>` : ''}
         <span class="progresso">${pr.total
           ? `<span class="barra"><b style="width:${pr.pct}%"></b></span><span>${pr.feitas}/${pr.total}</span>`
-          : '<span>Sem etapas</span>'}</span>
+          : `<span>${T('Sem etapas')}</span>`}</span>
       </span>
     </button>`;
   }
@@ -44,28 +45,28 @@
           <div class="cabeca-txt">
             ${App.migalhas ? App.migalhas(j, 'Grade', null) : ''}
             <div class="titulo-linha">
-              <h1 class="titulo-pagina">${esc(j.nome)}</h1>
-              <div class="alterna so-icone" role="group" aria-label="Visão">
-                <a href="#/janela/${j.id}" aria-current="page" aria-label="Grade" title="Grade">${icone('grade')}</a>
-                <a href="#/janela/${j.id}/kanban" data-visao="kanban" aria-label="Kanban" title="Kanban">${icone('kanban')}</a>
+              <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
+              <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
+                <a href="#/janela/${j.id}" aria-current="page" aria-label="${T('Grade')}" title="${T('Grade')}">${icone('grade')}</a>
+                <a href="#/janela/${j.id}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
               </div>
             </div>
-            <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${emAndamento} em andamento` : ''}</p>
+            <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${T('{n} em andamento', { n: emAndamento })}` : ''}</p>
           </div>
           <div class="cabeca-ctl">
-            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="Editar janela" title="Editar janela">${icone('ajustes')}</button>
+            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('ajustes')}</button>
           </div>
         </div>
-        <div class="pilulas filtros-linha" role="group" aria-label="Filtrar por coluna">
-          <button type="button" class="pilula ${!fil ? 'on' : ''}" data-acao="filtro" data-f="" data-foco="p:" aria-pressed="${!fil}">Todos</button>
-          ${j.colunas.map(c => `<button type="button" class="pilula ${fil === c.id ? 'on' : ''}" data-acao="filtro" data-f="${esc(c.id)}" data-foco="p:${esc(c.id)}" aria-pressed="${fil === c.id}">${esc(c.nome)}<span class="n">${buscados.filter(p => p.coluna === c.id).length}</span></button>`).join('')}
+        <div class="pilulas filtros-linha" role="group" aria-label="${T('Filtrar por coluna')}">
+          <button type="button" class="pilula ${!fil ? 'on' : ''}" data-acao="filtro" data-f="" data-foco="p:" aria-pressed="${!fil}">${T('Todos')}</button>
+          ${j.colunas.map(c => `<button type="button" class="pilula ${fil === c.id ? 'on' : ''}" data-acao="filtro" data-f="${esc(c.id)}" data-foco="p:${esc(c.id)}" aria-pressed="${fil === c.id}">${esc(App.u.nomeColuna(j, c))}<span class="n">${buscados.filter(p => p.coluna === c.id).length}</span></button>`).join('')}
         </div>
       </div>
       <div class="grade-projetos">
         ${lista.map(p => cartao(p, j)).join('')}
-        <button type="button" class="cartao-projeto novo" data-acao="novo">${icone('plus')}<span>Novo projeto</span></button>
+        <button type="button" class="cartao-projeto novo" data-acao="novo">${icone('plus')}<span>${T('Novo projeto')}</span></button>
       </div>
-      ${!lista.length && todos.length ? '<div class="vazio">Nenhum projeto nesta seleção.</div>' : ''}`;
+      ${!lista.length && todos.length ? `<div class="vazio">${T('Nenhum projeto nesta seleção.')}</div>` : ''}`;
     if (foco != null) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
   }
 
@@ -89,25 +90,25 @@
           <span class="chip grande" style="background:${pastel(p.cor)}">${icone(j.icone)}</span>
           <h3>${esc(p.nome)}</h3>
           ${p.descricao ? `<p>${esc(p.descricao)}</p>` : ''}
-          <span class="selo">${esc(col ? col.nome : '')}</span>
+          <span class="selo">${esc(col ? App.u.nomeColuna(j, col) : '')}</span>
         </div>
         <div class="grupo">
-          <label class="campo"><span>Coluna</span><select data-campo="coluna">${j.colunas.map(c => `<option value="${esc(c.id)}"${c.id === p.coluna ? ' selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
-          <div class="campo"><span>Ferramenta</span><span class="val">${esc(p.ferramenta || '—')}</span></div>
-          <div class="campo"><span>Início</span><span class="val">${p.inicio ? fmt(p.inicio) : '—'}</span></div>
-          <div class="campo"><span>Atualizado</span><span class="val">${p.atualizadoEm ? fmt(App.u.iso(new Date(p.atualizadoEm))) : '—'}</span></div>
-          <div class="campo"><span>Progresso</span><span class="val">${pr.total ? `${pr.pct}% · ${pr.feitas}/${pr.total} ${pr.fonte === 'tarefas' ? 'tarefas' : 'etapas'}` : '—'}</span></div>
+          <label class="campo"><span>${T('Coluna')}</span><select data-campo="coluna">${j.colunas.map(c => `<option value="${esc(c.id)}"${c.id === p.coluna ? ' selected' : ''}>${esc(App.u.nomeColuna(j, c))}</option>`).join('')}</select></label>
+          <div class="campo"><span>${T('Ferramenta')}</span><span class="val">${esc(p.ferramenta || '—')}</span></div>
+          <div class="campo"><span>${T('Início')}</span><span class="val">${p.inicio ? fmt(p.inicio) : '—'}</span></div>
+          <div class="campo"><span>${T('Atualizado')}</span><span class="val">${p.atualizadoEm ? fmt(App.u.iso(new Date(p.atualizadoEm))) : '—'}</span></div>
+          <div class="campo"><span>${T('Progresso')}</span><span class="val">${pr.total ? `${pr.pct}% · ${pr.feitas}/${pr.total} ${T(pr.fonte === 'tarefas' ? 'tarefas' : 'etapas')}` : '—'}</span></div>
         </div>
         ${p.local || p.link ? `<div class="grupo">
-          ${p.local ? `<div class="campo"><span>Pasta</span><span class="val">${esc(p.local)}</span><button type="button" class="ib" data-copiar="${esc(p.local)}" aria-label="Copiar caminho" title="Copiar caminho">${icone('copy')}</button></div>
-          <div class="campo"><span>Retomar</span><span class="val">claude --continue</span><button type="button" class="ib" data-copiar="${esc(cmd)}" aria-label="Copiar comando para o terminal" title="Copiar comando para o terminal">${icone('copy')}</button></div>` : ''}
-          ${p.link ? `<div class="campo"><span>Link</span><span class="val"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\//, ''))}</a></span><a class="ib" href="${esc(p.link)}" target="_blank" rel="noopener" aria-label="Abrir link" title="Abrir">${icone('ext')}</a></div>` : ''}
+          ${p.local ? `<div class="campo"><span>${T('Pasta')}</span><span class="val">${esc(p.local)}</span><button type="button" class="ib" data-copiar="${esc(p.local)}" aria-label="${T('Copiar caminho')}" title="${T('Copiar caminho')}">${icone('copy')}</button></div>
+          <div class="campo"><span>${T('Retomar')}</span><span class="val">claude --continue</span><button type="button" class="ib" data-copiar="${esc(cmd)}" aria-label="${T('Copiar comando para o terminal')}" title="${T('Copiar comando para o terminal')}">${icone('copy')}</button></div>` : ''}
+          ${p.link ? `<div class="campo"><span>${T('Link')}</span><span class="val"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\//, ''))}</a></span><a class="ib" href="${esc(p.link)}" target="_blank" rel="noopener" aria-label="${T('Abrir link')}" title="${T('Abrir')}">${icone('ext')}</a></div>` : ''}
         </div>` : ''}
         <div>
-          <p class="ghead">Etapas${et.length ? ` · ${et.filter(x => x.feito).length}/${et.length}` : ''}</p>
+          <p class="ghead">${T('Etapas')}${et.length ? ` · ${et.filter(x => x.feito).length}/${et.length}` : ''}</p>
           <div class="grupo">
-            ${et.map((x, n) => `<div class="etapa"><button type="button" class="e ${x.feito ? 'on' : ''}" data-etapa="${n}" aria-pressed="${!!x.feito}"><span class="mini">${icone('check')}</span><span>${esc(x.t)}</span></button><button type="button" class="x" data-rm="${n}" aria-label="Remover etapa">${icone('x')}</button></div>`).join('')}
-            <div class="etapa"><span class="mais">${icone('plus')}</span><input id="novaEtapa" placeholder="Adicionar etapa" aria-label="Adicionar etapa" autocomplete="off"></div>
+            ${et.map((x, n) => `<div class="etapa"><button type="button" class="e ${x.feito ? 'on' : ''}" data-etapa="${n}" aria-pressed="${!!x.feito}"><span class="mini">${icone('check')}</span><span>${esc(x.t)}</span></button><button type="button" class="x" data-rm="${n}" aria-label="${T('Remover etapa')}">${icone('x')}</button></div>`).join('')}
+            <div class="etapa"><span class="mais">${icone('plus')}</span><input id="novaEtapa" placeholder="${T('Adicionar etapa')}" aria-label="${T('Adicionar etapa')}" autocomplete="off"></div>
           </div>
         </div>
         <div><p class="ghead">${esc(App.t('Tarefas ligadas'))}${lig.length ? ` · ${lig.filter(x => x.feito).length}/${lig.length}` : ''}</p>
@@ -116,16 +117,16 @@
               : `<div class="campo"><span class="val">${esc(App.t('Nenhuma tarefa ligada'))}</span></div>`}
             <div class="etapa"><button type="button" class="link" data-acao="nova-tarefa">+ ${esc(App.t('Nova tarefa'))}</button></div>
           </div></div>
-        ${p.notas ? `<div><p class="ghead">Notas</p><div class="grupo"><div class="campo bloco"><p class="notas">${esc(p.notas)}</p></div></div></div>` : ''}
+        ${p.notas ? `<div><p class="ghead">${T('Notas')}</p><div class="grupo"><div class="campo bloco"><p class="notas">${esc(p.notas)}</p></div></div></div>` : ''}
         <div class="rodape-acoes">
-          <button type="button" class="link" data-acao="editar">Editar projeto</button>
-          <button type="button" class="link perigo" data-acao="excluir">Excluir</button>
+          <button type="button" class="link" data-acao="editar">${T('Editar projeto')}</button>
+          <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
         </div>`;
       if (focarEtapa) { focarEtapa = false; dlg.corpo.querySelector('#novaEtapa').focus(); }
     };
     let off = () => {};
     dlg = App.folha({
-      titulo: 'Projeto', salvar: null, html: '',
+      titulo: App.t('Projeto'), salvar: null, html: '',
       aoFechar: () => off(),
       aoMontar(d) {
         dlg = d; // aoMontar roda antes de App.folha devolver

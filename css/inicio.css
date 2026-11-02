@@ -251,6 +251,24 @@
   .ini-relogio { height: auto; min-height: 96px; }
   .ini-redim, .ini-alca, .ini-fantasma, .ini-guias { display: none; }
 }
-@media (max-width: 480px) {
-  .ini-menu { right: 0; }
+@media (max-width: 719.98px) {
+  .ini-hero { padding: 16px 16px 14px; gap: 8px; border-radius: var(--raio-m); margin-bottom: 12px; }
+  .ini-hero-txt { padding-right: 48px; }
+  .ini-saud { font-size: 24px; }
+  .ini-resumo { font-size: 14px; }
+  .ini-add { top: 6px; right: 6px; }
+  .ini-mais { width: 44px; height: 44px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ini-menu { right: 0; width: min(300px, calc(100vw - 48px)); max-width: calc(100vw - 48px); }
+  .ini-menu-i { min-height: 52px; }
+  .ini-w { padding: 14px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ini-w-cab { min-height: 44px; }
+  .ini-w-acoes .botao-icone, .ini-rm { width: 44px; height: 44px; }
+  .ini-ctl { top: 6px; right: 6px; }
+  .ini-check { position: relative; }
+  .ini-check::before { content: ""; position: absolute; inset: -11px; }
+  .ini-row-t { min-height: 44px; }
+  .ini-tira { gap: 4px; }
+  .ini-dia .s { font-size: 11px; }
+  .ini-dia .c { min-width: 18px; padding: 0 4px; }
+  .ini-proj { background: var(--card-forte); }
 }

@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { esc, icone, hoje } = App.u;
+  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
 
   // ---------- Rail ----------
   const rail = document.getElementById('rail');
@@ -45,21 +46,21 @@
   }
   function montarRail() {
     const janelas = App.janelas();
-    const sig = JSON.stringify(janelas.map(j => [j.id, j.nome, j.icone]));
-    if (sig !== assinatura) { // só reconstrói quando a lista de janelas muda
+    const sig = JSON.stringify([App.idioma(), ...janelas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
+    if (sig !== assinatura) { // só reconstrói quando a lista de janelas (ou o idioma) muda
       assinatura = sig;
       const foco = document.activeElement && rail.contains(document.activeElement) ? document.activeElement.getAttribute('data-tip') : null;
       rail.innerHTML = `
         <div class="marca" aria-hidden="true">${icone('check')}</div>
         <div class="rail-grupo">
-          ${itemRail('inicio', '#/inicio', 'Início', 'inicio')}
-          ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), j.nome, j.icone)).join('')}
-          <button type="button" data-tip="Nova janela" aria-label="Nova janela" data-nova>${icone('plus')}</button>
+          ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}
+          ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
+          <button type="button" data-tip="${T('Nova janela')}" aria-label="${T('Nova janela')}" data-nova>${icone('plus')}</button>
         </div>
         <div class="rail-grupo rodape">
-          ${itemRail('gastos', '#/gastos', 'Gastos', 'gastos')}
-          ${itemRail('lixeira', '#/lixeira', 'Lixeira', 'lixeira')}
-          ${itemRail('ajustes', '#/ajustes', 'Ajustes', 'ajustes')}
+          ${itemRail('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
+          ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
+          ${itemRail('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
         </div>`;
       rail.prepend(ind);
       if (foco) { const alvo = [...rail.querySelectorAll('[data-tip]')].find(x => x.getAttribute('data-tip') === foco); if (alvo) alvo.focus(); }
@@ -100,16 +101,16 @@
   const janelaDaRota = () => { const r = App.rota; return r && r.params && r.params.janela; };
   function atualizarEscopo(daRota) {
     const lista = App.janelas();
-    const sig = JSON.stringify(lista.map(j => [j.id, j.nome]));
+    const sig = JSON.stringify([App.idioma(), ...lista.map(j => [j.id, App.u.nomeJanela(j)])]);
     if (daRota) { const jr = janelaDaRota(); escopo = jr ? jr.id : 'tarefas'; }
     if (!lista.some(j => j.id === escopo)) escopo = 'tarefas';
     if (sig !== assinaturaEscopo) {
       assinaturaEscopo = sig;
-      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(j.nome)}</option>`).join('');
+      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(App.u.nomeJanela(j))}</option>`).join('');
     }
     escopoSel.value = escopo;
     const j = App.janela(escopo);
-    const rotulo = j ? `Buscar em ${j.nome}` : 'Buscar';
+    const rotulo = j ? App.t('Buscar em {nome}', { nome: App.u.nomeJanela(j) }) : App.t('Buscar');
     busca.placeholder = rotulo;
     busca.setAttribute('aria-label', rotulo);
   }
@@ -139,7 +140,7 @@
   const btnNovo = document.getElementById('btnNovo');
   function atualizarNovo() {
     const j = janelaDaRota();
-    const rotulo = j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa';
+    const rotulo = App.t(j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
     btnNovo.setAttribute('aria-label', rotulo);
     btnNovo.title = rotulo;
   }
@@ -153,6 +154,8 @@
   atualizarNovo();
   // Botão flutuante "Nova tarefa": só em lista/kanban de janela que não seja de projetos
   const fab = document.getElementById('btnFab');
+  fab.setAttribute('aria-label', App.t('Nova tarefa'));
+  fab.title = App.t('Nova tarefa');
   document.getElementById('icoFab').innerHTML = icone('plus');
   function atualizarFab() {
     const r = App.rota;
@@ -185,23 +188,40 @@
   Object.assign(App.I18N.en, { 'Aparência': 'Appearance', 'Automático': 'Automatic', 'Claro': 'Light', 'Escuro': 'Dark' });
   const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
   let confirmando = false;
+  // Idioma e região: [pref, rótulo do campo, opções [valor, texto]]. Os nomes dos idiomas ficam na própria língua.
+  const EXEMPLO_DATA = '2026-12-25';
+  const camposRegiao = () => {
+    const u = App.u, auto = App.t('Automático');
+    return [
+      ['idioma', 'Idioma', [['auto', auto], ['pt', 'Português'], ['en', 'English']]],
+      ['formatoData', 'Formato de data', [['auto', `${auto} (${u.fmtData(EXEMPLO_DATA, 'auto')})`],
+        ...['dmy', 'mdy', 'ymd'].map(o => [o, `${u.modeloData(false, o)} (${u.fmtData(EXEMPLO_DATA, o)})`])]],
+      ['formatoHora', 'Relógio', [['auto', `${auto} (${u.fmtHora('14:30', { forma: 'auto' })})`],
+        ['24', `${App.t('24 horas')} (${u.fmtHora('14:30', { forma: '24' })})`], ['12', `${App.t('12 horas')} (${u.fmtHora('14:30', { forma: '12' })})`]]]
+    ];
+  };
   function desenharAjustes(el) {
     const e = App.estado;
     el.innerHTML = `
-      <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">Ajustes</h1>
+      <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Ajustes')}</h1>
         <p class="subtitulo">${App.u.pl(App.ativos(e.itens).length, 'item', 'itens')} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
         <section class="cartao">
-          <h2>Perfil</h2>
-          <label class="aj-campo">Seu nome
+          <h2>${T('Perfil')}</h2>
+          <label class="aj-campo">${T('Seu nome')}
             <input type="text" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60"></label>
         </section>
         <section class="cartao">
-          <h2>Ao trocar de lista</h2>
+          <h2>${T('Idioma e região')}</h2>
+          ${camposRegiao().map(([pref, rotulo, opcoes]) => `<label class="aj-campo">${T(rotulo)}
+            <select data-aj-pref="${pref}">${opcoes.map(([v, txt]) => `<option value="${v}"${e.prefs[pref] === v ? ' selected' : ''}>${esc(txt)}</option>`).join('')}</select></label>`).join('')}
+        </section>
+        <section class="cartao">
+          <h2>${T('Ao trocar de lista')}</h2>
           <fieldset class="aj-radios">
-            <legend class="visually-hidden">Ao trocar de lista</legend>
-            <label class="aj-radio"><input type="radio" name="aj-troca" value="manter" ${e.prefs.trocarLista === 'lista' ? '' : 'checked'}><span>Manter a visualização atual</span></label>
-            <label class="aj-radio"><input type="radio" name="aj-troca" value="lista" ${e.prefs.trocarLista === 'lista' ? 'checked' : ''}><span>Sempre abrir em Lista</span></label>
+            <legend class="visually-hidden">${T('Ao trocar de lista')}</legend>
+            <label class="aj-radio"><input type="radio" name="aj-troca" value="manter" ${e.prefs.trocarLista === 'lista' ? '' : 'checked'}><span>${T('Manter a visualização atual')}</span></label>
+            <label class="aj-radio"><input type="radio" name="aj-troca" value="lista" ${e.prefs.trocarLista === 'lista' ? 'checked' : ''}><span>${T('Sempre abrir em Lista')}</span></label>
           </fieldset>
         </section>
         <section class="cartao">
@@ -212,14 +232,14 @@
           </fieldset>
         </section>
         <section class="cartao">
-          <h2>Dados</h2>
-          <p class="subtitulo">Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.</p>
+          <h2>${T('Dados')}</h2>
+          <p class="subtitulo">${T('Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')}</p>
           <div class="ajustes-acoes">
-            <button type="button" class="botao" data-aj="exportar">Exportar</button>
-            <button type="button" class="botao" data-aj="importar">Importar</button>
+            <button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>
+            <button type="button" class="botao" data-aj="importar">${T('Importar')}</button>
             ${confirmando
-              ? '<span class="confirma">Voltar aos dados de exemplo? <button type="button" class="botao perigo" data-aj="sim">Restaurar</button><button type="button" class="botao" data-aj="nao">Cancelar</button></span>'
-              : '<button type="button" class="botao perigo" data-aj="restaurar">Restaurar exemplo</button>'}
+              ? `<span class="confirma">${T('Voltar aos dados de exemplo?')} <button type="button" class="botao perigo" data-aj="sim">${T('Restaurar')}</button><button type="button" class="botao" data-aj="nao">${T('Cancelar')}</button></span>`
+              : `<button type="button" class="botao perigo" data-aj="restaurar">${T('Restaurar exemplo')}</button>`}
             <input type="file" accept="application/json,.json" hidden data-aj-arquivo>
           </div>
           <p class="aviso" role="status" data-aj-msg></p>
@@ -243,11 +263,11 @@
           const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `organizador-${hoje()}.json` });
           document.body.append(link); link.click(); link.remove();
           setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-          App.toast('Arquivo exportado');
+          App.toast(App.t('Arquivo exportado'));
         } else if (a === 'importar') raiz.querySelector('[data-aj-arquivo]').click();
         else if (a === 'restaurar') { confirmando = true; desenharAjustes(raiz); raiz.querySelector('[data-aj="nao"]').focus(); }
         else if (a === 'nao') { confirmando = false; desenharAjustes(raiz); raiz.querySelector('[data-aj="restaurar"]').focus(); }
-        else if (a === 'sim') { confirmando = false; App.restaurarExemplo(); App.toast('Exemplo restaurado'); }
+        else if (a === 'sim') { confirmando = false; App.restaurarExemplo(); App.toast(App.t('Exemplo restaurado')); }
       });
       raiz.addEventListener('change', async ev => {
         if (ev.target.matches('[data-aj-nome]')) {
@@ -265,18 +285,59 @@
           App.salvar();
           return;
         }
+        if (ev.target.matches('[data-aj-pref]')) { // idioma, formato de data, relógio: aplica na hora (ver aplicarRegiao)
+          const pref = ev.target.dataset.ajPref;
+          const campo = camposRegiao().find(c => c[0] === pref);
+          if (!campo || !campo[2].some(o => o[0] === ev.target.value)) return;
+          App.estado.prefs[pref] = ev.target.value;
+          App.salvar();
+          const novo = document.querySelector(`[data-aj-pref="${pref}"]`); // a tela foi refeita: devolve o foco
+          if (novo) novo.focus();
+          return;
+        }
         if (!ev.target.matches('[data-aj-arquivo]')) return;
         const f = ev.target.files[0];
         if (!f) return;
         try {
           const r = App.importar(JSON.parse(await f.text()));
-          if (r.ok) App.toast('Importado');
+          if (r.ok) App.toast(App.t('Importado'));
           else msg(r.erro);
-        } catch (err) { msg('Arquivo inválido.'); }
+        } catch (err) { msg(App.t('Arquivo inválido.')); }
         ev.target.value = '';
       });
     }
   });
+
+  // ---------- Idioma e região ao vivo ----------
+  // Textos fixos do index.html e <html lang>; roda no início e a cada troca de idioma.
+  function textosFixos() {
+    document.documentElement.lang = App.idioma() === 'pt' ? 'pt-BR' : 'en';
+    rail.setAttribute('aria-label', App.t('Janelas'));
+    const bb = document.getElementById('btnBusca');
+    bb.setAttribute('aria-label', App.t('Buscar'));
+    bb.title = App.t('Buscar');
+    escopoSel.setAttribute('aria-label', App.t('Buscar em'));
+    document.getElementById('marcaNome').textContent = App.t('Organizador');
+    fab.setAttribute('aria-label', App.t('Nova tarefa'));
+    fab.title = App.t('Nova tarefa');
+  }
+  // Idioma, formato de data ou relógio mudou (Ajustes ou importação): atualiza rail, navbar e a visão atual, sem recarregar.
+  const assinaturaRegiao = () => { const p = App.estado.prefs; return [p.idioma, p.formatoData, p.formatoHora].join('|'); };
+  let regiaoAplicada = assinaturaRegiao();
+  function aplicarRegiao() {
+    textosFixos();
+    montarRail();
+    atualizarEscopo(false);
+    atualizarNovo();
+    App.ir(App.rota ? App.rota.hash : '#/inicio'); // redesenha a visão (re-roteia) e a migalha/título do documento
+  }
+  App.on('mudou', () => {
+    const s = assinaturaRegiao();
+    if (s === regiaoAplicada) return;
+    regiaoAplicada = s;
+    aplicarRegiao();
+  });
+  textosFixos();
 
   App.iniciarRoteador();
 })();

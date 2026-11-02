@@ -5,7 +5,8 @@
   const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
   const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lembrar = v => { if (typeof App.lembrarVisao === 'function') App.lembrarVisao(v); };
-  const alfa = (a, b) => a.localeCompare(b, 'pt-BR');
+  const alfa = (a, b) => a.localeCompare(b, App.u.locale);
+  const nomeCol = (j, c) => App.u.nomeColuna(j, c); // nome da coluna para exibir (embutidos traduzidos)
 
   const MAIS = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>';
   const PALETA = ['blue', 'purple', 'pink', 'orange', 'yellow', 'teal', 'indigo', 'red'];
@@ -85,7 +86,7 @@
   }
   const textoMovido = (j, id, colId, idx, total) => {
     const x = cartoesDa(j).find(i => i.id === id), c = j.colunas.find(k => k.id === colId);
-    return App.t('{titulo} movido para {coluna}, posição {pos} de {total}', { titulo: x ? nomeDe(j, x) : '', coluna: c ? c.nome : '', pos: idx + 1, total });
+    return App.t('{titulo} movido para {coluna}, posição {pos} de {total}', { titulo: x ? nomeDe(j, x) : '', coluna: c ? nomeCol(j, c) : '', pos: idx + 1, total });
   };
 
   // ---------- Colunas ----------
@@ -161,12 +162,12 @@
   }
 
   function colunaHtml(j, c, n, st, its, total) {
-    const id = esc(c.id), nome = esc(c.nome), ultima = n === j.colunas.length - 1, unica = j.colunas.length === 1;
+    const id = esc(c.id), nomeTxt = nomeCol(j, c), nome = esc(nomeTxt), ultima = n === j.colunas.length - 1, unica = j.colunas.length === 1;
     const titulo = st.renomeando === c.id
       ? `<input class="kb-renome" data-col="${id}" data-foco="r:${id}" value="${nome}" maxlength="60" aria-label="${T('Nome da coluna')}" autocomplete="off">`
       : `<h2 class="kb-col-nome">${nome}</h2>`;
     const aberto = st.menu === c.id;
-    const menu = aberto ? `<div class="kb-menu" role="menu" aria-label="${T('Opções da coluna {nome}', { nome: c.nome })}">
+    const menu = aberto ? `<div class="kb-menu" role="menu" aria-label="${T('Opções da coluna {nome}', { nome: nomeTxt })}">
         <button type="button" role="menuitem" data-acao="renomear" data-col="${id}" data-foco="i:renomear">${T('Renomear')}</button>
         <button type="button" role="menuitem" data-acao="esq" data-col="${id}" data-foco="i:esq"${n === 0 ? ' disabled' : ''}>${T('Mover para a esquerda')}</button>
         <button type="button" role="menuitem" data-acao="dir" data-col="${id}" data-foco="i:dir"${ultima ? ' disabled' : ''}>${T('Mover para a direita')}</button>
@@ -178,7 +179,7 @@
       const dest = outras.some(o => o.id === st.destino) ? st.destino : (j.colunas[n - 1] || j.colunas[n + 1]).id;
       confirma = `<div class="kb-confirma" role="group" aria-label="${T('Remover coluna')}">
         <p>${total === 1 ? T('1 cartão será movido para:') : T('{n} cartões serão movidos para:', { n: total })}</p>
-        <select data-dest data-foco="c:dest" aria-label="${T('Mover cartão para')}">${outras.map(o => `<option value="${esc(o.id)}"${o.id === dest ? ' selected' : ''}>${esc(o.nome)}</option>`).join('')}</select>
+        <select data-dest data-foco="c:dest" aria-label="${T('Mover cartão para')}">${outras.map(o => `<option value="${esc(o.id)}"${o.id === dest ? ' selected' : ''}>${esc(nomeCol(j, o))}</option>`).join('')}</select>
         <div class="kb-confirma-acoes">
           <button type="button" class="link perigo" data-acao="remover-sim" data-col="${id}" data-foco="c:sim">${T('Remover')}</button>
           <button type="button" class="link" data-acao="remover-nao" data-col="${id}" data-foco="c:nao">${T('Cancelar')}</button>
@@ -190,9 +191,9 @@
         ${titulo}
         <span class="kb-n">${its.length}</span>
         <span class="kb-col-acoes">
-          ${c.concluida ? '' : `<button type="button" class="kb-ib" data-acao="novo" data-col="${id}" data-foco="a:${id}" aria-label="${T('Novo cartão em {nome}', { nome: c.nome })}" title="${T('Novo cartão em {nome}', { nome: c.nome })}">${icone('plus')}</button>`}
+          ${c.concluida ? '' : `<button type="button" class="kb-ib" data-acao="novo" data-col="${id}" data-foco="a:${id}" aria-label="${T('Novo cartão em {nome}', { nome: nomeTxt })}" title="${T('Novo cartão em {nome}', { nome: nomeTxt })}">${icone('plus')}</button>`}
           <span class="kb-menu-box">
-            <button type="button" class="kb-ib" data-acao="menu" data-col="${id}" data-foco="m:${id}" aria-haspopup="menu" aria-expanded="${aberto}" aria-label="${T('Opções da coluna {nome}', { nome: c.nome })}" title="${T('Opções da coluna {nome}', { nome: c.nome })}">${MAIS}</button>
+            <button type="button" class="kb-ib" data-acao="menu" data-col="${id}" data-foco="m:${id}" aria-haspopup="menu" aria-expanded="${aberto}" aria-label="${T('Opções da coluna {nome}', { nome: nomeTxt })}" title="${T('Opções da coluna {nome}', { nome: nomeTxt })}">${MAIS}</button>
             ${menu}
           </span>
         </span>
@@ -236,7 +237,7 @@
           <div class="cabeca-txt">
             ${App.migalhas(j, App.t('Kanban'), '#/janela/' + j.id)}
             <div class="titulo-linha">
-              <h1 class="titulo-pagina">${esc(j.nome)}</h1>
+              <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
               <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
                 <a href="#/janela/${esc(j.id)}" data-visao="lista" aria-label="${proj ? T('Grade') : T('Lista')}" title="${proj ? T('Grade') : T('Lista')}">${icone(proj ? 'grade' : 'lista')}</a>
                 <a href="#/janela/${esc(j.id)}/kanban" data-visao="kanban" aria-current="page" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
@@ -578,7 +579,7 @@
     st.renomeando = null;
     st.focoApos = 'm:' + id;
     const nome = input.value.trim(), c = j.colunas.find(k => k.id === id);
-    if (salvar && nome && c && nome !== c.nome) renomearColuna(j, id, nome);
+    if (salvar && nome && c && nome !== nomeCol(j, c)) renomearColuna(j, id, nome);
     else desenhar();
   }
 

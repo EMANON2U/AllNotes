@@ -15,3 +15,12 @@
 .cabeca-ctl .lx-confirma { gap: 8px 10px; }
 .lx-vazio-ico { margin: 0 auto 12px; }
 .visao-lixeira .vazio p { margin: 0; }
+
+/* Celular: texto em cima, ações embaixo em linha que quebra */
+@media (max-width: 720px) {
+  .lx-linha { padding: 12px 14px; }
+  .lx-txt { flex-basis: 100%; }
+  .lx-acoes { gap: 0 16px; }
+  .lx-acoes .link, .lx-acoes button { min-height: 44px; }
+  .lx-confirma { gap: 0 12px; }
+}

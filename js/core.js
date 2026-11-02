@@ -55,48 +55,131 @@
   App.CORES = ['blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'gray'];
 
   // ---------- Utilitários ----------
-  const REPETE = { diaria: ['diariamente', 'dia', 'dias'], semanal: ['semanalmente', 'semana', 'semanas'], mensal: ['mensalmente', 'mês', 'meses'], anual: ['anualmente', 'ano', 'anos'] };
+  const REPETE = {
+    diaria: ['Repete diariamente', 'Repete a cada {n} dias'], semanal: ['Repete semanalmente', 'Repete a cada {n} semanas'],
+    mensal: ['Repete mensalmente', 'Repete a cada {n} meses'], anual: ['Repete anualmente', 'Repete a cada {n} anos']
+  };
+  const prefs = () => (App.estado && App.estado.prefs) || {};
+  const sepData = ordem => ordem === 'ymd' ? '-' : '/';
+  const ordensLocale = {};
   const PASTEIS = { blue: 'blue', indigo: 'purple', purple: 'purple', green: 'green', teal: 'green', pink: 'pink', red: 'pink', orange: 'orange', yellow: 'yellow', gray: 'gray', graphite: 'gray' };
   const u = App.u = {
     esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     norm: s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''),
-    pl: (n, um, varios) => `${n} ${n === 1 ? um : varios}`,
+    // Plural: `um` e `varios` são chaves de App.t (ex.: pl(2, 'item', 'itens') -> '2 items' em inglês).
+    pl: (n, um, varios) => `${n} ${App.t(n === 1 ? um : varios)}`,
     iso: d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
     parse: s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); },
     hoje: () => u.iso(new Date()),
     dias: s => Math.round((u.parse(s) - u.parse(u.hoje())) / 864e5),
-    locale: /^pt/i.test(navigator.language || '') ? navigator.language : 'pt-BR',
-    // 'YYYY-MM-DD' -> 'dd/mm/aaaa'
-    fmtData: s => s ? new Intl.DateTimeFormat(u.locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(u.parse(s)) : '',
-    // 'dd/mm/aaaa' ou 'dd/mm' -> 'YYYY-MM-DD' (null se inválida). Sem ano: ano atual, ou o próximo se a data já passou.
+    // Locale ativo: pref idioma 'pt' -> pt-BR, 'en' -> en-US, 'auto' -> navigator.language se começar com pt ou en, senão en-US.
+    get locale() {
+      const p = prefs().idioma;
+      if (p === 'pt') return 'pt-BR';
+      if (p === 'en') return 'en-US';
+      const nav = navigator.language || '';
+      return /^(pt|en)/i.test(nav) ? nav : 'en-US';
+    },
+    // Ordem dos campos da data: 'dmy' | 'mdy' | 'ymd'. `pref` (opcional) sobrepõe a preferência; 'auto' segue o locale.
+    ordemData(pref) {
+      const f = pref || prefs().formatoData;
+      if (f === 'dmy' || f === 'mdy' || f === 'ymd') return f;
+      const loc = u.locale;
+      if (!ordensLocale[loc]) {
+        let o = '';
+        try {
+          o = new Intl.DateTimeFormat(loc, { day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date(2000, 10, 25))
+            .filter(p => p.type === 'day' || p.type === 'month' || p.type === 'year').map(p => p.type[0]).join('');
+        } catch (err) { /* locale sem suporte: usa dmy */ }
+        ordensLocale[loc] = o === 'mdy' || o === 'ymd' ? o : 'dmy';
+      }
+      return ordensLocale[loc];
+    },
+    // 'YYYY-MM-DD' -> 'dd/mm/aaaa', 'mm/dd/aaaa' ou 'aaaa-mm-dd' conforme a preferência (ou `ordem`)
+    fmtData(s, ordem) {
+      if (!s) return '';
+      const dt = u.parse(s), o = u.ordemData(ordem);
+      const p = { d: pad(dt.getDate()), m: pad(dt.getMonth() + 1), y: String(dt.getFullYear()).padStart(4, '0') };
+      return [...o].map(k => p[k]).join(sepData(o));
+    },
+    // Dia e mês sem ano, na ordem ativa: 'dd/mm', 'mm/dd' ou 'mm-dd'
+    fmtDiaMes(dt) {
+      const o = u.ordemData().replace('y', ''), p = { d: pad(dt.getDate()), m: pad(dt.getMonth() + 1) };
+      return [...o].map(k => p[k]).join(sepData(u.ordemData()));
+    },
+    // Modelo para placeholder e avisos: 'dd/mm/aaaa' (completo) ou 'dd/mm' (curto, sem ano)
+    modeloData(curto, ordem) {
+      const o = u.ordemData(ordem), nome = { d: 'dd', m: 'mm', y: App.t('aaaa') };
+      return [...(curto ? o.replace('y', '') : o)].map(k => nome[k]).join(sepData(o));
+    },
+    // Aplica a máscara de digitação (só dígitos, separadores nos lugares da ordem ativa)
+    maskData(txt) {
+      const o = u.ordemData(), sep = sepData(o), c = o === 'ymd' ? [4, 6] : [2, 4];
+      const d = String(txt ?? '').replace(/\D/g, '').slice(0, 8);
+      return d.slice(0, c[0]) + (d.length > c[0] ? sep + d.slice(c[0], c[1]) : '') + (d.length > c[1] ? sep + d.slice(c[1]) : '');
+    },
+    // Texto na ordem ativa (completo, ou só dia e mês) -> 'YYYY-MM-DD' (null se inválida). Sem ano: ano atual, ou o próximo se a data já passou.
     lerData(txt) {
-      const m = /^\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\s*$/.exec(String(txt ?? ''));
+      const o = u.ordemData();
+      let t = String(txt ?? '');
+      if (o === 'ymd' && /^\s*\d{4}\s*$/.test(t)) t = t.trim().slice(0, 2) + '-' + t.trim().slice(2); // 'mmdd' sem ano
+      const m = /^\s*(\d{1,4})[/\-.](\d{1,2})(?:[/\-.](\d{1,4}))?\s*$/.exec(t);
       if (!m) return null;
-      const [d, mes] = [Number(m[1]), Number(m[2])];
-      let a = m[3] ? Number(m[3]) : new Date().getFullYear();
+      let dia, mes, ano = null;
+      if (m[3] === undefined) { // sem ano: dia e mês na ordem ativa
+        if (m[1].length > 2) return null;
+        [dia, mes] = o === 'dmy' ? [m[1], m[2]] : [m[2], m[1]];
+      } else if (o === 'ymd') {
+        if (m[1].length !== 4 || m[3].length > 2) return null;
+        [ano, mes, dia] = [m[1], m[2], m[3]];
+      } else {
+        if (m[3].length !== 4 || m[1].length > 2) return null;
+        ano = m[3];
+        [dia, mes] = o === 'dmy' ? [m[1], m[2]] : [m[2], m[1]];
+      }
+      const d = Number(dia);
+      mes = Number(mes);
+      let a = ano ? Number(ano) : new Date().getFullYear();
       let dt = new Date(a, mes - 1, d);
-      if (!m[3] && dt.getMonth() === mes - 1 && dt.getDate() === d && u.iso(dt) < u.hoje()) { a++; dt = new Date(a, mes - 1, d); }
+      if (!ano && dt.getMonth() === mes - 1 && dt.getDate() === d && u.iso(dt) < u.hoje()) { a++; dt = new Date(a, mes - 1, d); }
       if (dt.getFullYear() !== a || dt.getMonth() !== mes - 1 || dt.getDate() !== d) return null;
       return `${String(a).padStart(4, '0')}-${pad(mes)}-${pad(d)}`;
     },
+    // Hora de um Date ou de 'HH:MM', conforme o relógio (pref formatoHora: auto segue o locale). opc: { seg: true, forma: 'auto'|'24'|'12' }
+    fmtHora(x, opc = {}) {
+      let d = x;
+      if (typeof x === 'string') {
+        const [h, mi] = x.split(':').map(Number);
+        if (isNaN(h)) return x;
+        d = new Date(2000, 0, 1, h, mi || 0);
+      }
+      const f = opc.forma || prefs().formatoHora, o = { hour: '2-digit', minute: '2-digit' };
+      if (opc.seg) o.second = '2-digit';
+      if (f === '24') o.hourCycle = 'h23'; else if (f === '12') o.hourCycle = 'h12';
+      return new Intl.DateTimeFormat(u.locale, o).format(d);
+    },
+    // Nome da janela e da coluna para exibir: os nomes embutidos (Tarefas, Projetos e colunas padrão) são traduzidos;
+    // o dado salvo não muda e nomes dados pelo usuário ficam como estão.
+    nomeJanela: j => FIXAS[j.id] && j.nome === FIXAS[j.id]().nome ? App.t(j.nome) : j.nome,
+    nomeColuna: (j, c) => NOMES_COLUNAS[j.id] && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,
     rotuloData(s) {
       const d = u.dias(s);
-      if (d === 0) return 'Hoje';
-      if (d === 1) return 'Amanhã';
-      if (d === -1) return 'Ontem';
+      if (d === 0) return App.t('Hoje');
+      if (d === 1) return App.t('Amanhã');
+      if (d === -1) return App.t('Ontem');
       if (d >= 2 && d <= 7) {
         const dt = u.parse(s);
         const sem = new Intl.DateTimeFormat(u.locale, { weekday: 'short' }).format(dt).replace(/\.$/, '');
-        return `${sem}, ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}`;
+        return `${sem}, ${u.fmtDiaMes(dt)}`;
       }
       return u.fmtData(s);
     },
     dataCurta: s => s ? u.fmtData(s) : '—',
-    brl: n => 'R$ ' + Number(n).toLocaleString('pt-BR'),
+    brl: n => 'R$ ' + Number(n).toLocaleString(u.locale),
     faixa(min, max) {
       if (min == null) min = max;
       if (max == null) max = min;
-      return min === max ? u.brl(min) : `${u.brl(min)} – ${Number(max).toLocaleString('pt-BR')}`;
+      return min === max ? u.brl(min) : `${u.brl(min)} – ${Number(max).toLocaleString(u.locale)}`;
     },
     cv: c => !c ? 'var(--gray)' : /^(#|rgb|hsl|var\()/.test(c) ? c : `var(--${c})`,
     pastel: c => PASTEIS[c] ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} 24%, var(--card-solido))`,
@@ -105,9 +188,9 @@
     icone: nome => ICONES[nome] || ICONES.janela,
     repeticao(r) {
       if (!r || !REPETE[r.freq]) return '';
-      const [adv, um, varios] = REPETE[r.freq];
+      const [um, varios] = REPETE[r.freq];
       const n = Math.max(1, Number(r.intervalo) || 1);
-      return n === 1 ? `Repete ${adv}` : `Repete a cada ${n} ${varios}`;
+      return n === 1 ? App.t(um) : App.t(varios, { n });
     }
   };
 
@@ -124,6 +207,11 @@
   const FIXAS = {
     tarefas: () => ({ id: 'tarefas', nome: 'Tarefas', tipo: 'tarefas', icone: 'tarefas', cor: 'blue', ordem: 1, visao: 'lista', colunas: colunasTarefas() }),
     projetos: () => ({ id: 'projetos', nome: 'Projetos', tipo: 'projetos', icone: 'projetos', cor: 'purple', ordem: 2, visao: 'grade', colunas: colunasProjetos() })
+  };
+  // Nomes embutidos das colunas das janelas fixas (só estes são exibidos traduzidos; ver u.nomeColuna)
+  const NOMES_COLUNAS = {
+    tarefas: { 'a-fazer': 'A fazer', fazendo: 'Fazendo', feito: 'Feito' },
+    projetos: { ideia: 'Ideia', andamento: 'Em andamento', pausado: 'Pausado', concluido: 'Concluído' }
   };
   const STATUS_V2 = { ideia: 'ideia', 'em andamento': 'andamento', andamento: 'andamento', pausado: 'pausado', concluido: 'concluido' };
   const colunaConcluida = j => j.colunas.find(c => c.concluida);
@@ -209,6 +297,8 @@
     if (e.prefs.visao !== 'kanban') e.prefs.visao = 'lista';
     if (!['auto', 'pt', 'en'].includes(e.prefs.idioma)) e.prefs.idioma = 'auto';
     if (!['auto', 'claro', 'escuro'].includes(e.prefs.tema)) e.prefs.tema = 'auto';
+    if (!['auto', 'dmy', 'mdy', 'ymd'].includes(e.prefs.formatoData)) e.prefs.formatoData = 'auto';
+    if (!['auto', '24', '12'].includes(e.prefs.formatoHora)) e.prefs.formatoHora = 'auto';
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
@@ -332,7 +422,7 @@
       App.emit('item:excluido', { item: it });
       if (opc.silencioso) return; // quem exclui em lote mostra um toast só
       const j = App.janela(it.janelaId);
-      App.toast(j && j.id !== 'tarefas' ? 'Item excluído' : 'Tarefa excluída', { acao: { rotulo: 'Desfazer', fn: () => App.itens.restaurar(id) } });
+      App.toast(App.t(j && j.id !== 'tarefas' ? 'Item excluído' : 'Tarefa excluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });
     },
     restaurar(id) {
       const it = achar(App.estado.itens, id);
@@ -380,7 +470,7 @@
       toque(p);
       App.salvar();
       App.emit('projeto:excluido', { projeto: p });
-      App.toast('Projeto excluído', { acao: { rotulo: 'Desfazer', fn: () => App.projetos.restaurar(id) } });
+      App.toast(App.t('Projeto excluído'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.projetos.restaurar(id) } });
     },
     restaurar(id) {
       const p = achar(App.estado.projetos, id);
@@ -440,7 +530,7 @@
       App.estado.itens.filter(i => i.janelaId === id && !i.excluidoEm).forEach(i => { i.excluidoEm = ts; });
       App.salvar();
       if (App.rota && App.rota.params && App.rota.params.janelaId === id) App.ir('/inicio');
-      App.toast('Janela excluída', { acao: { rotulo: 'Desfazer', fn: () => App.janelas.restaurar(id) } });
+      App.toast(App.t('Janela excluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.janelas.restaurar(id) } });
       return true;
     },
     restaurar(id) {
@@ -476,7 +566,7 @@
   App.importar = obj => {
     if (obj && obj.versao === 3 && Array.isArray(obj.itens)) { trocarEstado(clone(obj)); return { ok: true }; }
     if (obj && Array.isArray(obj.tarefas) && obj.categorias && typeof obj.categorias === 'object') { trocarEstado(deV2(clone(obj))); return { ok: true }; }
-    return { ok: false, erro: 'Arquivo inválido.' };
+    return { ok: false, erro: App.t('Arquivo inválido.') };
   };
   App.restaurarExemplo = () => trocarEstado(deV2(globais()));
 
@@ -508,7 +598,7 @@
       try { document.execCommand('copy'); } catch (e2) { /* ok */ }
       ta.remove();
     }
-    App.toast('Copiado');
+    App.toast(App.t('Copiado'));
   };
 
   // ---------- Visões e roteador ----------
@@ -557,8 +647,8 @@
     el.innerHTML = '';
     const v = visoes[r.visao];
     if (v) v.render(el, r.params);
-    else el.innerHTML = '<div class="em-breve"><h2>Página não encontrada</h2></div>';
-    document.title = `${j ? j.nome : v ? v.titulo : 'Organizador'} · Organizador`;
+    else el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Página não encontrada'))}</h2></div>`;
+    document.title = `${j ? u.nomeJanela(j) : v ? App.t(v.titulo) : App.t('Organizador')} · ${App.t('Organizador')}`;
     window.scrollTo(0, 0);
     App.emit('rota', { rota: r });
   }

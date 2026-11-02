@@ -81,3 +81,10 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .det-x svg { width: 14px; height: 14px; }
 .det-x:hover { background: var(--card-hover); color: var(--fg); }
 .det-x:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+
+/* Celular: o menu ancora no título do grupo (position: relative), então nunca passa da largura da tela */
+@media (max-width: 720px) {
+  .menu-ord-lista { right: 0; left: auto; min-width: min(220px, 100%); max-width: 100%; top: calc(100% - 4px); }
+  .menu-ord-lista button { min-height: 44px; padding: 0 12px; font-size: 15px; }
+  .menu-ord > .link { padding: 0 4px; }
+}

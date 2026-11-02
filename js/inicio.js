@@ -51,14 +51,15 @@
   const movel = () => window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const fmt = (dia, opc) => parse(dia).toLocaleDateString('pt-BR', opc);
-  const horaTxt = d => d.toLocaleTimeString('pt-BR');
+  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
+  const fmt = (dia, opc) => parse(dia).toLocaleDateString(App.u.locale, opc);
+  const horaTxt = d => App.u.fmtHora(d, { seg: true });
   const fmtData = v => App.u.fmtData ? App.u.fmtData(v) : String(v).slice(0, 10).split('-').reverse().join('/');
   const diaTxt = dia => `${cap(fmt(dia, { weekday: 'long' }))}, ${fmtData(dia)}`;
   const dataTxt = d => diaTxt(iso(d));
   const nomeDono = () => String((App.estado.perfil && App.estado.perfil.nome) || '').trim();
   const saudacao = d => {
-    const s = d.getHours() < 12 ? 'Bom dia' : d.getHours() < 18 ? 'Boa tarde' : 'Boa noite';
+    const s = App.t(d.getHours() < 12 ? 'Bom dia' : d.getHours() < 18 ? 'Boa tarde' : 'Boa noite');
     const n = nomeDono();
     return n ? `${s}, ${n}` : s;
   };
@@ -179,7 +180,7 @@
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
     if (PESO[a.prioridade] !== PESO[b.prioridade]) return PESO[a.prioridade] - PESO[b.prioridade];
-    return a.titulo.localeCompare(b.titulo, 'pt-BR');
+    return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
   function semanaDias(off) {
@@ -200,11 +201,11 @@
   function linhaItem(i, h) {
     const cat = i.categoria ? App.estado.categorias[i.categoria] : null;
     const atras = !i.feito && i.data && i.data < h;
-    const quando = atras ? `<span class="q atrasada">Atrasada · ${esc(fmtData(i.data))}</span>`
-      : i.lembrete && !i.feito ? `<span class="q">${esc(i.lembrete)}</span>` : '';
+    const quando = atras ? `<span class="q atrasada">${T('Atrasada · {data}', { data: fmtData(i.data) })}</span>`
+      : i.lembrete && !i.feito ? `<span class="q">${esc(App.u.fmtHora(i.lembrete))}</span>` : '';
     return `<li class="ini-row ${i.feito ? 'feita' : ''}" data-id="${i.id}" style="--c:${cv(cat && cat.cor)}">
-      <button type="button" class="ini-check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${i.feito ? 'Desmarcar' : 'Concluir'}: ${esc(i.titulo)}">${icone('check')}</button>
-      <button type="button" class="ini-row-t" data-acao="abrir" data-foco="r:${i.id}" aria-label="Abrir: ${esc(i.titulo)}">
+      <button type="button" class="ini-check" data-acao="toggle" data-foco="c:${i.id}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
+      <button type="button" class="ini-row-t" data-acao="abrir" data-foco="r:${i.id}" aria-label="${T('Abrir')}: ${esc(i.titulo)}">
         <span class="t">${i.prioridade === 'alta' && !i.feito ? '<span class="bang" aria-hidden="true">!!! </span>' : ''}${esc(i.titulo)}</span>${quando}
       </button></li>`;
   }
@@ -221,20 +222,20 @@
       const n = doDia(dia).filter(i => !i.feito).length;
       const on = dia === sel;
       return `<button type="button" class="ini-dia ${on ? 'on' : ''} ${dia === d.h ? 'hoje' : ''}" data-acao="dia" data-dia="${dia}" data-foco="d:${dia}" aria-pressed="${on}"
-        aria-label="${esc(diaTxt(dia))}:${pl(n, 'tarefa pendente', 'tarefas pendentes')}">
+        aria-label="${esc(diaTxt(dia))}: ${pl(n, 'tarefa pendente', 'tarefas pendentes')}">
         <span class="s">${esc(fmt(dia, { weekday: 'short' }).replace('.', ''))}</span><span class="n">${parse(dia).getDate()}</span><span class="c ${n ? 'tem' : ''}">${n || ''}</span></button>`;
     }).join('');
     const lista = doDia(sel).sort(ordenar);
-    const titulo = (sel === d.h ? 'Hoje · ' : '') + diaTxt(sel);
+    const titulo = (sel === d.h ? App.t('Hoje') + ' · ' : '') + diaTxt(sel);
     const faixa = `${fmtData(dias7[0])} – ${fmtData(dias7[6])}`;
     return {
       acoes: `<span class="ini-faixa">${esc(faixa)}</span>
-        ${semanaOff ? '<button type="button" class="link forte" data-acao="semana-hoje" data-foco="sh">Hoje</button>' : ''}
-        <button type="button" class="botao-icone" data-acao="semana" data-d="-1" data-foco="sa" aria-label="Semana anterior">${SETA_E}</button>
-        <button type="button" class="botao-icone" data-acao="semana" data-d="1" data-foco="sp" aria-label="Próxima semana">${SETA_D}</button>`,
-      corpo: `<div class="ini-tira" role="group" aria-label="Dias da semana">${tira}</div>
+        ${semanaOff ? `<button type="button" class="link forte" data-acao="semana-hoje" data-foco="sh">${T('Hoje')}</button>` : ''}
+        <button type="button" class="botao-icone" data-acao="semana" data-d="-1" data-foco="sa" aria-label="${T('Semana anterior')}">${SETA_E}</button>
+        <button type="button" class="botao-icone" data-acao="semana" data-d="1" data-foco="sp" aria-label="${T('Próxima semana')}">${SETA_D}</button>`,
+      corpo: `<div class="ini-tira" role="group" aria-label="${T('Dias da semana')}">${tira}</div>
         <h3 class="ini-dia-tit">${esc(titulo)}<span class="c">${pl(lista.length, 'tarefa', 'tarefas')}</span></h3>
-        ${lista.length ? `<ul class="ini-lista">${lista.map(i => linhaItem(i, d.h)).join('')}</ul>` : '<p class="ini-vazio">Nada para este dia.</p>'}`
+        ${lista.length ? `<ul class="ini-lista">${lista.map(i => linhaItem(i, d.h)).join('')}</ul>` : `<p class="ini-vazio">${T('Nada para este dia.')}</p>`}`
     };
   }
 
@@ -243,12 +244,12 @@
     return {
       acoes: '',
       corpo: `<div class="ini-est">
-        <div class="ini-grande" role="img" aria-label="${d.feitas} de ${d.total} concluídas"><strong>${d.feitas}</strong><span>/${d.total}</span></div>
-        <p class="ini-rot">tarefas concluídas</p>
+        <div class="ini-grande" role="img" aria-label="${T('{feitas} de {total} concluídas', { feitas: d.feitas, total: d.total })}"><strong>${d.feitas}</strong><span>/${d.total}</span></div>
+        <p class="ini-rot">${T('tarefas concluídas')}</p>
         <span class="barra" style="--c:var(--acento)" aria-hidden="true"><b style="width:${pct}%"></b></span>
         <div class="ini-tiles">
-          <div class="ini-tile atr"><strong>${d.atrasadas.length}</strong><span>Atrasadas</span></div>
-          <div class="ini-tile hj"><strong>${d.hojeP.length}</strong><span>Para hoje</span></div>
+          <div class="ini-tile atr"><strong>${d.atrasadas.length}</strong><span>${T('Atrasadas')}</span></div>
+          <div class="ini-tile hj"><strong>${d.hojeP.length}</strong><span>${T('Para hoje')}</span></div>
         </div></div>`
     };
   }
@@ -272,15 +273,15 @@
     const ps = projetosAndamento();
     const cards = ps.map(p => {
       const pr = progressoProjeto(p);
-      return `<button type="button" class="ini-proj" data-acao="projeto" data-id="${p.id}" data-foco="p:${p.id}" aria-label="Abrir projeto ${esc(p.nome)}, ${pr.total ? pr.pct + '% concluído' : 'sem etapas'}">
-        <span class="miniatura" style="background:${pastel(p.cor)}"><span class="etiqueta">${pr.total ? pr.pct + '%' : 'Sem etapas'}</span><span class="chip">${icone('projetos')}</span></span>
+      return `<button type="button" class="ini-proj" data-acao="projeto" data-id="${p.id}" data-foco="p:${p.id}" aria-label="${T('Abrir projeto {nome}, {estado}', { nome: p.nome, estado: pr.total ? App.t('{pct}% concluído', { pct: pr.pct }) : App.t('sem etapas') })}">
+        <span class="miniatura" style="background:${pastel(p.cor)}"><span class="etiqueta">${pr.total ? pr.pct + '%' : T('Sem etapas')}</span><span class="chip">${icone('projetos')}</span></span>
         <span class="info"><span class="nome">${esc(p.nome)}</span>
           <span class="progresso"><span class="barra"><b style="width:${pr.pct}%"></b></span><span>${pr.total ? pr.feitas + '/' + pr.total : '—'}</span></span></span>
       </button>`;
     }).join('');
     return {
-      acoes: '<a class="link forte" href="#/janela/projetos" data-foco="vp">Ver todos</a>',
-      corpo: ps.length ? `<div class="ini-projs">${cards}</div>` : '<p class="ini-vazio">Nenhum projeto em andamento.</p>'
+      acoes: `<a class="link forte" href="#/janela/projetos" data-foco="vp">${T('Ver todos')}</a>`,
+      corpo: ps.length ? `<div class="ini-projs">${cards}</div>` : `<p class="ini-vazio">${T('Nenhum projeto em andamento.')}</p>`
     };
   }
 
@@ -313,25 +314,25 @@
   // ---------- Página ----------
   function hero(d) {
     const n = d.hojeP.length, a = d.atrasadas.length;
-    let txt = n ? `Você tem <strong>${pl(n, 'tarefa', 'tarefas')}</strong> para hoje` : 'Nenhuma tarefa para hoje';
-    if (a) txt += ` e <strong>${a} ${a === 1 ? 'atrasada' : 'atrasadas'}</strong>`;
+    let txt = n ? App.t('Você tem {x} para hoje', { x: `<strong>${pl(n, 'tarefa', 'tarefas')}</strong>` }) : App.t('Nenhuma tarefa para hoje');
+    if (a) txt += ' ' + App.t('e {x}', { x: `<strong>${a} ${App.t(a === 1 ? 'atrasada' : 'atrasadas')}</strong>` });
     const itemMenu = (acao, ic, nome, desc, extra = '') =>
-      `<button type="button" role="menuitem" class="ini-menu-i" data-acao="${acao}"${extra}><span class="chip">${icone(ic)}</span><span><b>${esc(nome)}</b><small>${esc(desc)}</small></span></button>`;
+      `<button type="button" role="menuitem" class="ini-menu-i" data-acao="${acao}"${extra}><span class="chip">${icone(ic)}</span><span><b>${T(nome)}</b><small>${T(desc)}</small></span></button>`;
     let menu = '';
     if (menuAberto) {
       menu = subTipos
-        ? `<div class="ini-menu" id="ini-menu" role="menu" aria-label="Tipos de widget">${Object.keys(TIPOS).map(k => itemMenu('add', TIPOS[k].icone, TIPOS[k].nome, TIPOS[k].desc, ` data-tipo="${k}"`)).join('')}</div>`
-        : `<div class="ini-menu" id="ini-menu" role="menu" aria-label="Opções do painel">${itemMenu('editar', 'ajustes', editando ? 'Concluir' : 'Personalizar', editando ? 'Terminar a edição do painel' : 'Mover, redimensionar e remover widgets')}${itemMenu('menu-add', 'plus', 'Adicionar widget', 'Escolher um novo widget')}</div>`;
+        ? `<div class="ini-menu" id="ini-menu" role="menu" aria-label="${T('Tipos de widget')}">${Object.keys(TIPOS).map(k => itemMenu('add', TIPOS[k].icone, TIPOS[k].nome, TIPOS[k].desc, ` data-tipo="${k}"`)).join('')}</div>`
+        : `<div class="ini-menu" id="ini-menu" role="menu" aria-label="${T('Opções do painel')}">${itemMenu('editar', 'ajustes', editando ? 'Concluir' : 'Personalizar', editando ? 'Terminar a edição do painel' : 'Mover, redimensionar e remover widgets')}${itemMenu('menu-add', 'plus', 'Adicionar widget', 'Escolher um novo widget')}</div>`;
     }
     return `<section class="ini-hero ${menuAberto ? 'menu-aberto' : ''}" aria-labelledby="ini-saud">
       <span class="ini-deco" aria-hidden="true"></span>
       <div class="ini-hero-txt">
-        <p class="eyebrow">Início</p>
+        <p class="eyebrow">${T('Início')}</p>
         <h1 class="ini-saud" id="ini-saud"><span data-saudacao>${esc(saudacao(new Date()))}</span>!</h1>
         <p class="ini-resumo">${txt}.</p>
       </div>
       <div class="ini-add">
-        <button type="button" class="botao-icone ini-mais ${editando ? 'on' : ''}" data-acao="menu" data-foco="mais" aria-haspopup="menu" aria-expanded="${menuAberto}"${menuAberto ? ' aria-controls="ini-menu"' : ''} aria-label="Opções do painel" title="Opções do painel">${sv('<path d="M4.5 10h.01M10 10h.01M15.5 10h.01" stroke-width="3"/>', 3)}</button>
+        <button type="button" class="botao-icone ini-mais ${editando ? 'on' : ''}" data-acao="menu" data-foco="mais" aria-haspopup="menu" aria-expanded="${menuAberto}"${menuAberto ? ' aria-controls="ini-menu"' : ''} aria-label="${T('Opções do painel')}" title="${T('Opções do painel')}">${sv('<path d="M4.5 10h.01M10 10h.01M15.5 10h.01" stroke-width="3"/>', 3)}</button>
         ${menu}
       </div>
     </section>`;

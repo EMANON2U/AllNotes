@@ -470,6 +470,13 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   height: 44px; padding: 0 14px; border-radius: var(--raio-s); border: 1px solid var(--linha); background: var(--card2); outline: 0; font-weight: 400;
   transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
+.aj-campo select {
+  width: 100%; min-height: 44px; padding: 0 36px 0 14px; border: 1px solid var(--contorno); border-radius: var(--raio-s); font: inherit; color: var(--fg);
+  background-color: var(--card2); appearance: none; -webkit-appearance: none; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--fg2) 50%), linear-gradient(135deg, var(--fg2) 50%, transparent 50%);
+  background-position: right 18px center, right 13px center; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.aj-campo select:focus-visible { outline: 0; border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
 .aj-campo input[type=text]:focus-visible { border-color: var(--acento); background: var(--card-hover); box-shadow: 0 0 0 3px var(--acento-suave); outline: 0; }
 .aj-radios { border: 0; margin: var(--esp-4) 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .aj-radios legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
@@ -485,25 +492,135 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .duas-colunas { grid-template-columns: minmax(0, 1fr); }
   .painel { position: static; }
 }
-@media (max-width: 720px) {
+/* Barra inferior: celular, ou tablet sem ponteiro de hover (o rail lateral só abre com hover). */
+@media (max-width: 720px), (max-width: 1000px) and (hover: none) {
+  html { scroll-padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 150px); }
+  body { overflow-x: clip; }
   .rail-zona { display: none; }
   .rail {
-    top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); left: 12px; right: 12px; width: auto; height: 64px; border-radius: 32px;
-    flex-direction: row; padding: 10px 14px; gap: 14px; overflow-x: auto; scrollbar-width: none;
+    top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+    width: auto; height: 64px; border-radius: 32px; flex-direction: row; justify-content: flex-start; padding: 10px 14px; gap: 14px;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
     transform: none; opacity: 1; pointer-events: auto; /* no celular não há ponteiro: a barra fica sempre visível */
   }
   .rail .marca { display: none; }
-  .rail-grupo { flex-direction: row; }
-  .rail-grupo.rodape { margin-top: 0; margin-left: 0; }
+  .rail-grupo { flex-direction: row; flex: none; }
+  .rail-grupo:not(.rodape) { margin-left: auto; } /* margens automáticas centram com poucas janelas e somem quando rola */
+  .rail-grupo.rodape { margin-top: 0; margin-left: 0; margin-right: auto; }
   .rail a::after, .rail button::after { display: none; }
   .rail a, .rail button { flex: none; }
-  .app { padding: 12px max(16px, 3.2vw) 168px; }
+  .app {
+    padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 168px);
+    padding-left: max(16px, 3.2vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 3.2vw, env(safe-area-inset-right, 0px));
+  }
   body.rail-aberto .app { margin-left: 0; }
-  .fab { bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 64px + 16px); }
-  .navbar { top: 12px; padding-left: 14px; }
+  .fab {
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 64px + 16px);
+  }
+  .navbar { top: max(12px, env(safe-area-inset-top, 0px)); }
+  .toast { bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 64px + 16px + 56px + 12px); }
+}
+@media (max-width: 720px) {
+  .navbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 0 6px; }
+  .marca-nav { justify-self: center; }
   .marca-nav span:last-child { display: none; }
+  .busca-ico { width: 44px; height: 44px; }
+  .botao-novo { width: 44px; height: 44px; }
+  main#view { padding-top: 20px; }
   .titulo-pagina { font-size: 28px; line-height: 34px; }
+  .cabeca { margin-bottom: 20px; gap: 12px 16px; }
+  .cabeca-linha { flex-wrap: wrap; gap: 12px 16px; }
   .cabeca-ctl { justify-content: flex-start; }
-  .toast { bottom: 100px; }
-  dialog.folha { margin: auto 0 0; width: 100%; max-width: none; max-height: calc(100dvh - 24px); border-radius: 22px 22px 0 0; }
+  .toast { max-width: calc(100vw - 32px); white-space: normal; padding: 6px 8px 6px 18px; border-radius: 24px; }
+  .toast button { min-height: 44px; padding: 0 12px; }
+
+  /* cartões sem blur: dezenas de camadas de vidro pesam no celular; o preenchimento forte mantém a leitura */
+  .cartao, .cartao-projeto { background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .cartao-projeto.novo { background: none; }
+
+  /* alvos de toque */
+  .botao { height: 44px; }
+  .botao-icone { width: 44px; height: 44px; }
+  .link { min-height: 44px; display: inline-flex; align-items: center; }
+  .pilula { height: 44px; padding: 0 16px; }
+  .alterna a { height: 40px; padding: 0 14px; }
+  .alterna.so-icone a { width: 44px; }
+  .filtros-linha { overscroll-behavior-x: contain; }
+  .adicionar { min-height: 44px; }
+
+  /* Lista */
+  .visao-lista .principal { padding-bottom: 24px; }
+  .grupo-lista h3 { position: relative; min-height: 44px; flex-wrap: wrap; align-items: center; }
+  .menu-ord { position: static; }
+  .tarefa:has(.alca) { padding-left: 34px; }
+  .alca { width: 34px; height: 44px; left: 0; top: 4px; }
+  .alca svg { width: 16px; height: 16px; }
+  .check { position: relative; }
+  .check::before { content: ""; position: absolute; inset: -11px; }
+  .subs { gap: 0; }
+  .subs button, .etapa .e { min-height: 44px; }
+  .corpo { padding-right: 14px; }
+  .painel { padding: 12px 10px; }
+  .painel h2 { margin: 0 6px 8px; }
+  .lista-cats { flex-direction: row; gap: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: 2px; margin: -2px; }
+  .lista-cats::-webkit-scrollbar { display: none; }
+  .lista-cat {
+    flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px;
+    background: var(--card2); white-space: nowrap;
+  }
+  .lista-cat.on { background: var(--acento-suave); }
+  .lista-cat .barra { display: none; }
+  .lista-cat.sub { padding: 0 14px; font-size: 14px; }
+
+  /* Projetos */
+  .grade-projetos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
+  .miniatura { height: 112px; }
+
+  /* Ajustes */
+  .ajustes { max-width: none; }
+  .ajustes .cartao { padding: 18px; }
+  .aj-campo input[type=text] { font-size: 16px; }
+  .aj-radio { min-height: 44px; }
+  .ajustes-acoes .botao { flex: 1 1 auto; }
+  .ajustes-acoes, .confirma { gap: 8px; }
+
+  /* Folhas: embaixo, largura total, rolagem interna e topo fixo */
+  dialog.folha {
+    margin: auto 0 0; width: 100%; max-width: none; border-radius: 22px 22px 0 0; border-bottom: 0;
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top, 0px))); overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .folha-topo {
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+    border-radius: 22px 22px 0 0;
+  }
+  .folha-topo h2 { text-align: center; padding: 0 4px; overflow-wrap: anywhere; }
+  .folha-topo .link { padding: 0 8px; }
+  .folha-corpo { padding: 4px max(14px, env(safe-area-inset-right, 0px)) 24px max(14px, env(safe-area-inset-left, 0px)); gap: 20px; }
+  .folha-confirma { padding: 6px 14px; }
+  .campo { min-height: 52px; }
+  .campo input:not([type=checkbox]):not([type=radio]), .campo select, .campo textarea,
+  .coluna-linha input[name=col-nome], .etapa input { font-size: 16px; }
+  .campo input:not([type=checkbox]):not([type=radio]), .campo select { min-height: 44px; }
+  .folha-edicao .campo:not(.pilha) > span:first-child { min-width: 6em; }
+  .campo-data .cal-btn { width: 44px; height: 44px; margin: -8px -8px -8px 0; }
+  .ib, .x, .det-x { min-width: 44px; min-height: 44px; padding: 0; }
+  .x svg { width: 16px; height: 16px; }
+  .det-x { top: -10px; right: -4px; width: 44px; height: 44px; }
+  .det-campo > .ghead { padding-right: 44px; }
+  .det-chip { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; }
+  .swatches label { width: 34px; height: 34px; }
+  .swatches input { inset: -5px; width: 44px; height: 44px; }
+  .coluna-linha { min-height: 52px; }
+  .coluna-linha .mini-chave { min-height: 44px; }
+  .coluna-linha .mini-chave input { width: 22px; height: 22px; }
+  .mais-btn { min-height: 44px; }
+  .grupo .adicionar { min-height: 52px; }
+}
+@media (max-width: 400px) {
+  .titulo-pagina { font-size: 26px; line-height: 32px; }
+  .campo { gap: 8px; padding: 8px 14px; }
+  .folha-edicao .campo:not(.pilha) > span:first-child { min-width: 5em; }
 }

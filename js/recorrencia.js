@@ -78,7 +78,7 @@
     App.toast(App.t('Lembrete: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } });
     if (!temNotificacao() || Notification.permission !== 'granted') return;
     try {
-      const n = new Notification(it.titulo, { body: `${App.u.rotuloData(it.data)} ${it.lembrete}`, tag: it.id });
+      const n = new Notification(it.titulo, { body: `${App.u.rotuloData(it.data)} ${App.u.fmtHora(it.lembrete)}`, tag: it.id });
       n.onclick = () => { try { window.focus(); } catch (e) { /* ok */ } App.abrirItem(it); n.close(); };
     } catch (e) { /* sem notificação de sistema */ }
   }

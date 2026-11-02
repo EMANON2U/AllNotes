@@ -104,8 +104,28 @@
 .kb-nova-btn:hover { background: var(--vidro-suave); }
 .kb-nova-btn svg { width: 18px; height: 18px; }
 
+/* Celular: uma coluna por vez com um pedaço da próxima; a página rola na vertical, só o quadro rola de lado */
 @media (max-width: 720px) {
-  .kb-quadro { height: max(360px, calc(100dvh - 420px)); }
+  .kb-quadro {
+    height: auto; overflow-y: visible; gap: var(--esp-3); padding: 4px 4px 14px;
+    scroll-snap-type: x mandatory; scroll-padding-inline: 4px; -webkit-overflow-scrolling: touch;
+  }
+  .kb-col { flex: 0 0 85%; max-height: none; scroll-snap-align: start; scroll-snap-stop: always; }
+  .kb-nova { flex: 0 0 65%; scroll-snap-align: start; }
+  .kb-lista { min-height: 96px; overflow-y: visible; overscroll-behavior: auto; }
+  .kb-col-topo { padding: 8px 4px 6px 14px; }
+  .kb-ib { width: 44px; height: 44px; }
+  .kb-ib svg { width: 18px; height: 18px; }
+  .kb-menu { min-width: min(220px, 70vw); max-width: calc(100vw - 48px); }
+  .kb-menu button { min-height: 44px; font-size: 15px; }
+  .kb-renome { height: 44px; font-size: 16px; }
+  .kb-confirma select { height: 44px; font-size: 16px; }
+  .kb-confirma-acoes { gap: 8px 16px; flex-wrap: wrap; }
+  .kb-confirma-acoes button { min-height: 44px; }
+  .kb-cartao { padding: 14px; touch-action: pan-x pan-y; }
+}
+@media (min-width: 721px) and (max-width: 1000px) {
+  .kb-col { flex-basis: clamp(260px, 36vw, 320px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .kb-em-arraste .kb-cartao, .kb-em-arraste .kb-fantasma, .kb-cartao.arrastando.solta { transition: none !important; }

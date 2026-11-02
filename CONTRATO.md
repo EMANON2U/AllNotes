@@ -9,6 +9,7 @@ App local sem build: `index.html` + scripts clássicos (sem ES modules, precisa 
 | `index.html` | fase 0 | Casca: rail, navbar, `#view`, diálogos, toast; carrega CSS e scripts na ordem abaixo |
 | `css/base.css` | fase 0 | Tokens, casca, componentes comuns |
 | `js/core.js` | fase 0 | Estado, migração, salvar, eventos, utilitários, CRUD, toast, roteador, registro de visões |
+| `js/i18n.js` | i18n | Dicionário inglês (`App.I18N.en`) dos textos de core, sheets, lista, projetos, app e das fatias sem dono próprio; carrega logo depois de `core.js` |
 | `js/sheets.js` | fase 0 | Formulários: item, projeto, janela |
 | `js/lista.js` | fase 0 | Visão lista de uma janela de itens (tarefas e janelas custom) |
 | `js/projetos.js` | fase 0 | Visão grade de projetos + detalhe |
@@ -23,7 +24,7 @@ App local sem build: `index.html` + scripts clássicos (sem ES modules, precisa 
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
-Ordem de carga: `dados.exemplo.js`, `dados.local.js` (404 é ok), `core.js`, `sheets.js`, `lista.js`, `projetos.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
+Ordem de carga: `dados.exemplo.js`, `dados.local.js` (404 é ok), `core.js`, `i18n.js`, `sheets.js`, `lista.js`, `projetos.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `app.js`.
 
 ## Dados (`localStorage['organizador-v3']`)
 
@@ -109,5 +110,9 @@ Referência: vidro líquido da Apple, com acento furta-cor discreto. É uma ferr
 
 ## Regras para telas novas
 
-- Todo texto visível passa por `App.t('Frase em português', vars)`. Traduções ficam em `App.I18N.en`. `App.estado.prefs.idioma`: `auto` (segue o sistema), `pt` ou `en`.
+- Todo texto visível (título, botão, `aria-label`, `title`, `placeholder`, toast, vazio, confirmação, plural) passa por `App.t('Frase em português', vars)`. Traduções ficam em `App.I18N.en`: `js/i18n.js` traz o geral e cada módulo pode acrescentar as suas com `Object.assign(App.I18N.en, {...})`. `App.estado.prefs.idioma`: `auto` (segue o sistema), `pt` ou `en`. Texto traduzido que entra em HTML é escapado com `App.u.esc` como o original; valores do usuário (nomes de lista, janela criada, coluna, categoria) nunca são traduzidos.
+- Plural: `App.u.pl(n, 'item', 'itens')` traduz as duas chaves; frases com número usam duas chaves (`'{n} item'` / `'{n} itens'`).
+- Nomes embutidos: `App.u.nomeJanela(j)` e `App.u.nomeColuna(j, c)` exibem traduzidos 'Tarefas', 'Projetos' e as colunas padrão dessas duas janelas, sem alterar o dado salvo. Use sempre eles em vez de `j.nome` / `c.nome` ao exibir.
+- Locale e formatos: `App.u.locale` é dinâmico (pref idioma: `pt` → pt-BR, `en` → en-US, `auto` → `navigator.language` se começar com `pt` ou `en`, senão en-US). Use-o em todo `Intl`, `toLocale*` e `localeCompare`. Datas guardadas sempre `YYYY-MM-DD`; exibir com `App.u.fmtData`, digitar com `App.u.maskData`/`lerData`/`modeloData` (pref `formatoData`: `auto` | `dmy` | `mdy` | `ymd`). Horas com `App.u.fmtHora(Date|'HH:MM', { seg })` (pref `formatoHora`: `auto` | `24` | `12`). `auto` segue o locale.
+- Mudou idioma, formato de data ou relógio em Ajustes: `js/app.js` atualiza `<html lang>`, textos fixos, rail e navbar e redesenha a visão atual, sem recarregar.
 - Cores só por tokens CSS de `css/base.css`, nunca hex solto, para o modo escuro funcionar.
