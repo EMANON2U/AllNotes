@@ -33,7 +33,7 @@
   };
   const ID_OK = { youtube: /^[A-Za-z0-9_-]{11}$/, vimeo: /^\d{1,12}$/ };
 
-  const urlOk = u => /^(?:https?:\/\/|mailto:)[^\s]+$/i.test(u);
+  const urlOk = u => /^(?:https?:\/\/|mailto:)[^\s\u0001\u0002]+$/i.test(u); // sem marcador interno: ele viraria HTML dentro do href
   const ancora = (u, rotulo) => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${rotulo}</a>`;
 
   // ---------- Inline (entrada já escapada) ----------
