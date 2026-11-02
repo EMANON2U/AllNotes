@@ -39,7 +39,7 @@
   const ordemSd = j => ORDENS_SD.find(o => o.id === j.ordemSemData) || ORDENS_SD[0];
   const ordenarSd = (its, j) => {
     const o = ordemSd(j);
-    return its.slice().sort((a, b) => o.cmp(a, b) || (a.ordem - b.ordem));
+    return its.slice().sort((a, b) => o.cmp(a, b) || (a.ordemLista - b.ordemLista));
   };
   function menuOrdem(st, j) {
     const o = ordemSd(j);
@@ -69,7 +69,7 @@
   function ordenar(a, b) {
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
-    if (!a.data && !b.data && !a.feito && a.ordem !== b.ordem) return a.ordem - b.ordem; // "Sem data": ordem manual
+    if (!a.data && !b.data && !a.feito && a.ordemLista !== b.ordemLista) return a.ordemLista - b.ordemLista; // "Sem data": ordem manual
     if (PESO[a.prioridade] !== PESO[b.prioridade]) return PESO[a.prioridade] - PESO[b.prioridade];
     return a.titulo.localeCompare(b.titulo, 'pt-BR');
   }
@@ -238,7 +238,7 @@
     try {
       ids.forEach((id, n) => {
         const it = App.estado.itens.find(x => x.id === id);
-        if (it && it.ordem !== n + 1) App.itens.atualizar(id, { ordem: n + 1 });
+        if (it && it.ordemLista !== n + 1) App.itens.atualizar(id, { ordemLista: n + 1 });
       });
     } finally { atual.reordenando = false; }
     desenhar();

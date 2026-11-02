@@ -41,7 +41,7 @@ categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …] }, … }   // glo
 // categoria pode ser '' (sem lista): nunca é forçada a um padrão e '' não vira entrada em estado.categorias.
 item = { id, janelaId, titulo, notas, categoria /*'' = sem lista*/, subcategoria, data /*YYYY-MM-DD|null*/, prioridade: 'alta'|'media'|'baixa',
          valorMin, valorMax, valorPago /*number|null*/, pago: false,
-         feito, coluna, ordem, projetoId /*id|null*/,
+         feito, coluna, ordem /*posição na coluna do kanban*/, ordemLista /*ordem manual de "Sem data" na lista*/, projetoId /*id|null*/,
          recorrencia /*null|{ freq: 'diaria'|'semanal'|'mensal'|'anual', intervalo: 1 }*/,
          lembrete /*null|'HH:MM' no dia de data*/,
          subtarefas: [{ t, feito }], criadoEm, atualizadoEm, excluidoEm /*ISO|null*/ }
@@ -60,7 +60,7 @@ projeto = { id, nome, descricao, coluna, ferramenta, local, link, cor, inicio, n
 
 ```js
 App.estado; App.salvar()                       // salvar emite 'mudou'
-App.on(evento, fn); App.emit(evento, dados)    // eventos: 'mudou', 'item:concluido' {item}, 'item:excluido' {item}, 'rota' {rota}
+App.on(evento, fn); App.emit(evento, dados)    // eventos: 'mudou', 'item:concluido' {item}, 'item:excluido' {item}, 'item:reaberto' {item}, 'rota' {rota}
 App.u = { esc, iso, hoje, dias, rotuloData, dataCurta, brl, faixa, cv /*token→var(--x)*/, id(prefixo), agora, icone(nome) }
 App.ativos(lista)                              // sem excluidoEm
 App.janela(id); App.janelas()                  // ordenadas
@@ -91,3 +91,8 @@ Referência: dashboards "Saved for later" / "Dashboard V18" e navbar estilo Appl
 - Tarefas: painel à direita "Listas" (categorias com contagem e barra fina), como o painel "Collections".
 - Modais: folhas no estilo iOS (Cancelar · título · Salvar), grupos brancos com linhas.
 - Acessível: foco visível lavanda, `aria-current` no rail, contraste AA.
+
+## Regras para telas novas
+
+- Todo texto visível passa por `App.t('Frase em português', vars)`. Traduções ficam em `App.I18N.en`. `App.estado.prefs.idioma`: `auto` (segue o sistema), `pt` ou `en`.
+- Cores só por tokens CSS de `css/base.css`, nunca hex solto, para o modo escuro funcionar.

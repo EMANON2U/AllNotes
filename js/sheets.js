@@ -152,11 +152,6 @@
       <div class="grupo">
         <label class="campo pilha"><input name="titulo" placeholder="Título" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
         ${campoData('Data', 'data', v.data || opc.data || '')}
-        <div class="data-atalhos" role="group" aria-label="Atalhos de data">
-          <button type="button" class="pilula-mini" data-atalho="hoje">Hoje</button>
-          <button type="button" class="pilula-mini" data-atalho="amanha">Amanhã</button>
-          <button type="button" class="pilula-mini" data-atalho="semana">Próx. semana</button>
-        </div>
       </div>
       <div class="mais-det">
         <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="${idMais}">
@@ -206,15 +201,6 @@
         };
         subs();
         ligarDatas(dlg);
-        dlg.querySelector('.data-atalhos').addEventListener('click', ev => {
-          const b = ev.target.closest('[data-atalho]');
-          if (!b) return;
-          const dt = new Date();
-          if (b.dataset.atalho === 'amanha') dt.setDate(dt.getDate() + 1);
-          else if (b.dataset.atalho === 'semana') dt.setDate(dt.getDate() + ((8 - dt.getDay()) % 7 || 7));
-          f.data.value = fmtData(App.u.iso(dt));
-          f.data.dispatchEvent(new Event('input', { bubbles: true }));
-        });
         const mais = dlg.querySelector('.mais-det'), maisBtn = dlg.querySelector('[data-mais]');
         const maisTxt = dlg.querySelector('[data-mais-txt]');
         const abrirMais = abre => {

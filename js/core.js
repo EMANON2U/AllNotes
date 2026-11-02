@@ -7,6 +7,20 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const pad = n => String(n).padStart(2, '0');
 
+  // ---------- Textos ----------
+  // App.t('Texto em português', { n: 2 }): a frase em pt é a chave. App.I18N.en['Texto em português'] traz a tradução ('{n}' interpola).
+  App.I18N = { en: {} };
+  App.idioma = () => {
+    const p = App.estado && App.estado.prefs && App.estado.prefs.idioma;
+    if (p === 'pt' || p === 'en') return p;
+    return /^pt/i.test(navigator.language || 'pt') ? 'pt' : 'en';
+  };
+  App.t = (texto, vars) => {
+    const dic = App.I18N[App.idioma()];
+    const base = (dic && dic[texto]) || texto;
+    return vars ? base.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : base;
+  };
+
   // ---------- Ícones ----------
   const svg = (p, w = 1.8) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const LISTA_SVG = svg('<path d="M7.5 5.5h9M7.5 10h9M7.5 14.5h9"/><path d="M3.8 5.5h.01M3.8 10h.01M3.8 14.5h.01" stroke-width="2.6"/>', 2);
@@ -137,6 +151,8 @@
   }
 
   function normalizarItem(it, i) {
+    // ordem = posição na coluna do kanban; ordemLista = ordem manual do grupo "Sem data" na lista.
+    if (it.ordemLista == null) it.ordemLista = it.ordem || 0;
     const e = App.estado;
     const novo = { ...itemBase(), ...it };
     if (!e.janelas.some(j => j.id === novo.janelaId)) novo.janelaId = 'tarefas';
@@ -191,6 +207,7 @@
     if (!e.prefs || typeof e.prefs !== 'object') e.prefs = {};
     if (e.prefs.trocarLista !== 'lista') e.prefs.trocarLista = 'manter';
     if (e.prefs.visao !== 'kanban') e.prefs.visao = 'lista';
+    if (!['auto', 'pt', 'en'].includes(e.prefs.idioma)) e.prefs.idioma = 'auto';
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
@@ -278,6 +295,7 @@
       if (it.ordem == null) it.ordem = 0;
       normalizarItem(it);
       if (dados.ordem == null) it.ordem = proximaOrdem(App.estado.itens, x => x.janelaId === j.id && x.coluna === it.coluna);
+      if (dados.ordemLista == null) it.ordemLista = App.estado.itens.reduce((m, x) => x.janelaId === j.id ? Math.max(m, x.ordemLista || 0) : m, 0) + 1;
       App.estado.itens.push(it);
       App.salvar();
       if (it.feito) App.emit('item:concluido', { item: it });
@@ -293,6 +311,7 @@
       toque(it);
       App.salvar();
       if (!estava && it.feito) App.emit('item:concluido', { item: it });
+      if (estava && !it.feito) App.emit('item:reaberto', { item: it });
       return it;
     },
     concluir: (id, feito = true) => App.itens.atualizar(id, { feito: !!feito }),
