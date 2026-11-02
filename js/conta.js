@@ -21,6 +21,10 @@
 
   let cliente = null, usuario = null, roteadorLigado = false, saindo = false, verificando = null, posPullEmCurso = null;
   let timerReenvio = null, secaoAjustes = null, modoAjustes = null, msgAjustes = '', timerVerificar = null, falhasVerificacao = 0;
+  // Código do iPhone (widget e atalho): só o estado da tela. O código em si fica na memória até a pessoa copiar; nunca em localStorage.
+  const widget = { estado: 'vazio', tem: false, criadoEm: null, usadoEm: null, ocupado: false, msg: '' };
+  let tokenNovo = null, modoWidget = null, timerToken = null, seqWidget = 0;
+  const PRAZO_TOKEN_NOVO = 10 * 60 * 1000; // ms que o código recém-gerado fica na tela
 
   const T = (texto, vars) => App.u.esc(App.t(texto, vars));
   const ler = k => { try { return localStorage.getItem(k); } catch (err) { return null; } };
@@ -177,6 +181,8 @@
       if (cheia) App.toast(App.t('Limite da conta atingido: o que você criar agora fica só neste navegador, sem sincronizar.'), { ms: 12000 });
       if (secaoAjustes && secaoAjustes.isConnected && !modoAjustes) desenharConta();
     });
+    // Saiu de Ajustes: o código recém-gerado some da tela (redesenhar Ajustes por troca de idioma não conta como sair).
+    App.on('rota', ev => { if (!(ev && ev.rota && ev.rota.visao === 'ajustes')) { limparTokenNovo(); modoWidget = null; } });
     if (sessao) return abrirSessao(sessao.user);
     // Sem rede e com token vencido a biblioteca não devolve sessão, mas a pessoa continua dentro: abre o local, e nada sobe até o servidor confirmar.
     const lembrada = (() => { try { return JSON.parse(ler(CHAVE_CONTA)); } catch (err) { return null; } })();
@@ -381,9 +387,131 @@
         <button type="button" class="botao" data-conta="sair">${T('Sair')}</button>
         <button type="button" class="botao perigo" data-conta="excluir">${T('Excluir minha conta')}</button></div>`}
       ${extra}
+      ${modoAjustes ? '' : blocoIphone()}
       <p class="aviso" role="status" data-conta-msg>${App.u.esc(msgAjustes)}</p>`;
     const foco = sec.querySelector('[data-conta-confirma], [data-conta="sair-mesmo"]');
     if (foco) foco.focus();
+  }
+
+  // ---------- Ajustes: código do iPhone ----------
+  const limparTokenNovo = () => { tokenNovo = null; clearTimeout(timerToken); };
+  const quando = iso => {
+    const d = new Date(iso);
+    return isNaN(d) ? '' : `${App.u.fmtData(App.u.iso(d))} ${App.u.fmtHora(d)}`;
+  };
+
+  function blocoIphone() {
+    const ocupado = widget.ocupado ? ' disabled' : '';
+    let estado = '';
+    if (widget.estado === 'carregando') estado = `<p class="ct-situacao" role="status">${T('Verificando…')}</p>`;
+    else if (widget.estado === 'pronto') {
+      estado = `<p class="ct-situacao" role="status">${widget.tem
+        ? T('Código ativo desde {criado}. Último uso: {usado}.', { criado: quando(widget.criadoEm), usado: widget.usadoEm ? quando(widget.usadoEm) : App.t('nunca') })
+        : T('Nenhum código criado.')}</p>`;
+    }
+    const novo = tokenNovo ? `<div class="ct-codigo" role="group" aria-label="${T('Seu código')}">
+        <p class="ct-aviso-codigo">${T('Copie agora. Este código aparece só esta vez e substitui o anterior. Trate-o como uma chave: quem o tiver pode ler suas próximas tarefas e adicionar tarefas.')}</p>
+        <code class="ct-token" data-widget-token>${App.u.esc(tokenNovo)}</code>
+        <div class="ajustes-acoes"><button type="button" class="botao" data-widget="copiar">${T('Copiar')}</button>
+          <button type="button" class="botao" data-widget="pronto">${T('Pronto, já copiei')}</button></div></div>` : '';
+    const acoes = modoWidget === 'revogar'
+      ? `<div class="ct-confirma" role="alertdialog" aria-label="${T('Revogar o código do iPhone?')}">
+          <p><strong>${T('Revogar o código do iPhone?')}</strong></p>
+          <p>${T('O widget e o atalho deixam de funcionar até você gerar outro código. As tarefas já criadas continuam.')}</p>
+          <div class="ajustes-acoes"><button type="button" class="botao perigo" data-widget="revogar-mesmo"${ocupado}>${T('Revogar')}</button>
+            <button type="button" class="botao" data-widget="cancelar"${ocupado}>${T('Cancelar')}</button></div></div>`
+      : `<div class="ajustes-acoes">
+          <button type="button" class="botao" data-widget="gerar"${ocupado}>${T(widget.tem ? 'Gerar outro código' : 'Gerar código')}</button>
+          ${widget.tem ? `<button type="button" class="botao perigo" data-widget="revogar"${ocupado}>${T('Revogar')}</button>` : ''}</div>
+        ${widget.tem ? `<p class="ct-nota">${T('Gerar um novo código substitui o anterior: o widget e o atalho que usam o código antigo param de funcionar.')}</p>` : ''}`;
+    return `<div class="ct-iphone" data-widget-bloco>
+      <h3>${T('iPhone')}</h3>
+      <p class="subtitulo">${T('Um código só seu, separado do login, para o widget e o atalho do iPhone. Ele só lê as próximas tarefas e adiciona tarefas; nada mais.')}</p>
+      ${estado}${novo}${acoes}
+      <p class="aviso" role="status" data-widget-msg>${widget.msg ? T(widget.msg) : ''}</p></div>`;
+  }
+
+  // Troca só o bloco do iPhone, sem refazer a seção: não apaga o que se digita na confirmação de excluir conta.
+  function redesenharWidget(foco) {
+    const bloco = secaoAjustes && secaoAjustes.isConnected && secaoAjustes.querySelector('[data-widget-bloco]');
+    if (!bloco) return;
+    bloco.outerHTML = blocoIphone();
+    const el = foco && secaoAjustes.querySelector(foco);
+    if (el) el.focus();
+  }
+
+  async function chamarWidget(funcao) {
+    let data = null, error = null;
+    try { ({ data, error } = await cliente.rpc(funcao)); } catch (err) { error = err; }
+    return { data, error };
+  }
+  const erroWidget = (error, padrao) => (error && erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : padrao);
+
+  async function carregarWidget() {
+    const minha = ++seqWidget;
+    if (widget.estado === 'vazio') { widget.estado = 'carregando'; redesenharWidget(); }
+    const { data, error } = await chamarWidget('widget_tem_token');
+    if (minha !== seqWidget) return; // gerar ou revogar chegou depois e já sabe o estado
+    const linha = Array.isArray(data) ? data[0] : data;
+    if (error || !linha) {
+      widget.estado = widget.estado === 'carregando' ? 'erro' : widget.estado;
+      widget.msg = 'Não foi possível consultar o código agora.';
+    } else {
+      widget.estado = 'pronto';
+      widget.tem = !!linha.tem;
+      widget.criadoEm = linha.criado_em || null;
+      widget.usadoEm = linha.usado_em || null;
+      widget.msg = '';
+    }
+    redesenharWidget();
+  }
+
+  async function gerarWidget() {
+    if (widget.ocupado) return;
+    seqWidget++;
+    widget.ocupado = true;
+    widget.msg = 'Gerando…';
+    modoWidget = null;
+    limparTokenNovo();
+    redesenharWidget();
+    const { data, error } = await chamarWidget('widget_gerar_token');
+    widget.ocupado = false;
+    if (error || typeof data !== 'string' || !data) {
+      widget.msg = erroWidget(error, 'Não foi possível gerar o código agora. Tente de novo em instantes.');
+      redesenharWidget('[data-widget="gerar"]');
+      return;
+    }
+    tokenNovo = data;
+    widget.estado = 'pronto';
+    widget.tem = true;
+    widget.criadoEm = new Date().toISOString();
+    widget.usadoEm = null;
+    widget.msg = '';
+    clearTimeout(timerToken);
+    timerToken = setTimeout(() => { limparTokenNovo(); redesenharWidget(); }, PRAZO_TOKEN_NOVO);
+    redesenharWidget('[data-widget="copiar"]');
+  }
+
+  async function revogarWidget() {
+    if (widget.ocupado) return;
+    seqWidget++;
+    widget.ocupado = true;
+    widget.msg = 'Revogando…';
+    redesenharWidget();
+    const { error } = await chamarWidget('widget_revogar_token');
+    widget.ocupado = false;
+    if (error) {
+      widget.msg = erroWidget(error, 'Não foi possível revogar agora. Tente de novo em instantes.');
+      redesenharWidget('[data-widget="cancelar"]');
+      return;
+    }
+    modoWidget = null;
+    limparTokenNovo();
+    widget.estado = 'pronto';
+    widget.tem = false;
+    widget.criadoEm = widget.usadoEm = null;
+    widget.msg = 'Código revogado.';
+    redesenharWidget('[data-widget="gerar"]');
   }
 
   function montarAjustes(sec) {
@@ -391,6 +519,18 @@
     modoAjustes = null;
     msgAjustes = '';
     desenharConta();
+    carregarWidget();
+    sec.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-widget]');
+      if (!b || b.disabled) return;
+      const a = b.dataset.widget;
+      if (a === 'gerar') gerarWidget();
+      else if (a === 'copiar') { if (tokenNovo) App.copiar(tokenNovo); }
+      else if (a === 'pronto') { limparTokenNovo(); widget.msg = ''; redesenharWidget('[data-widget="gerar"]'); }
+      else if (a === 'revogar') { limparTokenNovo(); widget.msg = ''; modoWidget = 'revogar'; redesenharWidget('[data-widget="cancelar"]'); }
+      else if (a === 'cancelar') { modoWidget = null; widget.msg = ''; redesenharWidget('[data-widget="revogar"]'); }
+      else if (a === 'revogar-mesmo') revogarWidget();
+    });
     sec.addEventListener('input', ev => {
       if (!ev.target.matches('[data-conta-confirma]')) return;
       const b = sec.querySelector('[data-conta="excluir-mesmo"]');

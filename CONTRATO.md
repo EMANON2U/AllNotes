@@ -28,6 +28,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/vendor/supabase-2.117.3.js` | conta | Biblioteca (global `supabase`); não editar; só carrega com conta |
 | `supabase/schema.sql`, `supabase/teste-rls.sql` | conta | Esquema idempotente e prova de isolamento |
 | `SEGURANCA.md` | conta | Modelo de ameaças e passos para publicar |
+| `iphone/organizador-widget.js`, `iphone/LEIA-ME.md` | conta | Widget do Scriptable (cola-se no app do iPhone, não é carregado pelo site) e passo a passo do widget e do atalho |
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
@@ -157,6 +158,22 @@ App.u.localInvalido(texto)                     // pasta de projeto com aspas, cr
 - Painel do Início (`estado.painel.widgets`): widget de `tipo` que esta versão não conhece fica no dado e só deixa de ser desenhado. Desenhar o Início não grava nada; só adicionar, remover, mover ou redimensionar widget grava (`gravar` em `inicio.js`, que devolve os desconhecidos ao fim da lista). Layout de formato antigo é normalizado em memória a cada desenho.
 - Kanban: a última coluna `concluida` de uma janela não pode ser removida (o menu desabilita), e o formulário de janela exige ao menos uma coluna aberta e uma concluída.
 - Tudo que vem de fora (arquivo importado, linha do pull) passa por `App.registros.validar`: ids e cores viram atributos e estilos no HTML das visões, então nada com aspas ou `<` entra. `__proto__`, `prototype` e `constructor` são descartados. Link com `javascript:`, `data:` ou `vbscript:` vira vazio.
+
+**Código do iPhone** (widget do Scriptable e atalho do Atalhos; ameaças em `SEGURANCA.md`)
+
+- Credencial própria, separada da sessão: `ow_` + 64 hexadecimais (244 bits). `public.tokens_widget` guarda só o sha256; uma por pessoa; gerar outro substitui. Nada de `anon` ou `authenticated` toca a tabela: só as funções abaixo (`SECURITY DEFINER`, `search_path` vazio), chamadas por `cliente.rpc` (app) ou `POST /rest/v1/rpc/<função>` com `apikey` e `Content-Type: application/json` (iPhone).
+
+| Função | Quem | Entrada | Saída |
+| --- | --- | --- | --- |
+| `widget_gerar_token()` | `authenticated` | nada | o código, uma vez (texto) |
+| `widget_revogar_token()` | `authenticated` | nada | nada |
+| `widget_tem_token()` | `authenticated` | nada | uma linha `{ tem, criado_em, usado_em }` |
+| `widget_resumo(p_token, p_hoje date = null)` | `anon`, `authenticated` | código; o "hoje" do aparelho (a até 2 dias do servidor, UTC) | `{ hoje, atrasadas, tarefas: [{ titulo, data, prioridade }] }`, até 8 tarefas atrasadas ou com data até hoje + 7 |
+| `widget_adicionar(p_token, p_titulo, p_data date = null)` | `anon`, `authenticated` | código; título de 1 a 300 caracteres sem controle; data de 2000 a 2100 | `{ ok, titulo, data }` |
+
+- Erros (`message`, SQLSTATE → HTTP): `token_invalido` (28000 → 403, único para qualquer código ruim), `data_invalida` e `titulo_invalido` (22023 → 400), `limite_por_hora` (PT429 → 429, 60 adições por hora por pessoa), `cota_excedida` (23514 → 400, a cota de sempre).
+- `widget_adicionar` grava um registro `item` completo (23 campos: os de `itemBase` mais `id` e `ordemLista`; `janelaId` `tarefas`, `coluna` `a-fazer`, id `tw` + 24 hexadecimais) em `public.registros`: passa pelos gatilhos e chega aos aparelhos pelo pull normal. Ativo = tipo `item`, sem lápide, sem `excluidoEm` e sem `feito`.
+- App: bloco "iPhone" na seção Conta de Ajustes (`conta.js`, só com conta). O código novo fica na variável do módulo até copiar, sair de Ajustes ou 10 minutos; nunca vai a `localStorage`.
 
 **CSP** (`<meta>` no `index.html`): sem script inline nem atributo `on*`; script novo vai em arquivo próprio, conexões só com `*.supabase.co`, imagens só próprias ou `data:`. `style=` é permitido. Detalhes e limites em `SEGURANCA.md`.
 

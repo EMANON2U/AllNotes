@@ -363,5 +363,29 @@ Object.assign(App.I18N.en, {
   'Cancelar': 'Cancel',
   'Não há cópia guardada para restaurar.': 'There is no saved copy to restore.',
   'A troca foi feita, mas a cópia de segurança não coube no navegador': 'The change was made, but the backup copy did not fit in the browser',
-  'Cópia restaurada': 'Copy restored'
+  'Cópia restaurada': 'Copy restored',
+
+  // ----- Conta: código do iPhone -----
+  'iPhone': 'iPhone',
+  'Um código só seu, separado do login, para o widget e o atalho do iPhone. Ele só lê as próximas tarefas e adiciona tarefas; nada mais.': 'A code just for you, separate from your login, for the iPhone widget and shortcut. It can only read your next tasks and add tasks; nothing else.',
+  'Verificando…': 'Checking…',
+  'Nenhum código criado.': 'No code created.',
+  'Código ativo desde {criado}. Último uso: {usado}.': 'Code active since {criado}. Last used: {usado}.',
+  'nunca': 'never',
+  'Gerar código': 'Generate code',
+  'Gerar outro código': 'Generate a new code',
+  'Revogar': 'Revoke',
+  'Gerar um novo código substitui o anterior: o widget e o atalho que usam o código antigo param de funcionar.': 'Generating a new code replaces the previous one: the widget and shortcut that use the old code stop working.',
+  'Copie agora. Este código aparece só esta vez e substitui o anterior. Trate-o como uma chave: quem o tiver pode ler suas próximas tarefas e adicionar tarefas.': 'Copy it now. This code is shown only this once and replaces the previous one. Treat it like a key: anyone who has it can read your next tasks and add tasks.',
+  'Seu código': 'Your code',
+  'Copiar': 'Copy',
+  'Pronto, já copiei': 'Done, I copied it',
+  'Revogar o código do iPhone?': 'Revoke the iPhone code?',
+  'O widget e o atalho deixam de funcionar até você gerar outro código. As tarefas já criadas continuam.': 'The widget and shortcut stop working until you generate another code. Tasks already created stay.',
+  'Gerando…': 'Generating…',
+  'Revogando…': 'Revoking…',
+  'Código revogado.': 'Code revoked.',
+  'Não foi possível consultar o código agora.': 'Could not check the code right now.',
+  'Não foi possível gerar o código agora. Tente de novo em instantes.': 'Could not generate the code right now. Try again in a moment.',
+  'Não foi possível revogar agora. Tente de novo em instantes.': 'Could not revoke right now. Try again in a moment.'
 });
