@@ -1,7 +1,7 @@
 /* Visão lista de uma janela de itens (tarefas e janelas custom). */
 (function () {
   'use strict';
-  const { esc, icone, dias, hoje, iso, rotuloData, faixa, cv, norm, pl } = App.u;
+  const { esc, icone, dias, hoje, iso, faixa, cv, norm, pl } = App.u;
   const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
 
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
@@ -81,12 +81,14 @@
     const e = App.estado;
     const subs = i.subtarefas || [];
     let quando = '';
-    if (i.data) {
-      const d = dias(i.data);
-      quando = `<span class="quando ${i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${rotuloData(i.data)}${i.lembrete && !i.feito ? ' · ' + esc(App.u.fmtHora(i.lembrete)) : ''}</span>`;
+    const rotulo = App.u.rotuloQuando(i, i.data && !i.feito ? i.lembrete : null); // tarefa sem hora continua mostrando o lembrete
+    if (rotulo) {
+      const d = i.data ? dias(i.data) : 1;
+      quando = `<span class="quando ${i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${esc(rotulo)}</span>`;
     }
+    const prazo = App.u.etiquetaPrazo(i);
     const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
-    const col = j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
+    const col = i.noKanban && j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
     const cat = i.categoria && App.u.tem(e.categorias, i.categoria) ? e.categorias[i.categoria] : null;
     const meta = i.categoria ? [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`] : [];
     if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
@@ -100,7 +102,7 @@
       <div class="corpo">
         <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${esc(i.id)}" aria-expanded="${aberta}">
           <div class="titulo">${i.prioridade === 'alta' && !i.feito ? `<span class="bang" title="${T('Prioridade alta')}" aria-label="${T('Prioridade alta')}">!!!</span>` : ''}${esc(i.titulo)}</div>
-          ${quando}
+          ${quando || prazo ? `<div class="quando-linha">${quando}${prazo}</div>` : ''}
         </div>
         ${aberta ? `<div class="detalhes">
           <div class="meta">${meta.join('')}</div>
@@ -109,6 +111,7 @@
           <div class="acoes">
             <button type="button" class="link" data-acao="editar">${T('Editar')}</button>
             <button type="button" class="link" data-acao="amanha">${T('Mover para amanhã')}</button>
+            <button type="button" class="link" data-acao="kanban" data-foco="b:${esc(i.id)}">${T(i.noKanban ? 'Tirar do Kanban' : 'Enviar ao Kanban')}</button>
             <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
           </div>
         </div>` : ''}
@@ -143,7 +146,7 @@
     const j = App.janela(janelaId);
     if (!j) return;
     const e = App.estado, st = ui(janelaId);
-    const todos = App.ativos(e.itens).filter(i => i.janelaId === j.id);
+    const todos = App.ativos(e.itens).filter(i => i.janelaId === j.id && i.noLista);
     const q = norm(App.busca);
     const noContexto = todos
       .filter(i => !q || norm([i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)].join(' ')).includes(q))
@@ -385,6 +388,7 @@
     }
     if (acao === 'editar') return App.abrirItem(item);
     if (acao === 'amanha') { const d = new Date(); d.setDate(d.getDate() + 1); return App.itens.atualizar(item.id, { data: iso(d) }); }
+    if (acao === 'kanban') return App.itens.definirLugar(item.id, 'kanban', !item.noKanban);
     if (acao === 'excluir') return App.itens.excluir(item.id);
   }
 

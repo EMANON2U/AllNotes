@@ -390,5 +390,22 @@ Object.assign(App.I18N.en, {
   'Código revogado.': 'Code revoked.',
   'Não foi possível consultar o código agora.': 'Could not check the code right now.',
   'Não foi possível gerar o código agora. Tente de novo em instantes.': 'Could not generate the code right now. Try again in a moment.',
-  'Não foi possível revogar agora. Tente de novo em instantes.': 'Could not revoke right now. Try again in a moment.'
+  'Não foi possível revogar agora. Tente de novo em instantes.': 'Could not revoke right now. Try again in a moment.',
+  'Hora': 'Time',
+  'Onde fica': 'Where it goes',
+  'Escolha Lista, Kanban ou os dois.': 'Choose List, Kanban or both.',
+  'Prazo': 'Deadline',
+  'Prazo {data}': 'Deadline {data}',
+  'Horário': 'Time',
+  'Enviar ao Kanban': 'Send to Kanban',
+  'Tirar do Kanban': 'Remove from Kanban',
+  'Enviar à Lista': 'Send to List',
+  'Tirar da Lista': 'Remove from List',
+  'A tarefa precisa ficar na Lista ou no Kanban': 'The task must stay in the List or the Kanban',
+  'Novas tarefas': 'New tasks',
+  'Onde criar': 'Where to create',
+  'Só na Lista': 'List only',
+  'Só no Kanban': 'Kanban only',
+  'Na Lista e no Kanban': 'List and Kanban',
+  'Horário padrão': 'Default time'
 });

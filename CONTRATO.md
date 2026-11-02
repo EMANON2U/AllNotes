@@ -50,12 +50,19 @@ janela = { id, nome, tipo: 'tarefas'|'projetos'|'custom', icone, cor, ordem,
 categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …] }, … }   // globais, usadas por itens de qualquer janela
 
 // categoria pode ser '' (sem categoria): nunca é forçada a um padrão e '' não vira entrada em estado.categorias.
-item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcategoria, data /*YYYY-MM-DD|null*/, prioridade: 'alta'|'media'|'baixa'|'nenhuma' /*padrão; valor desconhecido vira 'nenhuma'*/,
+item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcategoria, data /*YYYY-MM-DD|null*/, hora /*'HH:MM'|null*/, prazo /*YYYY-MM-DD|null*/,
+         noLista, noKanban /*bool; onde o item aparece, nunca os dois false*/, prioridade: 'alta'|'media'|'baixa'|'nenhuma' /*padrão; valor desconhecido vira 'nenhuma'*/,
          valorMin, valorMax, valorPago /*number|null*/, pago: false,
          feito, coluna, ordem /*posição na coluna do kanban*/, ordemLista /*ordem manual de "Sem data" na lista*/, projetoId /*id|null*/,
          recorrencia /*null|{ freq: 'diaria'|'semanal'|'mensal'|'anual', intervalo: 1 }*/,
          lembrete /*null|'HH:MM' no dia de data*/,
          subtarefas: [{ t, feito }], criadoEm, atualizadoEm, excluidoEm /*ISO|null*/ }
+
+// Lugar do item: a lista mostra só noLista (contagens e pílulas também), o kanban só noKanban. Início, Gastos e Ajustes contam todo item ativo. Projetos não têm esses campos.
+// noLista e noKanban ausentes os dois (item antigo, widget_adicionar, App.itens.criar sem dizer nada): noLista = true; noKanban = true só se não está feito e a coluna não é a primeira aberta da janela.
+// Ao concluir, feito vale nos dois lugares. hora e prazo com formato inválido viram null na validação.
+// Repetição exige horário: o formulário grava em hora e lembrete, e data de hoje se não houver. A próxima ocorrência copia hora, lembrete, noLista, noKanban e anda o prazo o mesmo intervalo da data.
+// Preferências de novas tarefas: estado.prefs.destinoNovo 'lista'|'kanban'|'ambos' (padrão 'lista'), estado.prefs.horaPadrao 'HH:MM' (padrão '09:00').
 
 // Campos extras de item (js/recorrencia.js), opcionais:
 //   recorrenciaProx /*id da próxima ocorrência criada ao concluir*/, recorrenciaOrig /*cópia da recorrencia original, para desfazer ao reabrir*/,
@@ -86,6 +93,7 @@ App.u = { esc, iso, hoje, dias, rotuloData, brl, faixa, cv /*token→var(--x)*/,
 App.ativos(lista)                              // sem excluidoEm
 App.janela(id); App.janelas()                  // ordenadas
 App.itens.criar(dados) / atualizar(id, patch) / concluir(id, bool) / mover(id, colunaId, ordem) / excluir(id) / restaurar(id) / apagar(id)
+App.itens.definirLugar(id, 'lista'|'kanban', bool)  // tirar do último lugar: toast e false; ir ao Kanban: fim da primeira coluna aberta, salvo item feito
 App.projetos.criar / atualizar / mover / excluir / restaurar / apagar   // mesmas assinaturas
 App.janelas.criar(dados) / atualizar(id, patch) / excluir(id)           // excluir janela leva itens para a lixeira
 App.toast(msg, { acao: { rotulo, fn } })      // excluir mostra "Desfazer"
@@ -93,7 +101,7 @@ App.registrarVisao(id, { titulo, render(el, params) })
 App.ir(rota)                                   // hash: #/inicio, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes
                                                // <id> sempre vai por encodeURIComponent ao montar a rota (o id pode ter '/', '#', '?', '%'); o roteador decodifica
 App.busca                                      // texto da busca da navbar (string)
-App.abrirItem(item|null, { janelaId, coluna, data }); App.abrirProjeto(projeto|null); App.abrirJanela(janela|null)   // sheets.js
+App.abrirItem(item|null, { janelaId, coluna, data, noLista, noKanban }); App.abrirProjeto(projeto|null); App.abrirJanela(janela|null)   // sheets.js
 ```
 
 Visões re-renderizam ouvindo `'mudou'`. Nenhum módulo mexe no DOM de outro.
@@ -172,7 +180,7 @@ App.u.localInvalido(texto)                     // pasta de projeto só com letra
 | `widget_adicionar(p_token, p_titulo, p_data date = null)` | `anon`, `authenticated` | código; título de 1 a 300 caracteres sem controle; data de 2000 a 2100 | `{ ok, titulo, data }` |
 
 - Erros (`message`, SQLSTATE → HTTP): `token_invalido` (28000 → 403, único para qualquer código ruim), `data_invalida` e `titulo_invalido` (22023 → 400), `limite_por_hora` (PT429 → 429, 60 adições por hora por pessoa), `cota_excedida` (23514 → 400, a cota de sempre).
-- `widget_adicionar` grava um registro `item` completo (23 campos: os de `itemBase` mais `id` e `ordemLista`; `janelaId` `tarefas`, `coluna` `a-fazer`, id `tw` + 24 hexadecimais) em `public.registros`: passa pelos gatilhos e chega aos aparelhos pelo pull normal. Ativo = tipo `item`, sem lápide, sem `excluidoEm` e sem `feito`.
+- `widget_adicionar` grava um registro `item` com 23 campos (os de `itemBase`, menos `hora`, `prazo`, `noLista` e `noKanban`, que a normalização preenche ao chegar, mais `id` e `ordemLista`; `janelaId` `tarefas`, `coluna` `a-fazer`, id `tw` + 24 hexadecimais) em `public.registros`: passa pelos gatilhos e chega aos aparelhos pelo pull normal. Ativo = tipo `item`, sem lápide, sem `excluidoEm` e sem `feito`.
 - App: bloco "iPhone" na seção Conta de Ajustes (`conta.js`, só com conta). O código novo fica na variável do módulo até copiar, sair de Ajustes ou 10 minutos; nunca vai a `localStorage`.
 
 **CSP** (`<meta>` no `index.html`): sem script inline nem atributo `on*`; script novo vai em arquivo próprio, conexões só com `*.supabase.co`, imagens só próprias ou `data:`. `style=` é permitido. Detalhes e limites em `SEGURANCA.md`.
@@ -189,13 +197,14 @@ Referência: vidro líquido da Apple, com acento furta-cor discreto. É uma ferr
 - **Onde não usar `backdrop-filter`**: `.kb-col` (o cartão arrastado é `position: fixed` e o menu da coluna precisa passar por cima da vizinha), `.ini-hero` (o menu ficaria atrás dos widgets), `.kb-cartao` e linhas de lista (desempenho; linhas dentro de um cartão ficam transparentes) e nada dentro de outro vidro, exceto o topo fixo da folha, que precisa desfocar o conteúdo que rola por baixo.
 - **Furta-cor**: `--furta` (com texto `--sobre-furta`) só no botão flutuante, indicador ativo do rail, pílula ativa, barras de progresso e marca do app; `--furta-suave` no banner do Início; `--anel-foco` no halo do foco. Nunca em texto nem em blocos grandes de texto. Texto é sempre sólido.
 - **Estados**: `--erro` (atrasada), `--acento-texto` (hoje), `--alerta` (`!!!`, pendente), `--dinheiro` (pago), todos AA sobre vidro e direto sobre a malha, nos dois temas. Cores de categoria continuam tokens (`orange`, `blue`…) com valor próprio em cada tema; pastéis de miniatura também (`--pastel-*`). Sobre cor de categoria o ícone usa `--sobre-c`.
-- **Superfícies**: `--card` vidro; `--card2` preenchimento neutro de hover e campos; `--card-hover` hover de botão; `--card-forte` denso sem blur (cartão do kanban, controles); `--card-solido` opaco (item arrastado); `--menu`, `--folha`, `--folha-topo` e `--vidro-suave` (coluna do kanban); `--chip` (chip e etiqueta sobre miniatura); `--tinta` botão "Novo".
+- **Superfícies**: `--card` vidro; `--card2` preenchimento neutro de hover e campos; `--card-hover` hover de botão; `--card-forte` denso sem blur (cartão do kanban, controles); `--card-solido` opaco (item arrastado); `--menu`, `--folha`, `--folha-topo` e `--vidro-suave` (coluna do kanban); `--chip` (chip e etiqueta sobre miniatura); `--tinta` botão primário de Conta.
 - Raios: `--raio-xs` 8, `--raio-s` 12, `--raio-m` 16, `--raio-l` 24, pílula 999px. Espaços: `--esp-1` a `--esp-6`. Profundidade: no claro, sombras em camadas (`--sombra-s`, `-m`, `-l`); no escuro, borda e brilho, com sombra só para assentar.
 - Movimento: pressionar = `scale(.98)` em `--dur-press`; hover curto em `--dur`; tudo respeita `prefers-reduced-motion`. Barras de rolagem finas com `--rolagem`, inclusive nas listas do kanban.
 - **Rail** (substitui o menu ☰): pílula de vidro fixa à esquerda (16px das bordas, 64px de largura, raio 32px). Topo: marca do app. Itens: Início, Tarefas, Projetos, janelas custom, `+` nova janela; embaixo: Gastos, Lixeira, Ajustes. Ícone `--fg2`; ativo = indicador 44px raio 14 em `--furta`; tooltip pílula `--vidro-escuro` à direita no hover/foco. ≤720px vira barra inferior flutuante horizontal com rolagem.
-- **Navbar**: pílula de vidro no topo do conteúdo, altura 56. Esquerda: busca. Centro: logo + "AllNotes". Direita: botão redondo `--tinta` "+" (cria item na janela atual ou projeto).
+- **Navbar**: pílula de vidro no topo do conteúdo, altura 56. Esquerda: busca. Centro: logo + "AllNotes". Direita: vazio, para a marca ficar centrada.
+- **Botão flutuante** (`#btnFab`): o único "novo" do app, em toda rota. Lista: `{ ...App.opcNovo(id), noLista: true, noKanban: false }`. Kanban: `{ janelaId: id, noLista: false, noKanban: true }`, e o "+" da coluna passa também a coluna. Janela de projetos (grade e kanban): `App.abrirProjeto(null)`. Outras rotas: `{ janelaId: 'tarefas' }`, com o lugar vindo de `prefs.destinoNovo`.
 - Cabeçalho de página: título 32px/700 + subtítulo `--fg2`; à direita, pílulas de filtro (ativa em `--furta`) e alternador Lista/Kanban.
-- Linha de tarefa limpa: círculo, título, `!!!` em `--alerta` se alta, data à direita (`--erro` atrasada, `--acento-texto` hoje). Detalhes só ao expandir. Linha focável (Enter/Espaço).
+- Linha de tarefa limpa: círculo, título, `!!!` em `--alerta` se alta, data seguida da hora (`--erro` atrasada, `--acento-texto` hoje), etiqueta `Prazo dd/mm` (`--erro` se venceu e não foi feita). Detalhes só ao expandir. Linha focável (Enter/Espaço).
 - Cartões de projeto/janela: miniatura pastel com chip de ícone 44px no centro e etiqueta pílula no canto.
 - Tarefas: painel à direita "Categorias" (categorias com contagem e barra fina).
 - Modais: folhas no estilo iOS (Cancelar · título · Salvar), vidro `--folha` com grupos `--card` e linhas.

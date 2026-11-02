@@ -179,6 +179,17 @@
       }
       return u.fmtData(s);
     },
+    horaOk: s => typeof s === 'string' && HORA_OK.test(s),
+    // Data seguida da hora da tarefa: 'Hoje · 14:30'; sem data, só a hora. `horaAlt` entra quando a tarefa não tem hora.
+    rotuloQuando(i, horaAlt) {
+      const h = i.hora || horaAlt;
+      return [i.data ? u.rotuloData(i.data) : '', h ? u.fmtHora(h) : ''].filter(Boolean).join(' · ');
+    },
+    // Etiqueta 'Prazo dd/mm' (já escapada), vermelha se venceu e a tarefa não foi feita.
+    etiquetaPrazo(i) {
+      if (!i.prazo) return '';
+      return `<span class="prazo-tag${!i.feito && u.dias(i.prazo) < 0 ? ' vencido' : ''}">${u.esc(App.t('Prazo {data}', { data: u.fmtDiaMes(u.parse(i.prazo)) }))}</span>`;
+    },
     brl: n => 'R$ ' + Number(n).toLocaleString(u.locale),
     faixa(min, max) {
       if (min == null) min = max;
@@ -227,6 +238,7 @@
   const PROIBIDAS = new Set(['__proto__', 'prototype', 'constructor']);
   const ID_OK = /^[^"'<>&`\\\u0000-\u001f]{1,128}$/;
   const COR_OK = /^(?:[\w-]{1,40}|#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/]{1,60}\)|var\(--[\w-]{1,40}\))$/i;
+  const HORA_OK = /^(?:[01]\d|2[0-3]):[0-5]\d$/; // HH:MM exato
   const DATA_OK = { // AAAA-MM-DD exato e que existe no calendário
     test: s => {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -259,7 +271,7 @@
   // Campo inválido sai do objeto: a normalização põe o padrão no lugar, e o resto do registro não se perde.
   const CAMPOS = {
     item: { texto: ['titulo', 'notas', 'categoria', 'subcategoria', 'lembreteDisparadoEm'], num: ['ordem', 'ordemLista', 'recorrenciaDia'], numNulo: ['valorMin', 'valorMax', 'valorPago'],
-      bool: ['feito', 'pago'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['subtarefas'] },
+      bool: ['feito', 'pago', 'noLista', 'noKanban'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['subtarefas'] },
     projeto: { texto: ['nome', 'descricao', 'ferramenta', 'local', 'notas', 'status', 'atualizado'], num: ['ordem'], numNulo: [], bool: [],
       ref: ['coluna'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['etapas'] },
     janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: [], ref: ['icone'], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
@@ -281,6 +293,8 @@
     if ('cor' in o && !(typeof o.cor === 'string' && COR_OK.test(o.cor))) delete o.cor;
     if (tipo === 'item') {
       if ('data' in o && !(typeof o.data === 'string' && DATA_OK.test(o.data))) o.data = null;
+      if ('prazo' in o && !(typeof o.prazo === 'string' && DATA_OK.test(o.prazo))) o.prazo = null;
+      if ('hora' in o && !u.horaOk(o.hora)) o.hora = null;
       if ('lembrete' in o && !(typeof o.lembrete === 'string' && /^\d{1,2}:\d{2}$/.test(o.lembrete))) o.lembrete = null;
       if ('prioridade' in o && !['alta', 'media', 'baixa', 'nenhuma'].includes(o.prioridade)) o.prioridade = 'nenhuma';
       if ('recorrenciaDia' in o && !(Number.isInteger(o.recorrenciaDia) && o.recorrenciaDia >= 1 && o.recorrenciaDia <= 31)) delete o.recorrenciaDia;
@@ -356,7 +370,7 @@
 
   // ---------- Normalização e migração ----------
   function itemBase() {
-    return { janelaId: 'tarefas', titulo: '', notas: '', categoria: '', subcategoria: '', data: null, prioridade: 'nenhuma',
+    return { janelaId: 'tarefas', titulo: '', notas: '', categoria: '', subcategoria: '', data: null, hora: null, prazo: null, noLista: true, noKanban: false, prioridade: 'nenhuma',
       valorMin: null, valorMax: null, valorPago: null, pago: false, feito: false, coluna: null, ordem: 0, projetoId: null,
       recorrencia: null, lembrete: null, subtarefas: [], criadoEm: null, atualizadoEm: null, excluidoEm: null };
   }
@@ -378,6 +392,7 @@
   function normalizarItem(it, i) {
     // ordem = posição na coluna do kanban; ordemLista = ordem manual do grupo "Sem data" na lista.
     if (it.ordemLista == null) it.ordemLista = it.ordem || 0;
+    const semLugar = typeof it.noLista !== 'boolean' && typeof it.noKanban !== 'boolean'; // item antigo, ou criado por widget_adicionar
     const e = App.estado;
     const novo = { ...itemBase(), ...it };
     if (!e.janelas.some(j => j.id === novo.janelaId)) novo.janelaId = 'tarefas';
@@ -395,6 +410,16 @@
     Object.assign(it, novo);
     for (const k of Object.keys(it)) if (!(k in novo)) delete it[k];
     reconciliar(it, it.coluna ? 'coluna' : 'feito');
+    // Depois de reconciliar, quando a coluna já é a definitiva. Quem não diz nada fica na Lista; só vai ao Kanban quem já andou no quadro.
+    if (semLugar) {
+      const j = App.janela(it.janelaId);
+      it.noLista = true;
+      it.noKanban = !it.feito && !!j && it.coluna !== colunaAberta(j).id;
+    } else {
+      it.noLista = !!it.noLista;
+      it.noKanban = !!it.noKanban;
+    }
+    if (!it.noLista && !it.noKanban) it.noLista = true; // um item está sempre em algum lugar
     return it;
   }
 
@@ -442,6 +467,8 @@
     if (!['auto', 'claro', 'escuro'].includes(e.prefs.tema)) e.prefs.tema = 'auto';
     if (!['auto', 'dmy', 'mdy', 'ymd'].includes(e.prefs.formatoData)) e.prefs.formatoData = 'auto';
     if (!['auto', '24', '12'].includes(e.prefs.formatoHora)) e.prefs.formatoHora = 'auto';
+    if (!['lista', 'kanban', 'ambos'].includes(e.prefs.destinoNovo)) e.prefs.destinoNovo = 'lista';
+    if (!u.horaOk(e.prefs.horaPadrao)) e.prefs.horaPadrao = '09:00';
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
@@ -810,6 +837,7 @@
       if (!it) return null;
       const estava = it.feito;
       Object.assign(it, patch);
+      if (!it.noLista && !it.noKanban) it.noLista = true;
       if ('janelaId' in patch && !App.janela(it.janelaId)) it.janelaId = 'tarefas';
       reconciliar(it, 'coluna' in patch ? 'coluna' : 'feito' in patch ? 'feito' : null);
       toque(it);
@@ -819,6 +847,21 @@
       return it;
     },
     concluir: (id, feito = true) => App.itens.atualizar(id, { feito: !!feito }),
+    // Põe ou tira o item da Lista ('lista') ou do Kanban ('kanban'). Tirar do último lugar é recusado com toast e devolve false.
+    definirLugar(id, lugar, on) {
+      const it = achar(App.estado.itens, id);
+      if (!it) return false;
+      const campo = lugar === 'kanban' ? 'noKanban' : 'noLista', outro = lugar === 'kanban' ? 'noLista' : 'noKanban';
+      if (!!it[campo] === !!on) return true;
+      if (!on && !it[outro]) { App.toast(App.t('A tarefa precisa ficar na Lista ou no Kanban')); return false; }
+      const patch = { [campo]: !!on };
+      if (on && lugar === 'kanban' && !it.feito) { // entra no fim da primeira coluna aberta; feita fica na coluna concluída
+        const j = App.janela(it.janelaId), col = j && colunaAberta(j);
+        if (col) { patch.coluna = col.id; patch.ordem = proximaOrdem(App.estado.itens, x => x.janelaId === it.janelaId && x.coluna === col.id && x !== it); }
+      }
+      App.itens.atualizar(id, patch);
+      return true;
+    },
     mover(id, colunaId, ordem) {
       const it = achar(App.estado.itens, id);
       if (!it) return null;

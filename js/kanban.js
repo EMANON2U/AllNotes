@@ -1,7 +1,7 @@
 /* Visão kanban de qualquer janela: colunas editáveis, arrastar por ponteiro e teclado. Rota: #/janela/<id>/kanban */
 (function () {
   'use strict';
-  const { esc, icone, cv, norm, dias, rotuloData } = App.u;
+  const { esc, icone, cv, norm, dias } = App.u;
   const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
   const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lembrar = v => App.lembrarVisao(v);
@@ -29,7 +29,7 @@
 
   // ---------- Dados ----------
   const ehProjetos = j => j.tipo === 'projetos';
-  const cartoesDa = j => ehProjetos(j) ? App.ativos(App.estado.projetos) : App.ativos(App.estado.itens).filter(i => i.janelaId === j.id);
+  const cartoesDa = j => ehProjetos(j) ? App.ativos(App.estado.projetos) : App.ativos(App.estado.itens).filter(i => i.janelaId === j.id && i.noKanban);
   const nomeDe = (j, x) => (ehProjetos(j) ? x.nome : x.titulo) || '';
   // cartão cuja coluna não existe mais aparece na primeira
   const colDe = (j, x) => j.colunas.some(c => c.id === x.coluna) ? x.coluna : j.colunas[0].id;
@@ -153,10 +153,12 @@
     const subs = x.subtarefas || [];
     const cat = x.categoria && App.u.tem(e.categorias, x.categoria) ? e.categorias[x.categoria] : null;
     const meta = [];
-    if (x.data) {
-      const d = dias(x.data);
-      meta.push(`<span class="kb-quando ${x.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${rotuloData(x.data)}</span>`);
+    const rotulo = App.u.rotuloQuando(x);
+    if (rotulo) {
+      const d = x.data ? dias(x.data) : 1;
+      meta.push(`<span class="kb-quando ${x.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${esc(rotulo)}</span>`);
     }
+    if (x.prazo) meta.push(App.u.etiquetaPrazo(x));
     if (subs.length) meta.push(`<span class="kb-sub">${icone('check')}${subs.filter(s => s.feito).length}/${subs.length}</span>`);
     if (x.categoria) meta.push(`<span class="kb-cat" style="--c:${cv(cat ? cat.cor : 'gray')}" title="${esc(x.categoria)}"><i aria-hidden="true"></i><span class="visually-hidden">${esc(x.categoria)}</span></span>`);
     return `<div ${comum}>
@@ -519,7 +521,7 @@
       if (acao === 'nova-col') return criarColuna(j);
       if (acao === 'novo') {
         if (ehProjetos(j)) return App.abrirProjeto(null);
-        return App.abrirItem(null, { ...(typeof App.opcNovo === 'function' ? App.opcNovo(j.id) : { janelaId: j.id }), coluna: col });
+        return App.abrirItem(null, { janelaId: j.id, noLista: false, noKanban: true, coluna: col });
       }
       if (acao === 'menu') {
         ev.kbMenu = true;

@@ -122,6 +122,9 @@
     const cats = Object.keys(e.categorias);
     const catSel = v.categoria || (opc.categoria && App.u.tem(e.categorias, opc.categoria) ? opc.categoria : '');
     const rec = v.recorrencia || null;
+    const noLista = typeof opc.noLista === 'boolean' ? opc.noLista : item ? !!v.noLista : e.prefs.destinoNovo !== 'kanban';
+    const noKanban = typeof opc.noKanban === 'boolean' ? opc.noKanban : item ? !!v.noKanban : e.prefs.destinoNovo !== 'lista';
+    const idOnde = App.u.id('onde');
     const projetos = App.ativos(e.projetos);
     const colunasHtml = id => {
       const j = App.janela(id);
@@ -135,7 +138,7 @@
       const subsFeitas = (v.subtarefas || []).length;
       return [
         v.categoria ? v.categoria + (v.subcategoria ? ' › ' + v.subcategoria : '') : '',
-        prio ? prio[1] : '', v.lembrete ? App.u.fmtHora(v.lembrete) : '', proj ? proj.nome : '',
+        prio ? prio[1] : '', v.prazo ? App.t('Prazo {data}', { data: App.u.fmtDiaMes(App.u.parse(v.prazo)) }) : '', v.lembrete ? App.u.fmtHora(v.lembrete) : '', proj ? proj.nome : '',
         v.valorMin != null || v.valorMax != null ? App.u.faixa(v.valorMin, v.valorMax) : '',
         v.valorPago != null || v.pago ? App.t(v.pago ? 'Pago' : 'Pago parcial') : '',
         v.recorrencia ? App.u.repeticao(v.recorrencia) : '',
@@ -143,7 +146,7 @@
       ].filter(Boolean).join(' · ');
     })();
     const idMais = App.u.id('mais');
-    const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prioridade', 'Prioridade'], ['coluna', 'Status'], ['lista', 'Categoria'],
+    const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prazo', 'Prazo'], ['prioridade', 'Prioridade'], ['coluna', 'Status'], ['lista', 'Categoria'],
       ['subcategoria', 'Subcategoria'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
       ['repeticao', 'Repetição'], ['subtarefas', 'Subtarefas'], ...(janelasItens.length > 1 ? [['janela', 'Mover para']] : [])];
     const det = (id, nome, interno) => `<div class="det-campo" data-det="${id}" hidden>
@@ -153,7 +156,7 @@
     // Campos que já têm valor (ou vieram preenchidos) aparecem sozinhos.
     const colAberta = (App.janela(jId).colunas.find(c => !c.concluida) || {}).id;
     const iniciais = new Set([
-      (v.notas) && 'notas', v.lembrete && 'lembrete', (v.prioridade && v.prioridade !== 'nenhuma') && 'prioridade',
+      (v.notas) && 'notas', v.lembrete && 'lembrete', v.prazo && 'prazo', (v.prioridade && v.prioridade !== 'nenhuma') && 'prioridade',
       ((item && !v.feito && v.coluna && v.coluna !== colAberta) || (opc.coluna && opc.coluna !== colAberta)) && 'coluna',
       (janelasItens.length > 1 && item && jId !== 'tarefas') && 'janela',
       catSel && 'lista', (v.subcategoria || opc.subcategoria) && 'subcategoria',
@@ -163,7 +166,18 @@
     const html = `
       <div class="grupo">
         <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
-        ${campoData('Data', 'data', v.data || opc.data || '')}
+        <div class="campos-par">
+          ${campoData('Data', 'data', v.data || opc.data || '')}
+          ${campo('Hora', `<input type="time" name="hora" value="${esc(v.hora || '')}">`)}
+        </div>
+        <div class="campo onde-fica" role="group" aria-labelledby="${idOnde}">
+          <span id="${idOnde}">${T('Onde fica')}</span>
+          <span class="onde-ops">
+            <label class="onde-op"><input type="checkbox" name="noLista"${noLista ? ' checked' : ''}><span>${T('Lista')}</span></label>
+            <label class="onde-op"><input type="checkbox" name="noKanban"${noKanban ? ' checked' : ''}><span>${T('Kanban')}</span></label>
+          </span>
+        </div>
+        <p class="onde-erro" role="alert" data-onde-erro hidden>${T('Escolha Lista, Kanban ou os dois.')}</p>
       </div>
       <div class="mais-det">
         <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="${idMais}">
@@ -178,6 +192,7 @@
         <div class="det-lista">
       ${det('notas', 'Notas', `<div class="grupo">${area('notas', 'Notas', v.notas)}</div>`)}
       ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}</div>`)}
+      ${det('prazo', 'Prazo', `<div class="grupo">${campoData('Prazo', 'prazo', v.prazo || '')}</div>`)}
       ${det('prioridade', 'Prioridade', `<div class="grupo">${campo('Prioridade', `<select name="prioridade">${opcoes(PRIORIDADES, v.prioridade || 'nenhuma')}</select>`)}</div>`)}
       ${janelasItens.length > 1 ? det('janela', 'Mover para', `<div class="grupo">
         ${campo('Mover para', `<select name="janelaId">${opcoes(janelasItens.map(j => [j.id, App.u.nomeJanela(j)]).sort((a, b) => alfa(a[1], b[1])), jId)}</select>`)}</div>`) : ''}
@@ -196,11 +211,12 @@
         ${campo('Pago', `<input type="checkbox" name="pago" class="chave"${v.pago ? ' checked' : ''}>`)}</div>`)}
       ${det('repeticao', 'Repetição', `<div class="grupo">
         ${campo('Repetir', `<select name="freq">${opcoes([['', App.t('Não repete')], ['diaria', App.t('Diária')], ['semanal', App.t('Semanal')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
-        ${campo('A cada', `<input type="number" name="intervalo" min="1" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}</div>`)}
+        ${campo('A cada', `<input type="number" name="intervalo" min="1" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}
+        ${campo('Horário', '<input type="time" name="horario">', `data-horario${rec ? '' : ' hidden'}`)}</div>`)}
       ${det('subtarefas', 'Subtarefas', `<div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'))}</div>`)}
         </div>
       </div>
-      ${item ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir tarefa')}</button></div>` : ''}`;
+      ${item ? `<div class="rodape-acoes">${v.noKanban ? `<button type="button" class="link" data-lugar-lista>${T(v.noLista ? 'Tirar da Lista' : 'Enviar à Lista')}</button>` : ''}<button type="button" class="link perigo" data-excluir>${T('Excluir tarefa')}</button></div>` : ''}`;
 
     App.folha({
       titulo: App.t(item ? 'Editar tarefa' : 'Nova tarefa'), html, classe: 'folha-edicao',
@@ -229,10 +245,34 @@
           if (on && focar) { const c = bloco.querySelector('input:not([type=hidden]):not([hidden]), select, textarea'); if (c) c.focus(); }
         };
         iniciais.forEach(id => mostrar(id, true, false));
+        // Onde fica: Status só existe com Kanban ligado. O chip guarda a escolha, para o campo voltar se o Kanban voltar.
+        const chipStatus = dlg.querySelector('[data-chip="coluna"]'), blocoStatus = dlg.querySelector('[data-det="coluna"]'), ondeErro = dlg.querySelector('[data-onde-erro]');
+        const aplicarOnde = () => {
+          chipStatus.hidden = !f.noKanban.checked;
+          blocoStatus.hidden = !f.noKanban.checked || chipStatus.getAttribute('aria-pressed') !== 'true';
+          if (f.noLista.checked || f.noKanban.checked) ondeErro.hidden = true;
+        };
+        aplicarOnde();
+        f.noLista.addEventListener('change', aplicarOnde);
+        f.noKanban.addEventListener('change', () => {
+          // Tarefa que estava fora do quadro entra na primeira coluna aberta, como em "Enviar ao Kanban".
+          if (f.noKanban.checked && item && !item.noKanban && !item.feito) {
+            const aberta = App.janela(f.janelaId ? f.janelaId.value : jId).colunas.find(c => !c.concluida);
+            if (aberta) f.coluna.value = aberta.id;
+          }
+          aplicarOnde();
+        });
         mais.addEventListener('click', e => {
           const chip = e.target.closest('[data-chip]'), rm = e.target.closest('[data-det-rm]');
           if (chip) mostrar(chip.dataset.chip, chip.getAttribute('aria-pressed') !== 'true', true);
           else if (rm) mostrar(rm.dataset.detRm, false, false);
+        });
+        const lugar = dlg.querySelector('[data-lugar-lista]');
+        if (lugar) lugar.addEventListener('click', () => {
+          if (!App.itens.definirLugar(item.id, 'lista', !item.noLista)) return;
+          f.noLista.checked = item.noLista;
+          lugar.textContent = App.t(item.noLista ? 'Tirar da Lista' : 'Enviar à Lista');
+          aplicarOnde();
         });
         // Campo inválido escondido: mostra o campo para o navegador exibir o aviso.
         f.addEventListener('invalid', e => {
@@ -240,13 +280,38 @@
           if (bloco && bloco.hidden) mostrar(bloco.dataset.det, true, false);
         }, true);
         f.categoria.addEventListener('change', subs);
-        f.freq.addEventListener('change', () => { dlg.querySelector('[data-intervalo]').hidden = !f.freq.value; });
+        // Com repetição, Hora, Horário e Lembrete são o mesmo valor. Desligar a repetição devolve o que estava antes.
+        let antes = null;
+        const aoRepetir = () => {
+          const repete = !!f.freq.value;
+          dlg.querySelector('[data-intervalo]').hidden = !repete;
+          dlg.querySelector('[data-horario]').hidden = !repete;
+          f.horario.required = repete;
+          if (!repete) {
+            if (antes) { f.hora.value = antes.hora; f.lembrete.value = antes.lembrete; antes = null; }
+            f.horario.value = '';
+            return;
+          }
+          if (f.horario.value) return;
+          antes = { hora: f.hora.value, lembrete: f.lembrete.value };
+          f.horario.value = f.hora.value || f.lembrete.value || e.prefs.horaPadrao;
+          f.hora.value = f.lembrete.value = f.horario.value;
+        };
+        aoRepetir();
+        f.freq.addEventListener('change', aoRepetir);
+        const horas = [f.hora, f.horario, f.lembrete];
+        horas.forEach(c => c.addEventListener('input', () => { if (f.freq.value) horas.forEach(o => { if (o !== c) o.value = c.value; }); }));
         if (f.janelaId) f.janelaId.addEventListener('change', () => { f.coluna.innerHTML = colunasHtml(f.janelaId.value); });
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.itens.excluir(item.id); });
         if (!item) f.titulo.focus();
       },
-      aoSalvar(f) {
+      aoSalvar(f, dlg) {
+        if (!f.noLista.checked && !f.noKanban.checked) {
+          dlg.querySelector('[data-onde-erro]').hidden = false;
+          f.noLista.focus();
+          return false;
+        }
         let categoria = f.categoria.value;
         if (categoria === '__nova') categoria = f.novaLista.value.trim();
         const subcategoria = f.subcategoria.value.trim();
@@ -254,7 +319,9 @@
         const freq = f.freq.value;
         const patch = {
           titulo: f.titulo.value.trim(), notas: f.notas.value.trim(),
-          data: lerData(f.data.value) || null, lembrete: f.lembrete.value || null, prioridade: f.prioridade.value,
+          data: lerData(f.data.value) || (freq ? hoje() : null), prazo: lerData(f.prazo.value) || null,
+          hora: (freq ? f.horario.value : f.hora.value) || null, lembrete: (freq ? f.horario.value : f.lembrete.value) || null, prioridade: f.prioridade.value,
+          noLista: f.noLista.checked, noKanban: f.noKanban.checked,
           janelaId: f.janelaId ? f.janelaId.value : jId, coluna: f.coluna.value,
           categoria, subcategoria, projetoId: f.projetoId.value || null,
           valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value),

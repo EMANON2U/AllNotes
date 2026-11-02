@@ -137,40 +137,26 @@
   atualizarEscopo(true);
   document.getElementById('btnBusca').addEventListener('click', () => { buscaBox.classList.add('aberta'); busca.focus(); });
   busca.addEventListener('blur', () => { if (!busca.value) buscaBox.classList.remove('aberta'); });
-  const btnNovo = document.getElementById('btnNovo');
-  function atualizarNovo() {
-    const j = janelaDaRota();
-    const rotulo = App.t(j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
-    btnNovo.setAttribute('aria-label', rotulo);
-    btnNovo.title = rotulo;
-  }
-  btnNovo.addEventListener('click', () => {
-    const j = janelaDaRota();
-    if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
-    const id = j ? j.id : 'tarefas';
-    App.abrirItem(null, (typeof App.opcNovo === 'function' && App.opcNovo(id)) || { janelaId: id });
-  });
-  App.on('rota', atualizarNovo);
-  atualizarNovo();
-  // Botão flutuante "Nova tarefa": só em lista/kanban de janela que não seja de projetos
+  // Botão flutuante, o único "novo" do app: aparece em toda rota e segue a área
   const fab = document.getElementById('btnFab');
-  fab.setAttribute('aria-label', App.t('Nova tarefa'));
-  fab.title = App.t('Nova tarefa');
   document.getElementById('icoFab').innerHTML = icone('plus');
   function atualizarFab() {
-    const r = App.rota;
-    const j = r && r.params && r.params.janela;
-    fab.hidden = !(r && (r.visao === 'lista' || r.visao === 'kanban') && j && j.tipo !== 'projetos');
+    const j = janelaDaRota();
+    const rotulo = App.t(j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
+    fab.setAttribute('aria-label', rotulo);
+    fab.title = rotulo;
+    fab.hidden = !App.rota;
   }
   fab.addEventListener('click', () => {
-    const j = App.rota && App.rota.params && App.rota.params.janela;
-    if (!j) return;
-    App.abrirItem(null, (typeof App.opcNovo === 'function' && App.opcNovo(j.id)) || { janelaId: j.id });
+    const j = janelaDaRota();
+    if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
+    if (j && App.rota.visao === 'lista') return App.abrirItem(null, { ...App.opcNovo(j.id), noLista: true, noKanban: false });
+    if (j && App.rota.visao === 'kanban') return App.abrirItem(null, { janelaId: j.id, noLista: false, noKanban: true });
+    App.abrirItem(null, { janelaId: 'tarefas' });
   });
   App.on('rota', atualizarFab);
   atualizarFab();
   document.getElementById('icoBusca').innerHTML = icone('search');
-  document.getElementById('icoNovo').innerHTML = icone('plus');
   document.getElementById('logo').innerHTML = icone('check');
 
   // ---------- Tema ----------
@@ -190,6 +176,7 @@
   // ---------- Ajustes ----------
   Object.assign(App.I18N.en, { 'Aparência': 'Appearance', 'Automático': 'Automatic', 'Claro': 'Light', 'Escuro': 'Dark' });
   const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
+  const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
   let confirmando = false;
   let importacao = null; // { pronto, origem: 'arquivo' | 'copia', em }: importação validada, à espera da confirmação com as contagens
   const LIMITE_IMPORTACAO = 25 * 1024 * 1024;
@@ -244,6 +231,13 @@
             <label class="aj-radio"><input type="radio" name="aj-troca" value="manter" ${e.prefs.trocarLista === 'lista' ? '' : 'checked'}><span>${T('Manter a visualização atual')}</span></label>
             <label class="aj-radio"><input type="radio" name="aj-troca" value="lista" ${e.prefs.trocarLista === 'lista' ? 'checked' : ''}><span>${T('Sempre abrir em Lista')}</span></label>
           </fieldset>
+        </section>
+        <section class="cartao">
+          <h2>${T('Novas tarefas')}</h2>
+          <label class="aj-campo">${T('Onde criar')}
+            <select data-aj-novo="destinoNovo">${DESTINOS.map(([v, rotulo]) => `<option value="${v}"${e.prefs.destinoNovo === v ? ' selected' : ''}>${T(rotulo)}</option>`).join('')}</select></label>
+          <label class="aj-campo">${T('Horário padrão')}
+            <input type="time" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}"></label>
         </section>
         <section class="cartao">
           <h2>${esc(App.t('Aparência'))}</h2>
@@ -328,6 +322,13 @@
           App.salvar();
           return;
         }
+        if (ev.target.matches('[data-aj-novo]')) {
+          const pref = ev.target.dataset.ajNovo, v = ev.target.value;
+          if (pref === 'destinoNovo' ? !DESTINOS.some(d => d[0] === v) : !App.u.horaOk(v)) { ev.target.value = App.estado.prefs[pref]; return; }
+          App.estado.prefs[pref] = v;
+          App.salvar();
+          return;
+        }
         if (ev.target.matches('[data-aj-pref]')) { // idioma, formato de data, relógio: aplica na hora (ver aplicarRegiao)
           const pref = ev.target.dataset.ajPref;
           const campo = camposRegiao().find(c => c[0] === pref);
@@ -365,8 +366,7 @@
     bb.title = App.t('Buscar');
     escopoSel.setAttribute('aria-label', App.t('Buscar em'));
     document.getElementById('marcaNome').textContent = App.t('AllNotes');
-    fab.setAttribute('aria-label', App.t('Nova tarefa'));
-    fab.title = App.t('Nova tarefa');
+    atualizarFab();
   }
   // Idioma, formato de data ou relógio mudou (Ajustes ou importação): atualiza rail, navbar e a visão atual, sem recarregar.
   const assinaturaRegiao = () => { const p = App.estado.prefs; return [p.idioma, p.formatoData, p.formatoHora].join('|'); };
@@ -375,7 +375,6 @@
     textosFixos();
     montarRail();
     atualizarEscopo(false);
-    atualizarNovo();
     if (App.rota) App.ir(App.rota.hash); // redesenha a visão (re-roteia) e a migalha/título do documento; antes do roteador, não há o que redesenhar
   }
   App.on('mudou', () => {

@@ -42,8 +42,10 @@
       const dados = JSON.parse(JSON.stringify(item));
       for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm']) delete dados[k];
       const dia = diaBase(item);
+      // hora, lembrete, noLista e noKanban já vêm na cópia; o prazo anda o mesmo intervalo da data.
       Object.assign(dados, {
         data: somar(item.data, rec.freq, intervalo, dia),
+        prazo: item.prazo ? somar(item.prazo, rec.freq, intervalo) : null,
         recorrenciaDia: dia,
         feito: false, coluna: null, valorPago: null, pago: false,
         subtarefas: (item.subtarefas || []).map(s => ({ ...s, feito: false })),
@@ -60,7 +62,7 @@
 
   // A próxima está "em uso" se a pessoa mexeu no conteúdo dela. Reordenar no kanban/lista (ordem, ordemLista) carimba atualizadoEm, mas não conta.
   const IGNORA_USO = new Set(['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm',
-    'data', 'recorrenciaDia', 'feito', 'coluna', 'valorPago', 'pago', 'subtarefas', 'recorrencia']);
+    'data', 'prazo', 'recorrenciaDia', 'feito', 'coluna', 'valorPago', 'pago', 'subtarefas', 'recorrencia']);
   function emUso(prox, item) {
     if (prox.feito || prox.pago || prox.valorPago != null) return true;
     if (JSON.stringify(prox.recorrencia) !== JSON.stringify(item.recorrenciaOrig)) return true;
@@ -71,6 +73,7 @@
     }
     const rec = item.recorrenciaOrig;
     if (rec && prox.data !== somar(item.data, rec.freq, Math.max(1, parseInt(rec.intervalo, 10) || 1), prox.recorrenciaDia)) return true;
+    if (rec && (prox.prazo || null) !== (item.prazo ? somar(item.prazo, rec.freq, Math.max(1, parseInt(rec.intervalo, 10) || 1)) : null)) return true;
     const j = App.janela(prox.janelaId);
     const aberta = j && (j.colunas.find(c => !c.concluida) || j.colunas[0]);
     return !!(prox.coluna && aberta && prox.coluna !== aberta.id);

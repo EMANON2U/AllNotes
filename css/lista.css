@@ -61,6 +61,29 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .campo-data .cal-nativo { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; right: 16px; bottom: 0; border: 0; padding: 0; }
 .campo-data { position: relative; }
 
+/* Data e Hora na mesma linha; no celular o rótulo sobe para os dois campos caberem */
+.campos-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--linha); }
+.campos-par > .campo { min-width: 0; }
+.campos-par > .campo + .campo { border-top: 0; border-left: 1px solid var(--linha); }
+.folha-edicao .campos-par .campo:not(.pilha) > span:first-child { min-width: 0; }
+.campos-par + .campo { border-top: 1px solid var(--linha); }
+@media (max-width: 720px) {
+  .campos-par > .campo { flex-wrap: wrap; row-gap: 0; }
+  .folha-edicao .campos-par .campo:not(.pilha) > span:first-child { flex: 0 0 100%; font-size: 12.5px; color: var(--fg2); }
+}
+
+/* Onde fica: dois interruptores independentes */
+.onde-fica { flex-wrap: wrap; }
+.onde-ops { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.onde-op { position: relative; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--linha); border-radius: 999px; color: var(--fg2); font-size: 13px; font-weight: 500; cursor: pointer; }
+.onde-op:hover { background: var(--card-hover); }
+.onde-op input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.onde-op:has(input:checked) { background: var(--acento-suave); border-color: transparent; color: var(--acento-texto); font-weight: 600; }
+.onde-op:has(input:checked) span::before { content: "✓ "; }
+.onde-op:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
+.onde-erro { margin: 0; padding: 0 16px 12px; color: var(--erro); font-size: 13px; line-height: 18px; }
+@media (max-width: 720px) { .onde-op { min-height: 44px; padding: 0 16px; } }
+
 /* Mais detalhes: chips e campos escolhidos */
 .mais-det .det-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px; }
 .det-chip {
