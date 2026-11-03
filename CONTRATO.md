@@ -79,6 +79,8 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcateg
 // noLista e noKanban ausentes os dois (item antigo, widget_adicionar, App.itens.criar sem dizer nada): noLista = true; noKanban = true só se não está feito e a coluna não é a primeira aberta da janela.
 // Ao concluir, feito vale nos dois lugares. hora e prazo com formato inválido viram null na validação.
 // Repetição exige horário: o formulário grava em hora e lembrete, e data de hoje se não houver. A próxima ocorrência copia hora, lembrete, noLista, noKanban e anda o prazo o mesmo intervalo da data.
+// Barra lateral: estado.prefs.barraLateral 'flexivel'|'fixa' (padrão 'flexivel'; valor inválido vira 'flexivel'; sincronizada como as outras prefs). Fixa = barra sempre visível e conteúdo deslocado (classe body.rail-fixo, só no desktop; celular inalterado). Aplica ao ouvir 'mudou', sem recarregar.
+// Botão direito (js/menu.js): abre em qualquer ponto da página; sem ação específica do contexto valem as gerais da página (nova tarefa, alternar visão, travas, Início/Ajustes). Campo de texto, texto selecionado, diálogo aberto e link dentro de #view ficam com o menu do navegador. Itens aceitam { cab } (linha de cabeçalho) e { desc } (descrição pequena).
 // Preferências de novas tarefas: estado.prefs.destinoNovo 'lista'|'kanban'|'ambos' (padrão 'lista'), estado.prefs.horaPadrao 'HH:MM' (padrão '09:00').
 
 // Campos extras de item (js/recorrencia.js), opcionais:

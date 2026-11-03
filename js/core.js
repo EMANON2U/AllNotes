@@ -551,6 +551,7 @@
     if (!e.prefs || typeof e.prefs !== 'object') e.prefs = {};
     if (e.prefs.trocarLista !== 'lista') e.prefs.trocarLista = 'manter';
     if (e.prefs.visao !== 'kanban') e.prefs.visao = 'lista';
+    if (e.prefs.barraLateral !== 'fixa') e.prefs.barraLateral = 'flexivel';
     if (!['auto', 'pt', 'en'].includes(e.prefs.idioma)) e.prefs.idioma = 'auto';
     if (!['auto', 'claro', 'escuro'].includes(e.prefs.tema)) e.prefs.tema = 'auto';
     if (!['auto', 'dmy', 'mdy', 'ymd'].includes(e.prefs.formatoData)) e.prefs.formatoData = 'auto';

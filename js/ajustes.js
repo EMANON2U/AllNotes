@@ -41,6 +41,7 @@
     'Janela': 'Window', 'Lista': 'List', 'Estrela': 'Star', 'Casa': 'Home', 'Livro': 'Book', 'Coração': 'Heart', 'Carrinho': 'Cart', 'Maleta': 'Briefcase', 'Raio': 'Bolt',
     'Carro': 'Car', 'Pessoas': 'People', 'Saúde': 'Health', 'Chip': 'Chip', 'Etiqueta': 'Tag', 'Sino': 'Bell', 'Marcador': 'Marker', 'Sol': 'Sun', 'Dinheiro': 'Money',
     // Workspace, Atalhos, Legal
+    'Barra lateral': 'Sidebar', 'Flexível: aparece ao chegar na borda': 'Flexible: appears at the edge', 'Fixa: sempre visível': 'Fixed: always visible',
     'Travas do workspace': 'Workspace locks', 'Atalhos de teclado': 'Keyboard shortcuts',
     'Os atalhos não funcionam enquanto você digita num campo.': 'Shortcuts do not work while you are typing in a field.',
     'Termos de Uso': 'Terms of Use', 'Política de Privacidade': 'Privacy Policy', 'Abre em outra aba.': 'Opens in another tab.',
@@ -403,11 +404,19 @@
               </fieldset>
             </section>
             <section class="cartao">
+              <h2>${T('Barra lateral')}</h2>
+              <fieldset class="aj-radios">
+                <legend class="visually-hidden">${T('Barra lateral')}</legend>
+                <label class="aj-radio"><input type="radio" name="aj-barra" value="flexivel" ${e.prefs.barraLateral === 'fixa' ? '' : 'checked'}><span>${T('Flexível: aparece ao chegar na borda')}</span></label>
+                <label class="aj-radio"><input type="radio" name="aj-barra" value="fixa" ${e.prefs.barraLateral === 'fixa' ? 'checked' : ''}><span>${T('Fixa: sempre visível')}</span></label>
+              </fieldset>
+            </section>
+            <section class="cartao">
               <h2>${T('Travas do workspace')}</h2>
-              <p class="subtitulo">${T('Cada trava vale só para a área indicada.')}</p>
+              <p class="subtitulo">${T('Cada janela tem as suas travas.')}</p>
               <div class="aj-travas" role="group" aria-label="${T('Travas por área')}">${App.travas.escopos().map(a => `
                 <div class="aj-trava-linha"><span class="aj-trava-nome">${esc(a.nome)}</span>${a.aplica.map(k =>
-    `<label class="aj-radio"><input type="checkbox" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}><span>${T(k === 'layout' ? 'Layout' : 'Cards')}</span></label>`).join('')}</div>`).join('')}
+    `<label class="aj-radio"><input type="checkbox" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}><span>${T(k === 'layout' ? 'Travar layout' : 'Travar cards')}</span></label>`).join('')}</div>`).join('')}
               </div>
             </section>`)}
           ${painel('tarefas', `<section class="cartao">
@@ -603,6 +612,11 @@
         if (t.matches('input[name="aj-troca"]')) {
           App.estado.prefs.trocarLista = t.value === 'lista' ? 'lista' : 'manter';
           App.salvar();
+          return;
+        }
+        if (t.matches('input[name="aj-barra"]')) {
+          App.estado.prefs.barraLateral = t.value === 'fixa' ? 'fixa' : 'flexivel';
+          App.salvar(); // app.js aplica a classe ao ouvir 'mudou'
           return;
         }
         if (t.matches('input[name="aj-tema"]')) {

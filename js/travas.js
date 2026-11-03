@@ -9,15 +9,15 @@
   Object.assign(App.I18N.en, {
     'Travas': 'Locks',
     'Travas: layout e cards': 'Locks: layout and cards',
-    'Travar layout desta janela': 'Lock this window’s layout',
-    'Travar cards desta janela': 'Lock this window’s cards',
-    'Só vale aqui. Outras janelas não mudam.': 'Applies only here. Other windows do not change.',
-    'Janela: {nome}': 'Window: {nome}',
+    'Travar layout': 'Lock layout', 'Travar cards': 'Lock cards',
+    'Mantém widgets e colunas no lugar.': 'Keeps widgets and columns in place.',
+    'Mantém cards e tarefas no lugar.': 'Keeps cards and tasks in place.',
+    'Nesta janela: {nome}': 'In this window: {nome}',
     'Layout travado': 'Layout locked',
     'Cards travados': 'Cards locked',
     'Destrave o layout no cadeado para personalizar': 'Unlock the layout with the padlock to customize',
     'Travas por área': 'Locks per area',
-    'Cada trava vale só para a área indicada.': 'Each lock applies only to the area shown.',
+    'Cada janela tem as suas travas.': 'Each window has its own locks.',
     'Layout': 'Layout',
     'Cards': 'Cards'
   });
@@ -50,16 +50,17 @@
     return App.kanbanAtivo(j) ? ['layout', 'cards'] : ['cards'];
   }
 
-  const rotulo = k => (k === 'layout' ? 'Travar layout desta janela' : 'Travar cards desta janela');
+  const rotulo = k => (k === 'layout' ? 'Travar layout' : 'Travar cards');
+const descricao = k => (k === 'layout' ? 'Mantém widgets e colunas no lugar.' : 'Mantém cards e tarefas no lugar.');
 
   const menuHtml = () => {
     const escopo = escopoAtual();
     return `<div class="travas-menu" role="menu" aria-label="${T('Travas')}">
-      <p class="travas-cab">${T('Janela: {nome}', { nome: nomeDe(escopo) })}</p>${aplicaveis(escopo).map(k => {
+      <p class="travas-cab">${T('Nesta janela: {nome}', { nome: nomeDe(escopo) })}</p>${aplicaveis(escopo).map(k => {
     const on = ler(k, escopo);
     return `<button type="button" role="menuitemcheckbox" class="travas-i${on ? ' on' : ''}" aria-checked="${on}" data-travas="${k}" data-foco="travas:${k}">
       <span class="ck">${on ? icone('check') : ''}</span>
-      <span><b>${T(rotulo(k))}</b><small>${T('Só vale aqui. Outras janelas não mudam.')}</small></span>
+      <span><b>${T(rotulo(k))}</b><small>${T(descricao(k))}</small></span>
     </button>`;
   }).join('')}</div>`;
   };

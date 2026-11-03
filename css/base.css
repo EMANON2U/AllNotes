@@ -164,12 +164,19 @@ body:has(dialog[open]) { overflow: hidden; }
   .rail-ind.pronto, .rail a, .rail button { transition: none; }
 }
 .rail a::after, .rail button::after {
-  content: attr(data-tip); position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%);
+  content: attr(data-tip); position: absolute; left: calc(100% + 14px); top: 0; bottom: 0; height: fit-content; margin: auto 0; /* sem transform fracionário */
   background: var(--vidro-escuro); /* sem blur: dentro do rail só enxergaria o próprio rail */
   color: var(--sobre-vidro-escuro); font-size: 13px; font-weight: 500; white-space: nowrap; padding: 6px 12px; border-radius: 999px;
   opacity: 0; pointer-events: none; transition: opacity .12s; box-shadow: var(--sombra-m);
 }
 .rail a:hover::after, .rail button:hover::after, .rail a:focus-visible::after, .rail button:focus-visible::after { opacity: 1; }
+/* Desktop: barra escondida não mantém a passada de blur (com opacity 0 o vidro ainda repinta a cada hover dos ícones: origem das faixas coloridas). O foco de teclado a abre e liga o vidro de novo. */
+@media (min-width: 721px) and ((min-width: 1001px) or (hover: hover)) {
+  .rail:not(.aberto) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.rail-fixo .rail-zona { display: none; }
+  body.rail-fixo .rail { transform: none; opacity: 1; pointer-events: auto; transition: none; -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur); }
+  body.rail-fixo .app { margin-left: var(--rail-espaco); }
+}
 
 /* ---------- Casca e navbar ---------- */
 /* --rail-espaco = left do rail + largura + folga; body.rail-aberto empurra o layout (só no desktop) */
@@ -500,7 +507,7 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
     padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 168px);
     padding-left: max(16px, 3.2vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 3.2vw, env(safe-area-inset-right, 0px));
   }
-  body.rail-aberto .app { margin-left: 0; }
+  body.rail-aberto .app, body.rail-fixo .app { margin-left: 0; }
   .fab {
     right: max(16px, env(safe-area-inset-right, 0px));
     bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 64px + 16px);

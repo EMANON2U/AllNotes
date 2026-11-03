@@ -8,7 +8,7 @@
     'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Concluir': 'Complete', 'Reabrir': 'Reopen',
     'Enviar à Lista': 'Send to List', 'Tirar da Lista': 'Remove from List', 'Nova tarefa nesta coluna': 'New task in this column',
     'Opções da coluna': 'Column options', 'Concluir personalização': 'Finish customizing', 'Remover widget': 'Remove widget',
-    'Destravar layout desta janela': 'Unlock this window’s layout', 'Destravar cards desta janela': 'Unlock this window’s cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
+    'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ir para o Início': 'Go to Home', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
   });
 
   const LONGO = 550; // ms do toque longo
@@ -41,7 +41,8 @@
     caixa.setAttribute('role', 'menu');
     caixa.setAttribute('aria-label', App.t('Menu de contexto'));
     caixa.innerHTML = itens.map((it, i) => it === 'sep' ? '<div class="menu-app-sep" role="separator"></div>'
-      : `<button type="button" role="menuitem" class="menu-app-i${it.perigo ? ' perigo' : ''}" data-i="${i}"${it.desabilitado ? ' disabled aria-disabled="true"' : ''}>${esc(it.rotulo)}</button>`).join('');
+      : it.cab ? `<div class="menu-app-cab" role="presentation">${esc(it.cab)}</div>`
+      : `<button type="button" role="menuitem" class="menu-app-i${it.perigo ? ' perigo' : ''}" data-i="${i}"${it.desabilitado ? ' disabled aria-disabled="true"' : ''}><span>${esc(it.rotulo)}${it.desc ? `<small>${esc(it.desc)}</small>` : ""}</span></button>`).join('');
     document.body.append(caixa);
     const w = caixa.offsetWidth, h = caixa.offsetHeight, m = 8;
     caixa.style.left = Math.max(m, Math.min(x, window.innerWidth - w - m)) + 'px';
@@ -101,8 +102,8 @@
     if (!p) return null;
     return [{ rotulo: tx('Abrir'), fn: () => App.abrirProjeto(p) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.projetos.excluir(p.id) }];
   }
-  const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout desta janela' : 'Travar layout desta janela'), fn: () => App.travas.definir('layout', !App.travas.layout()) });
-  const travaCards = () => ({ rotulo: tx(App.travas.cards() ? 'Destravar cards desta janela' : 'Travar cards desta janela'), fn: () => App.travas.definir('cards', !App.travas.cards()) });
+  const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: tx('Mantém widgets e colunas no lugar.'), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
+  const travaCards = () => ({ rotulo: tx(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: tx('Mantém cards e tarefas no lugar.'), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
 
   function acoesColuna(col) {
     return [
@@ -137,13 +138,28 @@
     if ((el = alvo.closest('.cartao-projeto[data-id]'))) return acoesProjeto(el.dataset.id);
     if ((el = alvo.closest('.kb-col'))) return acoesColuna(el);
     if ((el = alvo.closest('.ini-w'))) return acoesWidget(el);
-    if (alvo.closest('#view')) return acoesVazio();
     return null;
   }
+  // Qualquer ponto da página abre o menu: sem ação específica, valem as gerais da página (e, no mínimo, ir ao Início e Ajustes).
+  const temAcao = l => !!l && l.some(x => x && x !== 'sep');
+  function acoesGerais() {
+    const l = acoesVazio();
+    const lista = l.filter(Boolean);
+    if (!lista.length) lista.push({ rotulo: tx('Ir para o Início'), fn: () => App.ir('#/inicio') }, { rotulo: tx('Ajustes'), fn: () => App.ir('#/ajustes') });
+    return lista;
+  }
+  function comCabecalho(itens) {
+    const lista = itens.filter(Boolean);
+    const trava = lista.some(x => x && x.trava);
+    const escopo = trava && App.travas.escopo();
+    return escopo ? [{ cab: App.t('Nesta janela: {nome}', { nome: App.travas.nome(escopo) }) }, ...lista] : lista;
+  }
+
+  const contextoOuGeral = alvo => { const e = contexto(alvo); return temAcao(e) ? e : acoesGerais(); };
 
   // Campo de texto e texto selecionado ficam com o menu do navegador.
   function nativo(alvo) {
-    if (alvo.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], .menu-app, dialog[open], a[href]')) return true;
+    if (alvo.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], .menu-app, dialog[open], #view a[href]')) return true;
     const s = window.getSelection && window.getSelection();
     return !!(s && !s.isCollapsed && String(s).trim());
   }
@@ -154,8 +170,7 @@
     if (caixa && caixa.contains(ev.target)) { ev.preventDefault(); return; }
     if (Date.now() < ignorarNativo) { ev.preventDefault(); return; } // veio do mesmo toque longo que já abriu o menu
     if (nativo(ev.target)) return;
-    const itens = contexto(ev.target);
-    if (!itens) return;
+    const itens = comCabecalho(contextoOuGeral(ev.target));
     let x = ev.clientX, y = ev.clientY;
     if (!x && !y) { const r = ev.target.getBoundingClientRect(); x = r.left + 16; y = r.top + 16; } // teclado (tecla de menu ou Shift+F10)
     if (abrir(x, y, itens, ev.target.closest('[tabindex], button, a') || null)) ev.preventDefault();
@@ -170,8 +185,8 @@
     const alvo = ev.target, x = ev.clientX, y = ev.clientY;
     toque = { x, y, t: setTimeout(() => {
       toque = null;
-      const itens = contexto(alvo);
-      if (!itens || !abrir(x, y, itens, alvo.closest('[tabindex], button, a') || null)) return;
+      const itens = comCabecalho(contextoOuGeral(alvo));
+      if (!abrir(x, y, itens, alvo.closest('[tabindex], button, a') || null)) return;
       ignorarNativo = Date.now() + 800;
       const calar = e => { e.preventDefault(); e.stopPropagation(); };
       document.addEventListener('click', calar, { capture: true, once: true }); // o dedo que levanta não aciona o que estava embaixo

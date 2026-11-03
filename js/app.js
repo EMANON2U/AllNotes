@@ -90,6 +90,10 @@
   rail.addEventListener('focusin', abrirRail);
   rail.addEventListener('focusout', e => { if (!e.relatedTarget || !rail.contains(e.relatedTarget)) agendarFechar(); });
   rail.addEventListener('click', e => { if (e.target.closest('[data-nova]')) App.abrirJanela(null); });
+  // Barra lateral Fixa: a classe só muda o CSS (no celular a barra já é fixa e nada muda). Aplica sem recarregar.
+  const aplicarBarra = () => document.body.classList.toggle('rail-fixo', App.estado.prefs.barraLateral === 'fixa');
+  App.on('mudou', aplicarBarra);
+  aplicarBarra();
   window.addEventListener('resize', posicionarIndicador);
   App.on('mudou', montarRail);
   App.on('rota', montarRail);

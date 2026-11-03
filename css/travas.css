@@ -8,7 +8,7 @@
   -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
   box-shadow: var(--vidro-brilho), var(--sombra-m);
 }
-.travas-cab { margin: 0; padding: 6px 10px 4px; font-size: 12.5px; font-weight: 600; color: var(--fg2); overflow-wrap: anywhere; }
+.travas-cab { margin: 0; padding: 6px 10px 4px; font-size: 12.5px; font-weight: 500; color: var(--fg2); overflow-wrap: anywhere; }
 .travas-i {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-align: left;
 }
