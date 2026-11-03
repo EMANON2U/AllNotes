@@ -92,7 +92,7 @@
     const cat = i.categoria && App.u.tem(e.categorias, i.categoria) ? e.categorias[i.categoria] : null;
     const meta = i.categoria ? [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`] : [];
     if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
-    if (i.valorPago != null || i.pago) meta.push(`<span>${T(i.pago ? 'Pago' : 'Pago parcial')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
+    if (i.pago) meta.push(`<span>${T('Pago')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
     if (proj) meta.push(`<span>${T('Projeto: {nome}', { nome: proj.nome })}</span>`);
     if (col) meta.push(`<span>${esc(App.u.nomeColuna(j, col))}</span>`);
     if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);

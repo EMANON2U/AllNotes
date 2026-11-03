@@ -112,31 +112,41 @@
   // Cor atual fora da paleta (importada, ou de outra versão) aparece como mais uma opção: salvar sem mexer não a troca por azul.
   const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${(sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES).map(c =>
     `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}</div>`;
-  // Cor livre: campo de texto hexadecimal ao lado da paleta. Hex válido vence a paleta; inválido bloqueia o Salvar.
-  const hexTexto = v => App.u.hex(/^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(String(v).trim()) ? '#' + String(v).trim() : v);
+  // Cor livre sem digitar hexadecimal: a paleta ganha um último swatch "Mais cores" que abre o seletor nativo (<input type=color>).
+  // A cor escolhida aparece nele como swatch selecionado e vale mais que a paleta; o valor passa por App.u.hex antes de ser usado.
+  // `maisSwatch` também serve ao Ajustes > Aparência (atributos extras no <input>).
+  Object.assign(App.I18N.en, { 'Mais cores': 'More colors', 'Padrão': 'Default' });
+  const maisSwatch = (hex, base, attrs = '') => {
+    const h = App.u.hex(hex);
+    return `<label class="sw-mais${h ? ' on' : ''}" style="--c:${h || base}" title="${T('Mais cores')}"><input type="color" value="${h || base}" ${attrs.includes('aria-label') ? '' : `aria-label="${T('Mais cores')}"`} ${attrs}><span class="visually-hidden">${T('Mais cores')}</span></label>`;
+  };
   App.corCampo = {
     swatches,
-    livre: sel => `<div class="cor-livre"><label for="cor-hex">${T('Cor livre')}</label>
-      <input type="text" id="cor-hex" name="cor-hex" value="${esc(App.u.hex(sel) || '')}" placeholder="#RRGGBB" maxlength="7" autocomplete="off" spellcheck="false" aria-label="${T('Cor em hexadecimal, como #3A7BFF')}"></div>`,
-    ligar(raiz) {
-      const txt = raiz.querySelector('input[name=cor-hex]');
-      if (!txt) return;
-      txt.addEventListener('input', () => {
-        const h = txt.value.trim() ? hexTexto(txt.value) : null;
-        txt.setCustomValidity('');
-        if (txt.value.trim() && !h) txt.setAttribute('aria-invalid', 'true'); else txt.removeAttribute('aria-invalid');
-        if (h) raiz.querySelectorAll('input[name=cor]').forEach(r => { r.checked = false; });
-      });
-      raiz.addEventListener('change', ev => { if (ev.target.name === 'cor') { txt.value = ''; txt.removeAttribute('aria-invalid'); txt.setCustomValidity(''); } });
+    maisSwatch,
+    html: sel => {
+      const h = App.u.hex(sel); // cor livre atual: selecionada no "Mais cores", não vira mais um swatch da paleta
+      const pal = !h && sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES;
+      return `<div class="swatches seletor-cor" role="radiogroup" aria-label="${T('Cor')}">${pal.map(c =>
+        `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${!h && c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}${maisSwatch(h, '#5B8DEF', 'name="cor-livre"')}<input type="hidden" name="cor-hex" value="${h || ''}"></div>`;
     },
-    // Cor escolhida: o hex digitado, senão a da paleta. false = hex inválido (o campo avisa).
+    ligar(raiz) {
+      const cor = raiz.querySelector('input[name=cor-livre]'), oculto = raiz.querySelector('input[name=cor-hex]');
+      if (!cor || !oculto) return;
+      const rotulo = cor.closest('.sw-mais');
+      cor.addEventListener('input', () => {
+        const h = App.u.hex(cor.value);
+        if (!h) return;
+        oculto.value = h;
+        rotulo.style.setProperty('--c', h);
+        rotulo.classList.add('on');
+        raiz.querySelectorAll('input[name=cor]').forEach(r => { r.checked = false; });
+      });
+      raiz.addEventListener('change', ev => { if (ev.target.name === 'cor') { oculto.value = ''; rotulo.classList.remove('on'); } });
+    },
+    // Cor escolhida: a livre (hex validado), senão a da paleta. false = hex inválido.
     ler(f) {
-      const txt = f.querySelector('input[name=cor-hex]');
-      if (txt && txt.value.trim()) {
-        const h = hexTexto(txt.value);
-        if (!h) { txt.setCustomValidity(App.t('Use o formato #RRGGBB.')); txt.reportValidity(); return false; }
-        return h;
-      }
+      const oculto = f.querySelector('input[name=cor-hex]');
+      if (oculto && oculto.value) return App.u.hex(oculto.value) || false;
       return (f.querySelector('input[name=cor]:checked') || {}).value || null;
     }
   };
@@ -184,7 +194,7 @@
         v.categoria ? v.categoria + (v.subcategoria ? ' › ' + v.subcategoria : '') : '',
         prio ? prio[1] : '', v.prazo ? App.t('Prazo {data}', { data: App.u.fmtDiaMes(App.u.parse(v.prazo)) }) : '', v.lembrete ? App.u.fmtHora(v.lembrete) : '', proj ? proj.nome : '',
         v.valorMin != null || v.valorMax != null ? App.u.faixa(v.valorMin, v.valorMax) : '',
-        v.valorPago != null || v.pago ? App.t(v.pago ? 'Pago' : 'Pago parcial') : '',
+        v.pago ? App.t('Pago') : '',
         v.recorrencia ? App.u.repeticao(v.recorrencia) : '',
         subsFeitas ? App.u.pl(subsFeitas, 'subtarefa', 'subtarefas') : '', v.notas ? App.t('Notas') : ''
       ].filter(Boolean).join(' · ');
@@ -252,8 +262,8 @@
         ${campo('Mínimo', `<input type="number" name="valorMin" min="0" step="any" placeholder="R$ 0" value="${v.valorMin ?? ''}">`)}
         ${campo('Máximo', `<input type="number" name="valorMax" min="0" step="any" placeholder="R$ 0" value="${v.valorMax ?? ''}">`)}</div>`)}
       ${det('pagamento', 'Pagamento', `<div class="grupo">
-        ${campo('Valor pago', `<input type="number" name="valorPago" min="0" step="any" placeholder="R$ 0" value="${v.valorPago ?? ''}">`)}
-        ${campo('Pago', `<input type="checkbox" name="pago" class="chave"${v.pago ? ' checked' : ''}>`)}</div>`)}
+        ${campo('Pago', `<input type="checkbox" name="pago" class="chave"${v.pago ? ' checked' : ''}>`)}
+        ${campo('Valor pago', `<input type="number" name="valorPago" min="0" step="any" placeholder="R$ 0" value="${v.valorPago ?? ''}"${v.pago ? '' : ' disabled'}>`)}</div>`)}
       ${det('repeticao', 'Repetição', `<div class="grupo">
         ${campo('Repetir', `<select name="freq">${opcoes([['', App.t('Não repete')], ['diaria', App.t('Diária')], ['semanal', App.t('Semanal')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
         ${campo('A cada', `<input type="number" name="intervalo" min="1" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}
@@ -326,6 +336,8 @@
           if (bloco && bloco.hidden) mostrar(bloco.dataset.det, true, false);
         }, true);
         f.categoria.addEventListener('change', subs);
+        // Só `pago` diz se foi pago: o valor pago só pode ser digitado com Pago ligado (desligado, é salvo como vazio).
+        f.pago.addEventListener('change', () => { f.valorPago.disabled = !f.pago.checked; });
         // Com repetição, Hora, Horário e Lembrete são o mesmo valor. Desligar a repetição devolve o que estava antes.
         let antes = null;
         const aoRepetir = () => {
@@ -371,7 +383,7 @@
           janelaId: f.janelaId ? f.janelaId.value : jId, coluna: f.coluna.value,
           categoria, subcategoria, projetoId: f.projetoId.value || null,
           valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value),
-          valorPago: num(f.valorPago.value), pago: f.pago.checked,
+          valorPago: f.pago.checked ? num(f.valorPago.value) : null, pago: f.pago.checked,
           recorrencia: freq ? { freq, intervalo: Math.max(1, parseInt(f.intervalo.value, 10) || 1) } : null,
           subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []).map(s => ({ t: s.t, feito: s.feito }))
         };
@@ -442,7 +454,7 @@
         <label class="campo pilha"><input name="nome" placeholder="${T('Nome da janela')}" required autocomplete="off" value="${esc(nomeExib)}"></label>
       </div>
       <div><p class="ghead">${T('Ícone')}</p><div class="grupo">${App.seletorIcone.html(j.icone, 'janela')}</div></div>
-      <div class="grupo"><div class="campo"><span>${T('Cor')}</span>${swatches(j.cor)}</div>${App.corCampo.livre(j.cor)}</div>
+      <div><p class="ghead">${T('Cor')}</p><div class="grupo">${App.corCampo.html(j.cor)}</div></div>
       <div class="grupo">${campo('Habilitar Kanban', `<input type="checkbox" name="kanbanAtivo" class="chave" role="switch"${App.kanbanAtivo(j) ? ' checked' : ''}>`)}
         <p class="dica-campo">${T('Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.')}</p></div>
       ${janela && !fixa ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir janela')}</button></div>` : ''}`;

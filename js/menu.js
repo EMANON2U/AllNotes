@@ -8,7 +8,7 @@
     'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Concluir': 'Complete', 'Reabrir': 'Reopen',
     'Enviar à Lista': 'Send to List', 'Tirar da Lista': 'Remove from List', 'Nova tarefa nesta coluna': 'New task in this column',
     'Opções da coluna': 'Column options', 'Concluir personalização': 'Finish customizing', 'Remover widget': 'Remove widget',
-    'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
+    'Destravar layout desta janela': 'Unlock this window’s layout', 'Destravar cards desta janela': 'Unlock this window’s cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
   });
 
   const LONGO = 550; // ms do toque longo
@@ -101,8 +101,8 @@
     if (!p) return null;
     return [{ rotulo: tx('Abrir'), fn: () => App.abrirProjeto(p) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.projetos.excluir(p.id) }];
   }
-  const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), fn: () => App.travas.definir('layout', !App.travas.layout()) });
-  const travaCards = () => ({ rotulo: tx(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), fn: () => App.travas.definir('cards', !App.travas.cards()) });
+  const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout desta janela' : 'Travar layout desta janela'), fn: () => App.travas.definir('layout', !App.travas.layout()) });
+  const travaCards = () => ({ rotulo: tx(App.travas.cards() ? 'Destravar cards desta janela' : 'Travar cards desta janela'), fn: () => App.travas.definir('cards', !App.travas.cards()) });
 
   function acoesColuna(col) {
     return [

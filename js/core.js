@@ -173,6 +173,7 @@
     // o dado salvo não muda e nomes dados pelo usuário ficam como estão.
     // Valor guardado que serve de chave de tabela: só vale chave própria do objeto ('toString', '__proto__' etc. não).
     tem: (obj, k) => typeof k === 'string' && Object.hasOwn(obj, k),
+    travasLimpas: v => travasLimpas(v),
     nomeJanela: j => { const f = fixaDe(j.id); return f && j.nome === f.nome ? App.t(j.nome) : j.nome; },
     nomeColuna: (j, c) => u.tem(NOMES_COLUNAS, j.id) && u.tem(NOMES_COLUNAS[j.id], c.id) && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,
     // Pasta que vira `cd "<pasta>"` num terminal: nada que feche aspas ou encadeie comando.
@@ -287,6 +288,18 @@
   const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
   const ms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
   const objeto = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  // prefs.travas = { [escopo]: { layout, cards } }, escopo = 'inicio' ou id de janela. Vem de arquivo ou nuvem: devolve objeto novo, só com
+  // chaves próprias seguras e booleanos verdadeiros; escopo sem nenhuma trava ligada some.
+  function travasLimpas(v) {
+    const o = {};
+    if (!objeto(v)) return o;
+    for (const k of Object.keys(v)) {
+      if (PROIBIDAS.has(k) || !ID_OK.test(k) || !Object.hasOwn(v, k) || !objeto(v[k])) continue;
+      const layout = Object.hasOwn(v[k], 'layout') && v[k].layout === true, cards = Object.hasOwn(v[k], 'cards') && v[k].cards === true;
+      if (layout || cards) Object.defineProperty(o, k, { value: { layout, cards }, enumerable: true, writable: true, configurable: true });
+    }
+    return o;
+  }
   // Só http(s), mailto e afins: 'javascript:' e 'data:' num href viram script ou página falsa. Compara sem espaços nem caracteres de controle.
   const linkSeguro = s => {
     const txt = typeof s === 'string' ? s.trim() : '';
@@ -417,6 +430,8 @@
     if (tipo === 'prefs') {
       const p = {};
       for (const k of Object.keys(o)) if (!objeto(o[k]) && !Array.isArray(o[k])) p[k] = o[k];
+      delete p.travarLayout; delete p.travarCards; // travas globais antigas: descartadas
+      if (Object.hasOwn(o, 'travas')) p.travas = travasLimpas(o.travas);
       return p;
     }
     return null;
@@ -539,6 +554,8 @@
     if (!['lista', 'kanban', 'ambos'].includes(e.prefs.destinoNovo)) e.prefs.destinoNovo = 'lista';
     if (!u.horaOk(e.prefs.horaPadrao)) e.prefs.horaPadrao = '09:00';
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
+    delete e.prefs.travarLayout; delete e.prefs.travarCards; // travas globais antigas: descartadas (agora são por janela)
+    if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
     // Aparência livre (js/ajustes.js): cor inválida ou fora da faixa some, e o padrão do tema vale. Valores chegam planos, sem objeto.
     for (const k of ['apCor', 'apFundo', 'apSuperficie']) if (k in e.prefs && !u.hex(e.prefs[k])) delete e.prefs[k]; else if (k in e.prefs) e.prefs[k] = u.hex(e.prefs[k]);
     for (const [k, min, max] of [['apCantos', 0, 200], ['apVidro', 0, 100]]) if (k in e.prefs && !(Number.isFinite(e.prefs[k]) && e.prefs[k] >= min && e.prefs[k] <= max)) delete e.prefs[k];

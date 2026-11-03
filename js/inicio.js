@@ -111,8 +111,8 @@
     });
   }
 
-  // Sem buracos: cada widget sobe e vai para a esquerda até encostar em outro (ou na borda); depois cada um estica para a direita
-  // até o vizinho da sua faixa ou, se não há vizinho, até a borda. Nunca encolhe nem sobrepõe. Muda x/y/w dos objetos de ws.
+  // Sem buracos: cada widget sobe e vai para a esquerda até encostar em outro (ou na borda). Só muda x/y, nunca w/h: o tamanho
+  // que a pessoa escolheu não é desfeito. Idempotente: repetir não muda nada. Muda x/y dos objetos de ws.
   function fechar(ws) {
     const livre = (w, x, y) => !ws.some(o => o !== w && bate({ x, y, w: w.w, h: w.h }, o));
     for (let mexeu = true, volta = 0; mexeu && volta < 400; volta++) {
@@ -122,9 +122,16 @@
         while (w.x > 0 && livre(w, w.x - 1, w.y)) { w.x--; mexeu = true; }
       });
     }
-    ws.forEach(w => {
-      const lim = ws.reduce((m, o) => (o !== w && o.x >= w.x + w.w && o.y < w.y + w.h && w.y < o.y + o.h ? Math.min(m, o.x) : m), COLS);
-      w.w = Math.max(w.w, lim - w.x);
+  }
+
+  // Espaço `livre` ({x,y,w,h}) que um widget deixou (encolheu ou saiu): quem encostava na borda direita dele, nas mesmas linhas,
+  // cresce para a esquerda até o próximo obstáculo. Sem vizinho à direita nada cresce. `sem` (o widget que encolheu) não é preenchido.
+  function preencher(ws, livre, sem) {
+    const borda = livre.x + livre.w;
+    ws.forEach(o => {
+      if (o === sem || o.x !== borda || o.y >= livre.y + livre.h || livre.y >= o.y + o.h) return;
+      const lim = ws.reduce((m, p) => (p !== o && p.x + p.w <= o.x && p.y < o.y + o.h && o.y < p.y + p.h ? Math.max(m, p.x + p.w) : m), 0);
+      if (lim < o.x) { o.w += o.x - lim; o.x = lim; }
     });
   }
 
@@ -478,7 +485,8 @@
       const w = p.widgets.find(x => x.id === id);
       if (!w) return;
       p.widgets = p.widgets.filter(x => x.id !== id);
-      fechar(p.widgets); // o vazio fecha: os de baixo sobem e a última de cada linha estica
+      preencher(p.widgets, w, null); // quem estava à direita cresce para o vazio
+      fechar(p.widgets); // os de baixo sobem
       p.widgets.sort(porPosicao);
       aviso = App.t('Widget {nome} removido', { nome: App.t(TIPOS[w.tipo].nome) });
       focoPend = 'mais';
@@ -508,14 +516,17 @@
     gravar(p);
   }
 
-  // Aplica `rect` a um widget: empurra os que colidem para baixo, fecha os buracos e estica a última de cada linha.
+  // Aplica `rect` a um widget: empurra os que colidem para baixo e fecha os buracos na vertical. Ao encolher a largura, o vizinho
+  // da direita cresce para o espaço liberado; sozinho na linha, o widget mantém a largura escolhida.
   // `troca` = [widget, patch]: um vizinho que muda de lugar junto (troca de posição pelo teclado).
   function alterar(id, rect, foco, modo, troca) {
     const copia = clonar(painel().widgets);
     const mov = copia.find(w => w.id === id);
     if (!mov) return;
+    const ant = { x: mov.x, y: mov.y, w: mov.w, h: mov.h };
     Object.assign(mov, rect);
     if (troca) Object.assign(copia.find(w => w.id === troca[0]), troca[1]);
+    if (modo === 'redim' && mov.x + mov.w < ant.x + ant.w) preencher(copia, ant, mov);
     resolver(copia, mov, true);
     fechar(copia);
     confirmar(copia, mov, foco, modo);
@@ -703,7 +714,8 @@
       const copia = clonar(a.base);
       const mov = copia.find(w => w.id === a.id);
       Object.assign(mov, { x: a.alvo.x, y: a.alvo.y, w: a.alvo.w, h: a.alvo.h });
-      resolver(copia, mov, true); // ao soltar, empurra quem colide, fecha os buracos e estica a última de cada linha
+      if (modo === 'redim' && mov.x + mov.w < a.eu.x + a.eu.w) preencher(copia, a.eu, mov);
+      resolver(copia, mov, true); // ao soltar, empurra quem colide e fecha os buracos na vertical
       fechar(copia);
       confirmar(copia, mov, foco, modo);
     };

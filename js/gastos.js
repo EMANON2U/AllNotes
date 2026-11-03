@@ -17,8 +17,9 @@
   const auto = i => i.valorMax ?? i.valorMin; // valor assumido ao marcar como pago
   // Faixa prevista do item ou null se não tem valor previsto (ausente não vira zero).
   const previsto = i => (i.valorMin == null && i.valorMax == null) ? null : { min: i.valorMin ?? i.valorMax, max: i.valorMax ?? i.valorMin };
-  // Quanto já foi pago: valorPago, ou o valor assumido se marcado pago sem valor.
-  const pagoDe = i => i.valorPago != null ? i.valorPago : (i.pago ? (auto(i) ?? null) : null);
+  // Quanto já foi pago: só `pago` decide. Item pago conta o valorPago, ou o valor assumido se não há valor. Item não pago conta 0 (null),
+  // mesmo com um valorPago guardado de antes: o valor fica no dado, mas não vira "pago".
+  const pagoDe = i => (i.pago ? (i.valorPago ?? auto(i) ?? null) : null);
   // Quanto falta: item pago não deve nada; senão previsto menos o já pago. null sem previsto.
   function falta(i) {
     if (i.pago) return previsto(i) || pagoDe(i) != null ? { min: 0, max: 0 } : null;

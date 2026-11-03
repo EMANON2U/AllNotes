@@ -151,7 +151,6 @@ Object.assign(App.I18N.en, {
   'Janela': 'Window', 'Estrela': 'Star', 'Casa': 'Home', 'Livro': 'Book', 'Coração': 'Heart', 'Carrinho': 'Cart', 'Maleta': 'Briefcase', 'Raio': 'Bolt',
   'Alta': 'High', 'Média': 'Medium', 'Baixa': 'Low', 'Sem prioridade': 'No priority',
   'Pago': 'Paid',
-  'Pago parcial': 'Partly paid',
   'Notas': 'Notes',
   'Lembrete': 'Reminder',
   'Prioridade': 'Priority',

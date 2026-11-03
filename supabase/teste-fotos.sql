@@ -52,6 +52,9 @@ begin
   select count(*) into n from storage.objects where bucket_id = 'fotos' and name like a::text || '/%';
   if n <> 0 then raise exception 'FALHA: B leu % foto(s) da pasta de A', n; end if;
 
+  -- O Supabase bloqueia DELETE direto em storage.objects (trigger storage.protect_delete, erro 42501).
+  -- Só neste teste a trava é aberta, valendo até o rollback, para as políticas de DELETE (RLS) serem exercitadas de verdade.
+  set local storage.allow_delete_query = 'true';
   delete from storage.objects where bucket_id = 'fotos' and name like a::text || '/%';
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FALHA: B apagou % foto(s) de A', n; end if;

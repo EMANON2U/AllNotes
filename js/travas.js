@@ -1,4 +1,5 @@
-/* Travas do workspace: "Travar layout" e "Travar cards" (estado.prefs, sincronizadas), botão de cadeado e menu pequeno.
+/* Travas do workspace por área: "Travar layout" e "Travar cards" (estado.prefs.travas[escopo], sincronizadas), botão de cadeado e menu pequeno.
+   Escopo = 'inicio' ou o id da janela (a Lista e o Kanban de uma janela dividem o escopo dela). Sem escopo explícito, vale o da rota atual.
    Início e Kanban pedem o botão a App.travas.html() e consultam App.travas.layout() / cards(). */
 (function () {
   'use strict';
@@ -8,30 +9,64 @@
   Object.assign(App.I18N.en, {
     'Travas': 'Locks',
     'Travas: layout e cards': 'Locks: layout and cards',
-    'Travar layout': 'Lock layout',
-    'Travar cards': 'Lock cards',
-    'Impede mover e redimensionar widgets e mover colunas': 'Stops moving and resizing widgets and moving columns',
-    'Impede arrastar cards no Kanban e reordenar tarefas sem data na lista': 'Stops dragging cards on the Kanban and reordering undated tasks in the list',
+    'Travar layout desta janela': 'Lock this window’s layout',
+    'Travar cards desta janela': 'Lock this window’s cards',
+    'Só vale aqui. Outras janelas não mudam.': 'Applies only here. Other windows do not change.',
+    'Janela: {nome}': 'Window: {nome}',
     'Layout travado': 'Layout locked',
     'Cards travados': 'Cards locked',
-    'Destrave o layout no cadeado para personalizar': 'Unlock the layout with the padlock to customize'
+    'Destrave o layout no cadeado para personalizar': 'Unlock the layout with the padlock to customize',
+    'Travas por área': 'Locks per area',
+    'Cada trava vale só para a área indicada.': 'Each lock applies only to the area shown.',
+    'Layout': 'Layout',
+    'Cards': 'Cards'
   });
 
-  const CHAVE = { layout: 'travarLayout', cards: 'travarCards' };
-  const ler = k => !!(App.estado && App.estado.prefs && App.estado.prefs[CHAVE[k]] === true);
+  const CHAVES = ['layout', 'cards'];
   let aberto = false;
 
-  const menuHtml = () => `<div class="travas-menu" role="menu" aria-label="${T('Travas')}">${Object.keys(CHAVE).map(k => {
-    const on = ler(k);
+  // Escopo da rota atual: 'inicio', o id da janela, ou null em páginas sem travas (Ajustes, Gastos, Lixeira, Vault).
+  function escopoAtual() {
+    const r = App.rota;
+    if (!r) return null;
+    if (r.visao === 'inicio') return 'inicio';
+    return r.params && typeof r.params.janelaId === 'string' ? r.params.janelaId : null;
+  }
+  const janelaDe = esc_ => (esc_ && esc_ !== 'inicio' ? App.janela(esc_) : null);
+  const nomeDe = escopo => (escopo === 'inicio' ? App.t('Início') : janelaDe(escopo) ? App.u.nomeJanela(janelaDe(escopo)) : '');
+
+  // Só chave própria de prefs.travas vale ('toString', '__proto__' etc. herdam de Object.prototype).
+  const registro = escopo => {
+    const t = App.estado && App.estado.prefs && App.estado.prefs.travas;
+    return typeof escopo === 'string' && t && typeof t === 'object' && Object.hasOwn(t, escopo) ? t[escopo] : null;
+  };
+  const ler = (k, escopo = escopoAtual()) => { const r = registro(escopo); return !!r && Object.hasOwn(r, k) && r[k] === true; };
+
+  // Travas que fazem sentido na área: o Início só tem layout (nada nele usa cards); janela sem Kanban não tem colunas para travar.
+  function aplicaveis(escopo = escopoAtual()) {
+    if (escopo === 'inicio') return ['layout'];
+    const j = janelaDe(escopo);
+    if (!j) return [];
+    return App.kanbanAtivo(j) ? ['layout', 'cards'] : ['cards'];
+  }
+
+  const rotulo = k => (k === 'layout' ? 'Travar layout desta janela' : 'Travar cards desta janela');
+
+  const menuHtml = () => {
+    const escopo = escopoAtual();
+    return `<div class="travas-menu" role="menu" aria-label="${T('Travas')}">
+      <p class="travas-cab">${T('Janela: {nome}', { nome: nomeDe(escopo) })}</p>${aplicaveis(escopo).map(k => {
+    const on = ler(k, escopo);
     return `<button type="button" role="menuitemcheckbox" class="travas-i${on ? ' on' : ''}" aria-checked="${on}" data-travas="${k}" data-foco="travas:${k}">
       <span class="ck">${on ? icone('check') : ''}</span>
-      <span><b>${T(k === 'layout' ? 'Travar layout' : 'Travar cards')}</b><small>${T(k === 'layout' ? 'Impede mover e redimensionar widgets e mover colunas' : 'Impede arrastar cards no Kanban e reordenar tarefas sem data na lista')}</small></span>
+      <span><b>${T(rotulo(k))}</b><small>${T('Só vale aqui. Outras janelas não mudam.')}</small></span>
     </button>`;
   }).join('')}</div>`;
+  };
 
-  // Botão de cadeado (fechado se alguma trava está ligada) e, se aberto, o menu. Sempre dentro de um contêiner .travas-box.
+  // Botão de cadeado (fechado se alguma trava da área está ligada) e, se aberto, o menu. Sempre dentro de um contêiner .travas-box.
   function html() {
-    const on = ler('layout') || ler('cards');
+    const on = aplicaveis().some(k => ler(k));
     return `<span class="travas-box">
       <button type="button" class="botao-icone travas-btn${on ? ' on' : ''}" data-travas="menu" data-foco="travas" aria-haspopup="menu" aria-expanded="${aberto}" aria-label="${T('Travas')}" title="${T('Travas: layout e cards')}">${icone(on ? 'cadeado' : 'cadeado-aberto')}</button>${aberto ? menuHtml() : ''}
     </span>`;
@@ -46,16 +81,31 @@
     btn.setAttribute('aria-expanded', String(aberto));
     if (aberto) {
       btn.insertAdjacentHTML('afterend', menuHtml());
-      if (focar) box.querySelector('.travas-i').focus();
+      if (focar) { const i = box.querySelector('.travas-i'); if (i) i.focus(); }
     } else if (focar) btn.focus();
   }
 
-  function definir(k, valor) {
+  // Liga ou desliga uma trava de uma área. O mapa inteiro passa por App.u.travasLimpas: escopo inválido não entra e área sem trava some.
+  function definir(k, valor, escopo = escopoAtual()) {
+    if (!CHAVES.includes(k) || typeof escopo !== 'string') return;
     if (!App.estado.prefs) App.estado.prefs = {};
-    App.estado.prefs[CHAVE[k]] = !!valor;
+    const velho = App.estado.prefs.travas;
+    const mapa = {};
+    if (velho && typeof velho === 'object') for (const e of Object.keys(velho)) if (Object.hasOwn(velho, e)) Object.defineProperty(mapa, e, { value: { ...velho[e] }, enumerable: true, writable: true, configurable: true });
+    const reg = Object.hasOwn(mapa, escopo) ? mapa[escopo] : { layout: false, cards: false };
+    reg[k] = !!valor;
+    Object.defineProperty(mapa, escopo, { value: reg, enumerable: true, writable: true, configurable: true });
+    App.estado.prefs.travas = App.u.travasLimpas(mapa);
     App.salvar(); // as visões redesenham ao ouvir 'mudou'
     const alvo = document.querySelector(`.travas-i[data-travas="${k}"]`);
     if (alvo) alvo.focus();
+  }
+
+  // Áreas para o Ajustes: o Início e cada janela viva, com as travas que fazem sentido nelas.
+  function escopos() {
+    const js = App.estado.janelas.filter(j => !j.excluidoEm).slice().sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+    return [{ id: 'inicio', nome: nomeDe('inicio'), aplica: aplicaveis('inicio') }]
+      .concat(js.map(j => ({ id: j.id, nome: App.u.nomeJanela(j), aplica: aplicaveis(j.id) })));
   }
 
   document.addEventListener('click', ev => {
@@ -69,7 +119,7 @@
     }
     const acao = el.dataset.travas;
     if (acao === 'menu') alternar(el.closest('.travas-box'), !aberto, !aberto);
-    else if (Object.hasOwn(CHAVE, acao)) definir(acao, !ler(acao));
+    else if (CHAVES.includes(acao)) definir(acao, !ler(acao));
   });
 
   document.addEventListener('keydown', ev => {
@@ -84,5 +134,5 @@
     itens[(i + (ev.key === 'ArrowDown' ? 1 : itens.length - 1)) % itens.length].focus();
   }, true);
 
-  App.travas = { layout: () => ler('layout'), cards: () => ler('cards'), html, definir };
+  App.travas = { layout: escopo => ler('layout', escopo), cards: escopo => ler('cards', escopo), html, definir, escopo: escopoAtual, escopos, aplicaveis, nome: nomeDe };
 })();

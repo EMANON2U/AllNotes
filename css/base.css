@@ -7,8 +7,11 @@
     radial-gradient(60% 55% at 14% 92%, rgba(181, 240, 218, .38), transparent 70%),
     radial-gradient(55% 55% at 88% 90%, rgba(255, 207, 213, .42), transparent 70%);
   /* superfícies: --card é vidro; --card2 é preenchimento neutro para hover e campos; --card-solido é opaco */
-  --card: rgba(255, 255, 255, .68); --card2: rgba(118, 118, 128, .1); --card-hover: rgba(255, 255, 255, .88);
-  --card-forte: rgba(255, 255, 255, .84); --card-solido: #FFFFFF; --chip: #FFFFFF;
+  /* Intensidade do vidro (--vidro-g, 0 a 1; Ajustes > Aparência; .5 = visual padrão). Cada superfície: opacidade = a0 + (.5 - g) * k, com piso por superfície
+     (0 quase sólido; 1 bem translúcido; menus e folhas têm o piso mais alto). O JS repete esta conta em ajustes.js (VIDRO) para o aviso de contraste. */
+  --vidro-g: .5;
+  --card: rgb(255 255 255 / clamp(.3, calc(.68 + (.5 - var(--vidro-g)) * .6), 1)); --card2: rgba(118, 118, 128, .1); --card-hover: rgb(255 255 255 / clamp(.45, calc(.88 + (.5 - var(--vidro-g)) * .2), 1));
+  --card-forte: rgb(255 255 255 / clamp(.4, calc(.84 + (.5 - var(--vidro-g)) * .28), 1)); --card-solido: #FFFFFF; --chip: #FFFFFF;
   /* texto e linhas */
   --fg: #111114; --fg2: #565961; --fg3: #6A6D78; --linha: rgba(60, 60, 80, .14); --contorno: #868A98;
   --tinta: #1C1C22; --tinta-hover: #34343D; --sobre-tinta: #FFFFFF;
@@ -38,12 +41,12 @@
   --sombra: var(--sombra-m);
   --sombra-botao: 0 1px 3px rgba(0, 0, 0, .25);
   /* superfície de vidro */
-  --vidro: rgba(255, 255, 255, .72); --vidro-suave: rgba(255, 255, 255, .42); --vidro-solido: #F7F7FA;
+  --vidro: rgb(255 255 255 / clamp(.3, calc(.72 + (.5 - var(--vidro-g)) * .52), 1)); --vidro-suave: rgb(255 255 255 / clamp(.15, calc(.42 + (.5 - var(--vidro-g)) * 1.12), 1)); --vidro-solido: #F7F7FA;
   --vidro-borda: rgba(255, 255, 255, .75); --vidro-brilho: inset 0 1px 0 rgba(255, 255, 255, .7);
   --vidro-blur: saturate(170%) blur(24px); --vidro-blur-leve: saturate(150%) blur(14px);
   --vidro-escuro: rgba(28, 28, 34, .86); --vidro-escuro-solido: #26262C; --sobre-vidro-escuro: #FFFFFF;
   --vidro-escuro-borda: rgba(255, 255, 255, .14); --vidro-escuro-brilho: inset 0 1px 0 rgba(255, 255, 255, .14);
-  --menu: rgba(255, 255, 255, .88); --folha: rgba(244, 245, 249, .86); --folha-topo: rgba(244, 245, 249, .74); --folha-veu: rgba(17, 17, 20, .32);
+  --menu: rgb(255 255 255 / clamp(.75, calc(.88 + (.5 - var(--vidro-g)) * .2), 1)); --folha: rgb(244 245 249 / clamp(.72, calc(.86 + (.5 - var(--vidro-g)) * .24), 1)); --folha-topo: rgb(244 245 249 / clamp(.6, calc(.74 + (.5 - var(--vidro-g)) * .48), 1)); --folha-veu: rgba(17, 17, 20, .32);
   --chave-off: rgba(120, 120, 128, .36); --chave-botao: #FFFFFF;
   /* movimento */
   --ease: cubic-bezier(.2, .8, .2, 1); --dur: .22s; --dur-press: .12s;
@@ -57,8 +60,8 @@
     radial-gradient(55% 50% at 90% 12%, rgba(60, 130, 220, .18), transparent 70%),
     radial-gradient(60% 55% at 14% 92%, rgba(40, 170, 150, .14), transparent 70%),
     radial-gradient(55% 55% at 88% 90%, rgba(220, 110, 170, .14), transparent 70%);
-  --card: rgba(42, 43, 53, .6); --card2: rgba(235, 235, 245, .08); --card-hover: rgba(66, 67, 80, .72);
-  --card-forte: rgba(58, 59, 72, .72); --card-solido: #1F2028; --chip: #2A2B35;
+  --card: rgb(42 43 53 / clamp(.3, calc(.6 + (.5 - var(--vidro-g)) * .76), 1)); --card2: rgba(235, 235, 245, .08); --card-hover: rgb(66 67 80 / clamp(.45, calc(.72 + (.5 - var(--vidro-g)) * .52), 1));
+  --card-forte: rgb(58 59 72 / clamp(.4, calc(.72 + (.5 - var(--vidro-g)) * .52), 1)); --card-solido: #1F2028; --chip: #2A2B35;
   --fg: #F2F2F7; --fg2: #A9A9B6; --fg3: #9393A2; --linha: rgba(235, 235, 245, .12); --contorno: #7C7C8C;
   --tinta: #F2F2F7; --tinta-hover: #FFFFFF; --sobre-tinta: #14141A;
   --acento: #A496FF; --acento-suave: rgba(164, 150, 255, .2); --acento-texto: #BDB1FF; --acento-rail: #BDB1FF;
@@ -78,17 +81,17 @@
   --sombra-s: 0 1px 2px rgba(0, 0, 0, .35);
   --sombra-m: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px rgba(0, 0, 0, .36);
   --sombra-l: 0 2px 6px rgba(0, 0, 0, .5), 0 28px 72px rgba(0, 0, 0, .6);
-  --vidro: rgba(34, 35, 44, .7); --vidro-suave: rgba(38, 39, 48, .5); --vidro-solido: #1B1C23;
+  --vidro: rgb(34 35 44 / clamp(.3, calc(.7 + (.5 - var(--vidro-g)) * .56), 1)); --vidro-suave: rgb(38 39 48 / clamp(.15, calc(.5 + (.5 - var(--vidro-g)) * .96), 1)); --vidro-solido: #1B1C23;
   --vidro-borda: rgba(255, 255, 255, .12); --vidro-brilho: inset 0 1px 0 rgba(255, 255, 255, .09);
   --vidro-escuro: rgba(62, 62, 74, .9); --vidro-escuro-solido: #3A3A44;
-  --menu: rgba(46, 47, 58, .9); --folha: rgba(28, 29, 37, .86); --folha-topo: rgba(28, 29, 37, .74); --folha-veu: rgba(0, 0, 0, .5);
+  --menu: rgb(46 47 58 / clamp(.75, calc(.9 + (.5 - var(--vidro-g)) * .16), 1)); --folha: rgb(28 29 37 / clamp(.72, calc(.86 + (.5 - var(--vidro-g)) * .24), 1)); --folha-topo: rgb(28 29 37 / clamp(.6, calc(.74 + (.5 - var(--vidro-g)) * .48), 1)); --folha-veu: rgba(0, 0, 0, .5);
   --chave-off: rgba(120, 120, 128, .48);
   color-scheme: dark;
 }
 /* Sem backdrop-filter o vidro vira superfície sólida, para o texto continuar legível. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root, :root[data-tema="escuro"] {
-    --vidro: var(--vidro-solido); --card: var(--card-solido); --menu: var(--card-solido);
+    --vidro: var(--vidro-solido); --card: var(--card-solido); --menu: var(--card-solido); --card-hover: var(--card-solido); --card-forte: var(--card-solido); --vidro-suave: var(--vidro-solido);
     --folha: var(--vidro-solido); --folha-topo: var(--vidro-solido); --vidro-escuro: var(--vidro-escuro-solido);
   }
 }
@@ -222,7 +225,9 @@ main#view { padding-top: 28px; outline: 0; min-width: 0; }
 .botao {
   height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--linha); background: var(--card);
   font-weight: 600; font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
 }
+.botao svg { width: 16px; height: 16px; flex: none; }
 .botao:hover { background: var(--card-hover); }
 .botao.perigo { color: var(--erro); }
 .botao-icone { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--linha); background: var(--card); color: var(--fg2); display: grid; place-items: center; padding: 0; }
@@ -419,6 +424,12 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 .swatches input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .swatches label:has(input:checked) { box-shadow: 0 0 0 2px var(--card-solido), 0 0 0 4px var(--c); }
 .swatches label:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 4px; }
+/* Seletor de cor das folhas: paleta + "Mais cores" (seletor nativo), alinhado à esquerda no grupo */
+.swatches.seletor-cor { margin-left: 0; justify-content: flex-start; padding: 16px; gap: 12px; }
+.sw-mais, .swatches .sw-mais { position: relative; display: block; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; background: conic-gradient(var(--red), var(--orange), var(--yellow), var(--green), var(--teal), var(--blue), var(--purple), var(--pink), var(--red)); }
+.sw-mais.on, .swatches .sw-mais.on { background: var(--c); box-shadow: 0 0 0 2px var(--card-solido), 0 0 0 4px var(--c); }
+.sw-mais:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 4px; }
+.sw-mais input[type=color] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; padding: 0; border: 0; cursor: pointer; }
 .icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; padding: 12px 16px; }
 .icones label { position: relative; height: 44px; border-radius: var(--raio-in); background: var(--card2); display: grid; place-items: center; cursor: pointer; color: var(--fg2); }
 .icones label svg { width: 22px; height: 22px; }
@@ -581,6 +592,8 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .det-chip { min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; }
   .swatches label { width: 34px; height: 34px; }
   .swatches input { inset: -5px; width: 44px; height: 44px; }
+  .sw-mais, .swatches .sw-mais { width: 34px; height: 34px; }
+  .sw-mais input[type=color] { inset: -5px; width: 44px; height: 44px; }
   .coluna-linha { min-height: 52px; }
   .coluna-linha .mini-chave { min-height: 44px; }
   .coluna-linha .mini-chave input { width: 22px; height: 22px; }

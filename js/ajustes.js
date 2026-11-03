@@ -70,6 +70,13 @@
     const claro = lerToken('--ap-claro'), escuro = lerToken('--ap-escuro');
     return !claro || !escuro ? claro || escuro : razao(cor, claro) >= razao(cor, escuro) ? claro : escuro;
   };
+  // Opacidade de cada superfície de vidro = a0 + (.5 - g) * k, entre o piso e 1 (g = intensidade/100). Mesma conta dos tokens em base.css;
+  // menus e folhas têm o piso alto para o texto continuar legível. [token, a0 (g = .5), k, piso]
+  const VIDRO = [['--card', .68, .6, .3], ['--card-hover', .92, .12, .45], ['--card-forte', .84, .28, .4], ['--menu', .9, .16, .75],
+    ['--folha', .88, .2, .72], ['--folha-topo', .76, .44, .6], ['--vidro', .72, .52, .3], ['--vidro-suave', .42, 1.12, .15]];
+  const alfaVidro = (g, a0, k, piso) => Math.min(1, Math.max(piso, a0 + (.5 - g) * k));
+  const glassG = p => (Number.isFinite(p.apVidro) && p.apVidro >= 0 && p.apVidro <= 100 ? p.apVidro / 100 : .5);
+  const vidroOk = !!(window.CSS && CSS.supports && (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)')));
   function aplicarAparencia() {
     const p = (App.estado && App.estado.prefs) || {};
     const sig = JSON.stringify(CHAVES_AP.map(k => p[k]));
@@ -95,18 +102,20 @@
       const meta = document.querySelector('meta[name=theme-color]');
       if (meta) meta.setAttribute('content', fundo);
     }
-    if (sup) {
-      const m = pct => `color-mix(in srgb, ${sup} ${pct}%, transparent)`;
-      def('--card', m(68)); def('--card-hover', m(92)); def('--card-forte', m(84)); def('--card-solido', sup); def('--chip', sup);
-      def('--menu', m(90)); def('--folha', m(88)); def('--folha-topo', m(76)); def('--vidro', m(72)); def('--vidro-suave', m(42)); def('--vidro-solido', sup);
+    const g = glassG(p);
+    if (sup) { // sem backdrop-filter, as superfícies ficam sólidas (como no CSS base); com ele, a opacidade segue a intensidade do vidro
+      for (const [nome, a0, k, piso] of VIDRO) def(nome, vidroOk ? `color-mix(in srgb, ${sup} ${Math.round(alfaVidro(g, a0, k, piso) * 100)}%, transparent)` : sup);
+      def('--card-solido', sup); def('--chip', sup); def('--vidro-solido', sup);
     }
     if (Number.isFinite(p.apCantos) && p.apCantos >= 0 && p.apCantos <= 200 && p.apCantos !== 100) {
       for (const [n, px] of [['xs', 8], ['s', 12], ['m', 16], ['l', 24]]) def(`--raio-${n}`, `${Math.round(px * p.apCantos) / 100}px`);
     }
     if (Object.hasOwn(ESPACOS, p.apDensidade)) [4, 8, 12, 16, 24, 32].forEach((px, i) => def(`--esp-${i + 1}`, `${Math.round(px * ESPACOS[p.apDensidade])}px`));
     if (Number.isFinite(p.apVidro) && p.apVidro >= 0 && p.apVidro <= 100 && p.apVidro !== 50) {
-      def('--vidro-blur', `saturate(170%) blur(${Math.round(p.apVidro * .48)}px)`);
-      def('--vidro-blur-leve', `saturate(150%) blur(${Math.round(p.apVidro * .28)}px)`);
+      // Uma só intensidade (0 a 100) move opacidade (--vidro-g, lida pelos tokens do CSS), desfoque e saturação; 50 = visual padrão.
+      def('--vidro-g', String(g));
+      def('--vidro-blur', `saturate(${Math.round(100 + g * 140)}%) blur(${Math.round(p.apVidro * .48)}px)`);
+      def('--vidro-blur-leve', `saturate(${Math.round(100 + g * 100)}%) blur(${Math.round(p.apVidro * .28)}px)`);
     }
     const fonte = FONTES.find(f => f[0] === p.apFonte);
     if (fonte && fonte[2]) def('--fonte', fonte[2]);
@@ -117,7 +126,7 @@
     const p = App.estado.prefs, ruins = [];
     const bg = lerToken('--bg'), fg = lerToken('--fg'), fg2 = lerToken('--fg2'), solido = lerToken('--card-solido');
     if (!bg || !fg || !solido) return ruins;
-    const sup = mistura(solido, bg, .7); // o vidro deixa passar parte do fundo
+    const sup = vidroOk ? mistura(solido, bg, alfaVidro(glassG(p), .68, .6, .3)) : solido; // o vidro deixa passar parte do fundo: cartão, o pior caso
     const pares = [['texto principal sobre o fundo', fg, bg], ['texto principal sobre a superfície', fg, sup]];
     if (fg2) pares.push(['texto secundário sobre a superfície', fg2, sup]);
     if (App.u.hex(p.apCor)) {
@@ -136,6 +145,9 @@
   const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio',
     carro: 'Carro', pessoas: 'Pessoas', saude: 'Saúde', chip: 'Chip', tag: 'Etiqueta', sino: 'Sino', pin: 'Marcador', sol: 'Sol', gastos: 'Dinheiro' };
   const nomeIcone = n => App.t(App.u.tem(NOME_ICONE, n) ? NOME_ICONE[n] : n);
+  const personalizado = v => typeof v === 'string' && (v.startsWith('emoji:') || v.startsWith('img:'));
+  const nomeAtual = v => (!v ? App.t('Sem ícone') : v.startsWith('emoji:') ? App.t('Emoji') : v.startsWith('img:') ? App.t('Imagem') : nomeIcone(v));
+  Object.assign(App.I18N.en, { 'Ícone atual': 'Current icon', 'Enviar imagem': 'Upload image', 'Remover ícone': 'Remove icon', 'Sem ícone': 'No icon', 'Imagem': 'Image' });
   const LADOS_IMG = [128, 96, 64, 48]; // máximo 128 x 128; se a data URL não couber no limite do registro, tenta menor
 
   async function reduzirImagem(arquivo) {
@@ -164,16 +176,18 @@
     html(valor, padrao = 'janela') {
       const lib = App.ICONES_JANELA;
       const emoji = typeof valor === 'string' && valor.startsWith('emoji:') && App.u.iconeOk(valor) ? valor.slice(6) : '';
+      const efetivo = App.u.iconeOk(valor) ? valor : padrao;
       const previa = valor && App.u.iconeOk(valor) ? App.u.iconeHtml(valor) : '';
       return `<div class="seletor-ic" data-seletor-ic data-padrao="${esc(padrao)}">
-        <input type="hidden" name="icone" value="${esc(App.u.iconeOk(valor) ? valor : padrao)}">
-        <div class="seletor-ic-previa"><span class="ic-prev" data-ic-previa aria-hidden="true">${previa}</span></div>
+        <input type="hidden" name="icone" value="${esc(efetivo)}">
+        <div class="seletor-ic-atual"><span class="ic-prev" data-ic-previa aria-hidden="true">${previa}</span>
+          <span class="seletor-ic-nome"><small>${T('Ícone atual')}</small><b data-ic-nome>${esc(nomeAtual(efetivo))}</b></span></div>
         <div class="icones" role="radiogroup" aria-label="${T('Ícone da biblioteca')}">${lib.map(n =>
           `<label title="${esc(nomeIcone(n))}"><input type="radio" name="ic-lib" value="${n}"${n === valor ? ' checked' : ''}><span>${icone(n)}</span><span class="visually-hidden">${esc(nomeIcone(n))}</span></label>`).join('')}</div>
         <div class="seletor-ic-linha">
-          <label>${T('Emoji')} <input type="text" data-ic-emoji maxlength="16" value="${esc(emoji)}" autocomplete="off" aria-label="${T('Emoji')}"></label>
-          <label>${T('Imagem PNG ou JPEG')} <input type="file" data-ic-img accept="image/png,image/jpeg"></label>
-          <button type="button" class="link" data-ic-limpar>${T('Sem ícone próprio')}</button>
+          <label class="seletor-ic-emoji"><span>${T('Emoji')}</span><input type="text" data-ic-emoji maxlength="16" value="${esc(emoji)}" autocomplete="off"></label>
+          <label class="botao seletor-ic-envio">${icone('plus')}<span>${T('Enviar imagem')}</span><input type="file" class="visually-hidden" data-ic-img accept="image/png,image/jpeg" aria-label="${T('Imagem PNG ou JPEG')}"></label>
+          <button type="button" class="link perigo" data-ic-limpar${personalizado(efetivo) ? '' : ' hidden'}>${T('Remover ícone')}</button>
         </div>
         <p class="seletor-ic-msg" role="status" data-ic-msg></p>
       </div>`;
@@ -185,6 +199,8 @@
       const marcar = (valor, manter) => {
         oculto.value = valor;
         previa.innerHTML = valor && App.u.iconeOk(valor) ? App.u.iconeHtml(valor) : '';
+        box.querySelector('[data-ic-nome]').textContent = nomeAtual(valor);
+        box.querySelector('[data-ic-limpar]').hidden = !personalizado(valor);
         if (manter !== 'lib') box.querySelectorAll('input[name=ic-lib]').forEach(r => { r.checked = r.value === valor; });
         if (manter !== 'emoji') box.querySelector('[data-ic-emoji]').value = valor.startsWith('emoji:') ? valor.slice(6) : '';
         oculto.dispatchEvent(new Event('change', { bubbles: true }));
@@ -222,7 +238,7 @@
     const cat = nome !== null && App.estado.categorias[nome];
     const cor = cat ? cat.cor : App.CORES[Object.keys(App.estado.categorias).length % App.CORES.length];
     const html = `<div class="grupo"><label class="campo pilha"><input name="nome" placeholder="${T('Nome da categoria')}" aria-label="${T('Nome da categoria')}" required maxlength="60" autocomplete="off" value="${esc(nome || '')}"></label></div>
-      <div class="grupo"><div class="campo"><span>${T('Cor')}</span>${App.corCampo.swatches(cor)}</div>${App.corCampo.livre(cor)}</div>
+      <div><p class="ghead">${T('Cor')}</p><div class="grupo">${App.corCampo.html(cor)}</div></div>
       <div><p class="ghead">${T('Ícone')}</p><div class="grupo">${App.seletorIcone.html(cat ? cat.icone || '' : '', '')}</div></div>`;
     App.folha({
       titulo: App.t(cat ? 'Editar categoria' : 'Nova categoria'), html, classe: 'folha-edicao',
@@ -312,13 +328,13 @@
         <button type="button" class="botao" data-aj="importar-nao">${T('Cancelar')}</button></div></div>`;
   }
 
-  // Campo de cor: seletor nativo + texto hexadecimal. Só #rgb/#rrggbb válido é aplicado.
-  const hexDe = v => App.u.hex(/^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(String(v).trim()) ? '#' + String(v).trim() : v);
+  // Campo de cor: o mesmo swatch "Mais cores" das folhas (seletor nativo, sem digitar hexadecimal). Só #rrggbb validado é aplicado.
+  // Sem valor guardado, o swatch mostra a cor do tema (não selecionado) e o texto ao lado diz "Padrão".
   function campoCor(chave, rotulo, valor) {
+    const h = App.u.hex(App.estado.prefs[chave]);
     return `<div class="aj-campo"><span id="ap-r-${chave}">${T(rotulo)}</span>
-      <div class="ap-cor"><input type="color" data-ap-cor="${chave}" value="${valor}" aria-label="${T('Escolher cor')}: ${T(rotulo)}">
-        <input type="text" data-ap-hex="${chave}" value="${App.u.hex(App.estado.prefs[chave]) || ''}" placeholder="${valor}" maxlength="7" autocomplete="off" spellcheck="false" aria-labelledby="ap-r-${chave}" aria-describedby="ap-d-${chave}">
-      </div><span class="visually-hidden" id="ap-d-${chave}">${T('Use o formato #RRGGBB.')}</span></div>`;
+      <div class="ap-cor">${App.corCampo.maisSwatch(h, valor, `data-ap-cor="${chave}" aria-label="${T('Escolher cor')}: ${T(rotulo)}"`)}
+        <output class="ap-cor-val" data-ap-val="${chave}" for="ap-r-${chave}">${h ? esc(h) : T('Padrão')}</output></div></div>`;
   }
   function faixa(chave, rotulo, min, max, padrao) {
     const v = Number.isFinite(App.estado.prefs[chave]) ? App.estado.prefs[chave] : padrao;
@@ -383,11 +399,11 @@
             </section>
             <section class="cartao">
               <h2>${T('Travas do workspace')}</h2>
-              <fieldset class="aj-radios">
-                <legend class="visually-hidden">${T('Travas do workspace')}</legend>
-                <label class="aj-radio"><input type="checkbox" data-aj-trava="layout"${App.travas.layout() ? ' checked' : ''}><span>${T('Travar layout')}</span></label>
-                <label class="aj-radio"><input type="checkbox" data-aj-trava="cards"${App.travas.cards() ? ' checked' : ''}><span>${T('Travar cards')}</span></label>
-              </fieldset>
+              <p class="subtitulo">${T('Cada trava vale só para a área indicada.')}</p>
+              <div class="aj-travas" role="group" aria-label="${T('Travas por área')}">${App.travas.escopos().map(a => `
+                <div class="aj-trava-linha"><span class="aj-trava-nome">${esc(a.nome)}</span>${a.aplica.map(k =>
+    `<label class="aj-radio"><input type="checkbox" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}><span>${T(k === 'layout' ? 'Layout' : 'Cards')}</span></label>`).join('')}</div>`).join('')}
+              </div>
             </section>`)}
           ${painel('tarefas', `<section class="cartao">
               <h2>${T('Tarefas e lembretes')}</h2>
@@ -548,17 +564,9 @@
           const k = t.dataset.apCor, h = App.u.hex(t.value);
           if (!h) return;
           p[k] = h;
-          const txt = raiz.querySelector(`[data-ap-hex="${k}"]`);
-          txt.value = h; txt.removeAttribute('aria-invalid');
-        } else if (t.matches('[data-ap-hex]')) {
-          const k = t.dataset.apHex, v = t.value.trim();
-          if (!v) { delete p[k]; t.removeAttribute('aria-invalid'); } else {
-            const h = hexDe(v);
-            if (!h) { t.setAttribute('aria-invalid', 'true'); return; } // inválida: nada é aplicado
-            t.removeAttribute('aria-invalid');
-            p[k] = h;
-            raiz.querySelector(`[data-ap-cor="${k}"]`).value = h;
-          }
+          raiz.querySelector(`[data-ap-val="${k}"]`).textContent = h;
+          const sw = t.closest('.sw-mais');
+          sw.style.setProperty('--c', h); sw.classList.add('on');
         } else if (t.matches('[data-ap-num]')) {
           const k = t.dataset.apNum, n = Number(t.value);
           if (!Number.isFinite(n)) return;
@@ -572,7 +580,7 @@
 
       raiz.addEventListener('change', async ev => {
         const t = ev.target;
-        if (t.matches('[data-ap-cor], [data-ap-hex], [data-ap-num]')) { App.salvar(); atualizarAviso(raiz); return; }
+        if (t.matches('[data-ap-cor], [data-ap-num]')) { App.salvar(); atualizarAviso(raiz); return; }
         if (t.matches('[data-ap-sel]')) {
           const k = t.dataset.apSel, v = t.value;
           if (k === 'apFonte') { if (v === 'sistema') delete App.estado.prefs[k]; else if (FONTES.some(f => f[0] === v)) App.estado.prefs[k] = v; }
@@ -581,7 +589,7 @@
           App.salvar();
           return;
         }
-        if (t.matches('[data-aj-trava]')) { App.travas.definir(t.dataset.ajTrava, t.checked); return; }
+        if (t.matches('[data-aj-trava]')) { App.travas.definir(t.dataset.ajTrava, t.checked, t.dataset.ajEscopo); return; }
         if (t.matches('[data-aj-nome]')) {
           App.estado.perfil.nome = t.value.trim();
           App.salvar();
