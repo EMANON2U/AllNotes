@@ -37,7 +37,11 @@
   const ancora = (u, rotulo) => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${rotulo}</a>`;
 
   // ---------- Inline (entrada já escapada) ----------
+  // Linha enorme (colada, importada): as expressões de formatação e de título crescem com o quadrado do tamanho e travam a aba.
+  // Acima do limite a linha sai como texto já escapado, sem formatação nenhuma.
+  const LINHA_LONGA = 20000;
   function inline(t) {
+    if (t.length > LINHA_LONGA) return t;
     const guarda = [];
     const poe = h => { guarda.push(h); return `${A}${guarda.length - 1}${B}`; };
     const basico = s => s
@@ -95,6 +99,7 @@
     while (i < linhas.length) {
       const l = linhas[i];
       if (!l.trim()) { fechaPar(); i++; continue; }
+      if (l.length > LINHA_LONGA) { par.push(l); i++; continue; } // sem teste de título, lista ou citação: ver LINHA_LONGA
       if (RE_FENCE.test(l)) {
         fechaPar();
         const marca = l.trim().slice(0, 3);

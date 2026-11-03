@@ -5,6 +5,10 @@
   const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
 
   Object.assign(App.I18N.en, {
+    'Notas do Vault': 'Vault notes',
+    '{n} notas do Vault daqui serão removidas e o arquivo não as tem. Só voltam por “Restaurar cópia”, que guarda uma posição neste navegador.': '{n} Vault notes here will be removed and the file does not have them. They only come back through “Restore copy”, which keeps one slot in this browser.',
+    'Imediatamente': 'Immediately',
+    'Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.': 'With “Immediately”, the Vault locks as soon as you leave the screen, switch tab or switch window.',
     'Aparência': 'Appearance', 'Automático': 'Automatic', 'Claro': 'Light', 'Escuro': 'Dark',
     'Seções de Ajustes': 'Settings sections', 'Conta': 'Account', 'Categorias': 'Categories', 'Workspace': 'Workspace',
     'Tarefas e lembretes': 'Tasks and reminders', 'Atalhos': 'Shortcuts', 'Idioma e região': 'Language and region', 'Dados': 'Data', 'Legal': 'Legal',
@@ -321,7 +325,8 @@
     return `<div class="ct-confirma" role="alertdialog" aria-label="${T(copia ? 'Restaurar a cópia guardada?' : 'Substituir seus dados pelo arquivo?')}">
       <p><strong>${T(copia ? 'Restaurar a cópia guardada?' : 'Substituir seus dados pelo arquivo?')}</strong></p>
       <p>${T(copia ? 'Isto troca tudo o que há aqui pela cópia de {data}. O estado de agora passa a ser a nova cópia.' : 'Isto troca tudo o que há aqui pelo conteúdo do arquivo. O estado de agora fica guardado e pode voltar em “Restaurar cópia”.', { data: quando })}${App.contaAtiva ? ' ' + T('A troca vale em todos os seus aparelhos.') : ''}</p>
-      <ul class="aj-contagem">${linha('Itens', r.itens)}${linha('Projetos', r.projetos)}${linha('Janelas', r.janelas)}</ul>
+      <ul class="aj-contagem">${linha('Itens', r.itens)}${linha('Projetos', r.projetos)}${linha('Janelas', r.janelas)}${r.vault && (r.vault.apaga || r.vault.mantem || r.vault.novos) ? linha('Notas do Vault', r.vault) : ''}</ul>
+      ${r.vault && r.vault.apaga ? `<p>${T('{n} notas do Vault daqui serão removidas e o arquivo não as tem. Só voltam por “Restaurar cópia”, que guarda uma posição neste navegador.', { n: r.vault.apaga })}</p>` : ''}
       ${r.descartados ? `<p>${T('{n} registros do arquivo estão com problema e serão ignorados.', { n: r.descartados })}</p>` : ''}
       ${r.trocaVault ? `<p>${T('O Vault daqui também será trocado pelo do arquivo, e a senha dele passa a valer.')}</p>` : ''}
       <div class="ajustes-acoes"><button type="button" class="botao perigo" data-aj="importar-sim">${T(copia ? 'Restaurar cópia' : 'Substituir')}</button>
@@ -442,9 +447,9 @@
             </section>`)}
           ${painel('vault', `<section class="cartao">
               <h2>${T('Vault')}</h2>
-              <p class="subtitulo">${T('O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.')}</p>
+              <p class="subtitulo">${T('O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.')} ${T('Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.')}</p>
               <label class="aj-campo">${T('Travar depois de')}
-                <select data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${T('{n} min', { n: m })}</option>`).join('')}</select></label>
+                <select data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${m === 0 ? T('Imediatamente') : T('{n} min', { n: m })}</option>`).join('')}</select></label>
             </section>`)}
           ${App.contaAtiva ? painel('iphone', '<section class="cartao" data-aj-iphone></section>') : ''}
           ${painel('legal', `<section class="cartao">

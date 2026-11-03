@@ -83,7 +83,7 @@ O widget (Scriptable) e o atalho (Atalhos) não recebem a sessão de login. Usam
 
 - Quem administra o banco, quem lê um backup ou um vazamento dele, e quem abre o `localStorage` ou um arquivo exportado não leem título nem conteúdo. A segurança depende da força da senha: quem tem o texto cifrado pode tentar adivinhar offline, e o custo por tentativa é o do PBKDF2.
 - Texto cifrado alterado, truncado ou movido de uma nota para outra não abre: a nota aparece como ilegível, sem derrubar a tela e sem ser apagada.
-- Com o Vault travado (por botão, depois de 1 a 30 minutos sem uso, ao sair da conta ou ao recarregar), o app descarta a referência à chave e ao texto aberto, e limpa a tela.
+- Com o Vault travado (por botão, depois de 1 a 30 minutos sem uso, ao sair da conta ou ao recarregar; com "Imediatamente", assim que a pessoa sai da tela do Vault, troca de aba ou de janela), o app descarta a referência à chave e ao texto aberto, e limpa a tela.
 - A prévia usa `App.md.html(texto, { videos: false })`: nada no Vault cria conexão com terceiros sozinho. Um link só abre se a pessoa clicar nele, com `noreferrer`.
 - O texto aberto não vai para busca global, Início, Gastos, menu de contexto, avisos, Lixeira nem para as funções do iPhone.
 
@@ -92,9 +92,13 @@ O widget (Scriptable) e o atalho (Atalhos) não recebem a sessão de login. Usam
 - **Esquecer a senha perde o conteúdo para sempre.** Não há recuperação por ninguém.
 - **O código vem do servidor.** Quem controla a hospedagem pode entregar um JavaScript que copia a senha na próxima abertura. Isto protege contra leitura do banco, não contra quem altera o app publicado. Origem própria (passo 2 de "Antes de abrir ao público") importa mais aqui.
 - Aparelho ou navegador comprometido, extensão maliciosa e script injetado na página enquanto o Vault está destravado. JavaScript também não garante apagar a memória: "limpar" significa soltar as referências, e o coletor de lixo decide quando.
-- Metadados continuam em claro: id de cada nota, datas, quantidade de notas e tamanho aproximado do conteúdo.
-- O servidor não lê, mas pode apagar notas ou devolver uma versão antiga de uma nota. Quem tem a sessão aberta pode usar "Apagar Vault" sem a senha: essa é a única saída de quem a esqueceu.
-- Mais novo vence, por nota. Uma edição offline feita com a senha antiga em outro aparelho, depois de "Trocar senha", pode subir por cima e ficar ilegível com a nova senha. Ela não some, mas só abriria com um verificador antigo que não existe mais. Trave os outros aparelhos antes de trocar a senha.
+- Metadados continuam em claro: id de cada nota, datas, `salt` e `iter` de cada nota, quantidade de notas e tamanho aproximado do conteúdo.
+- Importar ou restaurar um arquivo mais antigo remove as notas do Vault que ele não tem (viram lápides em todos os aparelhos). A confirmação conta quantas; a única volta é "Restaurar cópia". Dados anônimos com Vault, ao entrar em conta que já tem Vault, não são juntados: a pergunta avisa e permite exportar a cópia.
+- Markdown: linha com mais de 20000 caracteres sai como texto escapado, sem formatação, para a aba não travar.
+- O servidor não lê, mas pode apagar notas ou devolver uma versão antiga de uma nota. "Apagar Vault" pede a palavra e uma segunda confirmação; com o Vault aberto pede também a senha, e antes de apagar o app chama `backup()` (a cópia volta por "Restaurar cópia" enquanto outra troca não a substituir). Com o Vault travado apaga sem a senha: é a única saída de quem a esqueceu, e a confirmação diz isso.
+- Mais novo vence, por nota. Uma edição offline feita com a senha antiga em outro aparelho, depois de "Trocar senha", pode subir por cima da versão recifrada. Como cada nota guarda o `salt` e o `iter` da chave que a cifrou, ela não se perde: aparece como "precisa da senha antiga", e quem lembra a senha antiga a reabre e a recifra com a atual. Trocar senha deixa essas notas como estão e nunca é bloqueada por elas. Notas de versões anteriores, sem `salt` próprio, valem a meta atual: se foram cifradas com uma chave já trocada, o salt antigo não existe mais e elas seguem ilegíveis (nada é apagado).
+- Um rascunho aberto e alterado é cifrado e salvo ao travar por tempo, por Imediatamente ou por Vault trocado em outro aparelho; se a nota já existe com outra chave, o rascunho vira nota nova. Travar pelo botão, ao sair da conta ou ao recarregar não salva rascunho.
+- **Senha fraca.** O servidor guarda `salt`, `iter` e o verificador: quem os obtém tenta senhas offline, sem limite. O app exige 10 caracteres e recusa senhas repetitivas (menos de 4 símbolos distintos ou um bloco repetido, como `aaaaaaaaaa`), mas não mede entropia. Use uma frase longa.
 - A cópia de segurança da última importação (`organizador-v3-backup:<uid>`) e arquivos exportados guardam o texto cifrado de antes. Trocar a senha não recifra essas cópias: quem tem uma delas e a senha antiga ainda abre as notas daquela época.
 
 ## Configuração, nesta ordem

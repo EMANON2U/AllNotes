@@ -14,7 +14,7 @@
     : '<script src="dados.exemplo.js"><\/script><script src="dados.local.js"><\/script>');
   if (!ativa) return;
 
-  const VERSAO_TERMOS = '2026-11-02.3'; // suba ao mudar termos.html ou privacidade.html
+  const VERSAO_TERMOS = '2026-11-02.4'; // suba ao mudar termos.html ou privacidade.html
   const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
   const ESPERA_REENVIO = 60;
   const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
@@ -328,18 +328,30 @@
     return [...anon.itens.map(x => titulo(x.titulo)), ...anon.projetos.map(x => titulo(x.nome)),
       ...anon.janelas.filter(j => !j.id || !['tarefas', 'projetos'].includes(j.id)).map(x => titulo(x.nome))].filter(Boolean).slice(0, 3);
   }
+  function exportarAnonimo(anon) {
+    const blob = new Blob([JSON.stringify(anon.bruto, null, 2)], { type: 'application/json' });
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `organizador-anonimo-${new Date().toISOString().slice(0, 10)}.json` });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
   function perguntarAnonimo(anon) {
     return new Promise(fim => {
       const amostra = amostraAnonima(anon);
+      // Notas do Vault anônimo só entram numa conta sem Vault; com Vault na conta elas ficam fora (ver registros.trazer).
+      const notasPerdidas = anon.vault && App.estado.vault ? anon.vault.entradas.filter(x => !x.excluidoEm).length : 0;
       const t = tela(`<h1 tabindex="-1">${T('Levar estes dados para a sua conta?')}</h1>
         <p class="ct-texto">${T('Este navegador tem dados salvos antes do login ({n}). Uma cópia de segurança fica guardada aqui em qualquer caso.', { n: App.u.pl(anon.qtd, 'registro', 'registros') })}</p>
         ${amostra.length ? `<p class="ct-texto ct-amostra-tit">${T('Alguns deles:')}</p><ul class="ct-amostra">${amostra.map(x => `<li>${App.u.esc(x)}</li>`).join('')}</ul>` : ''}
         <p class="ct-texto">${T('Esta cópia não é apagada pelo app: fica neste navegador, sem prazo, até você remover os dados do site nas configurações do navegador. Quem usar este navegador pode vê-la.')}</p>
+        ${notasPerdidas ? `<p class="ct-texto" role="alert"><strong>${T('Sua conta já tem um Vault. As {n} notas do Vault deste navegador não serão juntadas a ele: ficam só na cópia de segurança, que o app não consegue abrir. Exporte essa cópia agora se quiser guardá-las.', { n: notasPerdidas })}</strong></p>` : ''}
         <div class="ct-acoes">
           <button type="button" class="ct-primario" data-sim>${T('Sim')}</button>
           <button type="button" class="botao" data-nao>${T('Não')}</button>
+          ${notasPerdidas ? `<button type="button" class="botao" data-exportar>${T('Exportar esta cópia')}</button>` : ''}
         </div>`);
       t.querySelector('h1').focus();
+      const ex = t.querySelector('[data-exportar]');
+      if (ex) ex.addEventListener('click', () => exportarAnonimo(anon));
       const responder = sim => { App.sync.responderAnonimo(anon, sim); App.sync.enviarAgora(); fecharTela(); fim(); };
       t.querySelector('[data-sim]').addEventListener('click', () => responder(true));
       t.querySelector('[data-nao]').addEventListener('click', () => responder(false));
@@ -590,14 +602,17 @@
     if (b) b.disabled = true;
     avisoAjustes(App.t('Excluindo…'));
     App.sync.parar(); // nada mais sobe enquanto a conta some
-    let error = null;
+    let error = null, fotosSairam = false;
     // As fotos saem primeiro: o Storage não some junto com a conta.
-    try { await App.fotos.removerTodasDaConta(cliente, usuario.id); } catch (err) { error = err; }
+    try { await App.fotos.removerTodasDaConta(cliente, usuario.id); fotosSairam = true; } catch (err) { error = err; }
     if (!error) { try { ({ error } = await cliente.rpc('excluir_minha_conta')); } catch (err) { error = err; } }
     if (error) {
       App.sync.iniciar(cliente, usuario.id);
       if (b) b.disabled = false;
-      avisoAjustes(App.t(erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.'));
+      const rede = erroDeRede(error);
+      avisoAjustes(App.t(fotosSairam
+        ? (rede ? 'Sem conexão. Suas fotos já foram removidas e não voltam, mas a conta continua. Tente excluir de novo.' : 'Suas fotos já foram removidas e não voltam, mas a conta não foi excluída. Tente de novo em instantes.')
+        : (rede ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.')));
       return;
     }
     try { sessionStorage.setItem(CHAVE_AVISO, 'Sua conta foi excluída.'); } catch (err) { /* sem aviso */ }

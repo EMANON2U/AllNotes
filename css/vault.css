@@ -1,42 +1,74 @@
-/* Vault: telas de criar e destravar, lista de notas, folha. Cores só por tokens. */
-.vault { max-width: 760px; margin: 0 auto; min-width: 0; }
-.vault .cartao { margin-bottom: var(--esp-4); }
+/* Vault: telas de criar e destravar, lista de notas, folha. Cores só por tokens. Tudo alinhado à esquerda, como as outras páginas. */
+.vault { max-width: 860px; margin: 0; min-width: 0; }
+.vault .cartao { padding: var(--esp-5); margin-bottom: var(--esp-4); }
+.vault .cartao h2 { margin: 0; font-size: 18px; line-height: 24px; }
+.vault .cartao .subtitulo { margin: var(--esp-1) 0 0; line-height: 20px; }
+.vault .cabeca-ctl { justify-content: flex-start; }
 .vault .cabeca-ctl .botao { display: inline-flex; align-items: center; gap: 6px; }
 .vault .cabeca-ctl .botao svg { width: 16px; height: 16px; }
+.vault .botao { height: 44px; padding: 0 22px; }
+.vault .aviso:empty { display: none; }
+
+/* Formulários: coluna única de largura confortável, ritmo vertical fixo. */
+.vault-form { display: flex; flex-direction: column; gap: var(--esp-4); max-width: 480px; margin-top: var(--esp-5); }
+.vault-form .aj-campo, .vault .ct-confirma .aj-campo { margin-top: 0; }
+.vault-form .aviso, .vault .ct-confirma .aviso { margin: 0; }
+.vault-form .ajustes-acoes { margin-top: var(--esp-1); }
+.vault .cartao > .ajustes-acoes, .vault [data-vault-apagar] > .ajustes-acoes { margin-top: var(--esp-5); }
+.vault .ct-confirma { margin-top: var(--esp-5); max-width: 520px; display: flex; flex-direction: column; gap: var(--esp-3); }
+.vault .ct-confirma p + p { margin-top: 0; }
+.vault .ct-confirma .ajustes-acoes { margin-top: var(--esp-1); }
 
 .vault input[type=password], .vault input[type=search], .vault input[type=text], .vault-folha input[type=password] {
   width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--linha); border-radius: var(--raio-s);
   background: var(--card2); color: var(--fg); font-size: 16px; font-weight: 400;
 }
 .vault input:focus-visible, .vault-folha input[type=password]:focus-visible { outline: 0; border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
-.vault-busca { margin-bottom: var(--esp-3); }
+.vault-busca { margin-bottom: var(--esp-4); }
 
 .vault-aviso { margin: var(--esp-3) 0 0; padding: var(--esp-3); border: 1px solid var(--alerta); border-radius: var(--raio-s); color: var(--fg); font-size: 14px; line-height: 20px; }
-.vault [data-vault-recusado] .vault-aviso { margin: 0 0 var(--esp-3); }
-.vault-ciente { display: flex; align-items: flex-start; gap: 10px; margin-top: var(--esp-4); font-size: 14px; line-height: 20px; cursor: pointer; }
-.vault-ciente input { flex: none; margin-top: 3px; }
+.vault [data-vault-recusado] .vault-aviso { margin: 0 0 var(--esp-4); }
+.vault-ciente { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 20px; cursor: pointer; }
+.vault-ciente input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--acento); }
 .vault-ciente span { min-width: 0; }
 
-.vault-lista { list-style: none; margin: 0 0 var(--esp-3); padding: 0; }
+.vault-lista { list-style: none; margin: 0 0 var(--esp-4); padding: 0; }
 .vault-lista .vazio { padding: 40px 16px; }
 .vault-nota { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s); margin-bottom: var(--esp-2); }
-.vault-nota-linha { display: flex; align-items: center; gap: 12px; padding-right: 14px; min-width: 0; }
+.vault-nota-linha { display: flex; align-items: center; gap: 12px; padding-right: 18px; min-width: 0; }
 .vault-nota-linha > .link { flex: none; }
-.vault-nota-abrir { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-align: left; }
+.vault-nota-abrir { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-align: left; }
 button.vault-nota-abrir:hover { background: var(--card2); }
-.vault-nota-titulo { font-size: 15px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+.vault-nota-titulo { font-size: 16px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
 .vault-nota-data { font-size: 13px; line-height: 18px; color: var(--fg2); overflow-wrap: anywhere; }
 .vault-nota-erro .vault-nota-titulo { color: var(--erro); }
-.vault-nota-confirma { padding: 0 14px 12px; }
-.vault-nota-confirma p { margin: 0; font-size: 14px; }
-.vault-nota-rodape { margin-bottom: var(--esp-4); }
+.vault-nota-confirma { display: flex; flex-direction: column; gap: var(--esp-3); padding: 0 18px 18px; max-width: 520px; }
+.vault-nota-confirma p { margin: 0; font-size: 14px; line-height: 20px; }
+.vault-nota-confirma .aj-campo { margin-top: 0; }
+.vault-nota-confirma .aviso { margin: 0; }
+.vault-nota-confirma .ajustes-acoes { margin-top: var(--esp-1); }
 
-.vault-folha textarea { min-height: 40vh; }
+/* Folha da nota: larga e alta, com área de escrita e de leitura confortáveis. */
+dialog.folha.vault-folha-nota { width: min(920px, calc(100vw - 48px)); }
+.vault-folha-nota .folha-topo { padding: 18px 28px; }
+.vault-folha-nota .folha-corpo { padding: 8px 28px 32px; gap: var(--esp-5); }
+.vault-folha-nota .campo { padding: 14px 20px; }
+.vault-folha-nota input[name="titulo"] { font-size: 20px; font-weight: 600; line-height: 28px; min-height: 40px; }
+.vault-folha-nota .md-troca { padding: 12px 20px 0; }
+.vault-folha textarea { min-height: clamp(300px, 52dvh, 680px); font-size: 16px; line-height: 26px; padding: 0; }
+.vault-folha-nota .md-previa { min-height: clamp(300px, 52dvh, 680px); padding: 18px 22px; font-size: 16px; line-height: 1.7; max-width: 72ch; }
+.vault-folha-nota .md-previa p { margin-bottom: 12px; }
 .vault-folha .aviso:empty { display: none; }
 .vault-folha .md-previa { overflow-wrap: anywhere; }
 .vault-folha-senhas .aj-campo:first-child { margin-top: 0; }
 
 @media (max-width: 720px) {
-  .vault .cabeca-ctl { justify-content: flex-start; }
-  .vault-folha textarea { min-height: 45vh; }
+  .vault .cartao { padding: var(--esp-4); }
+  .vault-form, .vault .ct-confirma, .vault-nota-confirma { max-width: none; }
+  dialog.folha.vault-folha-nota { width: 100%; max-width: none; }
+  .vault-folha-nota .folha-corpo { padding: 4px max(14px, env(safe-area-inset-right, 0px)) 24px max(14px, env(safe-area-inset-left, 0px)); gap: var(--esp-4); }
+  .vault-folha-nota .folha-topo { padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)); }
+  .vault-folha-nota .campo { padding: 12px 14px; }
+  .vault-folha-nota .md-previa { padding: 14px 16px; max-width: none; }
+  .vault-folha textarea, .vault-folha-nota .md-previa { min-height: 45dvh; }
 }

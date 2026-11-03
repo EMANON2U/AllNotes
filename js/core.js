@@ -398,7 +398,11 @@
     if (!objeto(o) || typeof o.id !== 'string' || !ID_OK.test(o.id) || b64Bytes(o.iv) !== 12 || b64Bytes(o.ct) < 16 || o.ct.length > VAULT_CT_MAX) return null;
     const criadoEm = instante(o.criadoEm), atualizadoEm = instante(o.atualizadoEm);
     if (!criadoEm || !atualizadoEm || (o.excluidoEm != null && !instante(o.excluidoEm))) return null;
-    return { id: o.id, iv: o.iv, ct: o.ct, criadoEm, atualizadoEm, excluidoEm: o.excluidoEm == null ? null : instante(o.excluidoEm) };
+    // salt e iter da chave que cifrou esta nota (os dois ou nenhum): sem eles vale o da meta. Com eles, a nota sobrevive a uma troca de senha feita em outro aparelho.
+    if ((o.salt == null) !== (o.iter == null)) return null;
+    const chaveDela = o.salt == null ? {} : (b64Bytes(o.salt) === 16 && Number.isInteger(o.iter) && o.iter >= VAULT_ITER_MIN && o.iter <= VAULT_ITER_MAX ? { salt: o.salt, iter: o.iter } : null);
+    if (!chaveDela) return null;
+    return { id: o.id, iv: o.iv, ct: o.ct, criadoEm, atualizadoEm, excluidoEm: o.excluidoEm == null ? null : instante(o.excluidoEm), ...chaveDela };
   }
   // Vault inteiro (arquivo ou disco): sem meta válida não há como abrir, então é null; nota ruim sai e o resto fica.
   function limparVault(v, local) {
@@ -1268,6 +1272,7 @@
       return true;
     } catch (err) { return false; }
   };
+  App.backup = backup; // vault.js guarda o estado antes de apagar o Vault
   const trocarEstado = novo => {
     const guardou = bloqueada ? true : backup(); // bloqueada: o estado em memória não é da pessoa, e a cópia dele trocaria uma cópia boa
     bloqueada = false; // trocar é decisão explícita: o texto ilegível já está em CHAVE_CORROMPIDO
@@ -1293,10 +1298,15 @@
       const ids = new Set(vindos.map(x => x.id).filter(Boolean)), meus = new Set(atuais.map(x => x.id));
       return { apaga: atuais.filter(x => conta(x) && !ids.has(x.id)).length, mantem: atuais.filter(x => ids.has(x.id)).length, novos: vindos.filter(x => !x.id || !meus.has(x.id)).length };
     };
+    // Arquivo sem Vault não mexe no daqui (ver trocarEstado). Com Vault de outro salt, as notas daqui saem todas, mesmo as de mesmo id.
+    const notas = v => (v && Array.isArray(v.entradas) ? v.entradas : []);
+    const vault = novo.vault ? por(notas(e.vault), notas(novo.vault), x => !x.excluidoEm) : { apaga: 0, mantem: 0, novos: 0 };
+    if (novo.vault && e.vault && novo.vault.salt !== e.vault.salt) Object.assign(vault, { apaga: notas(e.vault).filter(x => !x.excluidoEm).length, mantem: 0, novos: notas(novo.vault).length });
     return {
       itens: por(e.itens, novo.itens, x => !x.excluidoEm),
       projetos: por(e.projetos, novo.projetos, x => !x.excluidoEm),
-      janelas: por(e.janelas.filter(j => !fixaDe(j.id)), novo.janelas.filter(j => !fixaDe(j.id)), x => !x.excluidoEm)
+      janelas: por(e.janelas.filter(j => !fixaDe(j.id)), novo.janelas.filter(j => !fixaDe(j.id)), x => !x.excluidoEm),
+      vault
     };
   };
   // Primeira metade da importação: valida o arquivo e conta o que mudaria. Nada é trocado aqui.
@@ -1322,8 +1332,8 @@
   // Se os dados mudaram desde a confirmação (ex.: a nuvem trouxe itens), as contagens mostradas estão velhas: atualiza o resumo e não troca.
   App.aplicarImportacao = pronto => {
     const agora = resumir(pronto.novo), visto = pronto.resumo || {};
-    if (['itens', 'projetos', 'janelas'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
-      pronto.resumo = { ...agora, descartados: visto.descartados || 0 };
+    if (['itens', 'projetos', 'janelas', 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
+      pronto.resumo = { ...agora, descartados: visto.descartados || 0, trocaVault: !!(pronto.novo.vault && App.estado.vault && pronto.novo.vault.salt !== App.estado.vault.salt) };
       return { ok: false, mudou: true };
     }
     return { ok: true, copia: trocarEstado(pronto.novo) };
