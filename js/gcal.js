@@ -112,7 +112,12 @@
       r = await window.fetch(url, { method: metodo, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     } catch (err) { return avisarErro(App.t('sem conexão')); }
     if (r.status === 401) { token = null; return 'auth'; }
-    if (r.status === 404 && metodo === 'POST') { App.estado.prefs.gcal.calendario = ''; App.salvar(); return 'recriar'; } // a agenda AllNotes foi apagada no Google
+    if (r.status === 404 && metodo === 'POST') { // só recria se o Google confirmar que a agenda sumiu; qualquer outra resposta não cria agenda nova
+      if ((await agendaExiste()) !== false) return avisarErro('HTTP 404');
+      App.estado.prefs.gcal = { ativo: ativo(), calendario: '' };
+      App.salvar();
+      return 'recriar';
+    }
     if ((r.status === 404 || r.status === 410) && metodo !== 'POST') { // o evento não existe mais no Google
       if (metodo === 'PATCH') { const it = item(op.id); if (it && it.gcalId) { delete it.gcalId; App.salvar(); } }
       return 'ok';
@@ -139,7 +144,41 @@
     avisouReconectar = true;
     App.toast(App.t('Reconectar Google Calendar'), { acao: { rotulo: App.t('Reconectar'), fn: () => conectar() } });
   }
+  // A agenda guardada ainda existe no Google? true, false (404/410) ou null (não deu para saber).
+  async function agendaExiste() {
+    if (!agenda()) return false;
+    try {
+      const r = await window.fetch(`${BASE}/${encodeURIComponent(agenda())}`, { method: 'GET', headers: { Authorization: `Bearer ${token}` } });
+      if (r.ok) return true;
+      if (r.status === 404 || r.status === 410) return false;
+    } catch (err) { /* sem rede */ }
+    return null;
+  }
+  // Antes de criar uma agenda, traz da nuvem o id que outro aparelho ou outra sessão já guardou em prefs.gcal.
+  // Sem conta só existe este aparelho. Com conta e sem conseguir sincronizar, não cria (evita agenda repetida).
+  async function aguardarNuvem() {
+    if (!App.contaAtiva) return true;
+    for (let i = 0; i < 60 && !(App.sync && App.sync.ativo()); i++) await new Promise(r => setTimeout(r, 500));
+    if (!(App.sync && App.sync.ativo())) return false;
+    try { return (await App.sync.puxarAgora()) === true; } catch (err) { return false; }
+  }
+  // Uma criação por vez em todo o módulo: "Conectar", o login com Google e a fila de envios passam por aqui.
+  let criando = null;
+  function garantirAgenda() {
+    if (agenda()) return Promise.resolve('ok');
+    if (!criando) {
+      criando = (async () => {
+        try {
+          if (!(await aguardarNuvem())) return avisarErro(App.t('aguardando a sincronização'));
+          if (agenda()) return 'ok';
+          return await criarAgenda();
+        } finally { criando = null; }
+      })();
+    }
+    return criando;
+  }
   // Cria a agenda "AllNotes" no Google, para os eventos não se misturarem com os pessoais. Devolve 'ok', 'auth' ou 'erro'.
+  // Só garantirAgenda() chama esta função.
   async function criarAgenda() {
     let r;
     try {
@@ -154,6 +193,8 @@
     if (!id) return avisarErro(App.t('resposta inválida'));
     App.estado.prefs.gcal = { ativo: ativo(), calendario: id };
     App.salvar();
+    App.salvarAgora();
+    if (App.sync && App.sync.ativo()) App.sync.enviarAgora(); // o id sobe já: outro aparelho não cria a sua
     return 'ok';
   }
   async function esvaziar() {
@@ -164,7 +205,7 @@
       while (fila.length) {
         if (!tokenValido() && !(await pedirToken(''))) { avisarReconectar(); break; }
         if (!agenda()) {
-          const a = await criarAgenda();
+          const a = await garantirAgenda();
           if (a === 'auth' && ++recusas < 2) continue;
           if (a !== 'ok') break;
         }
@@ -224,7 +265,7 @@
     varrer(false); // o que já existe não é enviado: sem exportação em massa
     App.estado.prefs.gcal = { ativo: true, calendario: agenda() };
     App.salvar();
-    if (!agenda()) await criarAgenda(); // a agenda aparece no Google já ao conectar
+    await garantirAgenda(); // a agenda aparece no Google já ao conectar
     esvaziar();
     pintarAjustes();
     return true;
@@ -238,7 +279,7 @@
       App.estado.prefs.gcal = { ativo: true, calendario: agenda() };
       App.salvar();
     }
-    (agenda() ? Promise.resolve() : criarAgenda()).then(esvaziar);
+    garantirAgenda().then(esvaziar);
     pintarAjustes();
     return true;
   }

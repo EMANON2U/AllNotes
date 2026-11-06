@@ -460,6 +460,7 @@
     vaultRecusado: () => !!lerMeta().tipoRecusado,
     jaSincronizou: () => lerMeta().completo,
     enviarAgora: () => pedir(false),
+    puxarAgora: () => pedir(true), // true quando o ciclo terminou bem
     temPendencias,
     situacao: () => situacao,
     definir,
