@@ -1,6 +1,14 @@
 // Aplica o tema antes da primeira pintura. js/app.js reusa window.aplicarTema (App ainda não existe aqui).
 // As cores de theme-color repetem --bg de css/base.css nos dois temas.
 (function () {
+  // Defesa contra clickjacking (sem cabeçalho HTTP frame-ancestors no host atual): dentro de um quadro de outro site, o app some, tenta sair
+  // dele e para de carregar os scripts seguintes. O host futuro deve mandar Content-Security-Policy: frame-ancestors 'none' (ver SEGURANCA.md).
+  if (window.top !== window.self) {
+    document.documentElement.style.display = 'none';
+    try { window.top.location = window.self.location; } catch (err) { /* o navegador pode recusar navegar o topo */ }
+    try { window.stop(); } catch (err) { /* sem parar: o documento já está oculto */ }
+    return;
+  }
   window.aplicarTema = function (tema) {
     var escuro = tema === 'escuro' || (tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-tema', escuro ? 'escuro' : 'claro');

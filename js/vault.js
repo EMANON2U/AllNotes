@@ -186,7 +186,7 @@
         salvas++;
       } catch (err) { /* conta como não salva */ }
     }
-    if (salvas) App.salvar();
+    if (salvas) { App.salvar(); App.salvarAgora(); } // ao travar a tela o texto cifrado tem de estar em disco
     App.toast(App.t(salvas === lista.length ? 'A nota aberta foi salva antes de travar.' : 'Não foi possível salvar a nota aberta antes de travar.'));
   }
 
@@ -394,6 +394,7 @@
         abrirCom(k, salt, ITER);
         App.estado.vault = { salt, iter: ITER, verificador, atualizadoEm: App.u.agora(), entradas: [] };
         App.salvar();
+        App.salvarAgora();
       } catch (err) { msgEm(form, App.t('Não foi possível concluir. Nada foi alterado.')); }
     });
   }
@@ -448,6 +449,7 @@
     App.estado.vault = null; // o rastreio de core.js transforma meta e notas em lápides
     travar();
     App.salvar();
+    App.salvarAgora();
     App.toast(App.t('Vault apagado.'));
     return undefined;
   }
@@ -484,7 +486,7 @@
         feitas++;
       }
       senhaAntigaPara = null;
-      if (feitas) { App.salvar(); App.toast(App.t('Recifradas com a senha atual: {n}.', { n: feitas })); }
+      if (feitas) { App.salvar(); App.salvarAgora(); App.toast(App.t('Recifradas com a senha atual: {n}.', { n: feitas })); }
       desenharLista();
     });
   }
@@ -506,6 +508,7 @@
     else v.entradas.push({ id: novoId, iv, ct, salt: saltAtual, iter: iterAtual, criadoEm: agora, atualizadoEm: agora, excluidoEm: null });
     cache.set(novoId, { iv, ct, ...nota });
     App.salvar();
+    App.salvarAgora();
     return 'ok';
   }
   function abrirFolhaNota(id) {
@@ -574,6 +577,7 @@
     abrirCom(kNova, salt, ITER);
     App.estado.vault = { salt, iter: ITER, verificador, atualizadoEm: agora, entradas };
     App.salvar();
+    App.salvarAgora();
     return 'ok';
   }
   function abrirFolhaTroca() {
@@ -650,6 +654,7 @@
         cache.delete(id);
         apagandoNota = null;
         App.salvar();
+        App.salvarAgora();
         App.toast(App.t('Nota apagada.'));
       }
     });

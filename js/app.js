@@ -205,7 +205,9 @@
     textosFixos();
     montarRail();
     atualizarEscopo(false);
-    if (App.rota) App.ir(App.rota.hash); // redesenha a visão (re-roteia) e a migalha/título do documento; antes do roteador, não há o que redesenhar
+    // Redesenha a visão (re-roteia) e a migalha/título do documento; antes do roteador, não há o que redesenhar.
+    // Endereço já trocado e a rota ainda não processada: o hashchange desenha a tela nova; reusar App.rota voltaria à página anterior.
+    if (App.rota && location.hash === App.rota.hash) App.ir(App.rota.hash);
   }
   App.on('mudou', () => {
     const s = assinaturaRegiao();

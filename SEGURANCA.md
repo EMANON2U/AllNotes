@@ -17,7 +17,6 @@ Vale quando `js/config.js` está preenchido. Com os campos vazios o app roda só
 | Duas pessoas no mesmo navegador | `localStorage` separado por usuário; Sair apaga o que é da conta |
 | Encher o banco | Limite de 256 KB por registro e cota por pessoa de 20 mil registros ativos, 200 mil lápides (`lapides`, contadas à parte) ou 50 MB (`public.uso` e gatilho `registros_cota`). Escrito e coberto por `teste-rls.sql`, mas só vale depois que o teste passar no seu projeto. Contas criadas em massa continuam possíveis: ver CAPTCHA e "Confirm email" abaixo |
 | Quem administra o banco ler notas privadas | Vault: título e conteúdo cifrados no navegador; o servidor só guarda texto cifrado. Limites em "Vault" abaixo |
-| Perder o iPhone ou vazar o código do widget e do atalho | Código separado do login, revogável, que só lê as próximas tarefas e adiciona tarefas (até 60 por hora); no banco fica só o hash. Detalhes em "Código do iPhone" abaixo |
 
 Fora do escopo: navegador ou aparelho comprometido, extensões maliciosas, a própria pessoa alterar os dados dela (o servidor só garante que ela não alcança os dos outros). Fora do Vault, os dados ficam no Supabase sem criptografia de ponta a ponta: quem administra o projeto consegue lê-los.
 
@@ -40,38 +39,9 @@ A chave `anon` (ou `publishable`) é pública. Vai no `js/config.js`, fica visí
 
 **A chave `service_role` (ou `sb_secret_...`) nunca entra no cliente nem no repositório.** Ela ignora a RLS e abre todas as contas. O app recusa iniciar se reconhecer uma chave secreta em `js/config.js`. Se uma delas vazar, gere outra no painel imediatamente.
 
-## Código do iPhone (widget e atalho)
+## Recurso do iPhone removido
 
-O widget (Scriptable) e o atalho (Atalhos) não recebem a sessão de login. Usam um **código pessoal** (`ow_` + 64 hexadecimais), separado, revogável e com poder mínimo. Passo a passo para quem usa: `iphone/LEIA-ME.md`.
-
-**Como funciona**
-
-- `public.tokens_widget`: uma linha por pessoa, só com o **hash sha256** do código. RLS ativa e forçada, nenhuma política, nenhum privilégio para `anon` nem `authenticated`: só as cinco funções `widget_*` (`SECURITY DEFINER`, `search_path` vazio) tocam na tabela. O código em texto nunca é gravado, nem em log nem em mensagem de erro.
-- Geração: `widget_gerar_token()` (só `authenticated`) junta dois `gen_random_uuid()` do Postgres, sem extensão. Um UUID v4 tem 122 bits aleatórios, então o código tem **244 bits** de entropia. Gerar outro **substitui** o anterior. O código volta uma vez só; na tela do app ele fica na memória (nunca em `localStorage`) até a pessoa copiar, sair de Ajustes ou passarem 10 minutos.
-- `widget_revogar_token()` apaga a linha. `widget_tem_token()` devolve só se existe, quando foi criado e quando foi usado pela última vez, para a pessoa notar um uso que não é dela.
-- `widget_resumo(p_token, p_hoje)` e `widget_adicionar(p_token, p_titulo, p_data)` são as **únicas** funções que `anon` executa. Código ausente, malformado, errado ou revogado dá sempre o mesmo erro (`token_invalido`, HTTP 403), sem detalhe.
-- O que o código **alcança**: ler no máximo 8 tarefas (`titulo`, `data`, `prioridade`) atrasadas ou com data até 7 dias à frente, mais as contagens `hoje` e `atrasadas`; e criar tarefas (tipo `item`, janela `tarefas`) na conta dele.
-- O que **não** alcança: notas, valores, categorias, projetos, janelas, tarefas concluídas, excluídas ou sem data, outra conta, editar ou apagar qualquer registro, a sessão de login, a conta (e-mail, exclusão).
-
-**Ameaças e respostas**
-
-| Ameaça | Resposta | Risco que sobra |
-| --- | --- | --- |
-| iPhone perdido, roubado ou desbloqueado por outra pessoa; atalho compartilhado (o link do atalho **leva o código junto**) | Revogar em Ajustes, Conta, iPhone, de qualquer navegador logado; o efeito é imediato | Até revogar, quem tem o código lê os títulos das próximas tarefas e cria até 60 por hora. Não há código por aparelho: revogar derruba o widget e o atalho de todos os aparelhos |
-| Adivinhar o código na API (`anon` pode chamar as funções) | 244 bits de entropia; comparação só pelo hash | Não há contador de tentativas erradas (o erro desfaz a transação, então a função não consegue gravá-las); só o limite de entrada do Supabase. Inviável por força bruta, mas não medido |
-| Vazamento do banco ou de backup | Só o hash sha256 fica guardado; com 244 bits não há como voltar ao código | Quem lê o banco já lê as tarefas, que não têm criptografia de ponta a ponta |
-| Encher a conta pelo código vazado | No máximo 60 adições por hora por pessoa (janela deslizante, sobrevive a gerar outro código); cota da conta vale (`cota_excedida`); título de até 300 caracteres | 1.440 por dia: sem revogar, enche os 20 mil registros em cerca de 14 dias. Revogar não apaga o que já entrou |
-| Título malicioso (HTML, quebra de linha, caracteres de controle) | O servidor recusa controle e o excesso de tamanho; o app escapa tudo com `App.u.esc`; o id criado (`tw` + 24 hexadecimais) passa na validação do `core.js` | `<` e aspas no título são aceitos como texto e exibidos escapados |
-| Relógio do aparelho errado para "hoje" | `p_hoje` só vale a até 2 dias da data do servidor (UTC) | Perto da meia-noite, tarefas de "hoje" podem aparecer um dia antes ou depois |
-| Código visto em tela ou captura | Aparece uma vez, some ao sair de Ajustes ou após 10 minutos | Nada impede print ou colar o código em lugar inseguro: o `LEIA-ME` avisa |
-| Chave secreta colocada no iPhone por engano | O script recusa `sb_secret_…` e JWT com `role: service_role` | Só vale para o que o script consegue reconhecer |
-
-**Dependências a conferir no seu projeto** (nada disto foi executado por quem escreveu):
-
-- As funções `widget_*` escrevem em `public.registros`, que tem RLS **forçada**. Elas rodam como dono do banco e dependem de esse papel ignorar a RLS (`BYPASSRLS`, o caso do papel `postgres` do Supabase). `public.recalcular_uso()` já depende da mesma coisa. Se o teste falhar logo no começo da parte do iPhone, é isto.
-- `gen_random_uuid()` e `sha256()` são nativos do Postgres 13 ou mais; o Supabase atual atende. Não se usa `pgcrypto`.
-- A chave pública (`anon` / `publishable`) é necessária no iPhone só para passar pelo gateway do Supabase; não dá acesso a dados. Com chave antiga (JWT, começa com `eyJ`), o script também manda `Authorization: Bearer`; com chave `publishable`, só `apikey`. Qual combinação o gateway do seu projeto aceita não foi testado.
-- O corpo do pedido (`POST`) leva o código; ele não vai na URL. Se o Supabase registra corpos de pedido nos logs da API do seu plano, não foi verificado.
+O código pessoal do widget e do atalho do iPhone (`tokens_widget`, funções `widget_*`, pasta `iphone/`, seção de Ajustes) foi retirado. Em um projeto que já rodou o `schema.sql` antigo, rode `supabase/migracao-2026-11-06.sql`: ela apaga as funções e a tabela. Sem a migração, as funções `widget_*` continuam chamáveis por `anon` com código válido, então **rode-a** (ela também desfaz os códigos já gerados, que passam a não valer).
 
 ## Vault (notas cifradas no navegador)
 
@@ -85,7 +55,7 @@ O widget (Scriptable) e o atalho (Atalhos) não recebem a sessão de login. Usam
 - Texto cifrado alterado, truncado ou movido de uma nota para outra não abre: a nota aparece como ilegível, sem derrubar a tela e sem ser apagada.
 - Com o Vault travado (por botão, depois de 1 a 30 minutos sem uso, ao sair da conta ou ao recarregar; com "Imediatamente", assim que a pessoa sai da tela do Vault, troca de aba ou de janela), o app descarta a referência à chave e ao texto aberto, e limpa a tela.
 - A prévia usa `App.md.html(texto, { videos: false })`: nada no Vault cria conexão com terceiros sozinho. Um link só abre se a pessoa clicar nele, com `noreferrer`.
-- O texto aberto não vai para busca global, Início, Gastos, menu de contexto, avisos, Lixeira nem para as funções do iPhone.
+- O texto aberto não vai para busca global, Início, Gastos, menu de contexto, avisos nem Lixeira.
 
 **O que não protege**
 
@@ -164,7 +134,6 @@ Também antes de abrir:
 - **A CSP entregue já usa o host exato do projeto Supabase** (passo 3 de "Antes de abrir ao público"), sem curinga. Outro projeto, domínio próprio no Supabase ou Supabase local exige trocar ou acrescentar o endereço em `connect-src`.
 - **Edição simultânea em dois aparelhos: vale a que for enviada por último.** Quando o banco já tem uma versão com data maior que a da edição enviada (outro aparelho, ou relógio atrasado), o app lê a linha por id e, se o conteúdo for diferente, regrava a edição local com data acima da do banco para o texto digitado não se perder. Em compensação, uma edição antiga feita offline pode sobrescrever uma mais nova feita em outro aparelho. Linha apagada no banco continua valendo: a exclusão vence.
 - **Cota:** nada remove lápides do servidor. Elas contam à parte (teto de 200 mil por pessoa) e não ocupam a vaga dos 20 mil registros ativos, mas uma conta com exclusões sem fim chega ao teto de lápides, e aí nenhuma exclusão nova sobe (os dados seguem no navegador). Limpar lápides antigas é trabalho futuro.
-- **Código do iPhone:** um código por conta (sem um por aparelho), sem prazo de validade e sem limite de leituras além do que o Supabase aplica na entrada; ver "Código do iPhone".
 - **Importar ou restaurar substitui tudo, em todos os aparelhos.** O app mostra as contagens (apaga, mantém, novos) e só troca depois da confirmação. Guarda uma única cópia, a do estado anterior à última troca (`organizador-v3-backup:<uid>`), restaurável em Ajustes; se o navegador estiver sem espaço, a cópia pode não caber e o app avisa.
 - **`style-src 'unsafe-inline'` continua ligado**, porque as visões usam `style=` para cores e posições. A validação de `cor` e de ids fecha a entrada desses valores.
 - **O link de e-mail precisa abrir no navegador que o pediu** (PKCE). Em outro navegador a pessoa vê um aviso e pede um novo. Filtros de e-mail corporativos que visitam links podem consumi-lo antes dela; nesse caso também aparece o aviso.

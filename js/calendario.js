@@ -38,8 +38,8 @@
     const ts = tarefasDoDia(dia);
     const resto = ts.length - MAX_CHIPS;
     const rotulo = `${App.u.fmtData(dia)}${ts.length ? ', ' + App.u.pl(ts.length, 'tarefa', 'tarefas') : ''}`;
-    return `<div class="cal-dia${fora ? ' fora' : ''}${dia === hoje() ? ' hoje' : ''}${dia === sel ? ' aberto' : ''}" data-dia="${dia}" role="button" tabindex="${dia === foco ? 0 : -1}" aria-label="${esc(rotulo)}"${dia === hoje() ? ' aria-current="date"' : ''}>
-      <span class="cal-num">${d.getDate()}</span>
+    return `<div class="cal-dia${fora ? ' fora' : ''}${dia === hoje() ? ' hoje' : ''}${dia === sel ? ' aberto' : ''}" data-dia="${dia}" role="group" tabindex="${dia === foco ? 0 : -1}" aria-label="${esc(rotulo)}"${dia === hoje() ? ' aria-current="date"' : ''}>
+      <button type="button" class="cal-num" data-cal-abrir="${dia}" tabindex="-1" aria-label="${esc(App.t('Abrir {dia}', { dia: App.u.fmtData(dia) }))}">${d.getDate()}</button>
       <div class="cal-tars">${ts.slice(0, MAX_CHIPS).map(chip).join('')}${resto > 0 ? `<button type="button" class="cal-mais" data-cal-mais="${dia}" tabindex="-1">+${resto}</button>` : ''}</div>
       ${ts.length ? `<span class="cal-pontos" aria-hidden="true">${ts.slice(0, 4).map(it => `<i style="--c:${esc(corDe(it))}"></i>`).join('')}</span>` : ''}
     </div>`;
@@ -111,6 +111,8 @@
       else if (a === 'novo' && sel) App.abrirItem(null, { janelaId: 'tarefas', data: sel });
       return;
     }
+    const abrir = ev.target.closest('[data-cal-abrir]');
+    if (abrir) { abrirDia(abrir.dataset.calAbrir); return; }
     const mais = ev.target.closest('[data-cal-mais]');
     if (mais) { sel = mais.dataset.calMais; foco = sel; desenhar(); return; }
     const tar = ev.target.closest('.cal-tar');
@@ -127,7 +129,7 @@
     if (!dia || ev.target !== dia) return;
     const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key];
     if (passo) { ev.preventDefault(); foco = dia.dataset.dia; moverFoco(passo); }
-    else if (ev.key === 'Enter') { ev.preventDefault(); abrirDia(dia.dataset.dia); }
+    else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirDia(dia.dataset.dia); }
   }
 
   App.registrarVisao('calendario', {

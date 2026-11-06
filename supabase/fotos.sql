@@ -1,4 +1,4 @@
--- AllNotes: fotos do widget do Início. Idempotente: pode colar de novo no SQL Editor depois de schema.sql.
+-- AllNotes: fotos do widget de fotos do Início. Idempotente: pode colar de novo no SQL Editor depois de schema.sql.
 -- Bucket privado 'fotos' (só JPEG, até 2 MB). Cada pessoa só enxerga a própria pasta '<auth.uid()>/'. Nada para anon.
 -- O navegador já reduz e regrava a foto como JPEG; as regras abaixo valem mesmo se alguém chamar a API direto.
 
@@ -19,16 +19,24 @@ create policy fotos_select on storage.objects
 
 -- No máximo 4 objetos por pessoa no bucket. A contagem fica numa função SECURITY DEFINER:
 -- uma política que consulta a própria tabela causa "infinite recursion detected in policy".
+-- Atômico: VOLATILE, com trava de transação por pessoa. Dois envios paralelos se enfileiram na trava; o segundo conta
+-- depois que o primeiro gravou e saiu. A contagem é um comando separado da trava, então ela enxerga a linha recém-confirmada.
 create or replace function public.fotos_da_pessoa()
 returns bigint
-language sql
-stable
+language plpgsql
+volatile
 security definer
 set search_path = ''
 as $$
-  select pg_catalog.count(*) from storage.objects o
+declare
+  n bigint;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('fotos:' || auth.uid()::text));
+  select pg_catalog.count(*) into n from storage.objects o
    where o.bucket_id = 'fotos'
      and (storage.foldername(o.name))[1] = (select auth.uid())::text;
+  return n;
+end;
 $$;
 revoke all on function public.fotos_da_pessoa() from public, anon, authenticated;
 grant execute on function public.fotos_da_pessoa() to authenticated;

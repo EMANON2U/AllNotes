@@ -44,6 +44,23 @@
     m.cursor = null;
     gravarMeta(m, true);
   }
+  // ---------- Marca de versão do Vault (contra servidor que devolve uma versão velha de nota) ----------
+  // Por conta, neste navegador: a maior atualizado_em que o SERVIDOR já mostrou para cada nota ({ id: ms }). Só valores vindos dele (puxar e
+  // resposta do envio), nunca a data do relógio local, para um relógio adiantado não criar marca que o servidor depois "volta atrás" ao corrigir.
+  const chaveVisto = () => `${App.registros.chave()}:vault-visto`;
+  function lerVisto() {
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(chaveVisto())); } catch (err) { /* sem marca */ }
+    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  }
+  function gravarVisto(o) { try { localStorage.setItem(chaveVisto(), JSON.stringify(o)); } catch (err) { /* sem espaço: a marca fica para a próxima */ } }
+  const subirVisto = (o, id, t) => { const n = App.u.ms(t); if (n > (o[id] || 0)) { o[id] = n; return true; } return false; };
+  let avisouVolta = false;
+  function avisarVolta() {
+    if (avisouVolta) return;
+    avisouVolta = true;
+    App.toast(App.t('O servidor devolveu uma versão mais antiga de uma nota do Vault. Ela foi ignorada e a sua versão será reenviada.'), { ms: 12000 });
+  }
   const partir = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
   const ms = s => App.u.ms(s); // App.u vem de core.js, que carrega depois deste arquivo: só dentro de função
 
@@ -79,7 +96,10 @@
 
   // ---------- Puxar ----------
   function mesclar(linhas, vistos) {
+    App.salvarAgora(); // o rastreio anota pendências na meta: precisa vir antes de lerMeta
     const mapa = App.registros.mapa(), m = lerMeta(), pend = new Set(m.pendentes), aplicar = [];
+    const visto = lerVisto();
+    let vistoMudou = false, voltou = false;
     for (const l of linhas) {
       const k = `${l.tipo}:${l.id}`;
       if (!App.registros.TIPOS.includes(l.tipo) || !App.registros.idValido(l.tipo, l.id) || !ms(l.atualizado_em)) { console.warn('Registro inválido ignorado', l.tipo); continue; }
@@ -88,6 +108,14 @@
       if (!l.apagado && !dados) { console.warn('Registro inválido ignorado', k); continue; }
       if (vistos) vistos.add(k);
       const loc = mapa.get(k), lap = m.lapides[k];
+      if (l.tipo === 'vault') {
+        if (ms(t) < (visto[l.id] || 0)) { // versão mais velha que a já vista: não vale; a daqui (se houver) sobe de novo
+          voltou = true;
+          if (loc) pend.add(k);
+          continue;
+        }
+        if (subirVisto(visto, l.id, t)) vistoMudou = true;
+      }
       const local = loc ? ms(loc.t) : lap ? ms(lap) : -1;
       if (ms(t) > local) {
         if (loc || dados) aplicar.push({ tipo: l.tipo, id: l.id, t, dados });
@@ -102,6 +130,8 @@
     }
     m.pendentes = [...pend];
     gravarMeta(m);
+    if (vistoMudou) gravarVisto(visto);
+    if (voltou) avisarVolta();
     if (!aplicar.length) return false;
     aplicar.sort((a, b) => App.registros.TIPOS.indexOf(a.tipo) - App.registros.TIPOS.indexOf(b.tipo));
     App.registros.aplicar(aplicar);
@@ -109,6 +139,7 @@
   }
 
   async function puxar() {
+    App.salvarAgora();
     const inicio = lerMeta();
     const completo = !inicio.completo;
     let desde = !completo && inicio.cursor ? new Date(ms(inicio.cursor) - FOLGA_CURSOR).toISOString() : null;
@@ -152,6 +183,7 @@
 
   // ---------- Enviar ----------
   function montarLinhas() {
+    App.salvarAgora();
     const m = lerMeta(), mapa = App.registros.mapa(), linhas = [], pend = new Set(m.pendentes);
     const bytes = new TextEncoder();
     for (const k of new Set([...m.pendentes, ...Object.keys(m.lapides)])) {
@@ -177,10 +209,14 @@
   // Marca o que subiu. Linha que voltou com data menor: o banco corrigiu relógio adiantado.
   // Lápide que não voltou: o banco tem versão mais nova, ela chega no pull. Registro que não voltou: devolve a chave para resolverFaltantes, e ele continua na fila até lá.
   function confirmar(lote, voltaram) {
+    App.salvarAgora();
     const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [], carimbos = [];
     const volta = new Map(voltaram.map(l => [`${l.tipo}:${l.id}`, l]));
+    const visto = lerVisto();
+    let vistoMudou = false;
     for (const l of lote) {
       const atual = mapa.get(l.k), v = volta.get(l.k);
+      if (v && l.tipo === 'vault' && subirVisto(visto, l.id, v.atualizado_em)) vistoMudou = true;
       if (l.apagado) {
         if (!v) querPuxar = true;
         if (m.lapides[l.k] === l.atualizado_em) delete m.lapides[l.k];
@@ -196,6 +232,7 @@
     App.registros.carimbar(carimbos);
     m.pendentes = [...pend];
     gravarMeta(m);
+    if (vistoMudou) gravarVisto(visto);
     return faltam;
   }
 

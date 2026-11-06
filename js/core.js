@@ -68,7 +68,6 @@
     teclado: svg('<rect x="2.5" y="5.5" width="15" height="9" rx="2"/><path d="M5.5 8.5h.01M8.5 8.5h.01M11.5 8.5h.01M14.5 8.5h.01M6.5 11.5h7" stroke-width="1.9"/>'),
     globo: svg('<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2 3.2 4.3 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.3-3.2-7S7.8 5 10 3z"/>'),
     dados: svg('<ellipse cx="10" cy="5.5" rx="6" ry="2.5"/><path d="M4 5.5v9c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-9M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/>'),
-    celular: svg('<rect x="5.5" y="2.5" width="9" height="15" rx="2.2"/><path d="M9 14.8h2"/>'),
     doc: svg('<path d="M5.5 2.5h6l3.5 3.5v10.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z"/><path d="M11.5 2.5V6H15M7 10h6M7 13h6"/>'),
     alca: svg('<path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01" stroke-width="3"/>', 3) // alça de arrastar
   };
@@ -504,7 +503,7 @@
   function normalizarItem(it, i) {
     // ordem = posição na coluna do kanban; ordemLista = ordem manual do grupo "Sem data" na lista.
     if (it.ordemLista == null) it.ordemLista = it.ordem || 0;
-    const semLugar = typeof it.noLista !== 'boolean' && typeof it.noKanban !== 'boolean'; // item antigo, ou criado por widget_adicionar
+    const semLugar = typeof it.noLista !== 'boolean' && typeof it.noKanban !== 'boolean'; // item antigo (inclui os criados pelo widget do iPhone, já removido)
     const e = App.estado;
     const novo = { ...itemBase(), ...it };
     if (!e.janelas.some(j => j.id === novo.janelaId)) novo.janelaId = 'tarefas';
@@ -742,7 +741,23 @@
     }
   };
   const persistir = () => { if (rastreando) rastrear(); gravar(); };
-  App.salvar = () => { persistir(); App.emit('mudou'); };
+  // Gravação em lote: várias chamadas no mesmo tick viram uma persistência e um 'mudou' só, no fim da microtarefa.
+  // Quem precisa ler o localStorage logo depois de salvar (sync, conta, Vault, importar, registros) chama App.salvarAgora().
+  let salvarPendente = false;
+  const descarregar = () => {
+    if (!salvarPendente) return;
+    salvarPendente = false;
+    persistir();
+    App.emit('mudou');
+  };
+  App.salvar = () => {
+    if (salvarPendente) return;
+    salvarPendente = true;
+    queueMicrotask(descarregar);
+  };
+  App.salvarAgora = descarregar;
+  addEventListener('pagehide', descarregar);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') descarregar(); });
 
   // ---------- Rastreio de registros (só com conta; quem sincroniza é js/sync.js) ----------
   // Registro = unidade de sincronização: item, projeto, janela, ou categorias/prefs/painel/perfil (um de cada, id 'geral').
@@ -842,10 +857,11 @@
     validar: validarRegistro,
     idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : typeof id === 'string' && ID_OK.test(id)),
     paraEnvio,
-    mapa: () => registrosDe(App.estado),
+    mapa: () => { descarregar(); return registrosDe(App.estado); }, // grava antes: o que ainda espera o fim da microtarefa entra carimbado
     chave: () => chave,
     // Troca para o estado deste usuário neste navegador. Não toca na rede.
     abrir(uid) {
+      descarregar();
       chave = `${CHAVE}:${uid}`;
       chaveBackup = `${CHAVE_BACKUP}:${uid}`;
       const salvo = lido(chave);
@@ -858,6 +874,7 @@
     // Outra aba gravou: lê de novo. As pendências já foram anotadas por ela.
     // Só relê se o disco mudou desde a última leitura ou gravação desta aba: assim também serve ao voltar para a aba, sem descartar o que falhou ao gravar.
     recarregar() {
+      descarregar();
       const texto = chave && cru(chave);
       if (!texto || texto === ultimoVisto) return false;
       let salvo = null;
@@ -868,9 +885,10 @@
       fotografar();
       return true;
     },
-    gravacaoFalhou: () => gravacaoFalhou,
+    gravacaoFalhou: () => { descarregar(); return gravacaoFalhou; },
     // Aplica versões da nuvem: { tipo, id, t, dados } (dados null = apagado). Mantém os objetos existentes, que folhas e rotas podem estar usando.
     aplicar(lista) {
+      descarregar(); // edição local ainda por gravar tem de ser rastreada antes de a foto ser refeita
       const e = App.estado;
       e.selos = e.selos || {};
       for (const r of lista) {
@@ -915,6 +933,7 @@
     // A nuvem corrigiu a data (relógio adiantado): vale a dela.
     // Aceita um par (k, t) ou uma lista [[k, t], …]: um registrosDe e uma gravação só.
     carimbar(k, t) {
+      descarregar();
       const pares = Array.isArray(k) ? k : [[k, t]];
       if (!pares.length) return;
       const todos = registrosDe(App.estado);
@@ -972,9 +991,11 @@
       if (!e.vault && a.vault) e.vault = a.vault; // conta com Vault próprio fica com o dela; o anônimo segue na cópia de antes do login
       prepararEstado(e);
       App.salvar();
+      App.salvarAgora();
     },
     // Tira deste navegador tudo que é do usuário. Depois disso o app só deve recarregar.
     apagarLocal(uid) {
+      salvarPendente = false; // nada mais deve ser gravado: a conta está saindo deste navegador
       rastreando = false;
       chave = chaveBackup = null;
       try {
@@ -1344,6 +1365,7 @@
   // ---------- Exportar / importar ----------
   // Uma só posição de cópia, a do estado de antes da última troca. Devolve false se não coube (disco cheio).
   const backup = () => {
+    descarregar(); // a cópia leva o que ainda esperava o fim da microtarefa
     if (!chaveBackup) return true;
     const txt = JSON.stringify(App.estado);
     try {
@@ -1368,7 +1390,7 @@
     if (COM_CONTA) novo.selos = App.estado.selos || {};
     App.estado = prepararEstado(novo);
     importando = rastreando; // o arquivo substitui tudo: registros dele valem como edição de agora, mesmo com data antiga
-    try { App.salvar(); } finally { importando = false; }
+    try { App.salvar(); App.salvarAgora(); } finally { importando = false; } // agora: o rastreio lê `importando` ao gravar
     if (App.rota) rotear();
     return guardou;
   };

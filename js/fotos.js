@@ -1,5 +1,6 @@
 /* Fotos do widget do Início: no máximo 4 por conta (ou por navegador, sem conta).
-   Antes de guardar, tudo passa pelo navegador: só JPEG/PNG/WebP (confere o cabeçalho do arquivo), decodifica com createImageBitmap,
+   Antes de guardar, tudo passa pelo navegador: só JPEG/PNG/WebP (confere o cabeçalho do arquivo e recusa acima de 50 megapixels
+   lendo largura e altura do cabeçalho, sem decodificar), decodifica com createImageBitmap,
    reduz a 1600 px no lado maior e regrava como JPEG por canvas (isso apaga metadados como a localização). Nunca SVG.
    Com conta: bucket privado 'fotos' do Supabase, pasta '<uid>/'. Sem conta: IndexedDB do navegador. */
 (function () {
@@ -8,6 +9,8 @@
   Object.assign(App.I18N.en, {
     'Use uma foto JPEG, PNG ou WebP.': 'Use a JPEG, PNG or WebP photo.',
     'Não foi possível ler essa imagem.': 'Could not read that image.',
+    'Não foi possível ler o tamanho dessa imagem. Escolha outra foto.': 'Could not read the size of that image. Pick another photo.',
+    'A foto tem mais de 50 megapixels. Escolha uma menor.': 'The photo is over 50 megapixels. Pick a smaller one.',
     'A foto continua acima de 2 MB depois de reduzida. Escolha outra.': 'The photo is still over 2 MB after resizing. Pick another one.',
     'O limite é de {n} fotos. Remova uma para adicionar outra.': 'The limit is {n} photos. Remove one to add another.',
     'As fotos ainda não estão ativadas nesta conta.': 'Photos are not turned on for this account yet.',
@@ -19,12 +22,16 @@
   const LADO = 1600;
   const LIMITE = 2 * 1024 * 1024;     // bytes, depois de reduzida
   const ENTRADA_MAX = 30 * 1024 * 1024; // bytes: recusa arquivos absurdos antes de decodificar
+  const CABECALHO = 1024 * 1024;        // bytes lidos para achar a largura e a altura (o quadro do JPEG pode vir depois de um EXIF grande)
+  const PIXELS_MAX = 50e6;              // recusa antes de decodificar: uma foto assim gasta centenas de MB de memória
   const BUCKET = 'fotos';
   const MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
   const MSG = {
     tipo: 'Use uma foto JPEG, PNG ou WebP.',
     invalida: 'Não foi possível ler essa imagem.',
+    cabecalho: 'Não foi possível ler o tamanho dessa imagem. Escolha outra foto.',
+    pixels: 'A foto tem mais de 50 megapixels. Escolha uma menor.',
     grande: 'A foto continua acima de 2 MB depois de reduzida. Escolha outra.',
     limite: 'O limite é de {n} fotos. Remova uma para adicionar outra.',
     'sem-bucket': 'As fotos ainda não estão ativadas nesta conta.',
@@ -43,11 +50,50 @@
     return null;
   }
 
+  // Largura e altura lidas do cabeçalho, sem decodificar. null = formato ou cabeçalho que não sei ler.
+  function dimensoes(b, tipo) {
+    const u16 = o => (b[o] << 8) | b[o + 1], u32 = o => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
+    const l16 = o => b[o] | (b[o + 1] << 8), l24 = o => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16);
+    const txt = (o, s) => s.split('').every((c, i) => b[o + i] === c.charCodeAt(0));
+    if (tipo === 'image/png') {
+      if (b.length < 24 || !txt(12, 'IHDR')) return null;
+      return { w: u32(16), h: u32(20) };
+    }
+    if (tipo === 'image/jpeg') {
+      let o = 2;
+      while (o + 4 <= b.length) {
+        if (b[o] !== 0xFF) return null;
+        const m = b[o + 1];
+        if (m === 0xFF) { o++; continue; }                       // preenchimento
+        if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { o += 2; continue; } // marcadores sem corpo
+        if (m === 0xD9 || m === 0xDA) return null;               // fim ou dados da imagem sem achar o quadro
+        const n = u16(o + 2);
+        if (m === 0xC0 || m === 0xC1 || m === 0xC2) return o + 9 <= b.length ? { w: u16(o + 7), h: u16(o + 5) } : null; // SOF0/1/2
+        if (n < 2) return null;
+        o += 2 + n;
+      }
+      return null;
+    }
+    if (tipo === 'image/webp') {
+      if (b.length < 30) return null;
+      if (txt(12, 'VP8 ')) return b[23] === 0x9D && b[24] === 0x01 && b[25] === 0x2A ? { w: l16(26) & 0x3FFF, h: l16(28) & 0x3FFF } : null;
+      if (txt(12, 'VP8L')) {
+        if (b[20] !== 0x2F) return null;
+        return { w: 1 + (b[21] | ((b[22] & 0x3F) << 8)), h: 1 + ((b[22] >> 6) | (b[23] << 2) | ((b[24] & 0x0F) << 10)) };
+      }
+      if (txt(12, 'VP8X')) return { w: 1 + l24(24), h: 1 + l24(27) };
+    }
+    return null;
+  }
+
   async function processar(arquivo) {
     if (!arquivo || !MIMES.includes(arquivo.type)) throw erro('tipo');
     if (arquivo.size > ENTRADA_MAX) throw erro('grande');
-    const cab = new Uint8Array(await arquivo.slice(0, 12).arrayBuffer());
+    const cab = new Uint8Array(await arquivo.slice(0, CABECALHO).arrayBuffer());
     if (assinatura(cab) !== arquivo.type) throw erro('tipo');
+    const dim = dimensoes(cab, arquivo.type);
+    if (!dim || !(dim.w > 0) || !(dim.h > 0)) throw erro('cabecalho');
+    if (dim.w * dim.h > PIXELS_MAX) throw erro('pixels');
     let bmp;
     try { bmp = await createImageBitmap(arquivo); } catch (err) { throw erro('invalida'); }
     try {
@@ -172,7 +218,15 @@
     return emCurso;
   }
 
-  async function adicionar(arquivo) {
+  // Uma adição por vez: duas em paralelo leriam a mesma contagem e passariam juntas do limite.
+  let fila = Promise.resolve();
+  function adicionar(arquivo) {
+    const vez = fila.then(() => adicionarUma(arquivo));
+    fila = vez.catch(() => {});
+    return vez;
+  }
+
+  async function adicionarUma(arquivo) {
     await carregar();
     if (falhou) throw erro(falhou);
     if (itens.length >= MAX) throw erro('limite');

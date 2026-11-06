@@ -315,9 +315,9 @@
   const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
   const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
   const SECOES = [['conta', 'Conta'], ['aparencia', 'Aparência'], ['categorias', 'Categorias'], ['workspace', 'Workspace'], ['tarefas', 'Tarefas e lembretes'],
-    ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['iphone', 'iPhone'], ['legal', 'Legal']];
+    ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['legal', 'Legal']];
   const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', atalhos: 'teclado',
-    idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', iphone: 'celular', legal: 'doc' };
+    idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc' };
   let secao = 'conta';
   let confirmando = false;
   let importacao = null; // { pronto, origem: 'arquivo' | 'copia', em }: importação validada, à espera da confirmação com as contagens
@@ -392,7 +392,7 @@
   function desenharAjustes(el) {
     const e = App.estado;
     const temCopia = !!App.copiaAnterior();
-    const secoes = SECOES.filter(([id]) => id !== 'iphone' || App.contaAtiva);
+    const secoes = SECOES;
     if (!secoes.some(([id]) => id === secao)) secao = 'conta';
     const painel = (id, html) => `<div class="aj-painel" data-painel="${id}"${id === secao ? '' : ' hidden'}>${html}</div>`;
     const atalhos = (App.atalhos && App.atalhos.lista()) || [];
@@ -478,7 +478,6 @@
                 <select data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${m === 0 ? T('Imediatamente') : T('{n} min', { n: m })}</option>`).join('')}</select></label>
             </section>`)}
           ${painel('gcal', '<section class="cartao" data-aj-gcal></section>')}
-          ${App.contaAtiva ? painel('iphone', '<section class="cartao" data-aj-iphone></section>') : ''}
           ${painel('legal', `<section class="cartao">
               <h2>${T('Legal')}</h2>
               <ul class="aj-links">
@@ -489,8 +488,8 @@
             </section>`)}
         </div>
       </div>`;
-    const conta = el.querySelector('[data-aj-conta]'), iph = el.querySelector('[data-aj-iphone]');
-    if (conta && iph) App.conta.montarAjustes(conta, iph);
+    const conta = el.querySelector('[data-aj-conta]');
+    if (conta) App.conta.montarAjustes(conta);
     const gc = el.querySelector('[data-aj-gcal]');
     if (gc && App.gcal) App.gcal.montarAjustes(gc);
     atualizarAviso(el);

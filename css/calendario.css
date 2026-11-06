@@ -15,7 +15,8 @@
 .cal-dia.hoje { border-color: var(--acento); background: var(--realce); }
 .cal-dia.aberto { outline: 2px solid var(--acento); outline-offset: -2px; }
 .cal-dia:focus-visible, .cal-tar:focus-visible, .cal-mais:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-.cal-num { align-self: flex-start; min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-items: center; border-radius: 12px; font-size: 13px; font-weight: 600; }
+.cal-num { align-self: flex-start; min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-items: center; border-radius: 12px; border: 0; background: none; color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cal-num:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .cal-dia.hoje .cal-num { background: var(--furta); color: var(--sobre-furta); }
 .cal-tars { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cal-tar {

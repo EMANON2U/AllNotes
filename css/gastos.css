@@ -28,6 +28,8 @@
 .gs-tit { min-width: 0; }
 .gs-nome { font-size: 15px; font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
 .gs-linha.paga .gs-nome { color: var(--fg2); }
+.gs-abrir { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.gs-abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: var(--raio-xs); }
 .gs-sub { display: flex; flex-wrap: wrap; align-items: center; font-size: var(--t-xs); line-height: 18px; color: var(--fg2); }
 .gs-lista { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .gs-val { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

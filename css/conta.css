@@ -61,21 +61,8 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .ct-confirma .ajustes-acoes { margin-top: var(--esp-3); }
 .ct-confirma .botao:disabled { opacity: .5; cursor: default; }
 
-/* Código do iPhone (widget e atalho), dentro da seção Conta */
-.ct-iphone { margin-top: var(--esp-5); padding-top: var(--esp-4); border-top: 1px solid var(--linha); }
-.ct-iphone h3 { margin: 0; font-size: 16px; font-weight: 600; }
-.ct-iphone .botao:disabled { opacity: .5; cursor: default; }
-.ct-nota { margin: var(--esp-2) 0 0; font-size: 13px; color: var(--fg2); }
-.ct-codigo { margin-top: var(--esp-4); padding: var(--esp-4); border-radius: var(--raio-s); border: 1px solid var(--alerta); background: var(--card2); }
-.ct-aviso-codigo { margin: 0; font-size: 14px; }
-.ct-token {
-  display: block; margin-top: var(--esp-3); padding: var(--esp-3); border-radius: var(--raio-xs); background: var(--card-forte); border: 1px solid var(--contorno);
-  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; word-break: break-all; -webkit-user-select: all; user-select: all;
-}
-
 @media (max-width: 720px) {
   .ct-cartao { padding: var(--esp-5); }
-  .ct-iphone .ajustes-acoes .botao { flex: 1 1 auto; min-height: 44px; }
   .ct-primario, .ct-google { width: 100%; }
   .ct-acoes .ct-primario { width: auto; flex: 1; }
 }

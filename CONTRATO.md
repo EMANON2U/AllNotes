@@ -33,13 +33,12 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/markdown.js`, `css/markdown.css` | conteúdo | `App.md.html(texto, { videos })`: Markdown seguro das notas (escapa tudo antes de formatar; links só http/https/mailto com `rel="noopener noreferrer nofollow"` e `target="_blank"`; títulos, negrito, itálico, riscado, código, citação, listas, tarefas só leitura, régua). Com `videos` (padrão `true`), linha só com link do YouTube ou Vimeo vira cartão neutro sem requisição; o clique cria o iframe (`youtube-nocookie.com` / `player.vimeo.com`, `sandbox`, `referrerpolicy`, 16:9). Usado nas notas da lista e do detalhe do projeto, e na prévia do formulário |
 | `js/fotos.js` | conteúdo | `App.fotos`: widget de fotos do Início, até 4 por conta (`MAX`). `processar(arquivo)` valida cabeçalho + `createImageBitmap`, reduz a 1600 px e regrava JPEG (≤ 2 MB, sem SVG). Com conta: bucket privado `fotos`, pasta `<uid>/` (`supabase/fotos.sql`, prova em `supabase/teste-fotos.sql`); sem conta: IndexedDB `allnotes-fotos`. `carregar/adicionar/remover/liberar/lista/falha/aoMudar`; URLs de blob revogadas em `liberar()`. `removerTodasDaConta` roda em `conta.js` antes de `excluir_minha_conta` |
 | `js/vault.js`, `css/vault.css` | vault | Visão `#/vault`: notas cifradas no navegador (`App.vault`). Chave e texto aberto só na memória do módulo. Validação de formato em `core.js`; ameaças em `SEGURANCA.md` |
-| `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seções Conta e iPhone de Ajustes |
+| `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seção Conta de Ajustes |
 | `js/sync.js` | conta | Sincronização; só carrega com conta |
 | `js/vendor/supabase-2.117.3.js` | conta | Biblioteca (global `supabase`); não editar; só carrega com conta |
 | `supabase/schema.sql`, `supabase/teste-rls.sql` | conta | Esquema idempotente e prova de isolamento |
 | `supabase/fotos.sql`, `supabase/teste-fotos.sql` | conteúdo | Bucket privado `fotos` e políticas (o dono roda; não rodam sozinhos) e prova de isolamento com rollback |
 | `SEGURANCA.md` | conta | Modelo de ameaças e passos para publicar |
-| `iphone/organizador-widget.js`, `iphone/LEIA-ME.md` | conta | Widget do Scriptable (cola-se no app do iPhone, não é carregado pelo site) e passo a passo do widget e do atalho |
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
@@ -78,7 +77,7 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcateg
          subtarefas: [{ t, feito }], criadoEm, atualizadoEm, excluidoEm /*ISO|null*/ }
 
 // Lugar do item: a lista mostra só noLista (contagens e pílulas também), o kanban só noKanban. Início, Gastos e Ajustes contam todo item ativo. Projetos não têm esses campos.
-// noLista e noKanban ausentes os dois (item antigo, widget_adicionar, App.itens.criar sem dizer nada): noLista = true; noKanban = true só se não está feito e a coluna não é a primeira aberta da janela.
+// noLista e noKanban ausentes os dois (item antigo, App.itens.criar sem dizer nada): noLista = true; noKanban = true só se não está feito e a coluna não é a primeira aberta da janela.
 // Ao concluir, feito vale nos dois lugares. hora e prazo com formato inválido viram null na validação.
 // Repetição exige horário: o formulário grava em hora e lembrete, e data de hoje se não houver. A próxima ocorrência copia hora, lembrete, noLista, noKanban e anda o prazo o mesmo intervalo da data.
 // Barra lateral: estado.prefs.barraLateral 'flexivel'|'fixa' (padrão 'flexivel'; valor inválido vira 'flexivel'; sincronizada como as outras prefs). Fixa = barra sempre visível e conteúdo deslocado (classe body.rail-fixo, só no desktop; celular inalterado). Aplica ao ouvir 'mudou', sem recarregar.
@@ -162,7 +161,7 @@ App.registros = { NUNCA, TIPOS, validar(tipo, dados), paraEnvio(tipo, dados), ma
                   abrir(uid), recarregar(), gravacaoFalhou(), aplicar(lista), carimbar(chave, t) | carimbar([[chave, t], …]), idValido(tipo, id), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js; carimbar em lista faz um só rastreio e uma só gravação; idValido diz se o id serve para aquele tipo (usada em sync.js)
 App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), temPendencias(), cotaExcedida(), vaultRecusado(),
              situacao(), definir(s), anonimoPendente(), responderAnonimo(anon, sim) }  // sync.js
-App.conta = { iniciar(), montarAjustes(secaoConta, secaoIphone), verificarSessao(), sessao() }   // conta.js; as duas seções são elementos de Ajustes; sessao() devolve { cliente, uid } ou null sem sessão (usada por fotos.js)
+App.conta = { iniciar(), montarAjustes(secaoConta), verificarSessao(), sessao() }   // conta.js
 App.lixeira = { purgar() }                                                             // lixeira.js; conta.js chama em executarPosPull
 App.prepararImportacao(obj)                    // { ok, novo, resumo: { itens, projetos, janelas: { apaga, mantem, novos }, descartados } } ou { ok: false, erro }; não troca nada
 App.aplicarImportacao(pronto)                  // troca o estado; { ok, copia } (copia = false: a cópia de segurança não coube)
@@ -223,22 +222,6 @@ App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários i
 - Gastos: `pago` é a única verdade de "pago". O cartão Pago, os totais por categoria, a coluna Pago da linha e "Falta pagar" só contam um item como pago se `pago === true` (valor = `valorPago`, ou o valor previsto assumido se não há). Item com `valorPago` e `pago: false` (dado antigo) conta como não pago e o valor guardado não é apagado. Na folha do item, "Valor pago" só fica habilitado com Pago ligado, e com Pago desligado `valorPago` salva `null`. O rótulo "Pago parcial" não existe mais.
 - Vault: `vaultmeta` (salt, iter, verificador) e cada nota `vault` são registros separados, só com texto cifrado. Formato fora do esperado (base64, tamanhos, `iter` abaixo de 600000) é recusado por inteiro, sem conserto. Lápide de `vaultmeta` apaga o Vault deste aparelho. Nota que chega sem meta é ignorada. Salt diferente do da chave aberta (importação, outra aba, outro aparelho) trava na hora. Importar arquivo sem Vault mantém o daqui; arquivo com outro Vault troca, e a confirmação avisa. `resumir` (core.js) devolve também `vault: { apaga, mantem, novos }` e `aplicarImportacao` o compara: a confirmação mostra quantas notas do Vault serão removidas. Nota com `salt`/`iter` próprios só passa se os dois existem e `iter` está na faixa. Dados anônimos com Vault, ao entrar em conta que já tem Vault, não entram (ver `registros.trazer`): a pergunta de migração avisa e oferece exportar a cópia (`anon.bruto`). Criar Vault espera `jaSincronizou()`, para dois aparelhos não criarem dois verificadores. Banco sem os tipos (`23514` em `registros_tipo_valido`): a linha vai para `rejeitados`, `tipoRecusado` fica na meta, a tela avisa, e `App.sync.iniciar` tenta de novo a cada abertura. Notas apagadas não vão à Lixeira, que não consegue lê-las.
 - Tudo que vem de fora (arquivo importado, linha do pull) passa por `App.registros.validar`: ids e cores viram atributos e estilos no HTML das visões, então nada com aspas ou `<` entra. `__proto__`, `prototype` e `constructor` são descartados. Link de projeto só vale com `http:`, `https:`, `mailto:` ou relativo (`linkSeguro` em `core.js`); `javascript:`, `data:`, `vbscript:`, `file:` e qualquer outro esquema viram vazio.
-
-**Código do iPhone** (widget do Scriptable e atalho do Atalhos; ameaças em `SEGURANCA.md`)
-
-- Credencial própria, separada da sessão: `ow_` + 64 hexadecimais (244 bits). `public.tokens_widget` guarda só o sha256; uma por pessoa; gerar outro substitui. Nada de `anon` ou `authenticated` toca a tabela: só as funções abaixo (`SECURITY DEFINER`, `search_path` vazio), chamadas por `cliente.rpc` (app) ou `POST /rest/v1/rpc/<função>` com `apikey` e `Content-Type: application/json` (iPhone).
-
-| Função | Quem | Entrada | Saída |
-| --- | --- | --- | --- |
-| `widget_gerar_token()` | `authenticated` | nada | o código, uma vez (texto) |
-| `widget_revogar_token()` | `authenticated` | nada | nada |
-| `widget_tem_token()` | `authenticated` | nada | uma linha `{ tem, criado_em, usado_em }` |
-| `widget_resumo(p_token, p_hoje date = null)` | `anon`, `authenticated` | código; o "hoje" do aparelho (a até 2 dias do servidor, UTC) | `{ hoje, atrasadas, tarefas: [{ titulo, data, prioridade }] }`, até 8 tarefas atrasadas ou com data até hoje + 7 |
-| `widget_adicionar(p_token, p_titulo, p_data date = null)` | `anon`, `authenticated` | código; título de 1 a 300 caracteres sem controle; data de 2000 a 2100 | `{ ok, titulo, data }` |
-
-- Erros (`message`, SQLSTATE → HTTP): `token_invalido` (28000 → 403, único para qualquer código ruim), `data_invalida` e `titulo_invalido` (22023 → 400), `limite_por_hora` (PT429 → 429, 60 adições por hora por pessoa), `cota_excedida` (23514 → 400, a cota de sempre).
-- `widget_adicionar` grava um registro `item` com 23 campos (os de `itemBase`, menos `hora`, `prazo`, `noLista` e `noKanban`, que a normalização preenche ao chegar, mais `id` e `ordemLista`; `janelaId` `tarefas`, `coluna` `a-fazer`, id `tw` + 24 hexadecimais) em `public.registros`: passa pelos gatilhos e chega aos aparelhos pelo pull normal. Ativo = tipo `item`, sem lápide, sem `excluidoEm` e sem `feito`.
-- App: bloco "iPhone" na seção Conta de Ajustes (`conta.js`, só com conta). O código novo fica na variável do módulo até copiar, sair de Ajustes ou 10 minutos; nunca vai a `localStorage`.
 
 ## Google Calendar (opcional, `js/gcal.js`)
 

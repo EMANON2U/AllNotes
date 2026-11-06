@@ -76,8 +76,8 @@
     const cat = i.categoria && App.u.tem(App.estado.categorias, i.categoria) ? App.estado.categorias[i.categoria] : null;
     const lista = i.categoria ? i.categoria + (i.subcategoria ? ' · ' + i.subcategoria : '') : t('Sem categoria');
     const p = previsto(i), pg = pagoDe(i);
-    return `<li class="gs-linha ${i.pago ? 'paga' : ''}" data-id="${esc(i.id)}" role="button" tabindex="0" data-foco="l:${esc(i.id)}" style="--c:${cv(cat ? cat.cor : 'gray')}">
-      <div class="gs-tit"><div class="gs-nome">${esc(i.titulo || t('Sem título'))}</div>
+    return `<li class="gs-linha ${i.pago ? 'paga' : ''}" data-id="${esc(i.id)}" style="--c:${cv(cat ? cat.cor : 'gray')}">
+      <div class="gs-tit"><div class="gs-nome"><button type="button" class="gs-abrir" data-acao="abrir" data-id="${esc(i.id)}" data-foco="l:${esc(i.id)}">${esc(i.titulo || t('Sem título'))}</button></div>
         <div class="gs-sub"><span class="gs-lista"><i></i>${esc(lista)}</span>${i.data ? `<span aria-hidden="true"> · </span><span>${esc(rotuloData(i.data))}</span>` : ''}</div></div>
       <div class="gs-val ${p ? '' : 'nulo'}"><span class="gs-r">${esc(t('Previsto'))}</span>${esc(p ? faixa(p.min, p.max) : '—')}</div>
       <div class="gs-val ${pg == null ? 'nulo' : ''}"><span class="gs-r">${esc(t('Pago'))}</span>${esc(mostrarValor(pg))}</div>
@@ -165,9 +165,6 @@
       el.append(raiz);
       atual = { raiz };
       raiz.addEventListener('click', clicar);
-      raiz.addEventListener('keydown', ev => {
-        if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.gs-linha')) { ev.preventDefault(); ev.target.click(); }
-      });
       desenhar();
     }
   });
