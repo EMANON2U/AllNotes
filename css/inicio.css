@@ -20,6 +20,7 @@
 .ini-resumo strong { color: var(--fg); }
 
 /* botão "…" no canto superior direito */
+.ini-add:has(.ini-menu) { z-index: 50; } /* menu aberto acima dos widgets (hover 8, arrasto 30) */
 .ini-add { position: absolute; z-index: 5; top: clamp(10px, 1.6vw, 18px); right: clamp(10px, 1.6vw, 18px); display: flex; align-items: center; gap: 8px; }
 .ini-add > .ini-menu { top: calc(100% + 8px); }
 .ini-mais {
