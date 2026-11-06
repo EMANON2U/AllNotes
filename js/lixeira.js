@@ -18,18 +18,18 @@
   const diasRestantes = x => Math.max(0, PRAZO_DIAS - Math.floor(idade(x) / DIA));
   const excluidos = lista => lista.filter(x => x.excluidoEm).sort((a, b) => b.excluidoEm.localeCompare(a.excluidoEm));
 
-  function apagarJanela(id) {
+  // Apaga de vez vários de uma vez ({ tipo, id }): uma gravação por etapa, não por registro.
+  function apagarLote(alvos) {
+    const ids = { item: new Set(), projeto: new Set(), janela: new Set() };
+    for (const v of alvos) ids[v.tipo].add(v.id);
     // itens excluídos da janela saem junto; os ativos (criados em outro aparelho depois da exclusão) vão para 'tarefas'
-    App.estado.itens.filter(i => i.janelaId === id && !i.excluidoEm).forEach(i => App.itens.atualizar(i.id, { janelaId: 'tarefas', coluna: null }));
-    App.estado.itens = App.estado.itens.filter(i => i.janelaId !== id);
-    App.estado.janelas = App.estado.janelas.filter(j => j.id !== id);
+    if (ids.janela.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.janela.has(i.janelaId) && !i.excluidoEm).map(i => ({ id: i.id, patch: { janelaId: 'tarefas', coluna: null } })));
+    App.estado.itens = App.estado.itens.filter(i => !ids.item.has(i.id) && !ids.janela.has(i.janelaId));
+    App.estado.projetos = App.estado.projetos.filter(p => !ids.projeto.has(p.id));
+    App.estado.janelas = App.estado.janelas.filter(j => !ids.janela.has(j.id));
     App.salvar();
   }
-  const apagar = (tipo, id) => {
-    if (tipo === 'item') App.itens.apagar(id);
-    else if (tipo === 'projeto') App.projetos.apagar(id);
-    else apagarJanela(id);
-  };
+  const apagar = (tipo, id) => apagarLote([{ tipo, id }]);
   const restaurar = (tipo, id) => {
     if (tipo === 'item') App.itens.restaurar(id);
     else if (tipo === 'projeto') App.projetos.restaurar(id);
@@ -42,7 +42,7 @@
     for (const g of GRUPOS) for (const x of g.lista()) if (x.excluidoEm && idade(x) > PRAZO_DIAS * DIA) velhos.push({ tipo: g.tipo, id: x.id });
     if (!velhos.length) return 0;
     lote = true;
-    try { velhos.forEach(v => apagar(v.tipo, v.id)); } finally { lote = false; }
+    try { apagarLote(velhos); } finally { lote = false; }
     return velhos.length;
   }
 
@@ -117,7 +117,7 @@
       for (const g of GRUPOS) for (const x of g.lista()) if (x.excluidoEm) alvos.push({ tipo: g.tipo, id: x.id });
       atual.confirma = null;
       lote = true;
-      try { alvos.forEach(v => apagar(v.tipo, v.id)); } finally { lote = false; }
+      try { apagarLote(alvos); } finally { lote = false; }
       desenhar();
       App.toast(t('Lixeira esvaziada'));
       return;

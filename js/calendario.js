@@ -1,8 +1,7 @@
 /* Visão Calendário (#/calendario): grade do mês com as tarefas ativas que têm data, de todas as janelas. */
 (function () {
   'use strict';
-  const { esc, iso, hoje, icone } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars));
+  const { esc, iso, hoje, icone, T, movel } = App.u;
   const MAX_CHIPS = 3; // tarefas visíveis por dia no desktop; o resto vira "+N"
 
   let mes = null;   // 1º dia do mês mostrado
@@ -10,15 +9,22 @@
   let sel = null;   // dia aberto na lista abaixo da grade
   let atual = null; // { raiz }
 
-  const movel = () => window.matchMedia('(max-width: 720px)').matches;
   const primeiroDoMes = d => new Date(d.getFullYear(), d.getMonth(), 1);
   const comecoSemana = () => (App.idioma() === 'pt' ? 1 : 0); // segunda no português, domingo no inglês
   const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
 
-  function tarefasDoDia(dia) {
-    return App.ativos(App.estado.itens).filter(it => it.data === dia)
-      .sort((a, b) => (a.hora || '').localeCompare(b.hora || '') || (a.ordem || 0) - (b.ordem || 0));
+  let porDia = new Map(); // data -> tarefas ordenadas, montado uma vez por desenho
+  function agruparPorDia() {
+    const m = new Map();
+    for (const it of App.ativos(App.estado.itens)) {
+      if (!it.data) continue;
+      if (!m.has(it.data)) m.set(it.data, []);
+      m.get(it.data).push(it);
+    }
+    for (const lista of m.values()) lista.sort((a, b) => (a.hora || '').localeCompare(b.hora || '') || (a.ordem || 0) - (b.ordem || 0));
+    return m;
   }
+  const tarefasDoDia = dia => porDia.get(dia) || [];
   function corDe(it) {
     const c = it.categoria && App.u.tem(App.estado.categorias, it.categoria) ? App.estado.categorias[it.categoria].cor : null;
     return App.u.cv(c);
@@ -50,6 +56,7 @@
 
   function desenhar() {
     const raiz = atual.raiz;
+    porDia = agruparPorDia();
     const tinhaFoco = raiz.contains(document.activeElement);
     const ini = comecoSemana();
     const fmt = new Intl.DateTimeFormat(App.u.locale, { weekday: 'short' });
@@ -135,14 +142,14 @@
       sel = null;
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('keydown', teclar);
-      const esc2 = ev => { // Esc fecha o que estiver aberto: só a lista do dia, se nada mais (menu, folha) está por cima
-        if (!raiz.isConnected) { document.removeEventListener('keydown', esc2); return; }
-        if (ev.key !== 'Escape' || !sel || ev.defaultPrevented || document.querySelector('dialog[open], .menu-app')) return;
-        sel = null; desenhar();
-      };
-      document.addEventListener('keydown', esc2);
       desenhar();
     }
+  });
+  // Esc fecha o que estiver aberto: só a lista do dia, se nada mais (menu, folha) está por cima. Um só ouvinte para todas as renderizações.
+  document.addEventListener('keydown', ev => {
+    if (!atual || !atual.raiz.isConnected) return;
+    if (ev.key !== 'Escape' || !sel || ev.defaultPrevented || document.querySelector('dialog[open], .menu-app')) return;
+    sel = null; desenhar();
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();

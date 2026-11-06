@@ -4,7 +4,7 @@ dialog.lembrete {
   width: min(360px, calc(100vw - 32px)); max-width: none; max-height: none;
 }
 dialog.lembrete::backdrop {
-  background: var(--folha-veu, rgba(17, 17, 20, .35));
+  background: var(--folha-veu);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 .lembrete-card {

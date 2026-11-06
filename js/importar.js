@@ -1,15 +1,14 @@
 /* Importar tarefas de outros apps (CSV/TSV, Todoist, TickTick, Trello, Google Tasks, texto). Só adiciona; o arquivo é dado não confiável: só leitura, sem eval. */
 (function () {
   'use strict';
-  const { esc } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars));
+  const { esc, T } = App.u;
 
   const MAX_BYTES = 5 * 1024 * 1024, MAX_TAREFAS = 5000, MAX_TITULO = 300, MAX_NOTAS = 10000, MAX_CATEGORIA = 100;
   const PROIBIDAS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'].map(k => k.toLowerCase())); // comparadas em minúsculas
   const NOME_FORMATO = { csv: 'CSV', tsv: 'TSV', todoist: 'Todoist (CSV)', ticktick: 'TickTick (CSV)', trello: 'Trello (JSON)', google: 'Google Tasks (JSON)', texto: 'Texto simples' };
 
   // ---------- Limpeza de valores ----------
-  const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[_\-\s]+/g, ' ').trim();
+  const norm = s => App.u.norm(s).replace(/[_\-\s]+/g, ' ').trim();
   const str = v => typeof v === 'string' ? v : '';
   const limpaTitulo = v => str(v).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_TITULO);
   const limpaNotas = v => str(v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, MAX_NOTAS);

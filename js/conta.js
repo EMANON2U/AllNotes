@@ -28,7 +28,7 @@
   let tokenNovo = null, modoWidget = null, timerToken = null, seqWidget = 0;
   const PRAZO_TOKEN_NOVO = 10 * 60 * 1000; // ms que o código recém-gerado fica na tela
 
-  const T = (texto, vars) => App.u.esc(App.t(texto, vars));
+  const T = (texto, vars) => App.u.T(texto, vars); // App.u vem de core.js, que carrega depois: só dentro de função
   const ler = k => { try { return localStorage.getItem(k); } catch (err) { return null; } };
   const gravar = (k, v) => { try { localStorage.setItem(k, v); } catch (err) { /* sem armazenamento */ } };
   const tirar = k => { try { localStorage.removeItem(k); } catch (err) { /* sem armazenamento */ } };
@@ -190,7 +190,7 @@
     } catch (err) { falhaSessao = err; }
     limparUrl();
     cliente.auth.onAuthStateChange(aoMudarSessao);
-    App.on('sync:situacao', s => { mostrarSituacao(s); if (s === 'sincronizado') posPull(); });
+    App.on('sync:situacao', s => { mostrarSituacao(s); if (s === 'sincronizado') posPull().catch(console.error); });
     App.on('sync:cota', cheia => { // limite de registros ou de tamanho da conta: os dados seguem neste navegador, só não sobem
       if (cheia) App.toast(App.t('Limite da conta atingido: o que você criar agora fica só neste navegador, sem sincronizar.'), { ms: 12000 });
       if (secaoAjustes && secaoAjustes.isConnected && !modoAjustes) desenharConta();
@@ -292,7 +292,16 @@
   // Quem chamar enquanto a pergunta está aberta espera a resposta.
   function posPull() {
     if (!App.sync.jaSincronizou()) return Promise.resolve();
-    return posPullEmCurso || (posPullEmCurso = executarPosPull());
+    return posPullEmCurso || (posPullEmCurso = executarPosPull().catch(err => { posPullEmCurso = null; throw err; })); // falhou: a próxima chamada tenta de novo
+  }
+  // Compara versões '2026-11-02.4' parte a partir de números ('.10' vem depois de '.4'). Devolve <0, 0 ou >0.
+  function compararVersao(a, b) {
+    const pa = a.split(/[-.]/).map(Number), pb = b.split(/[-.]/).map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const d = (pa[i] || 0) - (pb[i] || 0);
+      if (d) return d;
+    }
+    return 0;
   }
   async function executarPosPull() {
     const anon = App.sync.anonimoPendente();
@@ -302,8 +311,8 @@
       let pend = null;
       try { pend = JSON.parse(bruto); } catch (err) { /* ignora */ }
       const atual = App.estado.perfil.aceite;
-      // versões são datas ISO: só um aceite pendente mais novo que o da conta o substitui
-      if (pend && typeof pend.versao === 'string' && (!atual || typeof atual.versao !== 'string' || pend.versao > atual.versao)) { App.estado.perfil.aceite = pend; App.salvar(); }
+      // versões são 'AAAA-MM-DD.n': só um aceite pendente mais novo que o da conta o substitui
+      if (pend && typeof pend.versao === 'string' && (!atual || typeof atual.versao !== 'string' || compararVersao(pend.versao, atual.versao) > 0)) { App.estado.perfil.aceite = pend; App.salvar(); }
       tirar(CHAVE_ACEITE);
     }
     // Só agora o estado da conta está completo: itens da Lixeira com mais de 30 dias saem do servidor, não só da tela.

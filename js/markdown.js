@@ -6,14 +6,12 @@
 
   Object.assign(App.I18N.en, {
     'Reproduzir vídeo do {nome}': 'Play {nome} video',
-    'Abrir no {nome}': 'Open on {nome}',
     'Tarefa concluída': 'Task done',
     'Tarefa pendente': 'Task not done',
     'Vídeo do {nome}': '{nome} video'
   });
 
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  const T = (texto, vars) => esc(App.t(texto, vars));
+  const { esc, T } = App.u;
 
   // Marcadores internos: tirados da entrada para o usuário não forjar um.
   const A = '\u0001', B = '\u0002';

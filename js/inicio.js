@@ -1,7 +1,7 @@
 /* Visão Início: dashboard personalizável (data e hora, semana, estatísticas, projetos em andamento). */
 (function () {
   'use strict';
-  const { esc, icone, hoje, iso, parse, cv, pastel, pl } = App.u;
+  const { esc, icone, hoje, iso, parse, cv, pastel, pl, T, movel, reduzMovimento: reduzido, pesoPrioridade: peso } = App.u;
 
   // Grade fina: COLS colunas fluidas × linhas de LINHA px. Posição e tamanho dos widgets em unidades da grade.
   const COLS = 48;
@@ -18,11 +18,9 @@
     projetos: { nome: 'Projetos em andamento', desc: 'Cartões com progresso', icone: 'projetos', tam: 'M', w: 32, h: 38, min: { w: 14, h: 20 } },
     fotos: { nome: 'Fotos', desc: 'Álbum com troca suave', icone: 'estrela', tam: 'P', w: 16, h: 32, min: { w: 12, h: 16 }, opcional: true } // opcional: fora do painel padrão
   };
-  const PESO = { alta: 0, media: 1, baixa: 2 };
-  // tipo, tamanho e prioridade vêm de dado salvo ou importado: só vale chave própria ('toString' e afins herdam de Object.prototype).
+  // tipo e tamanho vêm de dado salvo ou importado: só vale chave própria ('toString' e afins herdam de Object.prototype).
   const tipoDe = t => (typeof t === 'string' && Object.hasOwn(TIPOS, t) ? TIPOS[t] : null);
   const legado = t => (typeof t === 'string' && Object.hasOwn(LEGADO, t) ? LEGADO[t] : undefined);
-  const peso = p => (typeof p === 'string' && Object.hasOwn(PESO, p) ? PESO[p] : 3);
   const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
   Object.assign(App.I18N.en, {
@@ -59,7 +57,7 @@
   const sv = (p, w = 2) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const SETA_E = sv('<path d="m12 5-5 5 5 5"/>');
   const SETA_D = sv('<path d="m8 5 5 5-5 5"/>');
-  const ALCA = sv('<path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01" stroke-width="3"/>', 3);
+  const ALCA = icone('alca');
 
   // ---------- Estado da visão (só memória; o layout fica em App.estado.painel) ----------
   let atual = null, relogio = null;
@@ -70,11 +68,8 @@
   // Personalizar trabalha num rascunho em memória: nada do layout é gravado nem sincronizado antes de Concluir; sair de outro jeito descarta.
   let rascunho = null, instantaneo = '';
 
-  const reduzido = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const movel = () => window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
   const fmt = (dia, opc) => parse(dia).toLocaleDateString(App.u.locale, opc);
   const horaTxt = d => App.u.fmtHora(d, { seg: true });
   const fmtData = v => App.u.fmtData(v);
@@ -449,12 +444,17 @@
     const novo = novoId && conteudo.querySelector('.ini-w.entra');
     novoId = null;
     if (novo) novo.scrollIntoView({ block: 'nearest', behavior: reduzido() ? 'auto' : 'smooth' });
-    if (!reduzido()) conteudo.querySelectorAll('.ini-w').forEach(w => {
-      const r0 = antes.get(w.dataset.id);
-      if (!r0) return;
-      const r1 = w.getBoundingClientRect();
-      deslizar(w, r0.left - r1.left, r0.top - r1.top);
-    });
+    if (!reduzido()) {
+      // lê todas as posições novas antes de escrever qualquer transform: um layout só
+      const mudancas = [];
+      conteudo.querySelectorAll('.ini-w').forEach(w => {
+        const r0 = antes.get(w.dataset.id);
+        if (!r0) return;
+        const r1 = w.getBoundingClientRect();
+        mudancas.push([w, r0.left - r1.left, r0.top - r1.top]);
+      });
+      mudancas.forEach(([w, dx, dy]) => deslizar(w, dx, dy));
+    }
     if (aviso) { const m = aviso; aviso = ''; status.textContent = ''; setTimeout(() => { status.textContent = m; }, 50); }
   }
 
@@ -610,8 +610,7 @@
 
   // Do ponteiro ao retângulo encaixado; empurra os outros (sem compactar) e atualiza a pré-visualização.
   function previa(a) {
-    const gr = a.grade.getBoundingClientRect();
-    const px = a.x - gr.left - a.ox, py = a.y - gr.top - a.oy; // borda de referência, em px, relativa à grade
+    const px = a.x - a.gl - a.ox, py = a.y - (a.gt - window.scrollY) - a.oy; // borda de referência, em px, relativa à grade (posição da grade lida no início do gesto)
     const outros = a.base.filter(w => w.id !== a.id);
     const alvosX = outros.flatMap(o => [o.x, o.x + o.w]);
     const alvosY = outros.flatMap(o => [o.y, o.y + o.h]);
@@ -661,7 +660,8 @@
     const a = arrastando;
     if (!a) return;
     const dy = a.y < 70 ? -14 : a.y > window.innerHeight - 70 ? 14 : 0;
-    if (dy) { const y0 = window.scrollY; window.scrollBy(0, dy); if (window.scrollY !== y0 && a.moveu) previa(a); }
+    if (dy) { const y0 = window.scrollY; window.scrollBy(0, dy); if (window.scrollY !== y0 && a.moveu) a.sujo = true; }
+    if (a.sujo) { a.sujo = false; previa(a); } // a pré-visualização roda uma vez por quadro, não a cada pointermove
     a.raf = requestAnimationFrame(rolar);
   }
 
@@ -682,7 +682,8 @@
     // borda de referência do ponteiro: no 'mover' o canto de cima à esquerda; no 'redim' a própria borda arrastada (o outro eixo não conta)
     const refX = modo === 'mover' || borda.includes('w') ? eu.x : eu.x + eu.w, refY = modo === 'mover' || borda.includes('n') ? eu.y : eu.y + eu.h;
     const a = arrastando = {
-      modo, borda, el, ctl, grade, id: eu.id, base, eu: { ...eu }, cw, gap, prev: base, alvo: eu, raf: 0, fim: false, moveu: false,
+      modo, borda, el, ctl, grade, id: eu.id, base, eu: { ...eu }, cw, gap, prev: base, alvo: eu, raf: 0, fim: false, moveu: false, sujo: false,
+      gl: gr.left, gt: gr.top + window.scrollY,
       ox: gx - refX * cw, oy: gy - refY * LINHA, x: ev.clientX, y: ev.clientY,
       els: new Map([...grade.children].filter(c => c.classList.contains('ini-w')).map(c => [c.dataset.id, c])),
       fantasma: null, guias: document.createElement('div')
@@ -701,12 +702,13 @@
     el.classList.add(modo === 'mover' ? 'arrastando' : 'redimensionando');
     atual.raiz.classList.add('arrastando-ativo');
     atual.raiz.style.cursor = modo === 'mover' ? 'grabbing' : getComputedStyle(ctl).cursor;
-    const mover = e => { a.x = e.clientX; a.y = e.clientY; a.moveu = true; previa(a); };
+    const mover = e => { a.x = e.clientX; a.y = e.clientY; a.moveu = true; a.sujo = true; };
     const tecla = e => { if (e.key === 'Escape') encerrar(true); };
     const encerrar = cancelar => {
       if (a.fim) return;
       a.fim = true;
       cancelAnimationFrame(a.raf);
+      if (!cancelar && a.sujo) { a.sujo = false; previa(a); } // o último movimento ainda não passou por um quadro
       ctl.removeEventListener('pointermove', mover);
       ctl.removeEventListener('pointerup', soltar);
       ctl.removeEventListener('pointercancel', cancelado);

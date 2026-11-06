@@ -1,13 +1,12 @@
 /* Atalhos de teclado: Esc, N, /, 1 a 9, K e ?. Nada dispara enquanto se digita, com a folha aberta ou com Ctrl, Alt ou Cmd. */
 (function () {
   'use strict';
-  const { esc } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars));
+  const { esc, T } = App.u;
 
   Object.assign(App.I18N.en, {
     'Fecha o que estiver aberto (menu, folha ou pop-up)': 'Closes whatever is open (menu, sheet or pop-up)',
     'Nova tarefa (ou novo projeto, numa janela de projetos)': 'New task (or new project, in a projects window)',
-    'Buscar': 'Search', 'Trocar para a janela de mesmo número': 'Switch to the window with that number',
+    'Trocar para a janela de mesmo número': 'Switch to the window with that number',
     'Alternar entre Lista e Kanban': 'Toggle between List and Kanban', 'Mostrar a lista de atalhos': 'Show the shortcut list', 'Fechar': 'Close'
   });
 

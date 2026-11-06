@@ -1,13 +1,10 @@
 /* Visão lista de uma janela de itens (tarefas e janelas custom). */
 (function () {
   'use strict';
-  const { esc, icone, dias, hoje, iso, faixa, cv, norm, pl } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
+  const { esc, icone, dias, hoje, iso, faixa, cv, norm, pl, T, reduzMovimento, alfa, pesoPrioridade: peso } = App.u;
 
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
-  const PESO = { alta: 0, media: 1, baixa: 2, nenhuma: 3 };
-  const peso = p => (Object.hasOwn(PESO, p) ? PESO[p] : PESO.nenhuma); // prioridade vem de dado salvo
-  const ALCA = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="7.5" cy="5" r="1.4"/><circle cx="12.5" cy="5" r="1.4"/><circle cx="7.5" cy="10" r="1.4"/><circle cx="12.5" cy="10" r="1.4"/><circle cx="7.5" cy="15" r="1.4"/><circle cx="12.5" cy="15" r="1.4"/></svg>';
+  const ALCA = icone('alca');
   const FILTROS = [
     { id: 'todas', nome: 'Todas', f: () => true },
     { id: 'hoje', nome: 'Hoje', f: i => !i.feito && i.data && dias(i.data) === 0 },
@@ -23,12 +20,10 @@
     return `<nav class="migalhas" aria-label="${T('Você está em')}">${pai ? `<a href="${esc(pai)}">${nome}</a>` : `<span>${nome}</span>`}<span class="sep" aria-hidden="true">/</span><span aria-current="page">${T(nomeVisao)}</span></nav>`;
   };
   const lembrar = v => App.lembrarVisao(v);
-  const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const estados = Object.create(null);
   let atual = null;
   const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set(), menuSd: false });
-  const alfa = (a, b) => a.localeCompare(b, App.u.locale);
 
   // Valores de data/hora são ISO: mais recente primeiro. Empates caem na ordem manual.
   const ORDENS_SD = [
@@ -87,15 +82,18 @@
       quando = `<span class="quando ${i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${esc(rotulo)}</span>`;
     }
     const prazo = App.u.etiquetaPrazo(i);
-    const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
-    const col = i.noKanban && j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
     const cat = i.categoria && App.u.tem(e.categorias, i.categoria) ? e.categorias[i.categoria] : null;
-    const meta = i.categoria ? [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`] : [];
-    if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
-    if (i.pago) meta.push(`<span>${T('Pago')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
-    if (proj) meta.push(`<span>${T('Projeto: {nome}', { nome: proj.nome })}</span>`);
-    if (col) meta.push(`<span>${esc(App.u.nomeColuna(j, col))}</span>`);
-    if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
+    const metaDe = () => { // só a linha aberta mostra a meta
+      const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
+      const col = i.noKanban && j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
+      const meta = i.categoria ? [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`] : [];
+      if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
+      if (i.pago) meta.push(`<span>${T('Pago')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
+      if (proj) meta.push(`<span>${T('Projeto: {nome}', { nome: proj.nome })}</span>`);
+      if (col) meta.push(`<span>${esc(App.u.nomeColuna(j, col))}</span>`);
+      if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
+      return meta.join('');
+    };
     return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${esc(i.id)}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(cat ? cat.cor : j.cor)}">
       ${ordenavel ? `<span class="alca" data-alca title="${T('Arraste para reordenar')}">${ALCA}</span>` : ''}
       <button type="button" class="check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
@@ -105,7 +103,7 @@
           ${quando || prazo ? `<div class="quando-linha">${quando}${prazo}</div>` : ''}
         </div>
         ${aberta ? `<div class="detalhes">
-          <div class="meta">${meta.join('')}</div>
+          <div class="meta">${metaDe()}</div>
           ${i.notas ? `<div class="notas md">${App.md.html(i.notas)}</div>` : ''}
           ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}" data-acao="sub" data-n="${n}" aria-pressed="${!!s.feito}"><span class="mini">${icone('check')}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
           <div class="acoes">
@@ -250,11 +248,11 @@
     const final = grupo.map(i => (movidos.has(i) ? novos[k++] : i));
     atual.reordenando = true;
     try {
-      final.forEach((it, n) => { if (it.ordemLista !== n + 1) App.itens.atualizar(it.id, { ordemLista: n + 1 }); });
+      App.itens.atualizarLote(final.map((it, n) => ({ it, ordemLista: n + 1 })).filter(p => p.it.ordemLista !== p.ordemLista)
+        .map(p => ({ id: p.it.id, patch: { ordemLista: p.ordemLista } })));
     } finally { atual.reordenando = false; }
     desenhar();
   }
-  const idsDaLista = ul => [...ul.querySelectorAll(':scope > .tarefa')].map(li => li.dataset.id);
 
   // Arrastar pela alça (mouse e toque). Nada muda de lugar no DOM durante o arraste: a linha segue o ponteiro,
   // as outras deslizam (transform, estilo FLIP) para abrir espaço e um marcador suave mostra onde ela vai cair.
@@ -369,7 +367,7 @@
     if (acao === 'reabrir-todas') {
       const ids = feitasVisiveis().map(i => i.id);
       atual.reordenando = true;
-      try { ids.forEach(id => App.itens.atualizar(id, { feito: false })); } finally { atual.reordenando = false; }
+      try { App.itens.atualizarLote(ids.map(id => ({ id, patch: { feito: false } }))); } finally { atual.reordenando = false; }
       return desenhar();
     }
     if (!item) return;

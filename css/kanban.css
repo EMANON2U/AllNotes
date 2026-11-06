@@ -17,7 +17,7 @@
   transition: box-shadow var(--dur) var(--ease);
 }
 .kb-col.alvo { box-shadow: 0 0 0 2px var(--acento); }
-.kb-col-topo { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 8px 8px 14px; }
+.kb-col-topo { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 8px 8px 14px; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .kb-ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
 .kb-col-nome { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: var(--trk-texto); overflow-wrap: anywhere; }
 .kb-n { flex: none; font-size: var(--t-xs); color: var(--fg2); font-variant-numeric: tabular-nums; }
@@ -101,7 +101,6 @@
 .kb-em-arraste .kb-cartao:not(.arrastando), .kb-em-arraste .kb-fantasma { transition: transform var(--dur) var(--ease); }
 
 /* Arraste de coluna: pega-se pelo cabeçalho; a coluna sai do fluxo e segue o ponteiro, o marcador guarda o lugar */
-.kb-col-topo { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .kb-col-topo .kb-renome { cursor: text; user-select: text; -webkit-user-select: text; }
 .kb-col-topo button { cursor: pointer; }
 .kb-col-topo .kb-alca { cursor: grab; }

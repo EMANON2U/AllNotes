@@ -45,7 +45,7 @@
     gravarMeta(m, true);
   }
   const partir = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
-  const ms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
+  const ms = s => App.u.ms(s); // App.u vem de core.js, que carrega depois deste arquivo: só dentro de função
 
   // ---------- Situação ----------
   function definir(s) {
@@ -177,7 +177,7 @@
   // Marca o que subiu. Linha que voltou com data menor: o banco corrigiu relógio adiantado.
   // Lápide que não voltou: o banco tem versão mais nova, ela chega no pull. Registro que não voltou: devolve a chave para resolverFaltantes, e ele continua na fila até lá.
   function confirmar(lote, voltaram) {
-    const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [];
+    const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [], carimbos = [];
     const volta = new Map(voltaram.map(l => [`${l.tipo}:${l.id}`, l]));
     for (const l of lote) {
       const atual = mapa.get(l.k), v = volta.get(l.k);
@@ -191,8 +191,9 @@
       if (!v) { faltam.push(l.k); continue; }
       pend.delete(l.k);
       delete m.rejeitados[l.k];
-      if (ms(v.atualizado_em) !== ms(l.atualizado_em)) App.registros.carimbar(l.k, new Date(ms(v.atualizado_em)).toISOString());
+      if (ms(v.atualizado_em) !== ms(l.atualizado_em)) carimbos.push([l.k, new Date(ms(v.atualizado_em)).toISOString()]);
     }
+    App.registros.carimbar(carimbos);
     m.pendentes = [...pend];
     gravarMeta(m);
     return faltam;
@@ -226,6 +227,7 @@
     }
     const mapa = App.registros.mapa(), doBanco = [];
     let reenviar = false;
+    const carimbos = [];
     for (const k of chaves) {
       const s = achadas.get(k), r = mapa.get(k);
       if (!s || !r) continue; // sem linha no banco, ou apagado aqui no meio do caminho: segue na fila / a lápide cuida
@@ -233,9 +235,10 @@
       const n = (tentativas.get(k) || 0) + 1;
       tentativas.set(k, n);
       if (n > MAX_TENTATIVAS) { conflito = true; continue; }
-      App.registros.carimbar(k, new Date(Math.max(Date.now(), ms(s.atualizado_em) + 1)).toISOString());
+      carimbos.push([k, new Date(Math.max(Date.now(), ms(s.atualizado_em) + 1)).toISOString()]);
       reenviar = true;
     }
+    App.registros.carimbar(carimbos);
     if (doBanco.length && mesclar(doBanco)) redesenhar();
     if (reenviar) querEnviar = true;
   }
@@ -347,7 +350,14 @@
       if (ev.key === chave && App.registros.recarregar()) redesenhar();
     });
     // Aba que ficou parada ou oculta pode ter perdido eventos 'storage': ao voltar, relê o estado se o disco mudou.
-    const aoVoltar = () => { if (App.registros.recarregar()) redesenhar(); pedir(true); };
+    // focus e visibilitychange chegam juntos: os dois no mesmo segundo viram um pull só.
+    let ultimaVolta = 0;
+    const aoVoltar = () => {
+      if (App.registros.recarregar()) redesenhar();
+      if (Date.now() - ultimaVolta < 1000) return;
+      ultimaVolta = Date.now();
+      pedir(true);
+    };
     window.addEventListener('focus', aoVoltar);
     window.addEventListener('online', () => pedir(true));
     window.addEventListener('offline', () => definir('offline'));

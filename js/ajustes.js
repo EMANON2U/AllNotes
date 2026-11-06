@@ -1,8 +1,7 @@
 /* Ajustes: página com menu de seções, aparência livre, categorias, seletor de ícone e cor livre. Carrega antes de app.js. */
 (function () {
   'use strict';
-  const { esc, icone, hoje } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
+  const { esc, icone, hoje, T } = App.u;
 
   Object.assign(App.I18N.en, {
     'Notas do Vault': 'Vault notes',
@@ -10,13 +9,13 @@
     'Imediatamente': 'Immediately',
     'Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.': 'With “Immediately”, the Vault locks as soon as you leave the screen, switch tab or switch window.',
     'Aparência': 'Appearance', 'Automático': 'Automatic', 'Claro': 'Light', 'Escuro': 'Dark',
-    'Seções de Ajustes': 'Settings sections', 'Conta': 'Account', 'Categorias': 'Categories', 'Workspace': 'Workspace',
-    'Tarefas e lembretes': 'Tasks and reminders', 'Atalhos': 'Shortcuts', 'Idioma e região': 'Language and region', 'Dados': 'Data', 'Legal': 'Legal',
+    'Seções de Ajustes': 'Settings sections', 'Workspace': 'Workspace',
+    'Atalhos': 'Shortcuts', 'Legal': 'Legal',
     'Sem conta: seus dados ficam só neste navegador.': 'No account: your data stays only in this browser.',
     // Aparência
-    'Tema': 'Theme', 'Personalizar': 'Customize', 'Cor de destaque': 'Accent color', 'Cor de fundo': 'Background color', 'Cor de superfície': 'Surface color',
-    'Cor em hexadecimal': 'Color in hexadecimal', 'Escolher cor': 'Pick color', 'Use o formato #RRGGBB.': 'Use the #RRGGBB format.',
-    'Cantos': 'Corners', 'Densidade': 'Density', 'Compacta': 'Compact', 'Padrão': 'Default', 'Ampla': 'Roomy', 'Intensidade do vidro': 'Glass intensity',
+    'Tema': 'Theme', 'Cor de destaque': 'Accent color', 'Cor de fundo': 'Background color', 'Cor de superfície': 'Surface color',
+    'Escolher cor': 'Pick color',
+    'Cantos': 'Corners', 'Densidade': 'Density', 'Compacta': 'Compact', 'Ampla': 'Roomy', 'Intensidade do vidro': 'Glass intensity',
     'Fonte': 'Font', 'Fonte do sistema': 'System font', 'Serifada': 'Serif', 'Monoespaçada': 'Monospace', 'Arredondada': 'Rounded', 'Humanista': 'Humanist',
     'Restaurar padrão': 'Restore defaults', 'Aparência restaurada': 'Appearance restored',
     'Texto com contraste abaixo de AA (4,5:1):': 'Text contrast below AA (4.5:1):',
@@ -25,8 +24,8 @@
     'texto sobre a cor de destaque': 'text on the accent color',
     // Categorias
     'Crie, renomeie, mude a cor e o ícone, reordene ou exclua. Vale para todas as janelas.': 'Create, rename, change color and icon, reorder or delete. Applies to every window.',
-    'Nova categoria': 'New category', 'Editar categoria': 'Edit category', 'Nome da categoria': 'Category name', 'Ícone': 'Icon', 'Cor': 'Color',
-    'Subir': 'Move up', 'Descer': 'Move down', 'Editar': 'Edit', 'Excluir': 'Delete', 'Excluir categoria': 'Delete category',
+    'Editar categoria': 'Edit category',
+    'Subir': 'Move up', 'Descer': 'Move down', 'Excluir categoria': 'Delete category',
     'Nenhuma categoria ainda.': 'No categories yet.',
     'Já existe uma categoria com esse nome.': 'A category with that name already exists.',
     'Excluir a categoria “{nome}”?': 'Delete the category “{nome}”?',
@@ -40,18 +39,16 @@
     'Ícone da biblioteca': 'Library icon', 'Emoji': 'Emoji', 'Imagem PNG ou JPEG': 'PNG or JPEG image', 'Sem ícone próprio': 'No custom icon',
     'Emoji inválido.': 'Invalid emoji.', 'Só imagens PNG ou JPEG.': 'Only PNG or JPEG images.', 'A imagem é grande demais.': 'The image is too large.',
     'Não foi possível ler a imagem.': 'Could not read the image.',
-    'Cor livre': 'Free color', 'Cor em hexadecimal, como #3A7BFF': 'Color in hexadecimal, like #3A7BFF',
-    'Janela': 'Window', 'Lista': 'List', 'Estrela': 'Star', 'Casa': 'Home', 'Livro': 'Book', 'Coração': 'Heart', 'Carrinho': 'Cart', 'Maleta': 'Briefcase', 'Raio': 'Bolt',
+    'Lista': 'List',
     'Carro': 'Car', 'Pessoas': 'People', 'Saúde': 'Health', 'Chip': 'Chip', 'Etiqueta': 'Tag', 'Sino': 'Bell', 'Marcador': 'Marker', 'Sol': 'Sun', 'Dinheiro': 'Money',
     // Workspace, Atalhos, Legal
     'Barra lateral': 'Sidebar', 'Flexível: aparece ao chegar na borda': 'Flexible: appears at the edge', 'Fixa: sempre visível': 'Fixed: always visible',
     'Travas do workspace': 'Workspace locks', 'Atalhos de teclado': 'Keyboard shortcuts',
     'Os atalhos não funcionam enquanto você digita num campo.': 'Shortcuts do not work while you are typing in a field.',
-    'Termos de Uso': 'Terms of Use', 'Política de Privacidade': 'Privacy Policy', 'Abre em outra aba.': 'Opens in another tab.',
+    'Abre em outra aba.': 'Opens in another tab.',
     // Formulário de janela
     'Habilitar Kanban': 'Enable Kanban',
-    'Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.': 'When off, the window loses its Kanban and the List/Kanban switch. Nothing is deleted.',
-    'Perfil': 'Profile'
+    'Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.': 'When off, the window loses its Kanban and the List/Kanban switch. Nothing is deleted.'
   });
 
   // ---------- Aparência livre: tudo por variáveis CSS no <html>, guardado em prefs (ap*) ----------
@@ -85,6 +82,13 @@
   const alfaVidro = (g, a0, k, piso) => Math.min(1, Math.max(piso, a0 + (.5 - g) * k));
   const glassG = p => (Number.isFinite(p.apVidro) && p.apVidro >= 0 && p.apVidro <= 100 ? p.apVidro / 100 : .5);
   const vidroOk = !!(window.CSS && CSS.supports && (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)')));
+  let metaMexida = false; // o theme-color está com a cor de fundo livre
+  // aplicarTema (tema-inicial.js) regrava o theme-color com o --bg padrão: depois dele, a cor de fundo livre volta ao meta.
+  function metaFundo() {
+    const fundo = App.u.hex(((App.estado && App.estado.prefs) || {}).apFundo);
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (fundo && meta) meta.setAttribute('content', fundo);
+  }
   function aplicarAparencia() {
     const p = (App.estado && App.estado.prefs) || {};
     const sig = JSON.stringify(CHAVES_AP.map(k => p[k]));
@@ -105,11 +109,8 @@
       def('--sobre-acento', sobre); def('--sobre-furta', sobre);
       def('--furta', `linear-gradient(120deg, color-mix(in srgb, ${cor} 75%, var(--pink)) 0%, ${cor} 45%, color-mix(in srgb, ${cor} 75%, var(--blue)) 100%)`);
     }
-    if (fundo) {
-      def('--bg', fundo);
-      const meta = document.querySelector('meta[name=theme-color]');
-      if (meta) meta.setAttribute('content', fundo);
-    }
+    if (fundo) { def('--bg', fundo); metaFundo(); metaMexida = true; }
+    else if (metaMexida) { metaMexida = false; if (window.aplicarTema) window.aplicarTema(p.tema); } // fundo livre saiu: o theme-color volta ao do tema
     const g = glassG(p);
     if (sup) { // sem backdrop-filter, as superfícies ficam sólidas (como no CSS base); com ele, a opacidade segue a intensidade do vidro
       for (const [nome, a0, k, piso] of VIDRO) def(nome, vidroOk ? `color-mix(in srgb, ${sup} ${Math.round(alfaVidro(g, a0, k, piso) * 100)}%, transparent)` : sup);
@@ -145,7 +146,7 @@
     for (const [rotulo, a, b] of pares) { const r = razao(a, b); if (r < 4.5) ruins.push({ rotulo, r }); }
     return ruins;
   }
-  App.aparencia = { aplicar: aplicarAparencia, avisos: avisosContraste, chaves: CHAVES_AP };
+  App.aparencia = { aplicar: aplicarAparencia, avisos: avisosContraste, chaves: CHAVES_AP, meta: metaFundo };
   aplicarAparencia();
   App.on('mudou', aplicarAparencia);
 

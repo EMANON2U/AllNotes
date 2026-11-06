@@ -3,8 +3,7 @@
    Início e Kanban pedem o botão a App.travas.html() e consultam App.travas.layout() / cards(). */
 (function () {
   'use strict';
-  const { esc, icone } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars));
+  const { esc, icone, T } = App.u;
 
   Object.assign(App.I18N.en, {
     'Travas': 'Locks',
@@ -13,8 +12,6 @@
     'Mantém widgets e colunas no lugar.': 'Keeps widgets and columns in place.',
     'Mantém cards e tarefas no lugar.': 'Keeps cards and tasks in place.',
     'Nesta janela: {nome}': 'In this window: {nome}',
-    'Layout travado': 'Layout locked',
-    'Cards travados': 'Cards locked',
     'Destrave o layout no cadeado para personalizar': 'Unlock the layout with the padlock to customize',
     'Travas por área': 'Locks per area',
     'Cada janela tem as suas travas.': 'Each window has its own locks.',
@@ -38,9 +35,9 @@
   // Só chave própria de prefs.travas vale ('toString', '__proto__' etc. herdam de Object.prototype).
   const registro = escopo => {
     const t = App.estado && App.estado.prefs && App.estado.prefs.travas;
-    return typeof escopo === 'string' && t && typeof t === 'object' && Object.hasOwn(t, escopo) ? t[escopo] : null;
+    return t && typeof t === 'object' && App.u.tem(t, escopo) ? t[escopo] : null;
   };
-  const ler = (k, escopo = escopoAtual()) => { const r = registro(escopo); return !!r && Object.hasOwn(r, k) && r[k] === true; };
+  const ler = (k, escopo = escopoAtual()) => { const r = registro(escopo); return !!r && App.u.tem(r, k) && r[k] === true; };
 
   // Travas que fazem sentido na área: o Início só tem layout (nada nele usa cards); janela sem Kanban não tem colunas para travar.
   function aplicaveis(escopo = escopoAtual()) {
@@ -51,7 +48,7 @@
   }
 
   const rotulo = k => (k === 'layout' ? 'Travar layout' : 'Travar cards');
-const descricao = k => (k === 'layout' ? 'Mantém widgets e colunas no lugar.' : 'Mantém cards e tarefas no lugar.');
+  const descricao = k => (k === 'layout' ? 'Mantém widgets e colunas no lugar.' : 'Mantém cards e tarefas no lugar.');
 
   const menuHtml = () => {
     const escopo = escopoAtual();
@@ -93,7 +90,7 @@ const descricao = k => (k === 'layout' ? 'Mantém widgets e colunas no lugar.' :
     const velho = App.estado.prefs.travas;
     const mapa = {};
     if (velho && typeof velho === 'object') for (const e of Object.keys(velho)) if (Object.hasOwn(velho, e)) Object.defineProperty(mapa, e, { value: { ...velho[e] }, enumerable: true, writable: true, configurable: true });
-    const reg = Object.hasOwn(mapa, escopo) ? mapa[escopo] : { layout: false, cards: false };
+    const reg = App.u.tem(mapa, escopo) ? mapa[escopo] : { layout: false, cards: false };
     reg[k] = !!valor;
     Object.defineProperty(mapa, escopo, { value: reg, enumerable: true, writable: true, configurable: true });
     App.estado.prefs.travas = App.u.travasLimpas(mapa);
@@ -108,6 +105,8 @@ const descricao = k => (k === 'layout' ? 'Mantém widgets e colunas no lugar.' :
     return [{ id: 'inicio', nome: nomeDe('inicio'), aplica: aplicaveis('inicio') }]
       .concat(js.map(j => ({ id: j.id, nome: App.u.nomeJanela(j), aplica: aplicaveis(j.id) })));
   }
+
+  App.on('rota', () => { aberto = false; }); // o menu não passa para a página nova
 
   document.addEventListener('click', ev => {
     const el = ev.target.closest && ev.target.closest('[data-travas]');

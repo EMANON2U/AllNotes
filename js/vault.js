@@ -4,8 +4,7 @@
    Chave, senha e texto aberto só ficam na memória deste arquivo, nunca em App.estado, armazenamento, URL, log ou fila. Formato validado em core.js. */
 (function () {
   'use strict';
-  const { esc, icone } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars));
+  const { esc, icone, T } = App.u;
 
   Object.assign(App.I18N.en, {
     'Vault': 'Vault',
@@ -38,8 +37,6 @@
     'Nova nota': 'New note',
     'Editar nota': 'Edit note',
     'Buscar nas notas': 'Search notes',
-    'Título': 'Title',
-    'Sem título': 'Untitled',
     'Escreva em Markdown…': 'Write in Markdown…',
     'Nenhuma nota ainda.': 'No notes yet.',
     'Nada encontrado.': 'Nothing found.',
@@ -48,7 +45,6 @@
     'A nota é grande demais para o Vault.': 'The note is too large for the Vault.',
     'Nota salva.': 'Note saved.',
     'Nota apagada.': 'Note deleted.',
-    'Apagar': 'Delete',
     'Apagar esta nota para sempre? Ela não vai para a Lixeira.': 'Delete this note forever? It does not go to the Trash.',
     'Exportações e backups levam só o texto cifrado destas notas.': 'Exports and backups carry only the ciphertext of these notes.',
     'Trocar senha': 'Change passphrase',
@@ -99,7 +95,7 @@
   let chave = null, saltAtual = null, iterAtual = null, geracao = 0; // geracao muda a cada travada: quem esperava um await desiste
   const cache = new Map(); // id -> { iv, ct, titulo, texto }, { iv, ct, erro: true } ou { iv, ct, antiga: true } (salva com outra senha)
   const folhas = new Map(); // dialog -> { id, titulo0, texto0, ler } da nota aberta; {} para a folha de trocar senha
-  let raiz = null, busca = '', apagando = 0, apagandoNota = null, senhaAntigaPara = null, ocupado = false, seqLista = 0, avisouRecusa = false; // apagando: 0 fechado, 1 palavra (e senha), 2 confirmação final
+  let raiz = null, busca = '', apagando = 0, apagandoNota = null, senhaAntigaPara = null, ocupado = false, seqLista = 0, sigLista = null, avisouRecusa = false; // apagando: 0 fechado, 1 palavra (e senha), 2 confirmação final
   let tentativas = 0, esperaAte = 0, ultimoUso = 0, timerTrava = null, limiteTeste = 0;
 
   // ---------- Criptografia ----------
@@ -308,6 +304,7 @@
           <p class="subtitulo">${T('Exportações e backups levam só o texto cifrado destas notas.')}</p>
           <div class="ajustes-acoes"><button type="button" class="botao" data-vault="trocar">${T('Trocar senha')}</button></div></section>
         ${secaoApagar()}`;
+      sigLista = null; // <ul> novo e vazio: tem de desenhar
       atualizarLista();
       return;
     }
@@ -331,6 +328,10 @@
     }
     const vivas = new Set(ativas.map(n => n.id));
     for (const id of cache.keys()) if (!vivas.has(id)) cache.delete(id);
+    // Todo 'mudou' (pull, lembrete, Google Calendar) passa por aqui: sem mudança nas notas, na busca ou nos avisos, não recria a lista (e não tira o foco de Apagar/Cancelar).
+    const sig = JSON.stringify([ativas.map(n => [n.id, n.iv, n.ct, n.atualizadoEm]), busca, apagandoNota, senhaAntigaPara]);
+    if (sig === sigLista) return;
+    sigLista = sig;
     desenharLista();
   }
   function desenharLista() {

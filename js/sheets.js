@@ -1,8 +1,7 @@
 /* Folhas (modais) estilo iOS: item, projeto, janela. */
 (function () {
   'use strict';
-  const { esc, icone, cv, hoje } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
+  const { esc, icone, cv, hoje, T, alfa } = App.u;
 
   // Folha genérica: Cancelar · título · Salvar. `titulo` e `salvar` chegam já traduzidos. aoSalvar(form) devolve false para manter aberta.
   App.folha = function (opc) {
@@ -34,18 +33,16 @@
         if (campo) campo.focus({ preventScroll: true });
         return;
       }
-      if (!box) {
-        box = document.createElement('div');
-        box.className = 'folha-confirma';
-        box.setAttribute('role', 'alertdialog');
-        box.setAttribute('aria-label', App.t('Descartar alterações?'));
-        box.innerHTML = `<p>${T('Descartar alterações?')}</p>
-          <div><button type="button" class="link perigo" data-descartar>${T('Descartar')}</button>
-          <button type="button" class="link forte" data-continuar>${T('Continuar editando')}</button></div>`;
-        dlg.querySelector('.folha-topo').after(box);
-        box.querySelector('[data-descartar]').addEventListener('click', () => dlg.close());
-        box.querySelector('[data-continuar]').addEventListener('click', () => box.remove());
-      }
+      box = document.createElement('div');
+      box.className = 'folha-confirma';
+      box.setAttribute('role', 'alertdialog');
+      box.setAttribute('aria-label', App.t('Descartar alterações?'));
+      box.innerHTML = `<p>${T('Descartar alterações?')}</p>
+        <div><button type="button" class="link perigo" data-descartar>${T('Descartar')}</button>
+        <button type="button" class="link forte" data-continuar>${T('Continuar editando')}</button></div>`;
+      dlg.querySelector('.folha-topo').after(box);
+      box.querySelector('[data-descartar]').addEventListener('click', () => dlg.close());
+      box.querySelector('[data-continuar]').addEventListener('click', () => box.remove());
       box.querySelector('[data-continuar]').focus();
     };
     dlg.addEventListener('cancel', e => {
@@ -73,7 +70,7 @@
   const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${T(rotulo)}</span>${ctl}</label>`;
   const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}">${esc(v || '')}</textarea></label>`;
   // Campo de notas em Markdown: o textarea continua sendo o editor; Prévia mostra App.md.html do que está digitado.
-  Object.assign(App.I18N.en, { 'Editar': 'Edit', 'Prévia': 'Preview', 'Nada para mostrar.': 'Nothing to show.' });
+  Object.assign(App.I18N.en, { 'Prévia': 'Preview', 'Nada para mostrar.': 'Nothing to show.' });
   const areaNotas = (nome, ph, v) => `<div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>${area(nome, ph, v)}<div class="notas md md-previa" data-md-previa hidden></div>`;
   function ligarPrevia(dlg) {
     const troca = dlg.querySelector('.md-troca'), ta = dlg.querySelector('textarea[name="notas"]'), box = dlg.querySelector('[data-md-previa]');
@@ -88,7 +85,6 @@
       ta.closest('label').hidden = prev;
     });
   }
-  const alfa = (a, b) => String(a).localeCompare(String(b), App.u.locale);
   const num = v => v === '' || v == null ? null : Number(v);
   // Nomes das cores e dos ícones (os ids são internos; o texto visível é traduzido)
   const NOME_COR = { blue: 'Azul', indigo: 'Índigo', purple: 'Roxo', pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', yellow: 'Amarelo', green: 'Verde', teal: 'Verde-água', gray: 'Cinza' };
@@ -127,7 +123,7 @@
   // O valor fica num <input type=hidden> (atributos extras vão nele); o popover o preenche e dispara input + change.
   // A cor escolhida aparece no swatch como selecionada e vale mais que a paleta; o valor passa por App.u.hex antes de ser usado.
   // `maisSwatch` também serve ao Ajustes > Aparência (rotulo = nome acessível do botão).
-  Object.assign(App.I18N.en, { 'Mais cores': 'More colors', 'Padrão': 'Default', 'Saturação e brilho': 'Saturation and brightness', 'Matiz': 'Hue',
+  Object.assign(App.I18N.en, { 'Mais cores': 'More colors', 'Saturação e brilho': 'Saturation and brightness', 'Matiz': 'Hue',
     'Cores recentes': 'Recent colors', 'Aplicar': 'Apply', 'Escolher cor': 'Pick color', 'Cor atual': 'Current color' });
   const maisSwatch = (hex, base, attrs = '', rotulo = '') => {
     const h = App.u.hex(hex);
@@ -159,10 +155,12 @@
     el.remove();
     if (devolverFoco && ancora.isConnected) ancora.focus({ preventScroll: true });
   };
+  // Cor inicial do "Mais cores": o --blue do tema atual (base.css), em #rrggbb.
+  const azulDoTema = () => App.u.hex(getComputedStyle(document.documentElement).getPropertyValue('--blue'));
   // Abre o popover junto de `ancora`. aoAplicar(hex) só roda em Aplicar/Enter. Dentro de uma folha modal o popover mora na própria folha (o resto da página fica inerte).
   function abrirPop(ancora, inicial, aoAplicar) {
     fecharPop(false);
-    const base = App.u.hex(inicial) || '#5B8DEF';
+    const base = App.u.hex(inicial) || azulDoTema();
     let { h, s, v } = hexParaHsv(base);
     const el = document.createElement('div');
     el.className = 'cor-pop';
@@ -259,7 +257,7 @@
       const h = App.u.hex(sel); // cor livre atual: selecionada no "Mais cores", não vira mais um swatch da paleta
       const pal = !h && sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES;
       return `<div class="swatches seletor-cor" role="radiogroup" aria-label="${T('Cor')}">${pal.map(c =>
-        `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${!h && c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}${maisSwatch(h, '#5B8DEF', 'name="cor-livre"')}<input type="hidden" name="cor-hex" value="${h || ''}"></div>`;
+        `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${!h && c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}${maisSwatch(h, azulDoTema(), 'name="cor-livre"')}<input type="hidden" name="cor-hex" value="${h || ''}"></div>`;
     },
     ligar(raiz) {
       const cor = raiz.querySelector('input[name=cor-livre]'), oculto = raiz.querySelector('input[name=cor-hex]');

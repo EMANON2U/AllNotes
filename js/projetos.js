@@ -1,10 +1,9 @@
 /* Visão grade de projetos + folha de detalhe. */
 (function () {
   'use strict';
-  const { esc, icone, cv, pastel, pl } = App.u;
+  const { esc, icone, cv, pastel, pl, T } = App.u;
   const fmt = s => App.u.fmtData(s);
-  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
-  Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Nova tarefa': 'New task' });
+  Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks' });
   let atual = null;
   const filtros = Object.create(null); // coluna escolhida por janela ('' = todos)
 

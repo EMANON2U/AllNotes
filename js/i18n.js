@@ -200,8 +200,6 @@ Object.assign(App.I18N.en, {
   'Novo projeto': 'New project',
   'Nome da janela': 'Window name',
   'Ícone': 'Icon',
-  'Colunas': 'Columns',
-  'Adicionar coluna': 'Add column',
   'Excluir janela': 'Delete window',
   'Editar janela': 'Edit window',
 
@@ -337,9 +335,7 @@ Object.assign(App.I18N.en, {
   // ----- Segurança e perda de dados: cota, importação, termos, erros -----
   'Sem espaço no navegador: as últimas alterações podem não ficar salvas aqui. Exporte seus dados e libere espaço.': 'Browser storage is full: your latest changes may not be saved here. Export your data and free up space.',
   'Os dados salvos neste navegador não puderam ser lidos. O original foi mantido e uma cópia ficou em “organizador-v3-corrompido”. Nada será gravado por cima até você importar um arquivo.': 'The data saved in this browser could not be read. The original was kept and a copy was saved as “organizador-v3-corrompido”. Nothing will be written over it until you import a file.',
-  'Deixe ao menos uma coluna sem “Concluída”.': 'Leave at least one column without “Completed”.',
   'Os dados mudaram. Confira as novas contagens e confirme de novo.': 'The data changed. Check the new counts and confirm again.',
-  'Marque ao menos uma coluna como “Concluída”.': 'Mark at least one column as “Completed”.',
   'Não foi possível mostrar esta página': 'Could not show this page',
   'Algum dado dela está com problema. Volte ao Início ou recarregue a página.': 'Some of its data has a problem. Go back to Home or reload the page.',
   'Ir para o Início': 'Go to Home',
@@ -408,7 +404,6 @@ Object.assign(App.I18N.en, {
   'Enviar à Lista': 'Send to List',
   'Tirar da Lista': 'Remove from List',
   'A tarefa precisa ficar na Lista ou no Kanban': 'The task must stay in the List or the Kanban',
-  'Novas tarefas': 'New tasks',
   'Onde criar': 'Where to create',
   'Só na Lista': 'List only',
   'Só no Kanban': 'Kanban only',

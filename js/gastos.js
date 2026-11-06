@@ -20,6 +20,7 @@
   // Quanto já foi pago: só `pago` decide. Item pago conta o valorPago, ou o valor assumido se não há valor. Item não pago conta 0 (null),
   // mesmo com um valorPago guardado de antes: o valor fica no dado, mas não vira "pago".
   const pagoDe = i => (i.pago ? (i.valorPago ?? auto(i) ?? null) : null);
+  const pagoFaixa = p => (p == null ? null : { min: p, max: p });
   // Quanto falta: item pago não deve nada; senão previsto menos o já pago. null sem previsto.
   function falta(i) {
     if (i.pago) return previsto(i) || pagoDe(i) != null ? { min: 0, max: 0 } : null;
@@ -60,7 +61,7 @@
       mapa.get(k).push(i);
     }
     const linhas = [...mapa].map(([nome, its]) => {
-      const prev = somar(its, previsto), pago = somar(its, i => { const p = pagoDe(i); return p == null ? null : { min: p, max: p }; });
+      const prev = somar(its, previsto), pago = somar(its, i => pagoFaixa(pagoDe(i)));
       return { nome, prev, pago: pago ? pago.min : null, peso: prev ? (prev.min + prev.max) / 2 : 0, n: its.length };
     }).sort((a, b) => b.peso - a.peso || (a.nome || '￿').localeCompare(b.nome || '￿', App.u.locale));
     const maior = linhas.reduce((m, l) => Math.max(m, l.peso), 0);
@@ -99,7 +100,7 @@
       corpo = `
         <div class="gs-cards">
           ${cartao('Previsto', mostrarFaixa(somar(todos, previsto)))}
-          ${cartao('Pago', (() => { const v = somar(todos, i => { const p = pagoDe(i); return p == null ? null : { min: p, max: p }; }); return v ? brl(v.min) : '—'; })(), 'ok')}
+          ${cartao('Pago', (() => { const v = somar(todos, i => pagoFaixa(pagoDe(i))); return v ? brl(v.min) : '—'; })(), 'ok')}
           ${cartao('Falta pagar', mostrarFaixa(somar(todos, falta)), 'pend')}
         </div>
         <section class="cartao gs-bloco" aria-label="${esc(t('Por categoria'))}">

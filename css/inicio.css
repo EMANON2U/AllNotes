@@ -260,15 +260,12 @@
 }
 
 /* ---------- Celular (< 720px): ignora x/y e empilha em largura total, na ordem; o layout salvo não muda ---------- */
-@media (max-width: 719.98px) {
+@media (max-width: 720px) {
   .ini-grade { display: flex; flex-direction: column; gap: var(--gap); height: auto; margin: 0; transition: none; }
-  .ini-w { position: static; width: auto; height: auto; container-type: inline-size; }
   .ini-w-corpo { flex: none; overflow: visible; }
   .ini-relogio { height: auto; min-height: 0; }
   .ini-hora { font-size: clamp(24px, 10cqi, 40px); }
   .ini-redim, .ini-alca, .ini-fantasma, .ini-guias { display: none; }
-}
-@media (max-width: 719.98px) {
   .ini-hero { padding: 16px 16px 14px; gap: 8px; border-radius: var(--raio-m); margin-bottom: 12px; }
   .ini-hero-txt { padding-right: 100px; }
   .ini-saud { font-size: 24px; }
@@ -278,7 +275,7 @@
   .ini-add .travas-btn.on { background: var(--acento-suave); }
   .ini-menu { right: 0; width: min(300px, calc(100vw - 48px)); max-width: calc(100vw - 48px); }
   .ini-menu-i { min-height: 52px; }
-  .ini-w { padding: 14px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ini-w { position: static; width: auto; height: auto; container-type: inline-size; padding: 14px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .ini-w-cab { min-height: 44px; }
   .ini-w-acoes .botao-icone, .ini-rm { width: 44px; height: 44px; }
   .ini-ctl { top: 6px; right: 6px; }

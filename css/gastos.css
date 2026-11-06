@@ -33,7 +33,6 @@
 .gs-val { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .gs-r { display: block; font-size: var(--t-xs); color: var(--fg2); }
 .gs-btn { justify-self: end; }
-.gs-vazio-ico { margin: 0 auto; }
 
 @media (max-width: 720px) {
   .gs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }

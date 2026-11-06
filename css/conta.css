@@ -30,7 +30,7 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 }
 .ct-primario:hover { background: var(--tinta-hover); }
 .ct-google {
-  min-height: 48px; padding: 0 22px; border: 1px solid var(--borda); border-radius: 999px; background: transparent; color: var(--texto); font-weight: 600; font-size: 15px; cursor: pointer;
+  min-height: 48px; padding: 0 22px; border: 1px solid var(--linha); border-radius: 999px; background: transparent; color: var(--fg); font-weight: 600; font-size: 15px; cursor: pointer;
 }
 .ct-google:hover { background: var(--card-hover); }
 .ct-primario:disabled { opacity: .6; cursor: default; }

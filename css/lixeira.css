@@ -13,7 +13,6 @@
 .lx-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; font-size: 14px; font-weight: 500; }
 .lx-confirma { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: var(--t-s); color: var(--fg2); }
 .cabeca-ctl .lx-confirma { gap: 8px 10px; }
-.lx-vazio-ico { margin: 0 auto; }
 
 /* Celular: texto em cima, ações embaixo em linha que quebra */
 @media (max-width: 720px) {

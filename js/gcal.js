@@ -1,4 +1,4 @@
-/* Google Calendar (opcional, desligado por padrão): tarefa com data vira evento no calendário principal.
+/* Google Calendar (opcional, desligado por padrão): tarefa com data vira evento na agenda própria "AllNotes" (nunca na principal).
    Token só na memória deste módulo; prefs.gcal guarda apenas { ativo, calendario }. Falha nunca trava o app: a operação fica na fila em memória. */
 (function () {
   'use strict';
@@ -7,9 +7,7 @@
   const BASE = 'https://www.googleapis.com/calendar/v3/calendars';
   const agenda = () => (App.estado.prefs.gcal && App.estado.prefs.gcal.calendario) || '';
   const apiEventos = () => `${BASE}/${encodeURIComponent(agenda())}/events`;
-  const ID_OK = /^[A-Za-z0-9_-]{1,1024}$/;
-  const { esc } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars));
+  const { T, pad } = App.u;
 
   let token = null, expira = 0, cliente = null, esperando = null;
   let fila = [];            // [{ tipo: 'criar'|'atualizar'|'apagar', id, evento }] só na memória; recarregar a página perde o que não subiu
@@ -20,7 +18,6 @@
   const clientId = () => (App.CONFIG && typeof App.CONFIG.googleClientId === 'string' ? App.CONFIG.googleClientId.trim() : '');
   const ativo = () => !!(App.estado.prefs.gcal && App.estado.prefs.gcal.ativo === true);
   const tokenValido = () => !!token && Date.now() < expira;
-  const pad = n => String(n).padStart(2, '0');
 
   // ---------- Biblioteca do Google, só sob demanda ----------
   let carregando = null;
@@ -57,7 +54,8 @@
     if (!clientId()) return false;
     try { await carregarGsi(); } catch (err) { return false; }
     return new Promise(res => {
-      const t = setTimeout(() => { if (esperando === fim) { esperando = null; res(false); } }, 120000);
+      if (esperando) esperando(false); // pedido anterior ainda em espera: resolve, para não ficar promise órfã
+      const t = setTimeout(() => { if (esperando === fim) esperando = null; res(false); }, 120000);
       const fim = ok => { clearTimeout(t); res(ok); };
       esperando = fim;
       try { criarCliente().requestAccessToken({ prompt }); } catch (err) { esperando = null; fim(false); }
@@ -125,7 +123,7 @@
       let dados = null;
       try { dados = await r.json(); } catch (err) { /* resposta sem corpo */ }
       const it = item(op.id);
-      if (dados && typeof dados.id === 'string' && ID_OK.test(dados.id)) {
+      if (dados && App.u.gcalIdOk(dados.id)) {
         if (it && !it.gcalId) { it.gcalId = dados.id; App.salvar(); }
         else if (!it || quer(it) === false) { fila.push({ tipo: 'apagar', id: op.id, evento: dados.id }); } // virou lixo durante o envio: não deixa evento solto
       }
@@ -152,7 +150,7 @@
     if (!r.ok) return avisarErro(`HTTP ${r.status}`);
     let dados = null;
     try { dados = await r.json(); } catch (err) { /* sem corpo */ }
-    const id = dados && typeof dados.id === 'string' && dados.id !== 'primary' && /^[A-Za-z0-9._@-]{1,256}$/.test(dados.id) ? dados.id : '';
+    const id = App.u.agendaOk(dados && dados.id);
     if (!id) return avisarErro(App.t('resposta inválida'));
     App.estado.prefs.gcal = { ativo: ativo(), calendario: id };
     App.salvar();
@@ -183,14 +181,18 @@
   function varrer(agir) {
     const vivos = new Set();
     let gravar = false;
+    const donos = new Map(); // gcalId -> ids que o têm, para achar cópia que herdou o id sem varrer tudo por item
+    if (agir) for (const [id, x] of vistos) if (x.g) donos.set(x.g, (donos.get(x.g) || new Set()).add(id));
     for (const it of App.estado.itens) {
       vivos.add(it.id);
       const v = vistos.get(it.id), q = quer(it), k = JSON.stringify([it.titulo, it.notas, it.data, it.hora]);
       vistos.set(it.id, { q, k, g: it.gcalId || null });
       if (!agir) continue;
+      if (v && v.g !== (it.gcalId || null) && v.g) donos.get(v.g).delete(it.id);
+      if (it.gcalId) donos.set(it.gcalId, (donos.get(it.gcalId) || new Set()).add(it.id));
       if (!v) { // tarefa nova aqui; as que chegam da nuvem (criadas há tempo) não geram evento
         const recente = Date.now() - Date.parse(it.criadoEm) < 120000;
-        if (it.gcalId && [...vistos].some(([id, x]) => id !== it.id && x.g === it.gcalId)) { delete it.gcalId; gravar = true; } // cópia herdou o id de outro evento
+        if (it.gcalId && donos.get(it.gcalId).size > 1) { donos.get(it.gcalId).delete(it.id); delete it.gcalId; gravar = true; } // cópia herdou o id de outro evento
         if (q && !it.gcalId && recente) enfileirar('criar', it.id);
         continue;
       }
@@ -206,11 +208,14 @@
     }
     if (gravar) { App.salvar(); vistos.forEach((v, id) => { const it = item(id); if (it) v.g = it.gcalId || null; }); }
   }
-  App.on('mudou', () => {
-    try { varrer(ativo()); } catch (err) { console.error(err); }
-    if (fila.length && ativo() && !rodando) esvaziar(); // reenvia o que ficou pendente depois de uma falha
-  });
   varrer(false);
+  let vigiando = ativo(); // `vistos` está em dia; desligado não varre, e ao ligar (inclusive por um pull) tira um retrato novo sem exportar o que já existe
+  App.on('mudou', () => {
+    const on = ativo();
+    if (on) { try { varrer(vigiando); } catch (err) { console.error(err); } }
+    vigiando = on;
+    if (fila.length && on && !rodando) esvaziar(); // reenvia o que ficou pendente depois de uma falha
+  });
 
   // ---------- Conectar e desconectar ----------
   async function conectar() {
@@ -274,5 +279,5 @@
     });
   }
 
-  App.gcal = { ativo, configurado: () => !!clientId(), conectar, desconectar, usarToken, pendentes: () => fila.length, montarAjustes };
+  App.gcal = { ativo, conectar, desconectar, usarToken, pendentes: () => fila.length, montarAjustes };
 })();

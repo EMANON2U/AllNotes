@@ -1,22 +1,19 @@
 /* Visão kanban de qualquer janela: colunas editáveis, arrastar por ponteiro e teclado. Rota: #/janela/<id>/kanban */
 (function () {
   'use strict';
-  const { esc, icone, cv, norm, dias } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
-  const reduzMovimento = () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { esc, icone, cv, norm, dias, T, reduzMovimento, alfa } = App.u;
   const lembrar = v => App.lembrarVisao(v);
-  const alfa = (a, b) => a.localeCompare(b, App.u.locale);
   const nomeCol = (j, c) => App.u.nomeColuna(j, c); // nome da coluna para exibir (embutidos traduzidos)
 
   const MAIS = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>';
-  const ALCA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01"/></svg>';
+  const ALCA = icone('alca');
   const PALETA =['blue', 'purple', 'pink', 'orange', 'yellow', 'teal', 'indigo', 'red'];
   const MARGEM = 8; // margin-bottom de .kb-cartao e .kb-fantasma em kanban.css
 
   Object.assign(App.I18N.en, {
-    'Kanban': 'Kanban', 'Lista': 'List', 'Grade': 'Grid', 'Editar janela': 'Edit window', 'Visão': 'View', 'Quadro': 'Board',
+    'Kanban': 'Kanban', 'Lista': 'List', 'Grade': 'Grid', 'Visão': 'View', 'Quadro': 'Board',
     'Nova coluna': 'New column', 'Renomear': 'Rename', 'Mover para a esquerda': 'Move left', 'Mover para a direita': 'Move right',
-    'Remover': 'Remove', 'Cancelar': 'Cancel', 'Nenhum cartão': 'No cards', 'Tarefas que estão só na Lista não aparecem aqui.': 'Tasks that are only in the List do not show here.','Novo cartão em {nome}': 'New card in {nome}',
+    'Remover': 'Remove', 'Nenhum cartão': 'No cards', 'Tarefas que estão só na Lista não aparecem aqui.': 'Tasks that are only in the List do not show here.','Novo cartão em {nome}': 'New card in {nome}',
     'Opções da coluna {nome}': '{nome} column options', 'Nome da coluna': 'Column name', '1 cartão': '1 card', '{n} cartões': '{n} cards',
     'Remover coluna': 'Remove column', '1 cartão será movido para:': '1 card will be moved to:', '{n} cartões serão movidos para:': '{n} cards will be moved to:',
     'Coluna removida': 'Column removed', 'Desfazer': 'Undo', 'Prioridade alta': 'High priority', 'Mover cartão para': 'Move card to',
@@ -53,14 +50,18 @@
     try { fn(); } finally { ctx.reordenando = antes; }
   }
 
-  // Grava a nova ordem de uma coluna (ids na ordem final), mexendo só no que mudou. Só App.itens.mover / App.projetos.mover.
-  function renumerar(j, ids, colId) {
-    const mover = ehProjetos(j) ? App.projetos.mover : App.itens.mover;
-    const lista = ehProjetos(j) ? App.estado.projetos : App.estado.itens;
-    ids.forEach((id, n) => {
-      const x = lista.find(y => y.id === id);
-      if (x && (x.coluna !== colId || x.ordem !== n + 1)) mover(id, colId, n + 1);
-    });
+  // Grava a nova ordem de colunas (cada grupo = [ids na ordem final, colId]), mexendo só no que mudou, com uma persistência só.
+  function renumerar(j, ...grupos) {
+    const lote = ehProjetos(j) ? App.projetos.atualizarLote : App.itens.atualizarLote;
+    const porId = new Map((ehProjetos(j) ? App.estado.projetos : App.estado.itens).map(y => [y.id, y]));
+    const patches = [];
+    for (const [ids, colId] of grupos) {
+      ids.forEach((id, n) => {
+        const x = porId.get(id);
+        if (x && (x.coluna !== colId || x.ordem !== n + 1)) patches.push({ id, patch: { coluna: colId, ordem: n + 1 } });
+      });
+    }
+    if (patches.length) lote(patches);
   }
 
   // Coloca o cartão na coluna `destino`. `vis` = ids visíveis do destino sem ele, `idx` = posição entre os visíveis.
@@ -78,8 +79,7 @@
     if (pos < 0) pos = noDestino.length;
     noDestino.splice(pos, 0, id);
     const noOrigem = origem !== destino ? ordenados(j, todos.filter(i => i.id !== id && colDe(j, i) === origem)).map(i => i.id) : null;
-    renumerar(j, noDestino, destino);
-    if (noOrigem) renumerar(j, noOrigem, origem);
+    renumerar(j, [noDestino, destino], ...(noOrigem ? [[noOrigem, origem]] : []));
   }
 
   function anunciar(texto) {
@@ -132,7 +132,7 @@
     escrever(() => {
       if (seus.length) {
         const doDestino = ordenados(j, todos.filter(x => colDe(j, x) === destino)).map(x => x.id);
-        renumerar(j, [...doDestino, ...seus], destino);
+        renumerar(j, [[...doDestino, ...seus], destino]);
       }
       salvarColunas(j, depois);
     });

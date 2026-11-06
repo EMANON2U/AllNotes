@@ -69,7 +69,8 @@
     globo: svg('<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2 3.2 4.3 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.3-3.2-7S7.8 5 10 3z"/>'),
     dados: svg('<ellipse cx="10" cy="5.5" rx="6" ry="2.5"/><path d="M4 5.5v9c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-9M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/>'),
     celular: svg('<rect x="5.5" y="2.5" width="9" height="15" rx="2.2"/><path d="M9 14.8h2"/>'),
-    doc: svg('<path d="M5.5 2.5h6l3.5 3.5v10.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z"/><path d="M11.5 2.5V6H15M7 10h6M7 13h6"/>')
+    doc: svg('<path d="M5.5 2.5h6l3.5 3.5v10.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z"/><path d="M11.5 2.5V6H15M7 10h6M7 13h6"/>'),
+    alca: svg('<path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01" stroke-width="3"/>', 3) // alça de arrastar
   };
   App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio', 'carro', 'pessoas', 'saude', 'chip', 'tag', 'sino', 'pin', 'sol', 'gastos'];
   App.CORES = ['blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'gray'];
@@ -82,9 +83,16 @@
   const prefs = () => (App.estado && App.estado.prefs) || {};
   const sepData = ordem => ordem === 'ymd' ? '-' : '/';
   const ordensLocale = {};
+  const PESO_PRIORIDADE = { alta: 0, media: 1, baixa: 2 };
   const PASTEIS = { blue: 'blue', indigo: 'purple', purple: 'purple', green: 'green', teal: 'green', pink: 'pink', red: 'pink', orange: 'orange', yellow: 'yellow', gray: 'gray', graphite: 'gray' };
   const u = App.u = {
+    pad,
+    ms: s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; },
+    agendaOk,
+    gcalIdOk: s => typeof s === 'string' && GCAL_ID_OK.test(s),
     esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
+    // Texto traduzido e já escapado para entrar em HTML.
+    T: (texto, vars) => u.esc(App.t(texto, vars)),
     norm: s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''),
     // Plural: `um` e `varios` são chaves de App.t (ex.: pl(2, 'item', 'itens') -> '2 items' em inglês).
     pl: (n, um, varios) => `${n} ${App.t(n === 1 ? um : varios)}`,
@@ -200,6 +208,11 @@
       return u.fmtData(s);
     },
     horaOk: s => typeof s === 'string' && HORA_OK.test(s),
+    reduzMovimento: () => !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches,
+    movel: () => !!window.matchMedia && matchMedia('(max-width: 720px)').matches,
+    alfa: (a, b) => String(a).localeCompare(String(b), u.locale),
+    // Prioridade vem de dado salvo: só vale chave própria; 'nenhuma' e desconhecida pesam 3.
+    pesoPrioridade: p => (typeof p === 'string' && Object.hasOwn(PESO_PRIORIDADE, p) ? PESO_PRIORIDADE[p] : 3),
     // Data seguida da hora da tarefa: 'Hoje · 14:30'; sem data, só a hora. `horaAlt` entra quando a tarefa não tem hora.
     rotuloQuando(i, horaAlt) {
       const h = i.hora || horaAlt;
@@ -295,7 +308,7 @@
   const LOCAL_OK = /^[\p{L}\p{N} \\/:._\-()]*$/u;
   const LIMITE_REGISTRO = 256 * 1024, LIMITE_LISTA = 50000;
   const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
-  const ms = s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; };
+  const ms = u.ms;
   const objeto = v => !!v && typeof v === 'object' && !Array.isArray(v);
   // prefs.travas = { [escopo]: { layout, cards } }, escopo = 'inicio' ou id de janela. Vem de arquivo ou nuvem: devolve objeto novo, só com
   // chaves próprias seguras e booleanos verdadeiros; escopo sem nenhuma trava ligada some.
@@ -309,10 +322,11 @@
     }
     return o;
   }
-  // Só http(s), mailto e afins: 'javascript:' e 'data:' num href viram script ou página falsa. Compara sem espaços nem caracteres de controle.
+  // Só http(s), mailto e link relativo: 'javascript:', 'data:', 'vbscript:', 'file:' e esquemas de app num href viram script ou página falsa. Compara sem espaços nem caracteres de controle.
   const linkSeguro = s => {
     const txt = typeof s === 'string' ? s.trim() : '';
-    return /^(?:javascript|data|vbscript):/i.test(txt.replace(/[\s\u0000-\u001f]+/g, '')) ? '' : txt;
+    const esquema = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(txt.replace(/[\s\u0000-\u001f]+/g, ''));
+    return !esquema || /^(?:https?|mailto)$/i.test(esquema[1]) ? txt : '';
   };
   // Cópia só com dados JSON, sem chaves perigosas e com profundidade limitada.
   const limparJSON = (v, nivel = 0) => {
@@ -352,7 +366,7 @@
       if ('data' in o && !(typeof o.data === 'string' && DATA_OK.test(o.data))) o.data = null;
       if ('prazo' in o && !(typeof o.prazo === 'string' && DATA_OK.test(o.prazo))) o.prazo = null;
       if ('hora' in o && !u.horaOk(o.hora)) o.hora = null;
-      if ('lembrete' in o && !(typeof o.lembrete === 'string' && /^\d{1,2}:\d{2}$/.test(o.lembrete))) o.lembrete = null;
+      if ('lembrete' in o && !u.horaOk(o.lembrete)) o.lembrete = null;
       if ('prioridade' in o && !['alta', 'media', 'baixa', 'nenhuma'].includes(o.prioridade)) o.prioridade = 'nenhuma';
       if ('lembreteModo' in o && !['popup', 'sutil'].includes(o.lembreteModo)) o.lembreteModo = null;
       if ('recorrenciaDia' in o && !(Number.isInteger(o.recorrenciaDia) && o.recorrenciaDia >= 1 && o.recorrenciaDia <= 31)) delete o.recorrenciaDia;
@@ -899,12 +913,20 @@
       gravar();
     },
     // A nuvem corrigiu a data (relógio adiantado): vale a dela.
+    // Aceita um par (k, t) ou uma lista [[k, t], …]: um registrosDe e uma gravação só.
     carimbar(k, t) {
-      const r = registrosDe(App.estado).get(k);
-      if (!r) return;
-      carimbar(r, t);
-      if (foto.has(k)) foto.get(k).t = t;
-      gravar();
+      const pares = Array.isArray(k) ? k : [[k, t]];
+      if (!pares.length) return;
+      const todos = registrosDe(App.estado);
+      let achou = false;
+      for (const [chave, tempo] of pares) {
+        const r = todos.get(chave);
+        if (!r) continue;
+        carimbar(r, tempo);
+        if (foto.has(chave)) foto.get(chave).t = tempo;
+        achou = true;
+      }
+      if (achou) gravar();
     },
     // Dados de antes do login: chaves antigas, sem o que for exemplo intocado. Devolve null se não houver conteúdo feito pelo usuário.
     anonimo() {
@@ -1018,19 +1040,28 @@
       for (const nome of categorias) if (u.tem(App.estado.categorias, nome) && !App.estado.itens.some(x => x.categoria === nome)) delete App.estado.categorias[nome];
       App.salvar();
     },
-    atualizar(id, patch) {
-      const it = achar(App.estado.itens, id);
-      if (!it) return null;
-      const estava = it.feito;
-      Object.assign(it, patch);
-      if (!it.noLista && !it.noKanban) it.noLista = true;
-      if ('janelaId' in patch && !App.janela(it.janelaId)) it.janelaId = 'tarefas';
-      reconciliar(it, 'coluna' in patch ? 'coluna' : 'feito' in patch ? 'feito' : null);
-      toque(it);
+    atualizar: (id, patch) => App.itens.atualizarLote([{ id, patch }])[0] || null,
+    // Vários itens com uma persistência e um 'mudou' só. Devolve os itens achados, na ordem.
+    atualizarLote(lista) {
+      const feitos = [];
+      for (const { id, patch } of lista) {
+        const it = achar(App.estado.itens, id);
+        if (!it) continue;
+        const estava = it.feito;
+        Object.assign(it, patch);
+        if (!it.noLista && !it.noKanban) it.noLista = true;
+        if ('janelaId' in patch && !App.janela(it.janelaId)) it.janelaId = 'tarefas';
+        reconciliar(it, 'coluna' in patch ? 'coluna' : 'feito' in patch ? 'feito' : null);
+        toque(it);
+        feitos.push({ it, estava });
+      }
+      if (!feitos.length) return [];
       App.salvar();
-      if (!estava && it.feito) App.emit('item:concluido', { item: it });
-      if (estava && !it.feito) App.emit('item:reaberto', { item: it });
-      return it;
+      for (const { it, estava } of feitos) {
+        if (!estava && it.feito) App.emit('item:concluido', { item: it });
+        if (estava && !it.feito) App.emit('item:reaberto', { item: it });
+      }
+      return feitos.map(f => f.it);
     },
     concluir: (id, feito = true) => App.itens.atualizar(id, { feito: !!feito }),
     // Põe ou tira o item da Lista ('lista') ou do Kanban ('kanban'). Tirar do último lugar é recusado com toast e devolve false.
@@ -1092,15 +1123,21 @@
       App.salvar();
       return p;
     },
-    atualizar(id, patch) {
-      const p = achar(App.estado.projetos, id);
-      if (!p) return null;
-      Object.assign(p, patch);
-      if ('link' in patch) p.link = linkSeguro(p.link);
-      if ('local' in patch && u.localInvalido(p.local)) p.local = '';
-      toque(p);
-      App.salvar();
-      return p;
+    atualizar: (id, patch) => App.projetos.atualizarLote([{ id, patch }])[0] || null,
+    // Vários projetos com uma persistência e um 'mudou' só. Devolve os projetos achados, na ordem.
+    atualizarLote(lista) {
+      const feitos = [];
+      for (const { id, patch } of lista) {
+        const p = achar(App.estado.projetos, id);
+        if (!p) continue;
+        Object.assign(p, patch);
+        if ('link' in patch) p.link = linkSeguro(p.link);
+        if ('local' in patch && u.localInvalido(p.local)) p.local = '';
+        toque(p);
+        feitos.push(p);
+      }
+      if (feitos.length) App.salvar();
+      return feitos;
     },
     mover(id, colunaId, ordem) {
       const p = achar(App.estado.projetos, id);

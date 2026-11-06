@@ -49,16 +49,15 @@
   --menu: rgb(255 255 255 / clamp(.75, calc(.88 + (.5 - var(--vidro-g)) * .2), 1)); --folha: rgb(244 245 249 / clamp(.72, calc(.86 + (.5 - var(--vidro-g)) * .24), 1)); --folha-topo: rgb(244 245 249 / clamp(.6, calc(.74 + (.5 - var(--vidro-g)) * .48), 1)); --folha-veu: rgba(17, 17, 20, .32);
   --chave-off: rgba(120, 120, 128, .36); --chave-botao: #FFFFFF;
   /* movimento */
-  --ease: cubic-bezier(.23, 1, .32, 1); --ease-io: cubic-bezier(.77, 0, .175, 1); --ease-folha: cubic-bezier(.32, .72, 0, 1);
+  --ease: cubic-bezier(.23, 1, .32, 1); --ease-folha: cubic-bezier(.32, .72, 0, 1);
   --dur-press: .12s; --dur-hover: .15s; --dur: .2s; --dur-folha: .32s; --dur-saida: .14s;
   /* escala de espaçamento (ajustes.js repete estes números em Densidade) */
   --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px; --esp-5: 24px; --esp-6: 32px;
-  --gap-secao: var(--esp-6); --gap-bloco: var(--esp-4); --pad-cartao: var(--esp-5);
-  /* tipografia: 8 degraus, piso de 12px */
+  --gap-secao: var(--esp-6);  /* tipografia: 8 degraus, piso de 12px */
   --t-xs: 12px; --t-s: 13px; --t-m: 14px; --t-l: 15px; --t-xl: 17px; --t-2xl: 20px; --t-3xl: 24px; --t-4xl: clamp(26px, 2.6vw, 32px);
-  --lh-ui: 1.4; --lh-text: 1.5; --lh-titulo: 1.2;
+  --lh-text: 1.5;
   --trk-texto: 0; --trk-titulo: -.022em; --trk-display: -.03em;
-  --raio-pilula: 999px;
+  --ap-claro: #FFFFFF; --ap-escuro: #14141A; /* texto sobre a cor de destaque escolhida: o JS (ajustes.js) escolhe um dos dois */
   --mix-cat: 24%; /* parte da cor da categoria nas miniaturas (core.js); menor no escuro */
   color-scheme: light;
 }
@@ -293,8 +292,6 @@ main#view { padding-top: var(--esp-5); outline: 0; min-width: 0; }
 .em-breve { max-width: 420px; margin: 72px auto; padding: 48px 32px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .em-breve h1 { margin: 6px 0 0; font-size: var(--t-3xl); letter-spacing: var(--trk-titulo); }
 .em-breve p { margin: 0 0 8px; color: var(--fg2); }
-.chip-icone { width: 56px; height: 56px; border-radius: 18px; background: var(--acento-suave); color: var(--acento-texto); display: grid; place-items: center; }
-.chip-icone svg { width: 26px; height: 26px; }
 
 .adicionar { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 6px 4px; color: var(--acento-texto); font-weight: 600; }
 .adicionar svg { width: 18px; height: 18px; }
@@ -411,7 +408,7 @@ dialog.folha {
   width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); box-shadow: var(--vidro-brilho), var(--sombra-l); overflow: auto;
 }
 /* ::backdrop só herda variáveis nos navegadores recentes; nos antigos vale o véu neutro do segundo argumento. */
-dialog.folha::backdrop { background: var(--folha-veu, rgba(17, 17, 20, .35)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+dialog.folha::backdrop { background: var(--folha-veu); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 @keyframes sobe { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes sobe-folha { from { transform: translateY(100%); } to { transform: none; } }
@@ -426,7 +423,7 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 .grupo { background: var(--card); border-radius: var(--raio-in); overflow: hidden; }
 .ghead { margin: 0 0 6px 16px; font-size: var(--t-xs); font-weight: 600; color: var(--fg2); text-transform: uppercase; letter-spacing: .03em; }
 .campo { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 16px; }
-.campo + .campo, .campo + .coluna-linha, .coluna-linha + .coluna-linha, .etapa + .etapa { border-top: 1px solid var(--linha); }
+.campo + .campo, .etapa + .etapa { border-top: 1px solid var(--linha); }
 .campo:has(:focus-visible) { background: var(--realce); }
 .campo > span:first-child { flex: none; }
 .campo input:not([type=checkbox]):not([type=radio]), .campo select { flex: 1; min-width: 0; border: 0; background: none; outline: 0; text-align: right; color: var(--fg2); padding: 0; }
@@ -492,11 +489,6 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 .icones input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .icones label:has(input:checked) { background: var(--acento-rail); color: var(--sobre-rail); }
 .icones label:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
-.coluna-linha { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px 6px 16px; }
-.coluna-linha input[name=col-nome] { flex: 1; min-width: 0; border: 0; background: none; outline: 0; }
-.coluna-linha:has(input[name=col-nome]:focus-visible) { background: var(--realce); }
-.mini-chave { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--fg2); }
-.mini-chave input { accent-color: var(--acento); width: 16px; height: 16px; margin: 0; }
 .x { border: 0; background: none; color: var(--fg3); padding: 4px; border-radius: 6px; display: grid; place-items: center; }
 .x:hover { color: var(--erro); }
 .x svg { width: 14px; height: 14px; }
@@ -639,7 +631,7 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .folha-confirma { padding: 6px 14px; }
   .campo { min-height: 52px; }
   .campo input:not([type=checkbox]):not([type=radio]), .campo select, .campo textarea,
-  .coluna-linha input[name=col-nome], .etapa input { font-size: 16px; }
+  .etapa input { font-size: 16px; }
   .campo input:not([type=checkbox]):not([type=radio]), .campo select { min-height: 44px; }
   .folha-edicao .campo:not(.pilha) > span:first-child { min-width: 6em; }
   .campo-data .cal-btn { width: 44px; height: 44px; margin: -8px -8px -8px 0; }
@@ -656,9 +648,6 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .cor-rec-i::after { content: ""; position: absolute; inset: -4px; }
   .cor-sv { height: 168px; }
   .cor-h { height: 44px; }
-  .coluna-linha { min-height: 52px; }
-  .coluna-linha .mini-chave { min-height: 44px; }
-  .coluna-linha .mini-chave input { width: 22px; height: 22px; }
   .mais-btn { min-height: 44px; }
   .grupo .adicionar { min-height: 52px; }
 }

@@ -1,5 +1,4 @@
 /* Ajustes: menu de seções, formulários, Aparência, Categorias. Ícones personalizados (.ic-img, .ic-emoji) valem no app inteiro. */
-:root { --ap-claro: #FFFFFF; --ap-escuro: #14141A; } /* texto sobre a cor de destaque escolhida: o JS escolhe um dos dois */
 
 /* Ícone de emoji ou imagem no lugar do SVG da biblioteca */
 .ic-img, .ic-emoji { display: block; width: 22px; height: 22px; flex: none; }
@@ -14,8 +13,7 @@
 /* Página */
 .ajustes { display: grid; grid-template-columns: 210px minmax(0, 640px); gap: var(--esp-5); align-items: start; max-width: 900px; }
 .aj-menu { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: var(--raio-m); background: var(--card); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-brilho), var(--sombra-s); }
-.aj-menu button { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
-.aj-menu button { gap: 10px; }
+.aj-menu button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
 .aj-menu-ic { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
 .aj-menu-ic svg { width: 20px; height: 20px; }
 .aj-menu button:hover { background: var(--card2); color: var(--fg); }
@@ -63,8 +61,7 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 3px 8px; border-rad
 
 /* Aparência */
 .ap-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--esp-4); }
-.ap-cor { display: flex; gap: 8px; align-items: center; }
-.ap-cor { min-height: 44px; padding-left: 4px; }
+.ap-cor { display: flex; gap: 8px; align-items: center; min-height: 44px; padding-left: 4px; }
 .ap-cor .sw-mais { flex: none; }
 .ap-cor-val { color: var(--fg2); font-weight: 400; font-family: ui-monospace, Consolas, monospace; }
 .ap-faixa { display: flex; align-items: center; gap: 12px; }
@@ -113,7 +110,7 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 3px 8px; border-rad
 @media (max-width: 720px) {
   .ajustes { display: flex; flex-direction: column; gap: var(--esp-3); max-width: none; min-width: 0; }
   .aj-menu { min-width: 0; max-width: 100%; position: static; flex-direction: row; overflow-x: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--rolagem) transparent; }
-  .aj-menu button { flex: none; min-height: 44px; white-space: nowrap; }
+  .aj-menu button { flex: none; min-height: 44px; min-width: 44px; white-space: nowrap; }
   .ajustes .cartao { padding: 18px; }
   .ap-grade { grid-template-columns: 1fr; }
   .aj-campo input[type=text], .aj-campo input[type=time] { font-size: 16px; }
@@ -124,7 +121,6 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 3px 8px; border-rad
   .aj-cat-nome { flex: 1 1 96px; }
   .aj-cat-acoes { margin-left: auto; }
   .aj-cat-acoes .botao-icone { width: 44px; height: 44px; }
-  .aj-menu button { min-width: 44px; }
   .aj-atalhos { grid-template-columns: 1fr; gap: 2px; }
   .aj-atalhos dd { margin-bottom: 10px; }
 }

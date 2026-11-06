@@ -1,8 +1,7 @@
 /* Monta rail, navbar, busca, tema e idioma ao vivo; inicia o roteador. Carrega por último. */
 (function () {
   'use strict';
-  const { esc, icone, hoje } = App.u;
-  const T = (texto, vars) => esc(App.t(texto, vars)); // texto traduzido, já escapado para entrar em HTML
+  const { esc, icone, hoje, T } = App.u;
 
   // ---------- Rail ----------
   const rail = document.getElementById('rail');
@@ -128,10 +127,16 @@
     App.ir(`#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`);
     return true;
   }
+  let timerBusca = null;
   busca.addEventListener('input', () => {
-    App.busca = busca.value.trim();
-    if (App.busca && irParaEscopo()) return;
-    App.emit('mudou');
+    clearTimeout(timerBusca);
+    const aplicar = () => {
+      App.busca = busca.value.trim();
+      if (App.busca && irParaEscopo()) return;
+      App.emit('mudou');
+    };
+    if (!busca.value.trim()) aplicar(); // limpar o campo vale na hora
+    else timerBusca = setTimeout(aplicar, 120);
   });
   escopoSel.addEventListener('change', () => {
     escopo = escopoSel.value;
@@ -170,13 +175,13 @@
   // Com conta o <head> não sabe qual chave ler: guarda só o tema, para a próxima abertura não piscar.
   const lembrarTema = t => { if (App.contaAtiva && App.registros.chave()) try { localStorage.setItem('organizador-tema', t); } catch (err) { /* ok */ } };
   let temaAplicado = App.contaAtiva ? null : App.estado.prefs.tema; // com conta, o tema do usuário entra no primeiro 'mudou'
-  if (!App.contaAtiva) window.aplicarTema(temaAplicado);
+  if (!App.contaAtiva) { window.aplicarTema(temaAplicado); App.aparencia.meta(); }
   App.on('mudou', () => { // Ajustes, importação de arquivo e sincronização
-    if (App.estado.prefs.tema !== temaAplicado) window.aplicarTema(temaAplicado = App.estado.prefs.tema);
+    if (App.estado.prefs.tema !== temaAplicado) { window.aplicarTema(temaAplicado = App.estado.prefs.tema); App.aparencia.meta(); }
     lembrarTema(temaAplicado);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (App.estado.prefs.tema === 'auto') window.aplicarTema('auto');
+    if (App.estado.prefs.tema === 'auto') { window.aplicarTema('auto'); App.aparencia.meta(); }
   });
 
   // A página Ajustes mora em js/ajustes.js (carrega antes deste arquivo).

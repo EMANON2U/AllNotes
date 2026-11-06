@@ -5,10 +5,10 @@
   const { esc } = App.u;
 
   Object.assign(App.I18N.en, {
-    'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Concluir': 'Complete', 'Reabrir': 'Reopen',
-    'Enviar à Lista': 'Send to List', 'Tirar da Lista': 'Remove from List', 'Nova tarefa nesta coluna': 'New task in this column',
+    'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Reabrir': 'Reopen',
+    'Nova tarefa nesta coluna': 'New task in this column',
     'Opções da coluna': 'Column options', 'Concluir personalização': 'Finish customizing', 'Remover widget': 'Remove widget',
-    'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ir para o Início': 'Go to Home', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid', 'Excluir janela': 'Delete window'
+    'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
   });
 
   const LONGO = 550; // ms do toque longo
@@ -105,6 +105,8 @@
   const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: tx('Mantém widgets e colunas no lugar.'), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
   const travaCards = () => ({ rotulo: tx(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: tx('Mantém cards e tarefas no lugar.'), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
 
+  // Personalizar do Início: abre o menu do painel e clica em Editar. `pre` restringe os seletores quando a raiz é o documento.
+  const abrirEdicao = (raiz, pre = '') => { clicar(raiz, `${pre}[data-acao="menu"]`); clicar(raiz, `${pre}[data-acao="editar"]`); };
   function acoesColuna(col) {
     return [
       col.querySelector('[data-acao="novo"]') ? { rotulo: tx('Nova tarefa nesta coluna'), fn: () => clicar(col, '[data-acao="novo"]') } : null,
@@ -116,7 +118,7 @@
     const raiz = w.closest('.visao-inicio') || document;
     const editando = !!w.querySelector('.ini-rm');
     return [
-      !App.travas.layout() ? { rotulo: tx(editando ? 'Concluir personalização' : 'Personalizar'), fn: () => { clicar(raiz, '[data-acao="menu"]'); clicar(raiz, '[data-acao="editar"]'); } } : null,
+      !App.travas.layout() ? { rotulo: tx(editando ? 'Concluir personalização' : 'Personalizar'), fn: () => abrirEdicao(raiz) } : null,
       editando ? { rotulo: tx('Remover widget'), perigo: true, fn: () => clicar(w, '.ini-rm') } : null,
       'sep', travaLayout()
     ];
@@ -126,8 +128,8 @@
     const novo = fab && !fab.hidden ? { rotulo: fab.getAttribute('aria-label') || tx('Nova tarefa'), fn: () => fab.click() } : null;
     const alterna = j && App.kanbanAtivo(j) && (v === 'lista' || v === 'projetos' || v === 'kanban')
       ? { rotulo: tx(v === 'kanban' ? (j.tipo === 'projetos' ? 'Ver em grade' : 'Ver na Lista') : 'Ver no Kanban'), fn: () => App.ir(`#/janela/${encodeURIComponent(j.id)}${v === 'kanban' ? '' : '/kanban'}`) } : null;
-    const trava = v === 'inicio' ? travaLayout() : v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
-    const edita = v === 'inicio' && !App.travas.layout() ? { rotulo: tx('Personalizar'), fn: () => { clicar(document, '.visao-inicio [data-acao="menu"]'); clicar(document, '.visao-inicio [data-acao="editar"]'); } } : null;
+    const trava = v === 'inicio' || v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
+    const edita = v === 'inicio' && !App.travas.layout() ? { rotulo: tx('Personalizar'), fn: () => abrirEdicao(document, '.visao-inicio ') } : null;
     return [novo, alterna, edita, trava, excluirJanela(j)];
   }
   // Janelas fixas (tarefas, projetos) nunca oferecem exclusão.
