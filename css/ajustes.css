@@ -19,7 +19,7 @@
 .aj-menu-ic { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
 .aj-menu-ic svg { width: 20px; height: 20px; }
 .aj-menu button:hover { background: var(--card2); color: var(--fg); }
-.aj-menu button[aria-current="true"] { background: var(--furta); color: var(--sobre-furta); }
+.aj-menu button[aria-current="true"] { background: var(--acento-suave); color: var(--acento-texto); }
 .aj-menu button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 .aj-paineis { min-width: 0; display: flex; flex-direction: column; gap: var(--esp-4); }
 .aj-painel { display: flex; flex-direction: column; gap: var(--esp-4); }
@@ -98,7 +98,7 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 3px 8px; border-rad
 .seletor-ic-atual .ic-prev { width: 44px; height: 44px; flex: none; border-radius: var(--raio-in); background: var(--card2); display: grid; place-items: center; color: var(--fg2); }
 .seletor-ic-atual .ic-prev svg { width: 22px; height: 22px; }
 .seletor-ic-nome { display: flex; flex-direction: column; min-width: 0; }
-.seletor-ic-nome small { font-size: 12.5px; color: var(--fg2); }
+.seletor-ic-nome small { font-size: var(--t-xs); color: var(--fg2); }
 .seletor-ic-nome b { font-weight: 600; overflow-wrap: anywhere; }
 .seletor-ic-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; font-size: 14px; }
 .seletor-ic-emoji { display: flex; align-items: center; gap: 8px; }

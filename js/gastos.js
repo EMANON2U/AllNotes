@@ -68,7 +68,7 @@
   }
 
   function cartao(rotulo, valor, classe) {
-    return `<div class="cartao gs-card ${classe || ''}"><div class="gs-rotulo">${esc(t(rotulo))}</div><div class="gs-valor">${esc(valor)}</div></div>`;
+    return `<div class="cartao gs-card ${classe || ''} ${valor === '—' ? 'nulo' : ''}"><div class="gs-rotulo">${esc(t(rotulo))}</div><div class="gs-valor">${esc(valor)}</div></div>`;
   }
 
   function linha(i) {
@@ -78,8 +78,8 @@
     return `<li class="gs-linha ${i.pago ? 'paga' : ''}" data-id="${esc(i.id)}" role="button" tabindex="0" data-foco="l:${esc(i.id)}" style="--c:${cv(cat ? cat.cor : 'gray')}">
       <div class="gs-tit"><div class="gs-nome">${esc(i.titulo || t('Sem título'))}</div>
         <div class="gs-sub"><span class="gs-lista"><i></i>${esc(lista)}</span>${i.data ? `<span aria-hidden="true"> · </span><span>${esc(rotuloData(i.data))}</span>` : ''}</div></div>
-      <div class="gs-val"><span class="gs-r">${esc(t('Previsto'))}</span>${esc(p ? faixa(p.min, p.max) : '—')}</div>
-      <div class="gs-val"><span class="gs-r">${esc(t('Pago'))}</span>${esc(mostrarValor(pg))}</div>
+      <div class="gs-val ${p ? '' : 'nulo'}"><span class="gs-r">${esc(t('Previsto'))}</span>${esc(p ? faixa(p.min, p.max) : '—')}</div>
+      <div class="gs-val ${pg == null ? 'nulo' : ''}"><span class="gs-r">${esc(t('Pago'))}</span>${esc(mostrarValor(pg))}</div>
       <button type="button" class="pilula gs-btn ${i.pago ? 'on' : ''}" data-acao="pago" data-id="${esc(i.id)}" data-foco="b:${esc(i.id)}">${esc(t(i.pago ? 'Desfazer' : 'Marcar como pago'))}</button>
     </li>`;
   }
@@ -93,7 +93,7 @@
 
     let corpo;
     if (!todos.length) {
-      corpo = `<div class="vazio"><div class="chip-icone gs-vazio-ico">${icone('gastos')}</div><p>${esc(App.busca ? t('Nenhum gasto encontrado.') : t('Nenhum gasto ainda. Adicione um valor a um item para acompanhá-lo aqui.'))}</p></div>`;
+      corpo = `<div class="vazio">${icone('gastos')}<p class="vazio-tit">${esc(t('Sem gastos'))}</p><p class="vazio-txt">${esc(App.busca ? t('Nenhum gasto encontrado.') : t('Nenhum gasto ainda. Adicione um valor a um item para acompanhá-lo aqui.'))}</p></div>`;
     } else {
       const grupos = porLista(todos);
       corpo = `
@@ -115,7 +115,7 @@
         <section class="gs-tabela" aria-label="${esc(t('Itens'))}">
           ${lista.length
             ? `<ul class="cartao gs-itens">${lista.map(linha).join('')}</ul>`
-            : `<div class="vazio">${esc(t('Nada em {filtro}', { filtro: t(f.nome) }))}</div>`}
+            : `<div class="vazio">${icone('gastos')}<p class="vazio-tit">${esc(t('Nada em {filtro}', { filtro: t(f.nome) }))}</p></div>`}
         </section>`;
     }
 

@@ -217,7 +217,7 @@
       return min === max ? u.brl(min) : `${u.brl(min)} – ${Number(max).toLocaleString(u.locale)}`;
     },
     cv: c => !c || typeof c !== 'string' || !COR_OK.test(c) ? 'var(--gray)' : /^(#|rgb|hsl|var\()/.test(c) ? c : `var(--${c})`,
-    pastel: c => u.tem(PASTEIS, c) ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} 24%, var(--card-solido))`,
+    pastel: c => u.tem(PASTEIS, c) ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} var(--mix-cat, 24%), var(--card-solido))`,
     id: prefixo => (prefixo || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     agora: () => new Date().toISOString(),
     icone: nome => (Object.prototype.hasOwnProperty.call(ICONES, nome) && ICONES[nome]) || ICONES.janela,

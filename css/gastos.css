@@ -3,12 +3,13 @@
 .gs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .gs-card { padding: 18px 20px; min-width: 0; }
 .gs-rotulo { font-size: 13px; font-weight: 600; color: var(--fg2); }
-.gs-valor { margin-top: 6px; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gs-valor { margin-top: 6px; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: var(--trk-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .gs-card.ok .gs-valor { color: var(--dinheiro); }
 .gs-card.pend .gs-valor { color: var(--alerta); }
+.gs-card .gs-valor.nulo, .gs-card.ok .gs-valor.nulo, .gs-card.pend .gs-valor.nulo, .gs-val.nulo { color: var(--fg3); }
 
 .gs-bloco { padding: 20px; margin-bottom: 24px; }
-.gs-bloco h2 { margin: 0 0 14px; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+.gs-bloco h2 { margin: 0 0 14px; font-size: var(--t-l); font-weight: 700; letter-spacing: var(--trk-texto); }
 .gs-listas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .gs-lh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-bottom: 6px; }
 .gs-ln { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
@@ -27,13 +28,12 @@
 .gs-tit { min-width: 0; }
 .gs-nome { font-size: 15px; font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
 .gs-linha.paga .gs-nome { color: var(--fg2); }
-.gs-sub { display: flex; flex-wrap: wrap; align-items: center; font-size: 12.5px; line-height: 18px; color: var(--fg2); }
+.gs-sub { display: flex; flex-wrap: wrap; align-items: center; font-size: var(--t-xs); line-height: 18px; color: var(--fg2); }
 .gs-lista { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .gs-val { font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.gs-r { display: none; font-size: 11.5px; color: var(--fg2); }
+.gs-r { display: block; font-size: var(--t-xs); color: var(--fg2); }
 .gs-btn { justify-self: end; }
-.visao-gastos .vazio p { margin: 0; }
-.gs-vazio-ico { margin: 0 auto 12px; }
+.gs-vazio-ico { margin: 0 auto; }
 
 @media (max-width: 720px) {
   .gs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
@@ -44,7 +44,6 @@
   .gs-tit { grid-column: 1 / 3; grid-row: 1; }
   .gs-btn { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; min-width: 44px; min-height: 44px; }
   .gs-val { grid-row: 2; text-align: left; }
-  .gs-r { display: block; }
 }
 @media (max-width: 360px) {
   .gs-cards { grid-template-columns: minmax(0, 1fr); }

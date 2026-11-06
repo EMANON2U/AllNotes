@@ -7,6 +7,7 @@
 .vault .cabeca-ctl .botao { display: inline-flex; align-items: center; gap: 6px; }
 .vault .cabeca-ctl .botao svg { width: 16px; height: 16px; }
 .vault .botao { height: 44px; padding: 0 22px; }
+.vault .cartao:has(.vault-form) { max-width: 560px; }
 .vault .aviso:empty { display: none; }
 
 /* Formulários: coluna única de largura confortável, ritmo vertical fixo. */
@@ -29,11 +30,14 @@
 .vault-aviso { margin: var(--esp-3) 0 0; padding: var(--esp-3); border: 1px solid var(--alerta); border-radius: var(--raio-s); color: var(--fg); font-size: 14px; line-height: 20px; }
 .vault [data-vault-recusado] .vault-aviso { margin: 0 0 var(--esp-4); }
 .vault-ciente { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 20px; cursor: pointer; }
-.vault-ciente input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--acento); }
+.vault-ciente input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border-radius: 50%; border: 1.5px solid var(--contorno); background: none; display: grid; place-items: center; cursor: pointer; }
+.vault-ciente input:checked { background: var(--acento); border-color: var(--acento); }
+.vault-ciente input:checked::after { content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid var(--sobre-acento); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.vault-ciente input:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .vault-ciente span { min-width: 0; }
 
 .vault-lista { list-style: none; margin: 0 0 var(--esp-4); padding: 0; }
-.vault-lista .vazio { padding: 40px 16px; }
+.vault-lista .vazio { padding: var(--esp-6) var(--esp-4); }
 .vault-nota { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s); margin-bottom: var(--esp-2); }
 .vault-nota-linha { display: flex; align-items: center; gap: 12px; padding-right: 18px; min-width: 0; }
 .vault-nota-linha > .link { flex: none; }

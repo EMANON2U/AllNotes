@@ -43,7 +43,6 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
-            ${App.migalhas(j, 'Grade', null)}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
               ${App.kanbanAtivo(j) ? `<div class="alterna so-icone" role="group" aria-label="${T('Visão')}">

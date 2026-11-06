@@ -238,6 +238,9 @@ Object.assign(App.I18N.en, {
   'busca': 'search',
   'Nada em {onde}': 'Nothing in {onde}',
   'Limpar filtros': 'Clear filters',
+  'Nenhuma tarefa': 'No tasks',
+  'Sem gastos': 'No expenses',
+  'Itens apagados aparecem aqui até você restaurá-los ou excluí-los.': 'Deleted items show up here until you restore or delete them.',
   'Nada por aqui. Use o + para criar uma tarefa.': 'Nothing here. Use + to create a task.',
   'Filtros': 'Filters',
 

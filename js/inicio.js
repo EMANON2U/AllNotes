@@ -149,7 +149,10 @@
 
   // Layout antigo (P/M/G em grade de 12 colunas, fluxo denso) → posições novas com o mesmo arranjo.
   // Cada faixa tem a altura do maior widget dela, como a grade antiga esticava os cartões.
-  function migrarLegado(ws) {
+  // `enxuto` (só o painel padrão, nunca um layout salvo): Data e hora e Semana nascem ~25% mais baixos, sem passar do mínimo do tipo.
+  const ENXUTOS = ['relogio', 'semana'];
+  const altPadrao = (tipo, enxuto) => enxuto && ENXUTOS.includes(tipo) ? Math.max(TIPOS[tipo].min.h, Math.round(TIPOS[tipo].h * 0.75)) : TIPOS[tipo].h;
+  function migrarLegado(ws, enxuto) {
     const ocup = [];
     const pos = ws.map(w => {
       const span = Math.max(legado(w.tamanho) || LEGADO[TIPOS[w.tipo].tam], Math.ceil(TIPOS[w.tipo].min.w / 4)); // nunca abaixo do mínimo do tipo
@@ -161,7 +164,7 @@
       }
     });
     const alt = [];
-    pos.forEach((p, i) => { alt[p.r] = Math.max(alt[p.r] || 0, TIPOS[ws[i].tipo].h); });
+    pos.forEach((p, i) => { alt[p.r] = Math.max(alt[p.r] || 0, altPadrao(ws[i].tipo, enxuto)); });
     const topo = [];
     let acc = 0;
     for (let r = 0; r < alt.length; r++) { topo[r] = acc; acc += alt[r] || 0; }
@@ -173,7 +176,7 @@
 
   const padrao = () => {
     const ws = Object.keys(TIPOS).filter(t => !TIPOS[t].opcional).map(t => ({ id: t, tipo: t, tamanho: TIPOS[t].tam }));
-    migrarLegado(ws);
+    migrarLegado(ws, true);
     ws.forEach(w => { delete w.tamanho; });
     return ws;
   };
@@ -410,7 +413,6 @@
     return `<section class="ini-hero ${menuAberto ? 'menu-aberto' : ''}" aria-labelledby="ini-saud">
       <span class="ini-deco" aria-hidden="true"></span>
       <div class="ini-hero-txt">
-        <p class="eyebrow">${T('Início')}</p>
         <h1 class="ini-saud" id="ini-saud"><span data-saudacao>${esc(saudacao(new Date()))}</span>!</h1>
         <p class="ini-resumo">${txt}.</p>
       </div>

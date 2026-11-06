@@ -89,7 +89,7 @@
     const corpo = total
       ? grupos.map(g => `<section class="lx-grupo"><h2>${esc(t(g.nome))}<span class="c">${g.itens.length}</span></h2>
           <ul class="cartao lx-lista">${g.itens.map(x => linha(g, x, st)).join('')}</ul></section>`).join('')
-      : `<div class="vazio"><div class="chip-icone lx-vazio-ico">${icone('lixeira')}</div><p>${esc(t('A lixeira está vazia.'))}</p></div>`;
+      : `<div class="vazio">${icone('lixeira')}<p class="vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p class="vazio-txt">${esc(t('Itens apagados aparecem aqui até você restaurá-los ou excluí-los.'))}</p></div>`;
 
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
     raiz.innerHTML = `

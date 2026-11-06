@@ -11,7 +11,7 @@
 /* Coluna: translúcida e sem backdrop-filter de propósito. O filtro prenderia o cartão arrastado (position: fixed)
    à coluna e isolaria o menu da coluna (z-index) das colunas vizinhas. */
 .kb-col {
-  flex: 0 0 clamp(248px, 24vw, 300px); min-width: 0; max-height: 100%; display: flex; flex-direction: column;
+  flex: 1 1 clamp(248px, 24vw, 300px); max-width: 360px; min-width: 0; max-height: 100%; display: flex; flex-direction: column;
   background: var(--vidro-suave); border: 1px solid var(--vidro-borda); border-radius: var(--raio-m);
   box-shadow: var(--vidro-brilho), var(--sombra-s);
   transition: box-shadow var(--dur) var(--ease);
@@ -19,8 +19,8 @@
 .kb-col.alvo { box-shadow: 0 0 0 2px var(--acento); }
 .kb-col-topo { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 8px 8px 14px; }
 .kb-ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
-.kb-col-nome { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.kb-n { flex: none; font-size: 12.5px; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.kb-col-nome { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: var(--trk-texto); overflow-wrap: anywhere; }
+.kb-n { flex: none; font-size: var(--t-xs); color: var(--fg2); font-variant-numeric: tabular-nums; }
 .kb-renome {
   flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--acento); border-radius: var(--raio-xs); background: var(--card-forte);
   font-size: 14px; font-weight: 600; outline: 0; box-shadow: 0 0 0 3px var(--acento-suave);
@@ -56,11 +56,14 @@
 }
 .kb-confirma p { margin: 0; color: var(--fg2); }
 .kb-confirma select { width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--linha); border-radius: 10px; background: var(--card2); }
-.kb-confirma-acoes { display: flex; gap: 16px; font-size: 13.5px; font-weight: 500; }
+.kb-confirma-acoes { display: flex; gap: 16px; font-size: var(--t-s); font-weight: 500; }
 
 /* Lista de cartões da coluna */
 .kb-lista { position: relative; flex: 1 1 auto; min-height: 72px; padding: 4px 10px 6px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.kb-vazio { padding: 18px 8px; text-align: center; font-size: 13px; color: var(--fg2); }
+.kb-vazio { padding: var(--esp-5) var(--esp-2); text-align: center; font-size: var(--t-s); color: var(--fg2); display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); }
+.kb-vazio svg { width: 32px; height: 32px; color: var(--fg3); }
+.kb-vazio p { margin: 0; }
+.kb-vazio .vazio-tit { color: var(--fg); font-size: var(--t-m); font-weight: 600; }
 .kb-lista.tem-fantasma .kb-vazio { display: none; }
 
 /* Cartão: preenchimento mais denso sem blur, porque uma coluna pode ter muitos */
@@ -69,11 +72,13 @@
   box-shadow: var(--vidro-brilho), var(--sombra-s); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   transition: box-shadow var(--dur) var(--ease);
 }
-.kb-cartao:hover { box-shadow: var(--vidro-brilho), var(--sombra-m); }
-.kb-titulo { font-size: 14.5px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
+@media (hover: hover) and (pointer: fine) {
+  .kb-cartao:hover { box-shadow: var(--vidro-brilho), var(--sombra-m); }
+}
+.kb-titulo { font-size: var(--t-m); line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
 .kb-titulo .kb-ponto { margin-right: 8px; vertical-align: 1px; }
 .kb-cartao.feita .kb-titulo { color: var(--fg2); text-decoration: line-through; }
-.kb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 12.5px; line-height: 18px; color: var(--fg2); }
+.kb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: var(--t-xs); line-height: 18px; color: var(--fg2); }
 .kb-quando { font-variant-numeric: tabular-nums; }
 .kb-quando.atrasada { color: var(--erro); }
 .kb-quando.hoje { color: var(--acento-texto); font-weight: 600; }

@@ -16,7 +16,7 @@
   Object.assign(App.I18N.en, {
     'Kanban': 'Kanban', 'Lista': 'List', 'Grade': 'Grid', 'Editar janela': 'Edit window', 'Visão': 'View', 'Quadro': 'Board',
     'Nova coluna': 'New column', 'Renomear': 'Rename', 'Mover para a esquerda': 'Move left', 'Mover para a direita': 'Move right',
-    'Remover': 'Remove', 'Cancelar': 'Cancel', 'Nenhum cartão': 'No cards', 'Novo cartão em {nome}': 'New card in {nome}',
+    'Remover': 'Remove', 'Cancelar': 'Cancel', 'Nenhum cartão': 'No cards', 'Tarefas que estão só na Lista não aparecem aqui.': 'Tasks that are only in the List do not show here.','Novo cartão em {nome}': 'New card in {nome}',
     'Opções da coluna {nome}': '{nome} column options', 'Nome da coluna': 'Column name', '1 cartão': '1 card', '{n} cartões': '{n} cards',
     'Remover coluna': 'Remove column', '1 cartão será movido para:': '1 card will be moved to:', '{n} cartões serão movidos para:': '{n} cards will be moved to:',
     'Coluna removida': 'Column removed', 'Desfazer': 'Undo', 'Prioridade alta': 'High priority', 'Mover cartão para': 'Move card to',
@@ -213,7 +213,7 @@
         </span>
       </header>
       ${confirma}
-      <div class="kb-lista" data-col="${id}" role="group" aria-label="${nome}">${its.length ? its.map(x => cartao(j, x)).join('') : `<div class="kb-vazio">${T('Nenhum cartão')}</div>`}</div>
+      <div class="kb-lista" data-col="${id}" role="group" aria-label="${nome}">${its.length ? its.map(x => cartao(j, x)).join('') : `<div class="kb-vazio">${icone('kanban')}<p class="vazio-tit">${T('Nenhum cartão')}</p><p class="vazio-txt">${T('Tarefas que estão só na Lista não aparecem aqui.')}</p></div>`}</div>
     </section>`;
   }
 
@@ -252,7 +252,6 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
-            ${App.migalhas(j, App.t('Kanban'), '#/janela/' + encodeURIComponent(j.id))}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
               <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">

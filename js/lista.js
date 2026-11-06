@@ -188,8 +188,8 @@
     if (!lista.length) {
       if (st.filtro !== 'todas' || st.cat || App.busca) {
         const onde = st.filtro !== 'todas' ? App.t(filtro.nome) : st.cat ? (st.sub || st.cat) : App.t('busca');
-        corpo = `<div class="vazio">${T('Nada em {onde}', { onde })}<br><button type="button" class="link" data-acao="limpar" data-foco="v:limpar">${T('Limpar filtros')}</button></div>`;
-      } else corpo = `<div class="vazio">${T('Nada por aqui. Use o + para criar uma tarefa.')}</div>`;
+        corpo = `<div class="vazio">${icone('lista')}<p class="vazio-tit">${T('Nada em {onde}', { onde })}</p><p class="vazio-txt"><button type="button" class="link" data-acao="limpar" data-foco="v:limpar">${T('Limpar filtros')}</button></p></div>`;
+      } else corpo = `<div class="vazio">${icone('lista')}<p class="vazio-tit">${T('Nenhuma tarefa')}</p><p class="vazio-txt">${T('Nada por aqui. Use o + para criar uma tarefa.')}</p></div>`;
     }
 
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
@@ -199,7 +199,7 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
-            ${App.migalhas(j, 'Lista', null)}
+            ${st.cat ? App.migalhas(j, 'Lista', null) : ''}
             ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : App.u.nomeJanela(j))}</p>` : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>

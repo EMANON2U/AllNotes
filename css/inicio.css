@@ -6,7 +6,7 @@
 .ini-hero {
   position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
   gap: clamp(12px, 2vw, 24px);
-  padding: clamp(20px, 3.2vw, 36px) clamp(20px, 3.5vw, 40px) clamp(18px, 2.8vw, 30px);
+  padding: clamp(14px, 2.2vw, 24px) clamp(16px, 2.6vw, 28px);
   border-radius: var(--raio-l, var(--raio)); margin-bottom: clamp(14px, 2vw, 24px);
   background: var(--furta-suave) border-box; border: 1px solid var(--vidro-borda);
   box-shadow: var(--vidro-brilho), var(--sombra-s); /* sem backdrop-filter: criaria contexto que poria o menu ".ini-menu" atrás dos widgets */
@@ -15,7 +15,7 @@
 .ini-deco::before { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 130% at 88% -10%, var(--heroi-brilho), transparent 60%); }
 .ini-hero-txt { position: relative; min-width: 0; padding-right: 92px; }
 .ini-hero .eyebrow { color: var(--heroi-acento); }
-.ini-saud { margin: 0; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.18; font-weight: 700; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.ini-saud { margin: 0; font-size: clamp(24px, 2.6vw, 32px); line-height: 1.18; font-weight: 700; letter-spacing: var(--trk-titulo); overflow-wrap: anywhere; }
 .ini-resumo { margin: 6px 0 0; font-size: clamp(14px, 1.3vw, 17px); color: var(--heroi-fg2); }
 .ini-resumo strong { color: var(--fg); }
 
@@ -55,8 +55,8 @@
 .ini-menu-i .chip { width: 38px; height: 38px; border-radius: var(--raio-s, 12px); background: var(--card2); flex: none; box-shadow: none; }
 .ini-menu-i .chip svg { width: 20px; height: 20px; }
 .ini-menu-i span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.ini-menu-i b { font-weight: 600; font-size: 14.5px; }
-.ini-menu-i small { font-size: 12.5px; color: var(--fg2); }
+.ini-menu-i b { font-weight: 600; font-size: var(--t-m); }
+.ini-menu-i small { font-size: var(--t-xs); color: var(--fg2); }
 
 /* ---------- Grade e widget ---------- */
 /* Grade fina: 48 colunas fluidas × linhas de 8px. Cada widget guarda x, y, w, h em unidades (--gx, --gy, --gw, --gh).
@@ -77,7 +77,9 @@
   transition: left var(--dur, .22s) var(--ease, ease), top var(--dur, .22s) var(--ease, ease), width var(--dur, .22s) var(--ease, ease), height var(--dur, .22s) var(--ease, ease),
     opacity var(--dur, .2s) var(--ease, ease), box-shadow var(--dur, .2s) var(--ease, ease);
 }
-.ini-w:hover { box-shadow: var(--vidro-brilho), var(--sombra-m); }
+@media (hover: hover) and (pointer: fine) {
+  .ini-w:hover { box-shadow: var(--vidro-brilho), var(--sombra-m); }
+}
 .ini-w:hover, .ini-w:focus-within { z-index: 8; }
 .editando .ini-w { box-shadow: 0 0 0 1.5px var(--acento-rail), var(--sombra-s, var(--sombra)); }
 .ini-w.entra { animation: ini-entra .3s var(--ease, cubic-bezier(.2, .8, .2, 1)); }
@@ -85,7 +87,7 @@
 .ini-w.arrastando { z-index: 30; transition: none; opacity: .97; box-shadow: 0 0 0 1.5px var(--acento), var(--sombra-m, var(--sombra)); }
 .ini-w.redimensionando { z-index: 30; transition: opacity var(--dur, .2s) var(--ease, ease); box-shadow: 0 0 0 1.5px var(--acento), var(--sombra-m, var(--sombra)); }
 .ini-w-cab { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
-.ini-w-cab h2 { margin: 0; font-size: clamp(15px, 1.2vw, 17px); font-weight: 700; letter-spacing: -.02em; }
+.ini-w-cab h2 { margin: 0; font-size: clamp(15px, 1.2vw, 17px); font-weight: 700; letter-spacing: var(--trk-texto); }
 .ini-w-acoes { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; }
 /* o corpo rola por dentro quando o conteúdo não cabe; o respiro evita cortar o anel de foco */
 .ini-w-corpo { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; flex: 1; overflow: auto; padding: 3px; margin: -3px; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -150,7 +152,7 @@
 
 /* ---------- Data e hora ---------- */
 .ini-relogio { display: flex; flex-direction: column; justify-content: center; gap: 6px; height: 100%; }
-.ini-hora { font-size: clamp(24px, min(14cqi, 24cqh), 64px); line-height: 1.1; font-weight: 700; letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ini-hora { font-size: clamp(24px, min(14cqi, 24cqh), 48px); line-height: 1.1; font-weight: 700; letter-spacing: -.025em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ini-data { color: var(--fg2); font-size: clamp(12px, 4.4cqi, 16px); }
 
 /* ---------- Semana ---------- */
@@ -164,11 +166,11 @@
 .ini-dia:hover { background: var(--acento-suave); }
 .ini-dia.on { background: var(--acento-suave); border-color: var(--acento); }
 .ini-dia .s { font-size: 12px; color: var(--fg2); text-transform: capitalize; }
-.ini-dia .n { font-size: clamp(15px, 4.4cqi, 20px); font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ini-dia .n { font-size: clamp(15px, 4.4cqi, 20px); font-weight: 700; letter-spacing: var(--trk-texto); font-variant-numeric: tabular-nums; }
 .ini-dia.hoje .n { color: var(--acento-texto); }
-.ini-dia .c { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px; font-size: 11.5px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+.ini-dia .c { min-width: 20px; height: 18px; padding: 0 6px; border-radius: 999px; font-size: var(--t-xs); font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
 .ini-dia .c.tem { background: var(--acento); color: var(--sobre-acento); }
-.ini-dia-tit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: 14.5px; font-weight: 600; }
+.ini-dia-tit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: var(--t-m); font-weight: 600; }
 .ini-dia-tit .c { font-size: 13px; font-weight: 500; color: var(--fg2); }
 .ini-lista { list-style: none; margin: 0; padding: 0; }
 .ini-row { display: flex; align-items: center; gap: 12px; }
@@ -190,14 +192,14 @@
 /* ---------- Estatísticas ---------- */
 .ini-est { display: flex; flex-direction: column; gap: 8px; }
 .ini-grande { display: flex; align-items: baseline; gap: 2px; font-variant-numeric: tabular-nums; }
-.ini-grande strong { font-size: clamp(32px, min(18cqi, 22cqh), 72px); line-height: 1.08; font-weight: 700; letter-spacing: -.05em; }
-.ini-grande span { font-size: clamp(20px, 9cqi, 34px); font-weight: 600; color: var(--fg2); letter-spacing: -.03em; }
+.ini-grande strong { font-size: clamp(32px, min(18cqi, 22cqh), 56px); line-height: 1.08; font-weight: 700; letter-spacing: var(--trk-display); }
+.ini-grande span { font-size: clamp(20px, 9cqi, 34px); font-weight: 600; color: var(--fg2); letter-spacing: var(--trk-display); }
 .ini-rot { margin: 0; color: var(--fg2); font-size: 14px; }
 .ini-est .barra { grid-column: auto; height: 6px; }
 .ini-est .barra b { background: var(--furta); }
 .ini-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: 10px; margin-top: 8px; }
 .ini-tile { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--raio-s, var(--raio-in)); }
-.ini-tile strong { font-size: clamp(22px, 8cqi, 30px); line-height: 1.15; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ini-tile strong { font-size: clamp(22px, 8cqi, 30px); line-height: 1.15; font-weight: 700; letter-spacing: var(--trk-display); font-variant-numeric: tabular-nums; }
 .ini-tile span { font-size: 13px; color: var(--fg2); }
 .ini-tile.atr { background: var(--pastel-pink); }
 .ini-tile.atr strong { color: var(--erro); }
@@ -210,16 +212,18 @@
   display: flex; flex-direction: column; min-width: 0; padding: 6px; border: 1px solid var(--linha); border-radius: var(--raio-m, 18px); background: var(--card); text-align: left;
   transition: transform var(--dur, .2s) var(--ease, ease), box-shadow var(--dur, .2s) var(--ease, ease);
 }
-.ini-proj:hover { transform: translateY(-2px); box-shadow: var(--sombra-m); }
+@media (hover: hover) and (pointer: fine) {
+  .ini-proj:hover { transform: translateY(-2px); box-shadow: var(--sombra-m); }
+}
 .ini-proj .miniatura { height: clamp(48px, min(14cqi, 26cqh), 110px); }
 .ini-proj .info { padding: 10px 6px 6px; }
-.ini-proj .nome { font-size: 14.5px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ini-proj .nome { font-size: var(--t-m); font-weight: 600; letter-spacing: var(--trk-texto); overflow-wrap: anywhere; }
 .ini-proj .progresso { margin-top: 4px; }
 
 /* container queries dos widgets */
 @container ini (max-width: 22rem) {
   .ini-faixa { display: none; }
-  .ini-dia .s { font-size: 11px; }
+  .ini-dia .s { font-size: var(--t-xs); }
   .ini-row-t { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
 @container ini (max-width: 16rem) {
@@ -260,7 +264,8 @@
   .ini-grade { display: flex; flex-direction: column; gap: var(--gap); height: auto; margin: 0; transition: none; }
   .ini-w { position: static; width: auto; height: auto; container-type: inline-size; }
   .ini-w-corpo { flex: none; overflow: visible; }
-  .ini-relogio { height: auto; min-height: 96px; }
+  .ini-relogio { height: auto; min-height: 0; }
+  .ini-hora { font-size: clamp(24px, 10cqi, 40px); }
   .ini-redim, .ini-alca, .ini-fantasma, .ini-guias { display: none; }
 }
 @media (max-width: 719.98px) {
@@ -281,7 +286,7 @@
   .ini-check::before { content: ""; position: absolute; inset: -11px; }
   .ini-row-t { min-height: 44px; }
   .ini-tira { gap: 4px; }
-  .ini-dia .s { font-size: 11px; }
+  .ini-dia .s { font-size: var(--t-xs); }
   .ini-dia .c { min-width: 18px; padding: 0 4px; }
   .ini-proj { background: var(--card-forte); }
 }

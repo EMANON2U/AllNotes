@@ -289,14 +289,14 @@
           ${campoSenha('confirma', App.t('Repita a senha'))}
           <label class="vault-ciente"><input type="checkbox" name="ciente" required aria-required="true"><span>${T('Li e compreendi: se eu esquecer a senha, o conteúdo se perde para sempre e ninguém consegue recuperá-lo.')}</span></label>
           <p class="aviso" role="alert" data-vault-msg></p>
-          <div class="ajustes-acoes"><button type="submit" class="botao">${T('Criar Vault')}</button></div>
+          <div class="ajustes-acoes"><button type="submit" class="botao primario">${T('Criar Vault')}</button></div>
         </form></section>`;
     } else if (m === 'travado') {
       raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="cartao"><h2>${T('Vault travado')}</h2>
         <form class="vault-form" data-vault-form="destravar" autocomplete="off" novalidate>
           ${campoSenha('senha', App.t('Senha'))}
           <p class="aviso" role="alert" data-vault-msg></p>
-          <div class="ajustes-acoes"><button type="submit" class="botao">${T('Destravar')}</button></div>
+          <div class="ajustes-acoes"><button type="submit" class="botao primario">${T('Destravar')}</button></div>
         </form></section>
         ${secaoApagar()}`;
     } else {
