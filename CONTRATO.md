@@ -159,7 +159,7 @@ App.contaAtiva                                 // definido por conta.js antes de
 App.redesenhar()                               // redesenha a visão atual depois de dados chegarem de fora, sem subir a página
 App.registros = { NUNCA, TIPOS, validar(tipo, dados), paraEnvio(tipo, dados), mapa(), chave(),
                   abrir(uid), recarregar(), gravacaoFalhou(), aplicar(lista), carimbar(chave, t) | carimbar([[chave, t], …]), idValido(tipo, id), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js; carimbar em lista faz um só rastreio e uma só gravação; idValido diz se o id serve para aquele tipo (usada em sync.js)
-App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), temPendencias(), cotaExcedida(), vaultRecusado(),
+App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), puxarAgora(), temPendencias(), cotaExcedida(), vaultRecusado(),
              situacao(), definir(s), anonimoPendente(), responderAnonimo(anon, sim) }  // sync.js
 App.conta = { iniciar(), montarAjustes(secaoConta), verificarSessao(), sessao() }   // conta.js
 App.lixeira = { purgar() }                                                             // lixeira.js; conta.js chama em executarPosPull
