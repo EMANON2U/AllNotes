@@ -21,9 +21,11 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/gastos.js`, `css/gastos.css` | fase 1 (C) | Visão gastos |
 | `js/recorrencia.js`, `css/lembrete.css` | fase 1 (D) | Repetição e lembretes (pop-up `<dialog>` ou toast sutil, adiar, fila) |
 | `js/importar.js`, `css/importar.css` | importação | `App.importador`: lê CSV/TSV, Todoist, TickTick, Trello, Google Tasks e texto; folha de prévia; só adiciona |
+| `js/calendario.js`, `css/calendario.css` | calendário | Visão `#/calendario`: grade do mês (segunda no pt, domingo no en) com as tarefas ativas que têm `data`, de todas as janelas (bolinha da categoria, hora, feita riscada, `+N`). Clicar na tarefa abre a folha de edição; clicar no dia vazio abre `App.abrirItem(null, { janelaId: 'tarefas', data })`; no celular (≤ 720 px) a grade vira pontos e tocar no dia lista as tarefas abaixo, com "Nova tarefa". Teclado: setas movem o dia, Enter abre (form no desktop, lista no celular), Esc fecha a lista. Botão direito no dia: "Nova tarefa neste dia" (`menu.js`) |
+| `js/gcal.js` | calendário | `App.gcal`: Google Calendar opcional (ver "Google Calendar") |
 | `dados.exemplo.js` | fase 0 | Dados fictícios (versionado) |
 | `dados.local.js` | usuário | Dados reais (no `.gitignore`); sobrescreve o exemplo |
-| `js/config.js` | dono do site | `App.CONFIG = { supabaseUrl, supabaseAnonKey }`, públicos; vazio = só local |
+| `js/config.js` | dono do site | `App.CONFIG = { supabaseUrl, supabaseAnonKey, googleClientId }`, públicos; Supabase vazio = só local; `googleClientId` vazio = sem Google Calendar |
 | `js/tema-inicial.js` | conta | Tema antes da primeira pintura (`window.aplicarTema`); no `<head>`, síncrono |
 | `js/ajustes.js`, `css/ajustes.css` | fase 4 | Visão Ajustes (menu de seções), aparência livre, categorias, `App.seletorIcone`, ícones `.ic-img`/`.ic-emoji` |
 | `js/menu.js`, `css/menu.css` | fase 4 | Menu de botão direito / toque longo (`App.menu`) e estilo da janela de atalhos |
@@ -41,7 +43,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 
 Na fase 0 os arquivos da fase 1 existem como stub que registra a visão com "Em breve". Na fase 1 cada worker só edita os próprios arquivos.
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `markdown.js`, `fotos.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `ajustes.js`, `vault.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`), `core.js`, `importar.js`, `i18n.js`, `markdown.js`, `fotos.js`, `sheets.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gastos.js`, `recorrencia.js`, `gcal.js`, `calendario.js`, `ajustes.js`, `vault.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
@@ -91,6 +93,7 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcateg
 //   lembreteDisparadoEm /*chave `${data} ${lembrete}` do último aviso; muda a data/hora = avisa de novo*/
 //   lembreteAdiadoAte /*ISO, só deste aparelho: "Adiar 10 min" do pop-up. Vale enquanto lembreteDisparadoEm é a chave atual; ao chegar a hora, avisa de novo (atravessa a meia-noite) e o campo é apagado. Não muda dado da tarefa*/
 //   lembreteModo /*null|'popup'|'sutil': tipo de aviso deste item; null (ou ausente) = prefs.lembreteModo. Valor desconhecido vira null*/
+//   gcalId /*id do evento no Google Calendar, só com a integração ligada: /^[A-Za-z0-9_-]{1,1024}$/, senão descartado na validação e na normalização; a próxima ocorrência de uma repetição não o herda*/
 // Ao concluir item com recorrencia: cria cópia com nova data (recorrencia vai para a cópia; no original fica null + recorrenciaProx/Orig).
 // Ao reabrir: se a próxima não foi concluída nem editada, é apagada e a recorrencia volta ao original.
 // Preferência de lembretes: estado.prefs.lembreteModo 'popup'|'sutil' (padrão 'popup'; normalizada). Pop-up = <dialog> modal (Concluir, Adiar 10 min, Abrir, Dispensar; Esc = Dispensar), um por vez, com fila;
@@ -140,7 +143,8 @@ App.toast(msg, { acao: { rotulo, fn } })      // excluir mostra "Desfazer"
 App.registrarVisao(id, { titulo, render(el, params) })
 App.backup()                                  // core.js: guarda o estado na posição única de cópia (a de "Restaurar cópia"); false se não coube. O Vault chama antes de apagar
 App.vault = { MINUTOS /*[0,1,5,15,30]*/, minutos(), disponivel(), aberto(), travar(), _inatividadeTeste(ms) }   // vault.js. Não expõe chave nem texto; _inatividadeTeste só serve ao teste de navegador
-App.ir(rota)                                   // hash: #/inicio, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes, #/vault
+App.ir(rota)                                   // hash: #/inicio, #/calendario, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes, #/vault
+App.gcal = { ativo(), configurado(), conectar(), desconectar(), usarToken(token, segundos), pendentes(), montarAjustes(el) }   // gcal.js (ver "Google Calendar")
                                                // <id> sempre vai por encodeURIComponent ao montar a rota (o id pode ter '/', '#', '?', '%'); o roteador decodifica
 App.travas = { layout(escopo?), cards(escopo?), html(), definir(chave, bool, escopo?), escopo(), escopos(), aplicaveis(escopo?), nome(escopo) }   // travas.js. Sem `escopo`, vale o da rota atual ('inicio' ou o id da janela; null em Ajustes, Gastos etc.). html() devolve o botão de cadeado (+ menu com o nome da janela) para o cabeçalho; definir('layout'|'cards', bool, escopo?) grava e redesenha; escopos() lista o Início e cada janela com as travas que fazem sentido nela (Início: só layout; janela sem Kanban: só cards). Quem arrasta algo consulta antes de iniciar o gesto
 App.busca                                      // texto da busca da navbar (string)
@@ -230,7 +234,16 @@ App.u.localInvalido(texto)                     // pasta de projeto só com letra
 - `widget_adicionar` grava um registro `item` com 23 campos (os de `itemBase`, menos `hora`, `prazo`, `noLista` e `noKanban`, que a normalização preenche ao chegar, mais `id` e `ordemLista`; `janelaId` `tarefas`, `coluna` `a-fazer`, id `tw` + 24 hexadecimais) em `public.registros`: passa pelos gatilhos e chega aos aparelhos pelo pull normal. Ativo = tipo `item`, sem lápide, sem `excluidoEm` e sem `feito`.
 - App: bloco "iPhone" na seção Conta de Ajustes (`conta.js`, só com conta). O código novo fica na variável do módulo até copiar, sair de Ajustes ou 10 minutos; nunca vai a `localStorage`.
 
-**CSP** (`<meta>` no `index.html`): sem script inline nem atributo `on*`; script novo vai em arquivo próprio, conexões só com `*.supabase.co`, imagens só próprias ou `data:`. `style=` é permitido. Detalhes e limites em `SEGURANCA.md`.
+## Google Calendar (opcional, `js/gcal.js`)
+
+- Desligado por padrão. Seção "Google Calendar" de Ajustes: com `App.CONFIG.googleClientId` vazio mostra só a nota de que falta o Client ID em `js/config.js`; preenchido, "Conectar Google Calendar" / "Desconectar".
+- Google Identity Services, modelo de token: `https://accounts.google.com/gsi/client` é carregado sob demanda por um `<script>` criado em `gcal.js` (não carrega se `window.google.accounts.oauth2` já existe); `initTokenClient` com o escopo único `https://www.googleapis.com/auth/calendar.events`. O token fica só na memória do módulo (nunca em `localStorage`, prefs ou sincronização). Vencido, pede de novo com `prompt: ''`; se precisar de janela, toast "Reconectar Google Calendar" com botão. Desconectar chama `google.accounts.oauth2.revoke`, põe `ativo: false` e mantém os eventos no Google.
+- Entrar com Google (tela de login de `conta.js`): `signInWithOAuth` do Supabase com `provider: 'google'` e o mesmo escopo. A marca `organizador-login-google` em `sessionStorage` diz que o retorno veio desse botão; só então `sessao.provider_token` vai para `App.gcal.usarToken`, que liga `prefs.gcal` sem exportar o que já existe. Depois de 1 hora a renovação segue pelo Google Identity Services (precisa de `googleClientId`). Exige o provedor Google ligado no Supabase, com o mesmo Client ID.
+- Prefs: só `estado.prefs.gcal = { ativo: bool, calendario: 'primary' }` (sincroniza; qualquer outro formato é descartado). Item: `gcalId`.
+- Com `ativo`, `gcal.js` compara as tarefas a cada `'mudou'` (formulário, calendário, adição rápida, próxima ocorrência, restaurar da Lixeira): tarefa nova (criada há menos de 2 min) ou que ganhou `data` sem evento → `POST https://www.googleapis.com/calendar/v3/calendars/primary/events` e grava `gcalId`; mudou `titulo`, `notas`, `data` ou `hora` de tarefa com `gcalId` → `PATCH`; perdeu a `data` ou foi para a Lixeira → `DELETE` e `gcalId` apagado (restaurar com data recria). Sem hora = evento de dia inteiro (`start.date`, `end.date` = dia seguinte); com hora = 30 min no fuso do navegador (`Intl`). `summary` = título; `description` = notas, texto, até 8000. Tarefas anteriores à conexão não são enviadas. Notas do Vault nunca saem.
+- Falha nunca trava o app: a operação fica numa fila em memória (reenviada quando o token volta ou na próxima mudança), com um toast discreto por série de erros. HTTP 404/410 em PATCH ou DELETE só apaga o `gcalId`; 401 pede novo token.
+
+**CSP** (`<meta>` no `index.html`): sem script inline nem atributo `on*`; script novo vai em arquivo próprio, conexões só com `*.supabase.co` (e, para o Google Calendar, `https://www.googleapis.com` e `https://accounts.google.com/gsi/`; `script-src` e `frame-src` também liberam `https://accounts.google.com/gsi/…`), imagens só próprias ou `data:`. `style=` é permitido. Detalhes e limites em `SEGURANCA.md`.
 
 ## Visual (app inteiro: vidro líquido e furta-cor, claro e escuro)
 

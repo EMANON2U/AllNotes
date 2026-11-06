@@ -29,6 +29,10 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
   min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--tinta); color: var(--sobre-tinta); font-weight: 600; font-size: 15px;
 }
 .ct-primario:hover { background: var(--tinta-hover); }
+.ct-google {
+  min-height: 48px; padding: 0 22px; border: 1px solid var(--borda); border-radius: 999px; background: transparent; color: var(--texto); font-weight: 600; font-size: 15px; cursor: pointer;
+}
+.ct-google:hover { background: var(--card-hover); }
 .ct-primario:disabled { opacity: .6; cursor: default; }
 .ct-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3); margin-top: var(--esp-5); }
 .ct-acoes .botao:disabled { opacity: .7; cursor: default; }
@@ -72,6 +76,6 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 @media (max-width: 720px) {
   .ct-cartao { padding: var(--esp-5); }
   .ct-iphone .ajustes-acoes .botao { flex: 1 1 auto; min-height: 44px; }
-  .ct-primario { width: 100%; }
+  .ct-primario, .ct-google { width: 100%; }
   .ct-acoes .ct-primario { width: auto; flex: 1; }
 }

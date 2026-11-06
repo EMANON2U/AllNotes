@@ -101,6 +101,16 @@ O widget (Scriptable) e o atalho (Atalhos) não recebem a sessão de login. Usam
 - **Senha fraca.** O servidor guarda `salt`, `iter` e o verificador: quem os obtém tenta senhas offline, sem limite. O app exige 10 caracteres e recusa senhas repetitivas (menos de 4 símbolos distintos ou um bloco repetido, como `aaaaaaaaaa`), mas não mede entropia. Use uma frase longa.
 - A cópia de segurança da última importação (`organizador-v3-backup:<uid>`) e arquivos exportados guardam o texto cifrado de antes. Trocar a senha não recifra essas cópias: quem tem uma delas e a senha antiga ainda abre as notas daquela época.
 
+## Google Calendar (opcional, `js/gcal.js`)
+
+Desligado por padrão: só aparece "Conectar" se `App.CONFIG.googleClientId` (`js/config.js`, público) estiver preenchido.
+
+- **Token** do Google (OAuth, modelo de token do Google Identity Services, escopo único `https://www.googleapis.com/auth/calendar.events`) fica só numa variável do módulo: nunca em `localStorage`, nunca em prefs, nunca sincronizado nem exportado. Recarregar a página o perde; renovar exige uma ação da pessoa (se o Google pedir janela, aparece o aviso "Reconectar Google Calendar"). Desconectar chama `google.accounts.oauth2.revoke`.
+- **Em prefs** só `gcal: { ativo, calendario: 'primary' }` (sincroniza como as outras prefs; a normalização e o pull descartam qualquer outro formato). Em cada tarefa, `gcalId` (`[A-Za-z0-9_-]{1,1024}`, validado na importação, no pull e na normalização; inválido é descartado).
+- **O que sai do aparelho**: título, notas (texto, até 8000 caracteres), data e hora das tarefas com data criadas ou editadas depois de conectar, para o calendário principal da própria pessoa. Notas do Vault e tarefas anteriores à conexão nunca são enviadas. Eventos já criados continuam no Google ao desconectar.
+- **CSP** acrescentou: `script-src https://accounts.google.com/gsi/client`, `connect-src https://www.googleapis.com https://accounts.google.com/gsi/` e `frame-src https://accounts.google.com/gsi/`. O script do Google só é carregado ao conectar ou renovar (elemento criado em `js/gcal.js`, nunca inline). Quem não usa a integração pode remover essas três entradas.
+- **Riscos**: o token vale enquanto a página vive (XSS roubaria o token; por isso a CSP sem script inline e o escape de tudo); a fila de envios pendentes é só memória, então recarregar com envios pendentes os perde (a tarefa fica sem evento e não é reenviada). Dois aparelhos com a integração ligada podem, numa corrida, criar dois eventos para a mesma tarefa recém-criada; tarefas que chegam da nuvem com mais de 2 minutos não geram evento.
+
 ## Configuração, nesta ordem
 
 1. Crie o projeto em [supabase.com](https://supabase.com). Guarde a senha do banco fora do repositório.
@@ -164,3 +174,5 @@ Também antes de abrir:
 - **O link de e-mail precisa abrir no navegador que o pediu** (PKCE). Em outro navegador a pessoa vê um aviso e pede um novo. Filtros de e-mail corporativos que visitam links podem consumi-lo antes dela; nesse caso também aparece o aviso.
 - **Login não funciona em `file://`:** o retorno do e-mail precisa de uma URL real. Sem conta, prefira `iniciar.bat`, que abre em `http://localhost:8080`.
 - **Dados locais ficam em `localStorage` sem criptografia.** Quem usa o mesmo perfil do navegador pode lê-los enquanto a conta não sair. Sair apaga os dados da conta, mas a cópia anônima de antes do login (`organizador-v3-anonimo-backup`, ou `organizador-v3` se a resposta foi Não) continua no navegador, porque já estava lá antes da conta.
+
+- Entrar com Google: o Supabase guarda o `provider_token` (escopo `calendar.events`, vale 1 hora) dentro da sessão em `localStorage`, como a própria sessão. O app só usa esse token no retorno do botão e não o reaproveita depois.

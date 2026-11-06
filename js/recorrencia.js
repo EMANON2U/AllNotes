@@ -40,7 +40,7 @@
     try {
       const intervalo = Math.max(1, parseInt(rec.intervalo, 10) || 1);
       const dados = JSON.parse(JSON.stringify(item));
-      for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm', 'lembreteAdiadoAte']) delete dados[k];
+      for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'gcalId']) delete dados[k];
       const dia = diaBase(item);
       // hora, lembrete, noLista e noKanban já vêm na cópia; o prazo anda o mesmo intervalo da data.
       Object.assign(dados, {

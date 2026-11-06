@@ -443,3 +443,16 @@ Object.assign(App.I18N.en, {
   '{n} tarefas importadas': '{n} tasks imported',
   'Importação desfeita': 'Import undone'
 });
+
+// Calendário e Google Calendar (js/calendario.js, js/gcal.js)
+Object.assign(App.I18N.en, {
+  'Calendário': 'Calendar', 'Mês anterior': 'Previous month', 'Próximo mês': 'Next month', 'Nenhuma tarefa neste dia.': 'No tasks on this day.',
+  'tarefas': 'tasks', 'Nova tarefa': 'New task', 'Nova tarefa neste dia': 'New task on this day',
+  'Google Calendar': 'Google Calendar', 'Conectar Google Calendar': 'Connect Google Calendar', 'Reconectar Google Calendar': 'Reconnect Google Calendar',
+  'Reconectar': 'Reconnect', 'Desconectar': 'Disconnect', 'Google Calendar: {erro}': 'Google Calendar: {erro}', 'sem conexão': 'no connection',
+  'Não foi possível conectar ao Google Calendar': 'Could not connect to Google Calendar', 'Entrar com Google': 'Sign in with Google', 'Não foi possível entrar com Google agora.': 'Could not sign in with Google right now.', '{n} envios pendentes': '{n} pending uploads',
+  'A integração precisa de um Client ID do Google em js/config.js (googleClientId).': 'The integration needs a Google Client ID in js/config.js (googleClientId).',
+  'Conectado. Tarefas com data criadas daqui em diante viram eventos no seu calendário principal.': 'Connected. Tasks with a date created from now on become events in your primary calendar.',
+  'Opcional. Tarefas com data viram eventos no seu calendário principal; só as criadas depois de conectar.': 'Optional. Tasks with a date become events in your primary calendar; only those created after connecting.',
+  'Eventos que já estão no Google continuam lá. Notas do Vault nunca são enviadas.': 'Events already in Google stay there. Vault notes are never sent.'
+});

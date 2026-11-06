@@ -54,6 +54,7 @@
         <div class="marca" aria-hidden="true">${icone('check')}</div>
         <div class="rail-grupo">
           ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}
+          ${itemRail('calendario', '#/calendario', App.t('Calendário'), 'cal')}
           ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
           <button type="button" data-tip="${T('Nova janela')}" aria-label="${T('Nova janela')}" data-nova>${icone('plus')}</button>
         </div>

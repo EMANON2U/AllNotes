@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; connect-src 'self' https://pockacodxwevxqfbiodm.supabase.co; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://accounts.google.com/gsi/; connect-src 'self' https://pockacodxwevxqfbiodm.supabase.co https://www.googleapis.com https://accounts.google.com/gsi/; base-uri 'self'; form-action 'self'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F1F2F6">
@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/kanban.css">
 <link rel="stylesheet" href="css/gastos.css">
 <link rel="stylesheet" href="css/lixeira.css">
+<link rel="stylesheet" href="css/calendario.css">
 <link rel="stylesheet" href="css/conta.css">
 <link rel="stylesheet" href="css/lembrete.css">
 <link rel="stylesheet" href="css/importar.css">
@@ -62,6 +63,8 @@
 <script src="js/lixeira.js"></script>
 <script src="js/gastos.js"></script>
 <script src="js/recorrencia.js"></script>
+<script src="js/gcal.js"></script>
+<script src="js/calendario.js"></script>
 <script src="js/ajustes.js"></script>
 <script src="js/vault.js"></script>
 <script src="js/menu.js"></script>

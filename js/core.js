@@ -331,6 +331,7 @@
       ref: ['coluna'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['etapas'] },
     janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: ['kanbanAtivo'], ref: [], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
   };
+  const GCAL_ID_OK = /^[A-Za-z0-9_-]{1,1024}$/; // id de evento do Google Calendar (js/gcal.js)
   const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
   const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.max(1, parseInt(r.intervalo, 10) || 1) } : null;
 
@@ -356,6 +357,7 @@
       if ('recorrenciaDia' in o && !(Number.isInteger(o.recorrenciaDia) && o.recorrenciaDia >= 1 && o.recorrenciaDia <= 31)) delete o.recorrenciaDia;
       if ('recorrencia' in o) o.recorrencia = limparRepeticao(o.recorrencia);
       if ('recorrenciaOrig' in o) o.recorrenciaOrig = limparRepeticao(o.recorrenciaOrig);
+      if ('gcalId' in o && !(typeof o.gcalId === 'string' && GCAL_ID_OK.test(o.gcalId))) delete o.gcalId;
     } else if (tipo === 'projeto') {
       if ('link' in o) o.link = linkSeguro(o.link);
       if ('local' in o && typeof o.local === 'string' && !LOCAL_OK.test(o.local)) o.local = ''; // vira comando de terminal: caminho com aspas ou ; | & não entra
@@ -444,6 +446,7 @@
       for (const k of Object.keys(o)) if (!objeto(o[k]) && !Array.isArray(o[k])) p[k] = o[k];
       delete p.travarLayout; delete p.travarCards; // travas globais antigas: descartadas
       if (Object.hasOwn(o, 'travas')) p.travas = travasLimpas(o.travas);
+      if (Object.hasOwn(o, 'gcal') && objeto(o.gcal)) p.gcal = { ativo: o.gcal.ativo === true, calendario: 'primary' };
       return p;
     }
     return null;
@@ -502,6 +505,7 @@
     if (novo.categoria && !u.tem(e.categorias, novo.categoria)) e.categorias[novo.categoria] = { cor: 'gray', subs: [] };
     novo.subcategoria = novo.subcategoria || '';
     if ('lembreteModo' in novo && !['popup', 'sutil'].includes(novo.lembreteModo)) novo.lembreteModo = null; // ausente continua ausente: item antigo não muda de conteúdo
+    if ('gcalId' in novo && !(typeof novo.gcalId === 'string' && GCAL_ID_OK.test(novo.gcalId))) delete novo.gcalId;
     Object.assign(it, novo);
     for (const k of Object.keys(it)) if (!(k in novo)) delete it[k];
     reconciliar(it, it.coluna ? 'coluna' : 'feito');
@@ -569,6 +573,10 @@
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
     delete e.prefs.travarLayout; delete e.prefs.travarCards; // travas globais antigas: descartadas (agora são por janela)
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
+    if (Object.hasOwn(e.prefs, 'gcal')) { // Google Calendar (js/gcal.js): só { ativo, calendario }; o token nunca entra aqui
+      const g = e.prefs.gcal;
+      if (g && typeof g === 'object' && !Array.isArray(g)) e.prefs.gcal = { ativo: g.ativo === true, calendario: 'primary' }; else delete e.prefs.gcal;
+    }
     // Aparência livre (js/ajustes.js): cor inválida ou fora da faixa some, e o padrão do tema vale. Valores chegam planos, sem objeto.
     for (const k of ['apCor', 'apFundo', 'apSuperficie']) if (k in e.prefs && !u.hex(e.prefs[k])) delete e.prefs[k]; else if (k in e.prefs) e.prefs[k] = u.hex(e.prefs[k]);
     for (const [k, min, max] of [['apCantos', 0, 200], ['apVidro', 0, 100]]) if (k in e.prefs && !(Number.isFinite(e.prefs[k]) && e.prefs[k] >= min && e.prefs[k] <= max)) delete e.prefs[k];
@@ -1449,7 +1457,7 @@
       if (c === 'kanban') return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}`, corrigir: true }; // Kanban desligado nesta janela
       return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}` };
     }
-    if (['lixeira', 'gastos', 'ajustes', 'vault'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
+    if (['lixeira', 'gastos', 'ajustes', 'vault', 'calendario'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
     return null;
   }
 
