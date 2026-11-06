@@ -3,8 +3,10 @@
 (function () {
   'use strict';
   const GSI = 'https://accounts.google.com/gsi/client';
-  const ESCOPO = 'https://www.googleapis.com/auth/calendar.events';
-  const API = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+  const ESCOPO = 'https://www.googleapis.com/auth/calendar.app.created'; // só agendas criadas pelo app: não vê os eventos pessoais
+  const BASE = 'https://www.googleapis.com/calendar/v3/calendars';
+  const agenda = () => (App.estado.prefs.gcal && App.estado.prefs.gcal.calendario) || '';
+  const apiEventos = () => `${BASE}/${encodeURIComponent(agenda())}/events`;
   const ID_OK = /^[A-Za-z0-9_-]{1,1024}$/;
   const { esc } = App.u;
   const T = (texto, vars) => esc(App.t(texto, vars));
@@ -95,7 +97,7 @@
 
   // Devolve 'ok', 'auth' (token recusado) ou 'erro'.
   async function executar(op) {
-    let url = API, metodo = 'POST', body = null;
+    let url = apiEventos(), metodo = 'POST', body = null;
     if (op.tipo === 'criar') {
       const it = item(op.id);
       if (!it || !quer(it) || it.gcalId) return 'ok';
@@ -103,15 +105,16 @@
     } else if (op.tipo === 'atualizar') {
       const it = item(op.id);
       if (!it || !quer(it) || !it.gcalId) return 'ok';
-      url = `${API}/${encodeURIComponent(it.gcalId)}`; metodo = 'PATCH'; body = corpo(it, true);
+      url = `${apiEventos()}/${encodeURIComponent(it.gcalId)}`; metodo = 'PATCH'; body = corpo(it, true);
     } else {
-      url = `${API}/${encodeURIComponent(op.evento)}`; metodo = 'DELETE';
+      url = `${apiEventos()}/${encodeURIComponent(op.evento)}`; metodo = 'DELETE';
     }
     let r;
     try {
       r = await window.fetch(url, { method: metodo, headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     } catch (err) { return avisarErro(App.t('sem conexão')); }
     if (r.status === 401) { token = null; return 'auth'; }
+    if (r.status === 404 && metodo === 'POST') { App.estado.prefs.gcal.calendario = ''; App.salvar(); return 'recriar'; } // a agenda AllNotes foi apagada no Google
     if ((r.status === 404 || r.status === 410) && metodo !== 'POST') { // o evento não existe mais no Google
       if (metodo === 'PATCH') { const it = item(op.id); if (it && it.gcalId) { delete it.gcalId; App.salvar(); } }
       return 'ok';
@@ -138,15 +141,38 @@
     avisouReconectar = true;
     App.toast(App.t('Reconectar Google Calendar'), { acao: { rotulo: App.t('Reconectar'), fn: () => conectar() } });
   }
+  // Cria a agenda "AllNotes" no Google, para os eventos não se misturarem com os pessoais. Devolve 'ok', 'auth' ou 'erro'.
+  async function criarAgenda() {
+    let r;
+    try {
+      r = await window.fetch(BASE, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ summary: 'AllNotes', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
+    } catch (err) { return avisarErro(App.t('sem conexão')); }
+    if (r.status === 401) { token = null; return 'auth'; }
+    if (!r.ok) return avisarErro(`HTTP ${r.status}`);
+    let dados = null;
+    try { dados = await r.json(); } catch (err) { /* sem corpo */ }
+    const id = dados && typeof dados.id === 'string' && dados.id !== 'primary' && /^[A-Za-z0-9._@-]{1,256}$/.test(dados.id) ? dados.id : '';
+    if (!id) return avisarErro(App.t('resposta inválida'));
+    App.estado.prefs.gcal = { ativo: ativo(), calendario: id };
+    App.salvar();
+    return 'ok';
+  }
   async function esvaziar() {
     if (rodando || !ativo()) return;
     rodando = true;
-    let recusas = 0;
+    let recusas = 0, recriou = 0;
     try {
       while (fila.length) {
         if (!tokenValido() && !(await pedirToken(''))) { avisarReconectar(); break; }
+        if (!agenda()) {
+          const a = await criarAgenda();
+          if (a === 'auth' && ++recusas < 2) continue;
+          if (a !== 'ok') break;
+        }
         const r = await executar(fila[0]);
         if (r === 'ok') fila.shift();
+        else if (r === 'recriar' && ++recriou < 2) continue;
         else if (r === 'auth' && ++recusas < 2) continue; // token vencido no servidor: renova uma vez
         else break; // 'erro' espera a próxima ação
       }
@@ -191,8 +217,9 @@
     if (!clientId()) return false;
     if (!(await pedirToken(tokenValido() ? '' : 'consent'))) { App.toast(App.t('Não foi possível conectar ao Google Calendar')); return false; }
     varrer(false); // o que já existe não é enviado: sem exportação em massa
-    App.estado.prefs.gcal = { ativo: true, calendario: 'primary' };
+    App.estado.prefs.gcal = { ativo: true, calendario: agenda() };
     App.salvar();
+    if (!agenda()) await criarAgenda(); // a agenda aparece no Google já ao conectar
     esvaziar();
     pintarAjustes();
     return true;
@@ -203,10 +230,10 @@
     token = t; expira = Date.now() + Math.max(60, Number(segundos) || 3600) * 1000 - 60000;
     if (!ativo()) {
       varrer(false); // o que já existe não é enviado: sem exportação em massa
-      App.estado.prefs.gcal = { ativo: true, calendario: 'primary' };
+      App.estado.prefs.gcal = { ativo: true, calendario: agenda() };
       App.salvar();
     }
-    esvaziar();
+    (agenda() ? Promise.resolve() : criarAgenda()).then(esvaziar);
     pintarAjustes();
     return true;
   }
@@ -214,7 +241,7 @@
     const t = token;
     token = null; expira = 0; fila = []; avisouReconectar = false;
     try { if (t && window.google && window.google.accounts && window.google.accounts.oauth2) window.google.accounts.oauth2.revoke(t, () => {}); } catch (err) { /* revogar é de melhor esforço */ }
-    App.estado.prefs.gcal = { ativo: false, calendario: 'primary' };
+    App.estado.prefs.gcal = { ativo: false, calendario: agenda() }; // reconectar volta para a mesma agenda
     App.salvar();
     pintarAjustes();
   }
@@ -227,12 +254,12 @@
     let corpoHtml;
     if (!clientId()) corpoHtml = `<p class="subtitulo">${T('A integração precisa de um Client ID do Google em js/config.js (googleClientId).')}</p>`;
     else if (ativo()) {
-      corpoHtml = `<p class="subtitulo" data-gcal-status>${T('Conectado. Tarefas com data criadas daqui em diante viram eventos no seu calendário principal.')}</p>
+      corpoHtml = `<p class="subtitulo" data-gcal-status>${T('Conectado. Tarefas com data criadas daqui em diante viram eventos na agenda AllNotes do seu Google Calendar.')}</p>
         ${fila.length ? `<p class="aviso" role="status">${T('{n} envios pendentes', { n: fila.length })}</p>` : ''}
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-gcal="desconectar">${T('Desconectar')}</button></div>
         <p class="subtitulo">${T('Eventos que já estão no Google continuam lá. Notas do Vault nunca são enviadas.')}</p>`;
     } else {
-      corpoHtml = `<p class="subtitulo">${T('Opcional. Tarefas com data viram eventos no seu calendário principal; só as criadas depois de conectar.')}</p>
+      corpoHtml = `<p class="subtitulo">${T('Opcional. Tarefas com data viram eventos numa agenda própria, AllNotes, separada dos seus eventos pessoais; só as criadas depois de conectar.')}</p>
         <div class="ajustes-acoes"><button type="button" class="botao" data-gcal="conectar">${T('Conectar Google Calendar')}</button></div>`;
     }
     el.innerHTML = `<h2>${T('Google Calendar')}</h2>${corpoHtml}`;

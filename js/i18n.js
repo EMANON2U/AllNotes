@@ -452,7 +452,7 @@ Object.assign(App.I18N.en, {
   'Reconectar': 'Reconnect', 'Desconectar': 'Disconnect', 'Google Calendar: {erro}': 'Google Calendar: {erro}', 'sem conexão': 'no connection',
   'Não foi possível conectar ao Google Calendar': 'Could not connect to Google Calendar', 'Entrar com Google': 'Sign in with Google', 'Não foi possível entrar com Google agora.': 'Could not sign in with Google right now.', '{n} envios pendentes': '{n} pending uploads',
   'A integração precisa de um Client ID do Google em js/config.js (googleClientId).': 'The integration needs a Google Client ID in js/config.js (googleClientId).',
-  'Conectado. Tarefas com data criadas daqui em diante viram eventos no seu calendário principal.': 'Connected. Tasks with a date created from now on become events in your primary calendar.',
-  'Opcional. Tarefas com data viram eventos no seu calendário principal; só as criadas depois de conectar.': 'Optional. Tasks with a date become events in your primary calendar; only those created after connecting.',
+  'Conectado. Tarefas com data criadas daqui em diante viram eventos na agenda AllNotes do seu Google Calendar.': 'Connected. Tasks with a date created from now on become events in the AllNotes calendar of your Google Calendar.', 'resposta inválida': 'invalid response',
+  'Opcional. Tarefas com data viram eventos numa agenda própria, AllNotes, separada dos seus eventos pessoais; só as criadas depois de conectar.': 'Optional. Tasks with a date become events in their own AllNotes calendar, apart from your personal events; only those created after connecting.',
   'Eventos que já estão no Google continuam lá. Notas do Vault nunca são enviadas.': 'Events already in Google stay there. Vault notes are never sent.'
 });

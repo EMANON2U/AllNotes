@@ -15,7 +15,7 @@
   if (!ativa) return;
 
   const CHAVE_GOOGLE = 'organizador-login-google';
-  const GCAL_ESCOPO = 'https://www.googleapis.com/auth/calendar.events';
+  const GCAL_ESCOPO = 'https://www.googleapis.com/auth/calendar.app.created';
   const VERSAO_TERMOS = '2026-11-02.4'; // suba ao mudar termos.html ou privacidade.html
   const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
   const ESPERA_REENVIO = 60;
@@ -89,7 +89,7 @@
       </form>`);
     const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
     f.email.focus();
-    // Entrar com Google: o mesmo login já traz a permissão do Google Calendar (escopo calendar.events), que App.gcal usa ao voltar.
+    // Entrar com Google: o mesmo login já traz a permissão do Google Calendar (escopo calendar.app.created), que App.gcal usa ao voltar.
     t.querySelector('[data-google]').addEventListener('click', async () => {
       if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
       gravar(CHAVE_ACEITE, JSON.stringify({ em: new Date().toISOString(), versao: VERSAO_TERMOS }));

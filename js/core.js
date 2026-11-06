@@ -1,6 +1,7 @@
 /* Núcleo do AllNotes v3: estado, migração, eventos, utilitários, CRUD, toast, roteador. */
 (function () {
   'use strict';
+  function agendaOk(x) { return typeof x === 'string' && x !== 'primary' && /^[A-Za-z0-9._@-]{1,256}$/.test(x) ? x : ''; } // id da agenda AllNotes no Google; 'primary' nunca
 
   const App = window.App = window.App || {}; // js/config.js e js/conta.js carregam antes (App.CONFIG, App.contaAtiva)
   const CHAVE = 'organizador-v3', CHAVE_V2 = 'organizador-v2', CHAVE_V1 = 'minhas-tarefas-v1', CHAVE_BACKUP = 'organizador-v3-backup';
@@ -446,7 +447,7 @@
       for (const k of Object.keys(o)) if (!objeto(o[k]) && !Array.isArray(o[k])) p[k] = o[k];
       delete p.travarLayout; delete p.travarCards; // travas globais antigas: descartadas
       if (Object.hasOwn(o, 'travas')) p.travas = travasLimpas(o.travas);
-      if (Object.hasOwn(o, 'gcal') && objeto(o.gcal)) p.gcal = { ativo: o.gcal.ativo === true, calendario: 'primary' };
+      if (Object.hasOwn(o, 'gcal') && objeto(o.gcal)) p.gcal = { ativo: o.gcal.ativo === true, calendario: agendaOk(o.gcal.calendario) };
       return p;
     }
     return null;
@@ -575,7 +576,7 @@
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
     if (Object.hasOwn(e.prefs, 'gcal')) { // Google Calendar (js/gcal.js): só { ativo, calendario }; o token nunca entra aqui
       const g = e.prefs.gcal;
-      if (g && typeof g === 'object' && !Array.isArray(g)) e.prefs.gcal = { ativo: g.ativo === true, calendario: 'primary' }; else delete e.prefs.gcal;
+      if (g && typeof g === 'object' && !Array.isArray(g)) e.prefs.gcal = { ativo: g.ativo === true, calendario: agendaOk(g.calendario) }; else delete e.prefs.gcal;
     }
     // Aparência livre (js/ajustes.js): cor inválida ou fora da faixa some, e o padrão do tema vale. Valores chegam planos, sem objeto.
     for (const k of ['apCor', 'apFundo', 'apSuperficie']) if (k in e.prefs && !u.hex(e.prefs[k])) delete e.prefs[k]; else if (k in e.prefs) e.prefs[k] = u.hex(e.prefs[k]);
