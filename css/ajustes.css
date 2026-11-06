@@ -15,6 +15,9 @@
 .ajustes { display: grid; grid-template-columns: 210px minmax(0, 640px); gap: var(--esp-5); align-items: start; max-width: 900px; }
 .aj-menu { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: var(--raio-m); background: var(--card); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-brilho), var(--sombra-s); }
 .aj-menu button { display: flex; align-items: center; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.aj-menu button { gap: 10px; }
+.aj-menu-ic { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
+.aj-menu-ic svg { width: 20px; height: 20px; }
 .aj-menu button:hover { background: var(--card2); color: var(--fg); }
 .aj-menu button[aria-current="true"] { background: var(--furta); color: var(--sobre-furta); }
 .aj-menu button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
@@ -108,8 +111,8 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 3px 8px; border-rad
 .dica-campo { margin: 0; padding: 0 16px 12px; font-size: 13px; color: var(--fg2); }
 
 @media (max-width: 720px) {
-  .ajustes { display: flex; flex-direction: column; gap: var(--esp-3); max-width: none; }
-  .aj-menu { position: static; flex-direction: row; overflow-x: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--rolagem) transparent; }
+  .ajustes { display: flex; flex-direction: column; gap: var(--esp-3); max-width: none; min-width: 0; }
+  .aj-menu { min-width: 0; max-width: 100%; position: static; flex-direction: row; overflow-x: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--rolagem) transparent; }
   .aj-menu button { flex: none; min-height: 44px; white-space: nowrap; }
   .ajustes .cartao { padding: 18px; }
   .ap-grade { grid-template-columns: 1fr; }
@@ -117,7 +120,11 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 3px 8px; border-rad
   .aj-radio { min-height: 44px; }
   .ajustes-acoes .botao { flex: 1 1 auto; }
   .ajustes-acoes { gap: 8px; }
-  .aj-cat-acoes .botao-icone { width: 40px; height: 40px; }
+  .aj-cat { flex-wrap: wrap; row-gap: 2px; }
+  .aj-cat-nome { flex: 1 1 96px; }
+  .aj-cat-acoes { margin-left: auto; }
+  .aj-cat-acoes .botao-icone { width: 44px; height: 44px; }
+  .aj-menu button { min-width: 44px; }
   .aj-atalhos { grid-template-columns: 1fr; gap: 2px; }
   .aj-atalhos dd { margin-bottom: 10px; }
 }

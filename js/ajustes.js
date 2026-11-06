@@ -33,6 +33,9 @@
     'Nenhuma tarefa usa esta categoria.': 'No task uses this category.',
     '{n} tarefa ficará Sem categoria.': '{n} task will become Uncategorized.', '{n} tarefas ficarão Sem categoria.': '{n} tasks will become Uncategorized.',
     'Categoria excluída': 'Category deleted',
+    'Redefinir categorias': 'Reset categories', 'Voltar às categorias padrão?': 'Go back to the default categories?',
+    '{n} categoria será removida.': '{n} category will be removed.', '{n} categorias serão removidas.': '{n} categories will be removed.',
+    'Categorias redefinidas': 'Categories reset',
     // Seletor de ícone e cor
     'Ícone da biblioteca': 'Library icon', 'Emoji': 'Emoji', 'Imagem PNG ou JPEG': 'PNG or JPEG image', 'Sem ícone próprio': 'No custom icon',
     'Emoji inválido.': 'Invalid emoji.', 'Só imagens PNG ou JPEG.': 'Only PNG or JPEG images.', 'A imagem é grande demais.': 'The image is too large.',
@@ -239,6 +242,7 @@
 
   // ---------- Categorias ----------
   let confirmandoCat = null; // nome da categoria à espera da confirmação de excluir
+  let confirmandoPadrao = false; // confirmação de "Redefinir categorias"
   function abrirCategoria(nome) {
     const cat = nome !== null && App.estado.categorias[nome];
     const cor = cat ? cat.cor : App.CORES[Object.keys(App.estado.categorias).length % App.CORES.length];
@@ -292,7 +296,17 @@
     return `<section class="cartao"><h2>${T('Categorias')}</h2>
       <p class="subtitulo">${T('Crie, renomeie, mude a cor e o ícone, reordene ou exclua. Vale para todas as janelas.')}</p>
       ${nomes.length ? `<ul class="aj-cats">${nomes.map(linha).join('')}</ul>` : `<p class="subtitulo">${T('Nenhuma categoria ainda.')}</p>`}
-      <div class="ajustes-acoes"><button type="button" class="botao" data-cat-acao="nova">${icone('plus')} ${T('Nova categoria')}</button></div></section>`;
+      <div class="ajustes-acoes"><button type="button" class="botao" data-cat-acao="nova">${icone('plus')} ${T('Nova categoria')}</button>
+        <button type="button" class="botao" data-cat-acao="padrao">${T('Redefinir categorias')}</button></div>
+      ${confirmandoPadrao ? blocoRedefinir() : ''}</section>`;
+  }
+  function blocoRedefinir() {
+    const r = App.categorias.resumoPadrao();
+    return `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Redefinir categorias')}">
+      <p><strong>${T('Voltar às categorias padrão?')}</strong></p>
+      <p>${T(r.categorias === 1 ? '{n} categoria será removida.' : '{n} categorias serão removidas.', { n: r.categorias })} ${T(r.tarefas === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n: r.tarefas })}</p>
+      <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="padrao-sim">${T('Redefinir categorias')}</button>
+        <button type="button" class="botao" data-cat-acao="padrao-nao">${T('Cancelar')}</button></div></div>`;
   }
 
   // ---------- Página ----------
@@ -301,6 +315,8 @@
   const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
   const SECOES = [['conta', 'Conta'], ['aparencia', 'Aparência'], ['categorias', 'Categorias'], ['workspace', 'Workspace'], ['tarefas', 'Tarefas e lembretes'],
     ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['iphone', 'iPhone'], ['legal', 'Legal']];
+  const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', atalhos: 'teclado',
+    idioma: 'globo', dados: 'dados', vault: 'cadeado', iphone: 'celular', legal: 'doc' };
   let secao = 'conta';
   let confirmando = false;
   let importacao = null; // { pronto, origem: 'arquivo' | 'copia', em }: importação validada, à espera da confirmação com as contagens
@@ -339,7 +355,7 @@
   function campoCor(chave, rotulo, valor) {
     const h = App.u.hex(App.estado.prefs[chave]);
     return `<div class="aj-campo"><span id="ap-r-${chave}">${T(rotulo)}</span>
-      <div class="ap-cor">${App.corCampo.maisSwatch(h, valor, `data-ap-cor="${chave}" aria-label="${T('Escolher cor')}: ${T(rotulo)}"`)}
+      <div class="ap-cor">${App.corCampo.maisSwatch(h, valor, `data-ap-cor="${chave}"`, `${App.t('Escolher cor')}: ${App.t(rotulo)}`)}
         <output class="ap-cor-val" data-ap-val="${chave}" for="ap-r-${chave}">${h ? esc(h) : T('Padrão')}</output></div></div>`;
   }
   function faixa(chave, rotulo, min, max, padrao) {
@@ -384,7 +400,7 @@
         <p class="subtitulo">${App.u.pl(App.ativos(e.itens).length, 'item', 'itens')} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
         <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${secoes.map(([id, nome]) =>
-          `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}>${T(nome)}</button>`).join('')}</nav>
+          `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}><span class="aj-menu-ic" aria-hidden="true">${icone(ICONE_SECAO[id])}</span><span>${T(nome)}</span></button>`).join('')}</nav>
         <div class="aj-paineis">
           ${painel('conta', `${App.contaAtiva ? '<section class="cartao" data-aj-conta></section>' : ''}
             <section class="cartao">
@@ -482,6 +498,7 @@
       confirmando = false;
       importacao = null;
       confirmandoCat = null;
+      confirmandoPadrao = false;
       const raiz = document.createElement('div');
       el.append(raiz);
       desenharAjustes(raiz);
@@ -519,7 +536,15 @@
         const cb = ev.target.closest('[data-cat-acao]');
         if (cb) {
           const a = cb.dataset.catAcao, nome = cb.dataset.cat;
-          if (a === 'nova') abrirCategoria(null);
+          if (a === 'padrao') { confirmandoPadrao = true; confirmandoCat = null; redesenhar(); const s = raiz.querySelector('[data-cat-acao="padrao-nao"]'); if (s) s.focus(); }
+          else if (a === 'padrao-nao') { confirmandoPadrao = false; redesenhar(); const s = raiz.querySelector('[data-cat-acao="padrao"]'); if (s) s.focus(); }
+          else if (a === 'padrao-sim') {
+            confirmandoPadrao = false;
+            const foto = App.categorias.redefinirPadrao();
+            redesenhar();
+            App.toast(App.t('Categorias redefinidas'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
+          }
+          else if (a === 'nova') abrirCategoria(null);
           else if (a === 'editar') abrirCategoria(nome);
           else if (a === 'sobe' || a === 'desce') {
             const i = App.categorias.nomes().indexOf(nome);

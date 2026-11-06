@@ -8,7 +8,7 @@
     'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Concluir': 'Complete', 'Reabrir': 'Reopen',
     'Enviar à Lista': 'Send to List', 'Tirar da Lista': 'Remove from List', 'Nova tarefa nesta coluna': 'New task in this column',
     'Opções da coluna': 'Column options', 'Concluir personalização': 'Finish customizing', 'Remover widget': 'Remove widget',
-    'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ir para o Início': 'Go to Home', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
+    'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ir para o Início': 'Go to Home', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid', 'Excluir janela': 'Delete window'
   });
 
   const LONGO = 550; // ms do toque longo
@@ -128,11 +128,20 @@
       ? { rotulo: tx(v === 'kanban' ? (j.tipo === 'projetos' ? 'Ver em grade' : 'Ver na Lista') : 'Ver no Kanban'), fn: () => App.ir(`#/janela/${encodeURIComponent(j.id)}${v === 'kanban' ? '' : '/kanban'}`) } : null;
     const trava = v === 'inicio' ? travaLayout() : v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
     const edita = v === 'inicio' && !App.travas.layout() ? { rotulo: tx('Personalizar'), fn: () => { clicar(document, '.visao-inicio [data-acao="menu"]'); clicar(document, '.visao-inicio [data-acao="editar"]'); } } : null;
-    return [novo, alterna, edita, trava];
+    return [novo, alterna, edita, trava, excluirJanela(j)];
+  }
+  // Janelas fixas (tarefas, projetos) nunca oferecem exclusão.
+  const excluivel = j => !!j && j.id !== 'tarefas' && j.id !== 'projetos';
+  const excluirJanela = j => excluivel(j) ? { rotulo: tx('Excluir janela'), perigo: true, fn: () => App.janelas.excluir(j.id) } : null;
+  function acoesRail(a) {
+    const j = App.janela(String(a.dataset.chave).slice(2));
+    if (!j) return null;
+    return [{ rotulo: tx('Abrir'), fn: () => App.ir(a.getAttribute('href')) }, excluivel(j) ? 'sep' : null, excluirJanela(j)];
   }
 
   function contexto(alvo) {
     let el;
+    if ((el = alvo.closest('#rail a[data-chave^="j:"]'))) return acoesRail(el);
     if ((el = alvo.closest('.tarefa[data-id], .ini-row[data-id], .gs-linha[data-id]'))) return acoesItem(el.dataset.id);
     if ((el = alvo.closest('.kb-cartao[data-id]'))) { const j = janelaAtual(); return j && j.tipo === 'projetos' ? acoesProjeto(el.dataset.id) : acoesItem(el.dataset.id); }
     if ((el = alvo.closest('.cartao-projeto[data-id]'))) return acoesProjeto(el.dataset.id);

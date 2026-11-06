@@ -52,6 +52,7 @@
     'Foto adicionada': 'Photo added',
     'Foto removida': 'Photo removed',
     'Widgets do painel': 'Dashboard widgets',
+    'Personalização descartada': 'Customization discarded',
     'Nenhum widget no painel. Use “Adicionar widget” para começar.': 'No widgets on the dashboard. Use “Add widget” to start.'
   });
 
@@ -66,6 +67,8 @@
   let semanaOff = 0, diaSel = null;
   let novoId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '';
   let fotoIdx = 0, fotoTick = 0, fotoAviso = '', fotoOcupada = false;
+  // Personalizar trabalha num rascunho em memória: nada do layout é gravado nem sincronizado antes de Concluir; sair de outro jeito descarta.
+  let rascunho = null, instantaneo = '';
 
   const reduzido = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const movel = () => window.matchMedia && window.matchMedia('(max-width: 719.98px)').matches;
@@ -182,6 +185,7 @@
   // pode regravar o layout (isso carimbaria uma edição nova e apagaria o que outro aparelho acrescentou). Quem muda o layout chama gravar(p).
   // Só recai no padrão se não houver layout aproveitável.
   function painel() {
+    if (editando && rascunho) return { ...rascunho, widgets: clonar(rascunho.widgets) };
     const e = App.estado;
     const bruto = e.painel && Array.isArray(e.painel.widgets) ? e.painel.widgets : null;
     const validos = bruto ? bruto.filter(w => w && typeof w === 'object' && tipoDe(w.tipo)) : [];
@@ -217,6 +221,7 @@
 
   // Grava o layout `p` (de painel(), já alterado) em estado.painel, com os widgets desconhecidos de volta no fim.
   function gravar(p) {
+    if (editando) { rascunho = { ...p, widgets: clonar(p.widgets) }; desenhar(); return; } // editando: só o rascunho muda
     const e = App.estado;
     const antigos = e.painel && Array.isArray(e.painel.widgets) ? e.painel.widgets : [];
     e.painel = { ...p, widgets: [...p.widgets, ...antigos.filter(desconhecido)] };
@@ -420,7 +425,7 @@
   function desenhar() {
     if (!atual || arrastando) return;
     const { raiz, conteudo, status } = atual;
-    if (editando && App.travas.layout()) editando = false; // travar o layout encerra a edição (também vindo de outro aparelho)
+    if (editando && App.travas.layout()) { editando = false; rascunho = null; } // travar o layout encerra a edição (também vindo de outro aparelho) e descarta o rascunho
     const ativo = document.activeElement;
     const foco = focoPend || (ativo && conteudo.contains(ativo) ? ativo.dataset.foco : null);
     focoPend = null;
@@ -737,7 +742,16 @@
     const li = el.closest('.ini-row');
     const item = li && App.estado.itens.find(x => x.id === li.dataset.id);
     switch (acao) {
-      case 'editar': if (App.travas.layout()) return; editando = !editando; menuAberto = false; subTipos = false; focoPend = 'mais'; return desenhar();
+      case 'editar': {
+        if (App.travas.layout()) return;
+        if (!editando) { const p = painel(); rascunho = { ...p, widgets: clonar(p.widgets) }; instantaneo = JSON.stringify(rascunho.widgets); editando = true; }
+        else { // Concluir: único caminho que grava
+          const r = rascunho;
+          editando = false; rascunho = null;
+          if (r && JSON.stringify(r.widgets) !== instantaneo) gravar(r);
+        }
+        menuAberto = false; subTipos = false; focoPend = 'mais'; return desenhar();
+      }
       case 'menu': menuAberto = !menuAberto; subTipos = false; focoMenu = menuAberto; focoPend = menuAberto ? null : 'mais'; return desenhar();
       case 'menu-add': subTipos = true; focoMenu = true; return desenhar();
       case 'add': return adicionar(el.dataset.tipo);
@@ -777,6 +791,7 @@
       if (ev.key === 'ArrowUp') { ev.preventDefault(); itens[(i - 1 + itens.length) % itens.length].focus(); return; }
     }
     if (ev.key === 'Escape' && menuAberto) {
+      ev.preventDefault();
       if (subTipos) { subTipos = false; focoMenu = true; } else { menuAberto = false; focoPend = 'mais'; }
       desenhar();
     }
@@ -805,6 +820,18 @@
     }
   }
 
+  // Esc em qualquer ponto da página: fecha o menu do painel; sem menu, encerra a edição e descarta o rascunho. Uma coisa por Esc.
+  document.addEventListener('keydown', ev => {
+    if (ev.key !== 'Escape' || ev.defaultPrevented || ev.isComposing || arrastando || !atual || !atual.raiz.isConnected) return;
+    if (!(menuAberto || editando) || (App.menu && App.menu.aberto()) || document.querySelector('dialog[open], .cor-pop')) return;
+    if (ev.target instanceof Element && ev.target.closest('input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+    ev.preventDefault();
+    if (menuAberto) { if (subTipos) { subTipos = false; focoMenu = true; } else { menuAberto = false; focoPend = 'mais'; } return desenhar(); }
+    editando = false; rascunho = null; subTipos = false; focoPend = 'mais';
+    aviso = App.t('Personalização descartada');
+    desenhar();
+  });
+
   document.addEventListener('click', ev => {
     if (!menuAberto || !atual || !atual.raiz.isConnected) return;
     if (ev.composedPath().some(n => n.classList && (n.classList.contains('ini-mais') || n.classList.contains('ini-menu')))) return; // o cadeado, no mesmo canto, fecha este menu
@@ -820,7 +847,7 @@
       raiz.innerHTML = '<div class="visually-hidden" role="status" aria-live="polite"></div><div data-conteudo></div>';
       el.append(raiz);
       atual = { raiz, conteudo: raiz.querySelector('[data-conteudo]'), status: raiz.querySelector('[role="status"]') };
-      editando = false; menuAberto = false; subTipos = false; focoMenu = false; semanaOff = 0; diaSel = null; novoId = null; arrastando = null; aviso = ''; focoPend = null;
+      editando = false; rascunho = null; menuAberto = false; subTipos = false; focoMenu = false; semanaOff = 0; diaSel = null; novoId = null; arrastando = null; aviso = ''; focoPend = null;
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('keydown', teclar);
       raiz.addEventListener('change', ev => {

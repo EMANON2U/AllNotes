@@ -28,6 +28,12 @@
     const tentarFechar = () => {
       if (!sujo) { dlg.close(); return; }
       let box = dlg.querySelector('.folha-confirma');
+      if (box) { // segundo Esc: volta a editar (a folha só fecha por Descartar)
+        box.remove();
+        const campo = dlg.querySelector('.folha-corpo input:not([type=hidden]):not([type=radio]):not([type=checkbox]), .folha-corpo textarea, .folha-corpo select');
+        if (campo) campo.focus({ preventScroll: true });
+        return;
+      }
       if (!box) {
         box = document.createElement('div');
         box.className = 'folha-confirma';
@@ -42,7 +48,12 @@
       }
       box.querySelector('[data-continuar]').focus();
     };
-    dlg.addEventListener('cancel', e => { e.preventDefault(); tentarFechar(); });
+    dlg.addEventListener('cancel', e => {
+      e.preventDefault();
+      if (Date.now() - App.corCampo.escEm < 200) return; // o Esc já fechou o popover de cor
+      if (App.corCampo.aberto()) { App.corCampo.fechar(true); return; } // um Esc fecha uma coisa só
+      tentarFechar();
+    });
     dlg.addEventListener('click', e => { if (e.target.closest('[data-fechar]')) dlg.close(); });
     dlg.addEventListener('mousedown', e => { if (e.target === dlg) tentarFechar(); });
     form.addEventListener('submit', e => {
@@ -112,17 +123,138 @@
   // Cor atual fora da paleta (importada, ou de outra versão) aparece como mais uma opção: salvar sem mexer não a troca por azul.
   const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${(sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES).map(c =>
     `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}</div>`;
-  // Cor livre sem digitar hexadecimal: a paleta ganha um último swatch "Mais cores" que abre o seletor nativo (<input type=color>).
-  // A cor escolhida aparece nele como swatch selecionado e vale mais que a paleta; o valor passa por App.u.hex antes de ser usado.
-  // `maisSwatch` também serve ao Ajustes > Aparência (atributos extras no <input>).
-  Object.assign(App.I18N.en, { 'Mais cores': 'More colors', 'Padrão': 'Default' });
-  const maisSwatch = (hex, base, attrs = '') => {
+  // Cor livre sem digitar hexadecimal: a paleta ganha um último swatch "Mais cores" que abre o popover de cor do app (sem diálogo do sistema).
+  // O valor fica num <input type=hidden> (atributos extras vão nele); o popover o preenche e dispara input + change.
+  // A cor escolhida aparece no swatch como selecionada e vale mais que a paleta; o valor passa por App.u.hex antes de ser usado.
+  // `maisSwatch` também serve ao Ajustes > Aparência (rotulo = nome acessível do botão).
+  Object.assign(App.I18N.en, { 'Mais cores': 'More colors', 'Padrão': 'Default', 'Saturação e brilho': 'Saturation and brightness', 'Matiz': 'Hue',
+    'Cores recentes': 'Recent colors', 'Aplicar': 'Apply', 'Escolher cor': 'Pick color', 'Cor atual': 'Current color' });
+  const maisSwatch = (hex, base, attrs = '', rotulo = '') => {
     const h = App.u.hex(hex);
-    return `<label class="sw-mais${h ? ' on' : ''}" style="--c:${h || base}" title="${T('Mais cores')}"><input type="color" value="${h || base}" ${attrs.includes('aria-label') ? '' : `aria-label="${T('Mais cores')}"`} ${attrs}><span class="visually-hidden">${T('Mais cores')}</span></label>`;
+    return `<span class="sw-mais${h ? ' on' : ''}" style="--c:${h || base}" title="${T('Mais cores')}"><button type="button" class="sw-mais-btn" aria-haspopup="dialog" aria-label="${rotulo ? esc(rotulo) : T('Mais cores')}"></button><input type="hidden" value="${h || base}" ${attrs}></span>`;
   };
+
+  // ---------- Popover de cor ----------
+  const hexParaHsv = hex => {
+    const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d) h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: h * 60, s: mx ? d / mx : 0, v: mx };
+  };
+  const hsvParaHex = (h, s, v) => {
+    const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+    return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+  };
+  const CHAVE_RECENTES = 'organizador-cores-recentes';
+  const lerRecentes = () => { try { const l = JSON.parse(localStorage.getItem(CHAVE_RECENTES) || '[]'); return Array.isArray(l) ? l.map(App.u.hex).filter(Boolean).slice(0, 8) : []; } catch (err) { return []; } };
+  const lembrarCor = h => { try { localStorage.setItem(CHAVE_RECENTES, JSON.stringify([h, ...lerRecentes().filter(x => x.toLowerCase() !== h.toLowerCase())].slice(0, 8))); } catch (err) { /* sem armazenamento: só não lembra */ } };
+  let pop = null;
+  const fecharPop = (devolverFoco = true) => {
+    if (!pop) return;
+    const pop0 = pop, { el, ancora, fora } = pop;
+    pop = null;
+    document.removeEventListener('pointerdown', fora, true);
+    window.removeEventListener('resize', pop0.redim);
+    el.remove();
+    if (devolverFoco && ancora.isConnected) ancora.focus({ preventScroll: true });
+  };
+  // Abre o popover junto de `ancora`. aoAplicar(hex) só roda em Aplicar/Enter. Dentro de uma folha modal o popover mora na própria folha (o resto da página fica inerte).
+  function abrirPop(ancora, inicial, aoAplicar) {
+    fecharPop(false);
+    const base = App.u.hex(inicial) || '#5B8DEF';
+    let { h, s, v } = hexParaHsv(base);
+    const el = document.createElement('div');
+    el.className = 'cor-pop';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', App.t('Mais cores'));
+    el.innerHTML = `<div class="cor-sv" tabindex="0" role="application" aria-label="${T('Saturação e brilho')}"><span class="cor-sv-pt"></span></div>
+      <input type="range" class="cor-h" min="0" max="360" step="1" aria-label="${T('Matiz')}">
+      <div class="cor-rec" role="group" aria-label="${T('Cores recentes')}">${lerRecentes().map(c => `<button type="button" class="cor-rec-i" data-c="${esc(c)}" style="--c:${esc(c)}" aria-label="${esc(c)}"></button>`).join('')}</div>
+      <div class="cor-atual"><span class="cor-prev" aria-hidden="true"></span><output class="cor-hex" aria-label="${T('Cor atual')}"></output></div>
+      <div class="cor-acoes"><button type="button" class="botao" data-cor="cancelar">${T('Cancelar')}</button><button type="button" class="botao primario" data-cor="aplicar">${T('Aplicar')}</button></div>`;
+    const dono = ancora.closest('dialog[open]') || document.body;
+    dono.append(el);
+    const area = el.querySelector('.cor-sv'), ponto = el.querySelector('.cor-sv-pt'), faixa = el.querySelector('.cor-h');
+    const hexAtual = () => hsvParaHex(h, s, v);
+    const pintar = () => {
+      const hx = hexAtual();
+      area.style.setProperty('--matiz', hsvParaHex(h, 1, 1));
+      ponto.style.left = s * 100 + '%'; ponto.style.top = (1 - v) * 100 + '%';
+      area.setAttribute('aria-valuetext', `${Math.round(s * 100)}%, ${Math.round(v * 100)}%`);
+      faixa.value = String(Math.round(h));
+      el.querySelector('.cor-prev').style.background = hx;
+      el.querySelector('.cor-hex').textContent = hx;
+    };
+    const definirHex = hx => { ({ h, s, v } = hexParaHsv(hx)); pintar(); };
+    const mover = ev => {
+      const r = area.getBoundingClientRect();
+      s = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      v = Math.max(0, Math.min(1, 1 - (ev.clientY - r.top) / r.height));
+      pintar();
+    };
+    area.addEventListener('pointerdown', ev => { ev.preventDefault(); area.focus({ preventScroll: true }); area.setPointerCapture(ev.pointerId); mover(ev); area.onpointermove = mover; });
+    const soltar = ev => { area.onpointermove = null; if (area.hasPointerCapture(ev.pointerId)) area.releasePointerCapture(ev.pointerId); };
+    area.addEventListener('pointerup', soltar); area.addEventListener('pointercancel', soltar);
+    area.addEventListener('keydown', ev => {
+      const passo = ev.shiftKey ? .1 : .02;
+      if (ev.key === 'ArrowLeft') s -= passo; else if (ev.key === 'ArrowRight') s += passo;
+      else if (ev.key === 'ArrowUp') v += passo; else if (ev.key === 'ArrowDown') v -= passo; else return;
+      s = Math.max(0, Math.min(1, s)); v = Math.max(0, Math.min(1, v));
+      ev.preventDefault(); pintar();
+    });
+    faixa.addEventListener('input', () => { h = Number(faixa.value) % 360; pintar(); });
+    el.querySelector('.cor-rec').addEventListener('click', ev => { const b = ev.target.closest('[data-c]'); if (b) definirHex(b.dataset.c); });
+    const aplicar = () => {
+      const hx = App.u.hex(hexAtual());
+      if (!hx) return;
+      lembrarCor(hx);
+      fecharPop(true);
+      aoAplicar(hx);
+    };
+    el.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-cor]');
+      if (!b) return;
+      if (b.dataset.cor === 'aplicar') aplicar(); else fecharPop(true);
+    });
+    el.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); App.corCampo.escEm = Date.now(); fecharPop(true); }
+      else if (ev.key === 'Enter' && !ev.target.closest('button')) { ev.preventDefault(); ev.stopPropagation(); aplicar(); }
+    });
+    const fora = ev => { if (!el.contains(ev.target) && !ancora.contains(ev.target)) fecharPop(false); };
+    document.addEventListener('pointerdown', fora, true);
+    const redim = () => fecharPop(false);
+    window.addEventListener('resize', redim);
+    pop = { el, ancora, fora, redim };
+    pintar();
+    // Posição: abaixo da âncora, ou acima se não couber; sempre dentro da janela (celular: encosta nas margens). Corrige o deslocamento se o dono tiver transform.
+    const m = 8, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const a = ancora.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight;
+    let x = Math.max(m, Math.min(a.left + a.width / 2 - w / 2, vw - w - m));
+    let y = a.bottom + 8 + hh <= vh - m ? a.bottom + 8 : a.top - 8 - hh >= m ? a.top - 8 - hh : Math.max(m, vh - hh - m);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    const r = el.getBoundingClientRect();
+    el.style.left = x - (r.left - x) + 'px'; el.style.top = y - (r.top - y) + 'px';
+    area.focus({ preventScroll: true });
+  }
+  // Clique no botão de qualquer "Mais cores": abre o popover e devolve a cor ao <input type=hidden> do mesmo swatch.
+  document.addEventListener('click', ev => {
+    const btn = ev.target instanceof Element && ev.target.closest('.sw-mais-btn');
+    if (!btn) return;
+    const campo = btn.parentElement.querySelector('input[type=hidden]');
+    if (!campo) return;
+    abrirPop(btn, campo.value, hx => {
+      campo.value = hx;
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      campo.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
   App.corCampo = {
     swatches,
     maisSwatch,
+    fechar: fecharPop,
+    aberto: () => !!pop,
+    escEm: 0,
     html: sel => {
       const h = App.u.hex(sel); // cor livre atual: selecionada no "Mais cores", não vira mais um swatch da paleta
       const pal = !h && sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES;

@@ -60,7 +60,15 @@
     tag: svg('<path d="M3.5 4.5v5l7 7 6-6-7-7h-5a1 1 0 0 0-1 1z"/><circle cx="7" cy="8" r="1"/>'),
     sino: svg('<path d="M5 13.5V9a5 5 0 0 1 10 0v4.5l1.3 1.5H3.7z"/><path d="M8.5 17h3"/>'),
     pin: svg('<path d="M10 17.5s5.5-4.9 5.5-9a5.5 5.5 0 0 0-11 0c0 4.1 5.5 9 5.5 9z"/><circle cx="10" cy="8.5" r="2"/>'),
-    sol: svg('<circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>')
+    sol: svg('<circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'),
+    // Menu de Ajustes
+    pessoa: svg('<circle cx="10" cy="7" r="3"/><path d="M3.8 16.5c0-3 2.8-5 6.2-5s6.2 2 6.2 5"/>'),
+    paleta: svg('<path d="M10 3a7 7 0 1 0 0 14c1.2 0 1.8-.8 1.8-1.6 0-1.3-1-1.6-1-2.6 0-.8.6-1.3 1.4-1.3H14a3 3 0 0 0 3-3C17 5.6 13.9 3 10 3z"/><path d="M6.6 9.2h.01M9.2 6.6h.01M12.6 7h.01" stroke-width="2.4"/>'),
+    teclado: svg('<rect x="2.5" y="5.5" width="15" height="9" rx="2"/><path d="M5.5 8.5h.01M8.5 8.5h.01M11.5 8.5h.01M14.5 8.5h.01M6.5 11.5h7" stroke-width="1.9"/>'),
+    globo: svg('<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2 3.2 4.3 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.3-3.2-7S7.8 5 10 3z"/>'),
+    dados: svg('<ellipse cx="10" cy="5.5" rx="6" ry="2.5"/><path d="M4 5.5v9c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-9M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/>'),
+    celular: svg('<rect x="5.5" y="2.5" width="9" height="15" rx="2.2"/><path d="M9 14.8h2"/>'),
+    doc: svg('<path d="M5.5 2.5h6l3.5 3.5v10.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z"/><path d="M11.5 2.5V6H15M7 10h6M7 13h6"/>')
   };
   App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio', 'carro', 'pessoas', 'saude', 'chip', 'tag', 'sino', 'pin', 'sol', 'gastos'];
   App.CORES = ['blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'gray'];
@@ -1256,6 +1264,34 @@
       lista.forEach((n, i) => { App.estado.categorias[n].ordem = i; });
       App.salvar();
       return true;
+    },
+    // Quantas categorias sairiam e quantas tarefas (ativas) ficariam Sem categoria se o conjunto voltasse ao padrão.
+    resumoPadrao() {
+      const padrao = new Set(CATEGORIAS_PADRAO.map(c => c[0]));
+      const sai = new Set(Object.keys(App.estado.categorias).filter(n => !padrao.has(n)));
+      return { categorias: sai.size, tarefas: App.ativos(App.estado.itens).filter(i => i.categoria && !padrao.has(i.categoria)).length };
+    },
+    // Volta ao conjunto padrão. Tarefas de categoria que deixou de existir ficam com categoria ''. Devolve a foto para `restaurar`.
+    redefinirPadrao() {
+      const foto = { categorias: clone(App.estado.categorias), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]) };
+      const padrao = Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, ic], ordem) => [nome, { cor, icone: ic, subs: [], ordem }]));
+      App.estado.categorias = padrao;
+      App.estado.itens.forEach(i => {
+        const cat = u.tem(padrao, i.categoria) ? i.categoria : '';
+        if (cat !== i.categoria || (i.subcategoria || '') !== '') { i.categoria = cat; i.subcategoria = ''; toque(i); }
+      });
+      App.salvar();
+      return foto;
+    },
+    restaurar(foto) {
+      if (!foto) return;
+      App.estado.categorias = clone(foto.categorias);
+      const por = new Map(foto.itens.map(x => [x[0], x]));
+      App.estado.itens.forEach(i => {
+        const x = por.get(i.id);
+        if (x && (i.categoria !== x[1] || i.subcategoria !== x[2])) { i.categoria = x[1]; i.subcategoria = x[2]; toque(i); }
+      });
+      App.salvar();
     }
   };
 
