@@ -50,6 +50,10 @@
     'Foto adicionada': 'Photo added',
     'Foto removida': 'Photo removed',
     'Widgets do painel': 'Dashboard widgets',
+    'Reordenar widget {nome}: segure e arraste': 'Reorder widget {nome}: press and drag',
+    'Segure e arraste': 'Press and drag',
+    'Tamanho': 'Size', 'Meio': 'Half', 'Cheio': 'Full',
+    'Mover para cima': 'Move up', 'Mover para baixo': 'Move down', 'Tamanho: meio': 'Size: half', 'Tamanho: cheio': 'Size: full',
     'Personalização descartada': 'Customization discarded',
     'Nenhum widget no painel. Use “Adicionar widget” para começar.': 'No widgets on the dashboard. Use “Add widget” to start.'
   });
@@ -67,6 +71,7 @@
   let fotoIdx = 0, fotoTick = 0, fotoAviso = '', fotoOcupada = false;
   // Personalizar trabalha num rascunho em memória: nada do layout é gravado nem sincronizado antes de Concluir; sair de outro jeito descarta.
   let rascunho = null, instantaneo = '';
+  const assinaturaLayout = p => JSON.stringify([p.widgets, p.cel || null]);
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -226,6 +231,51 @@
     App.salvar();
   }
 
+  // ---------- Celular: ordem e tamanho próprios (painel.cel); o conjunto de widgets é o mesmo do desktop ----------
+  // Sem cel, deriva do desktop: ordem por posição, largura >= 32 colunas = cheio. Semana e Projetos só cabem cheios.
+  const SO_CHEIO = ['semana', 'projetos'];
+  function celDe(p) {
+    const base = p.widgets.slice().sort(porPosicao);
+    const c = p.cel && typeof p.cel === 'object' ? p.cel : {};
+    const ordem = [];
+    if (Array.isArray(c.ordem)) c.ordem.forEach(id => { if (typeof id === 'string' && !ordem.includes(id) && base.some(w => w.id === id)) ordem.push(id); });
+    base.forEach(w => { if (!ordem.includes(w.id)) ordem.push(w.id); });
+    const t0 = c.tam && typeof c.tam === 'object' ? c.tam : {};
+    const tam = {};
+    base.forEach(w => {
+      const v = Object.hasOwn(t0, w.id) ? t0[w.id] : null;
+      tam[w.id] = SO_CHEIO.includes(w.tipo) ? 'cheio' : v === 'meio' || v === 'cheio' ? v : (w.w >= 32 ? 'cheio' : 'meio');
+    });
+    return { ordem, tam };
+  }
+  // Muda ordem/tamanho no painel (no rascunho, se editando). fn recebe { ordem, tam } completos.
+  function editarCel(fn, aviso1) {
+    const p = painel();
+    const c = celDe(p);
+    fn(c);
+    p.cel = c;
+    if (aviso1) aviso = aviso1;
+    gravar(p);
+  }
+  function moverCel(id, dir) {
+    focoPend = `m:${id}`;
+    editarCel(c => {
+      const i = c.ordem.indexOf(id), j = i + dir;
+      if (i < 0 || j < 0 || j >= c.ordem.length) return;
+      c.ordem.splice(j, 0, c.ordem.splice(i, 1)[0]);
+    });
+  }
+  function tamanhoCel(id, tam) {
+    if (tam !== 'meio' && tam !== 'cheio') return;
+    editarCel(c => { if (id in c.tam && !SO_CHEIO.includes((painel().widgets.find(w => w.id === id) || {}).tipo)) c.tam[id] = tam; });
+  }
+  App.inicioCel = {
+    ativo: () => editando && movel(),
+    mover: moverCel,
+    tamanho: tamanhoCel,
+    tamanhoDe: id => { const p = painel(); const w = p.widgets.find(x => x.id === id); return w ? { tam: celDe(p).tam[id], fixo: SO_CHEIO.includes(w.tipo) } : null; }
+  };
+
   // ---------- Dados ----------
   function dados() {
     const h = hoje();
@@ -358,7 +408,7 @@
 
   const RENDER = { relogio: wRelogio, semana: wSemana, estatisticas: wEstatisticas, projetos: wProjetos, fotos: wFotos };
 
-  function widget(w, d) {
+  function widget(w, d, tamCel) {
     const t = TIPOS[w.tipo];
     const r = RENDER[w.tipo](d);
     const nomeT = App.t(t.nome);
@@ -366,8 +416,21 @@
     // Fora do modo Personalizar o widget não leva controle nenhum (alça, remover, bordas): nada aparece ao passar o mouse.
     const cabeca = `<header class="ini-w-cab"><h2 id="ini-t-${esc(w.id)}">${nome}</h2><div class="ini-w-acoes">${r.acoes}</div></header>
       <div class="ini-w-corpo">${r.corpo}</div>`;
-    const abre = `<section class="ini-w t-${w.tipo} ${w.id === novoId ? 'entra' : ''}" data-id="${esc(w.id)}" style="--gx:${w.x};--gy:${w.y};--gw:${w.w};--gh:${w.h}" aria-labelledby="ini-t-${esc(w.id)}">`;
+    const abre = `<section class="ini-w t-${w.tipo} ${w.id === novoId ? 'entra' : ''}" data-id="${esc(w.id)}"${tamCel ? ` data-tam="${tamCel}"` : ''} style="--gx:${w.x};--gy:${w.y};--gw:${w.w};--gh:${w.h}" aria-labelledby="ini-t-${esc(w.id)}">`;
     if (!editando) return `${abre}\n      ${cabeca}\n    </section>`;
+    if (tamCel) { // celular: alça de 44px (toque longo), [Meio|Cheio] e remover
+      const fixo = SO_CHEIO.includes(w.tipo);
+      const seg = fixo ? '' : `<div class="ini-tam" role="group" aria-label="${T('Tamanho')}">${['meio', 'cheio'].map(v =>
+        `<button type="button" data-acao="tam" data-tam="${v}" data-foco="t:${esc(w.id)}:${v}" aria-pressed="${tamCel === v}">${T(v === 'meio' ? 'Meio' : 'Cheio')}</button>`).join('')}</div>`;
+      return `${abre}
+      <div class="ini-cel-bar">
+        <button type="button" class="ini-cel-alca" data-foco="m:${esc(w.id)}" aria-label="${esc(App.t('Reordenar widget {nome}: segure e arraste', { nome: nomeT }))}" title="${esc(App.t('Segure e arraste'))}">${ALCA}</button>
+        ${seg}
+        <button type="button" class="ini-rm" data-acao="remover" data-foco="x:${esc(w.id)}" aria-label="${esc(App.t('Remover widget {nome}', { nome: nomeT }))}" title="${esc(App.t('Remover'))}">${icone('x')}</button>
+      </div>
+      ${cabeca}
+    </section>`;
+    }
     const ctl = `<div class="ini-ctl">
       <button type="button" class="ini-alca" data-acao="mover" data-foco="h:${esc(w.id)}" aria-label="${esc(App.t('Mover widget {nome}. Arraste ou use as setas do teclado (Shift = 4 passos)', { nome: nomeT }))}" title="${esc(App.t('Arraste ou use as setas'))}">${ALCA}</button>
       <button type="button" class="ini-rm" data-acao="remover" data-foco="x:${esc(w.id)}" aria-label="${esc(App.t('Remover widget {nome}', { nome: nomeT }))}" title="${esc(App.t('Remover'))}">${icone('x')}</button>
@@ -433,9 +496,12 @@
     diaRender = d.h;
     const linhas = p.widgets.reduce((m, w) => Math.max(m, w.y + w.h), 0);
     raiz.classList.toggle('editando', editando);
+    const cel = movel() ? celDe(p) : null; // celular: ordem e tamanho próprios
+    const lista = cel ? cel.ordem.map(id => p.widgets.find(w => w.id === id)).filter(Boolean) : p.widgets;
     conteudo.innerHTML = `${hero(d)}
-      ${p.widgets.length ? `<div class="ini-grade" role="group" style="--linhas:${linhas}" aria-label="${esc(App.t('Widgets do painel'))}">${p.widgets.map(w => widget(w, d)).join('')}</div>`
-        : `<p class="ini-vazio-geral cartao">${esc(App.t('Nenhum widget no painel. Use “Adicionar widget” para começar.'))}</p>`}`;
+      ${lista.length ? `<div class="ini-grade" role="group" style="--linhas:${linhas}" aria-label="${esc(App.t('Widgets do painel'))}">${lista.map(w => widget(w, d, cel && cel.tam[w.id])).join('')}</div>`
+        : `<p class="ini-vazio-geral cartao">${esc(App.t('Nenhum widget no painel. Use “Adicionar widget” para começar.'))}</p>`}
+      ${cel && editando ? `<button type="button" class="ini-concluir" data-acao="editar" data-foco="concluir">${T('Concluir')}</button>` : ''}`;
 
     if (foco) { const alvo = conteudo.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus({ preventScroll: true }); }
     if (menuAberto && focoMenu) { const i = conteudo.querySelector('.ini-menu-i:not(:disabled)'); if (i) i.focus(); }
@@ -475,13 +541,30 @@
     const p = painel();
     const w = { id: App.u.id('w'), tipo, x: 0, y: 0, w: TIPOS[tipo].w, h: TIPOS[tipo].h };
     achar(w, p.widgets);
+    const cel = movel() ? celDe(p) : null; // celular: o widget novo entra no fim da ordem
     p.widgets.push(w);
     p.widgets.sort(porPosicao);
+    if (cel) { cel.ordem.push(w.id); cel.tam[w.id] = SO_CHEIO.includes(tipo) || TIPOS[tipo].w >= 32 ? 'cheio' : 'meio'; p.cel = cel; }
     novoId = w.id;
     menuAberto = false; subTipos = false;
     focoPend = 'mais';
     aviso = App.t('Widget {nome} adicionado', { nome: App.t(TIPOS[tipo].nome) });
     gravar(p);
+  }
+
+  // Celular: "Adicionar widget" abre uma folha compacta com os tipos.
+  function folhaAdicionar() {
+    const dlg = App.folha({
+      titulo: App.t('Adicionar widget'), salvar: null, classe: 'folha-mais',
+      html: `<nav class="mais-lista" aria-label="${T('Tipos de widget')}">${Object.keys(TIPOS).map(k =>
+        `<button type="button" class="mais-item" data-tipo="${k}">${icone(TIPOS[k].icone)}<span>${T(TIPOS[k].nome)}</span></button>`).join('')}</nav>`
+    });
+    dlg.corpo.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-tipo]');
+      if (!b) return;
+      dlg.close();
+      adicionar(b.dataset.tipo);
+    });
   }
 
   function remover(id) {
@@ -492,6 +575,10 @@
       const w = p.widgets.find(x => x.id === id);
       if (!w) return;
       p.widgets = p.widgets.filter(x => x.id !== id);
+      if (p.cel) { // some do desktop e do celular: o conjunto é um só
+        const c = celDe({ ...p, widgets: p.widgets });
+        p.cel = { ordem: c.ordem, tam: c.tam };
+      }
       preencher(p.widgets, w, null); // quem estava à direita cresce para o vazio
       fechar(p.widgets); // os de baixo sobem
       p.widgets.sort(porPosicao);
@@ -737,6 +824,77 @@
     a.raf = requestAnimationFrame(rolar);
   }
 
+  // Celular: reordenar pela alça. Toque longo (~250 ms) arma o arrasto; o widget segue o dedo, os outros abrem espaço (a posição do
+  // widget na grade é o espaço-fantasma) e a página rola perto das bordas. Ao soltar grava a nova ordem no rascunho.
+  function arrastarCel(ev, alca) {
+    if (arrastando || ev.button > 0 || !editando || !movel()) return;
+    const el = alca.closest('.ini-w');
+    if (!el) return;
+    const grade = el.parentElement;
+    const a = { cel: true, id: el.dataset.id, x: ev.clientX, y: ev.clientY, ativo: false, fim: false, raf: 0, pid: ev.pointerId };
+    let timer = 0, gx = 0, gy = 0;
+    const natural = () => { const t = el.style.transform; el.style.transform = ''; const r = el.getBoundingClientRect(); el.style.transform = t; return r; };
+    const quadro = () => {
+      if (a.fim) return;
+      const dy = a.y < 90 ? -12 : a.y > window.innerHeight - 150 ? 12 : 0;
+      if (dy) window.scrollBy(0, dy);
+      const sob = [...grade.children].find(o => o !== el && o.classList.contains('ini-w') && (r => a.x >= r.left && a.x <= r.right && a.y >= r.top && a.y <= r.bottom)(o.getBoundingClientRect()));
+      if (sob) {
+        const filhos = [...grade.children];
+        if (filhos.indexOf(sob) > filhos.indexOf(el)) sob.after(el); else sob.before(el);
+      }
+      const r = natural();
+      el.style.transform = `translate(${a.x - gx - r.left}px, ${a.y - gy - r.top}px)`;
+      a.raf = requestAnimationFrame(quadro);
+    };
+    const armar = () => {
+      a.ativo = true;
+      arrastando = a;
+      try { alca.setPointerCapture(a.pid); } catch (err) { /* sem captura */ }
+      const r = el.getBoundingClientRect();
+      gx = a.x - r.left; gy = a.y - r.top;
+      el.classList.add('arrastando');
+      el.style.transition = 'none';
+      atual.raiz.classList.add('arrastando-ativo');
+      if (navigator.vibrate) navigator.vibrate(10);
+      a.raf = requestAnimationFrame(quadro);
+    };
+    const mover = e => {
+      if (e.pointerId !== a.pid) return;
+      a.x = e.clientX; a.y = e.clientY;
+      if (!a.ativo && Math.hypot(e.clientX - ev.clientX, e.clientY - ev.clientY) > 10) encerrar(true);
+    };
+    const encerrar = cancelar => {
+      if (a.fim) return;
+      a.fim = true;
+      clearTimeout(timer);
+      cancelAnimationFrame(a.raf);
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', soltar);
+      window.removeEventListener('pointercancel', cancelado);
+      document.removeEventListener('keydown', tecla);
+      if (!a.ativo) return;
+      const ordem = [...grade.children].filter(o => o.classList.contains('ini-w')).map(o => o.dataset.id);
+      atual.raiz.classList.remove('arrastando-ativo');
+      el.classList.remove('arrastando');
+      el.style.transform = ''; el.style.transition = '';
+      arrastando = null;
+      focoPend = `m:${a.id}`;
+      const ant = celDe(painel()).ordem;
+      if (cancelar || ordem.join() === ant.join()) return desenhar();
+      editarCel(c => { c.ordem = ordem; });
+    };
+    const soltar = e => { if (e.pointerId === a.pid) encerrar(false); };
+    const cancelado = e => { if (e.pointerId === a.pid) encerrar(true); };
+    const tecla = e => { if (e.key === 'Escape') encerrar(true); };
+    // Na janela, não na alça: mover o widget no DOM durante o arrasto solta a captura do ponteiro, e o "soltar" não chegaria à alça.
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+    window.addEventListener('pointercancel', cancelado);
+    document.addEventListener('keydown', tecla);
+    timer = setTimeout(armar, 250);
+  }
+
   // ---------- Eventos ----------
   function clicar(ev) {
     const el = ev.target.closest('[data-acao]');
@@ -748,16 +906,19 @@
     switch (acao) {
       case 'editar': {
         if (App.travas.layout()) return;
-        if (!editando) { const p = painel(); rascunho = { ...p, widgets: clonar(p.widgets) }; instantaneo = JSON.stringify(rascunho.widgets); editando = true; }
+        if (!editando) { const p = painel(); rascunho = { ...p, widgets: clonar(p.widgets) }; instantaneo = assinaturaLayout(rascunho); editando = true; }
         else { // Concluir: único caminho que grava
           const r = rascunho;
           editando = false; rascunho = null;
-          if (r && JSON.stringify(r.widgets) !== instantaneo) gravar(r);
+          if (r && assinaturaLayout(r) !== instantaneo) gravar(r); // widgets do desktop e ordem/tamanho do celular (cel)
         }
         menuAberto = false; subTipos = false; focoPend = 'mais'; return desenhar();
       }
       case 'menu': menuAberto = !menuAberto; subTipos = false; focoMenu = menuAberto; focoPend = menuAberto ? null : 'mais'; return desenhar();
-      case 'menu-add': subTipos = true; focoMenu = true; return desenhar();
+      case 'menu-add':
+        if (movel()) { menuAberto = false; subTipos = false; desenhar(); return folhaAdicionar(); }
+        subTipos = true; focoMenu = true; return desenhar();
+      case 'tam': return w && editando && tamanhoCel(w.dataset.id, el.dataset.tam);
       case 'add': return adicionar(el.dataset.tipo);
       case 'semana': semanaOff += Number(el.dataset.d); diaSel = null; return desenhar();
       case 'semana-hoje': semanaOff = 0; diaSel = null; return desenhar();
@@ -776,6 +937,12 @@
   }
 
   function teclar(ev) {
+    const celAlca = ev.target.closest('.ini-cel-alca');
+    if (celAlca && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && !arrastando) {
+      ev.preventDefault();
+      moverCel(celAlca.closest('.ini-w').dataset.id, ev.key === 'ArrowUp' ? -1 : 1);
+      return;
+    }
     const alca = ev.target.closest('.ini-alca');
     const redim = ev.target.closest('.ini-redim');
     if (alca || redim) {
@@ -862,6 +1029,8 @@
         if (arquivo) adicionarFoto(arquivo);
       });
       raiz.addEventListener('pointerdown', ev => {
+        const celAlca = ev.target.closest('.ini-cel-alca');
+        if (celAlca) return arrastarCel(ev, celAlca);
         const alca = ev.target.closest('.ini-alca');
         if (alca) return iniciarGesto(ev, alca, 'mover');
         const redim = ev.target.closest('.ini-redim');
@@ -873,5 +1042,7 @@
     }
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+  // Girar o aparelho ou redimensionar a janela cruza os 720px: troca entre a grade do desktop e a do celular.
+  matchMedia('(max-width: 720px)').addEventListener('change', () => { if (atual && atual.raiz.isConnected && !arrastando) desenhar(); });
   App.fotos.aoMudar(() => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();

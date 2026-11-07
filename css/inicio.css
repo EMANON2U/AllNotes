@@ -30,7 +30,7 @@
   opacity: 0; transition: opacity var(--dur, .2s) var(--ease, ease), background var(--dur, .2s) var(--ease, ease), color var(--dur, .2s) var(--ease, ease);
 }
 .ini-mais svg { width: 20px; height: 20px; }
-.ini-mais:hover { color: var(--fg); }
+@media (hover: hover) { .ini-mais:hover { color: var(--fg); } }
 .ini-add .travas-btn { width: 36px; height: 36px; border-radius: 999px; background: var(--vidro); -webkit-backdrop-filter: var(--vidro-blur-leve); backdrop-filter: var(--vidro-blur-leve); opacity: 0; transition: opacity var(--dur, .2s) var(--ease, ease), background var(--dur, .2s) var(--ease, ease), color var(--dur, .2s) var(--ease, ease); }
 .ini-add .travas-btn svg { width: 18px; height: 18px; }
 .ini-add .travas-btn.on { background: var(--acento-suave); }
@@ -38,7 +38,7 @@
 .ini-hero:hover .ini-mais, .ini-hero:focus-within .ini-mais, .ini-hero.menu-aberto .ini-mais,
 .ini-hero:hover .travas-btn, .ini-hero:focus-within .travas-btn, .ini-add .travas-btn.on, .ini-add .travas-btn[aria-expanded="true"] { opacity: 1; }
 .ini-menu-i:disabled { opacity: .6; cursor: default; }
-.ini-menu-i:disabled:hover { background: none; }
+.ini-menu-i:disabled:hover { background: none; } /* só cancela o hover abaixo */
 @media (hover: none) { .ini-mais, .ini-add .travas-btn { opacity: .85; } }
 
 .ini-menu {
@@ -52,7 +52,8 @@
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--raio-s, var(--raio-in)); background: none; text-align: left;
   transition: background var(--dur, .15s) var(--ease, ease);
 }
-.ini-menu-i:hover, .ini-menu-i:focus-visible { background: var(--acento-suave); }
+.ini-menu-i:focus-visible { background: var(--acento-suave); }
+@media (hover: hover) { .ini-menu-i:hover { background: var(--acento-suave); } }
 .ini-menu-i .chip { width: 38px; height: 38px; border-radius: var(--raio-s, 12px); background: var(--card2); flex: none; box-shadow: none; }
 .ini-menu-i .chip svg { width: 20px; height: 20px; }
 .ini-menu-i span:last-child { display: flex; flex-direction: column; min-width: 0; }
@@ -116,8 +117,10 @@
 }
 .ini-alca, .ini-rm { width: 32px; height: 32px; border: 0; border-radius: 999px; background: var(--card-forte); color: var(--fg2); display: grid; place-items: center; padding: 0; box-shadow: var(--sombra-s); }
 .ini-alca { cursor: grab; touch-action: none; }
-.ini-alca:hover, .ini-rm:hover { color: var(--fg); }
-.ini-rm:hover { color: var(--erro); }
+@media (hover: hover) {
+  .ini-alca:hover, .ini-rm:hover { color: var(--fg); }
+  .ini-rm:hover { color: var(--erro); }
+}
 .ini-alca svg { width: 20px; height: 20px; }
 .ini-rm svg { width: 16px; height: 16px; }
 
@@ -164,7 +167,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 8px 0 6px; border: 1.5px solid transparent;
   border-radius: var(--raio-s, var(--raio-in)); background: var(--card2); transition: background var(--dur, .15s) var(--ease, ease), border-color var(--dur, .15s) var(--ease, ease);
 }
-.ini-dia:hover { background: var(--acento-suave); }
+@media (hover: hover) { .ini-dia:hover { background: var(--acento-suave); } }
 .ini-dia.on { background: var(--acento-suave); border-color: var(--acento); }
 .ini-dia .s { font-size: 12px; color: var(--fg2); text-transform: capitalize; }
 .ini-dia .n { font-size: clamp(15px, 4.4cqi, 20px); font-weight: 700; letter-spacing: var(--trk-texto); font-variant-numeric: tabular-nums; }
@@ -180,7 +183,7 @@
   flex: none; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1.5px solid var(--contorno); background: none; color: var(--sobre-c);
   display: grid; place-items: center; transition: background var(--dur, .15s) var(--ease, ease), border-color var(--dur, .15s) var(--ease, ease);
 }
-.ini-check:hover { border-color: var(--c); }
+@media (hover: hover) { .ini-check:hover { border-color: var(--c); } }
 .ini-check svg { width: 12px; height: 12px; opacity: 0; }
 .ini-row.feita .ini-check { background: var(--c); border-color: var(--c); }
 .ini-row.feita .ini-check svg { opacity: 1; }
@@ -262,7 +265,26 @@
 
 /* ---------- Celular (< 720px): ignora x/y e empilha em largura total, na ordem; o layout salvo não muda ---------- */
 @media (max-width: 720px) {
-  .ini-grade { display: flex; flex-direction: column; gap: var(--gap); height: auto; margin: 0; transition: none; }
+  .ini-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; height: auto; margin: 0; transition: none; }
+  .ini-w[data-tam="cheio"] { grid-column: 1 / -1; }
+  .ini-w { -webkit-user-select: none; user-select: none; }
+  .ini-w.arrastando { position: relative; z-index: 30; pointer-events: none; opacity: .95; box-shadow: 0 0 0 2px var(--acento), var(--sombra-m, var(--sombra)); }
+  /* barra de edição do widget: alça de 44px (toque longo), [Meio|Cheio], remover */
+  .ini-cel-bar { display: flex; align-items: center; gap: 8px; flex: none; min-width: 0; }
+  .ini-cel-alca {
+    flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--card2); color: var(--fg2);
+    display: grid; place-items: center; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  }
+  .ini-cel-alca svg { width: 20px; height: 20px; }
+  .ini-tam { display: flex; flex: 1; min-width: 0; padding: 2px; border-radius: 12px; background: var(--card2); }
+  .ini-tam button { flex: 1; min-width: 0; min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: none; color: var(--fg2); font-size: 14px; font-weight: 600; }
+  .ini-tam button[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+  .ini-cel-bar .ini-rm { flex: none; margin-left: auto; width: 44px; height: 44px; border-radius: 12px; }
+  .ini-concluir {
+    position: fixed; z-index: 40; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(var(--abas-h) + 16px);
+    min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--acento); color: var(--sobre-acento);
+    font-size: 16px; font-weight: 600; box-shadow: var(--sombra-m, var(--sombra));
+  }
   .ini-w-corpo { flex: none; overflow: visible; }
   .ini-relogio { height: auto; min-height: 0; }
   .ini-hora { font-size: clamp(24px, 10cqi, 40px); }

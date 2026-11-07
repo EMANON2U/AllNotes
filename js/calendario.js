@@ -41,7 +41,7 @@
     return `<div class="cal-dia${fora ? ' fora' : ''}${dia === hoje() ? ' hoje' : ''}${dia === sel ? ' aberto' : ''}" data-dia="${dia}" role="group" tabindex="${dia === foco ? 0 : -1}" aria-label="${esc(rotulo)}"${dia === hoje() ? ' aria-current="date"' : ''}>
       <button type="button" class="cal-num" data-cal-abrir="${dia}" tabindex="-1" aria-label="${esc(App.t('Abrir {dia}', { dia: App.u.fmtData(dia) }))}">${d.getDate()}</button>
       <div class="cal-tars">${ts.slice(0, MAX_CHIPS).map(chip).join('')}${resto > 0 ? `<button type="button" class="cal-mais" data-cal-mais="${dia}" tabindex="-1">+${resto}</button>` : ''}</div>
-      ${ts.length ? `<span class="cal-pontos" aria-hidden="true">${ts.slice(0, 4).map(it => `<i style="--c:${esc(corDe(it))}"></i>`).join('')}</span>` : ''}
+      ${ts.length ? `<span class="cal-pontos" aria-hidden="true">${ts.slice(0, 3).map(it => `<i style="--c:${esc(corDe(it))}"></i>`).join('')}</span>` : ''}
     </div>`;
   }
   function listaDoDia() {
@@ -49,7 +49,7 @@
     const ts = tarefasDoDia(sel);
     return `<section class="cartao cal-lista" aria-label="${esc(App.u.fmtData(sel))}">
       <div class="cal-lista-cab"><h2>${esc(App.u.rotuloData(sel))}</h2>
-        <button type="button" class="botao" data-cal="novo">${icone('plus')}<span>${T('Nova tarefa')}</span></button></div>
+        <button type="button" class="botao" data-cal="novo" aria-label="${T('Nova tarefa')}">${icone('plus')}<span>${T('Nova tarefa')}</span></button></div>
       ${ts.length ? `<div class="cal-lista-itens">${ts.map(chip).join('')}</div>` : `<p class="subtitulo">${T('Nenhuma tarefa neste dia.')}</p>`}
     </section>`;
   }
@@ -80,15 +80,20 @@
     if (tinhaFoco) { const c = raiz.querySelector(`.cal-dia[data-dia="${foco}"]`); if (c) c.focus({ preventScroll: true }); }
   }
 
+  // Celular: a agenda do dia está sempre aberta; num mês novo abre no hoje (se estiver nele) ou no dia 1.
+  function diaInicial() {
+    const h = hoje();
+    return h.slice(0, 7) === iso(mes).slice(0, 7) ? h : iso(mes);
+  }
   function irParaMes(d, dia) {
     mes = primeiroDoMes(d);
     foco = dia || null;
-    sel = null;
+    sel = movel() ? (dia || diaInicial()) : null;
     desenhar();
   }
   function abrirDia(dia) {
     foco = dia;
-    if (movel()) { sel = sel === dia ? null : dia; desenhar(); return; }
+    if (movel()) { sel = dia; desenhar(); return; }
     App.abrirItem(null, { janelaId: 'tarefas', data: dia });
   }
   function moverFoco(dias) {
@@ -99,6 +104,22 @@
     desenhar();
     const c = atual.raiz.querySelector(`.cal-dia[data-dia="${foco}"]`);
     if (c) c.focus();
+  }
+
+  // Celular: deslizar na grade para os lados troca o mês (esquerda = próximo).
+  function ligarDeslize(raiz) {
+    let ini = null;
+    raiz.addEventListener('touchstart', ev => {
+      ini = ev.touches.length === 1 && ev.target.closest('.cal-grade') ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null;
+    }, { passive: true });
+    raiz.addEventListener('touchend', ev => {
+      if (!ini || !movel()) { ini = null; return; }
+      const t = ev.changedTouches[0], dx = t.clientX - ini.x, dy = t.clientY - ini.y;
+      ini = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      irParaMes(new Date(mes.getFullYear(), mes.getMonth() + (dx < 0 ? 1 : -1), 1));
+    }, { passive: true });
+    raiz.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
   }
 
   function clicar(ev) {
@@ -141,8 +162,9 @@
       atual = { raiz };
       mes = primeiroDoMes(new Date());
       foco = hoje();
-      sel = null;
+      sel = movel() ? hoje() : null;
       raiz.addEventListener('click', clicar);
+      ligarDeslize(raiz);
       raiz.addEventListener('keydown', teclar);
       desenhar();
     }

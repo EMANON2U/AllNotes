@@ -12,13 +12,14 @@
   });
 
   const LONGO = 550; // ms do toque longo
-  let caixa = null, volta = null;
+  let caixa = null, volta = null, veu = null;
 
   const estaAberto = () => !!(caixa && caixa.isConnected);
   function fechar(devolverFoco = true) {
     if (!estaAberto()) return;
     caixa.remove();
     caixa = null;
+    if (veu) { veu.remove(); veu = null; }
     document.removeEventListener('pointerdown', foraDoMenu, true);
     window.removeEventListener('scroll', aoRolar, true);
     window.removeEventListener('resize', aoRolar);
@@ -43,10 +44,18 @@
     caixa.innerHTML = itens.map((it, i) => it === 'sep' ? '<div class="menu-app-sep" role="separator"></div>'
       : it.cab ? `<div class="menu-app-cab" role="presentation">${esc(it.cab)}</div>`
       : `<button type="button" role="menuitem" class="menu-app-i${it.perigo ? ' perigo' : ''}" data-i="${i}"${it.desabilitado ? ' disabled aria-disabled="true"' : ''}><span>${esc(it.rotulo)}${it.desc ? `<small>${esc(it.desc)}</small>` : ""}</span></button>`).join('');
-    document.body.append(caixa);
-    const w = caixa.offsetWidth, h = caixa.offsetHeight, m = 8;
-    caixa.style.left = Math.max(m, Math.min(x, window.innerWidth - w - m)) + 'px';
-    caixa.style.top = Math.max(m, Math.min(y, window.innerHeight - h - m)) + 'px';
+    if (App.u.movel()) { // celular: folha de ações no rodapé, com véu; o toque no véu fecha (foraDoMenu)
+      veu = document.createElement('div');
+      veu.className = 'menu-app-veu';
+      veu.setAttribute('aria-hidden', 'true');
+      caixa.classList.add('menu-app-baixo');
+      document.body.append(veu, caixa);
+    } else {
+      document.body.append(caixa);
+      const w = caixa.offsetWidth, h = caixa.offsetHeight, m = 8;
+      caixa.style.left = Math.max(m, Math.min(x, window.innerWidth - w - m)) + 'px';
+      caixa.style.top = Math.max(m, Math.min(y, window.innerHeight - h - m)) + 'px';
+    }
     const botoes = () => [...caixa.querySelectorAll('.menu-app-i:not(:disabled)')];
     caixa.addEventListener('click', ev => {
       const b = ev.target.closest('.menu-app-i');
@@ -117,8 +126,15 @@
   function acoesWidget(w) {
     const raiz = w.closest('.visao-inicio') || document;
     const editando = !!w.querySelector('.ini-rm');
+    const cel = editando && w.querySelector('.ini-cel-bar') && App.inicioCel ? App.inicioCel : null; // celular: ordem e tamanho próprios
+    const tamanho = cel && cel.tamanhoDe(w.dataset.id);
+    const irmaos = cel ? [...w.parentElement.querySelectorAll(':scope > .ini-w')] : [];
+    const i = irmaos.indexOf(w);
     return [
       !App.travas.layout() ? { rotulo: tx(editando ? 'Concluir personalização' : 'Personalizar'), fn: () => abrirEdicao(raiz) } : null,
+      cel && i > 0 ? { rotulo: tx('Mover para cima'), fn: () => cel.mover(w.dataset.id, -1) } : null,
+      cel && i >= 0 && i < irmaos.length - 1 ? { rotulo: tx('Mover para baixo'), fn: () => cel.mover(w.dataset.id, 1) } : null,
+      tamanho && !tamanho.fixo ? { rotulo: tx(tamanho.tam === 'meio' ? 'Tamanho: cheio' : 'Tamanho: meio'), fn: () => cel.tamanho(w.dataset.id, tamanho.tam === 'meio' ? 'cheio' : 'meio') } : null,
       editando ? { rotulo: tx('Remover widget'), perigo: true, fn: () => clicar(w, '.ini-rm') } : null,
       'sep', travaLayout()
     ];
@@ -193,7 +209,7 @@
   const cancelarToque = () => { if (toque) { clearTimeout(toque.t); toque = null; } };
   document.addEventListener('pointerdown', ev => {
     cancelarToque();
-    if (ev.pointerType !== 'touch' || !ev.isPrimary || !(ev.target instanceof Element) || nativo(ev.target)) return;
+    if (ev.pointerType !== 'touch' || !ev.isPrimary || !(ev.target instanceof Element) || nativo(ev.target) || ev.target.closest('.ini-cel-alca')) return;
     const alvo = ev.target, x = ev.clientX, y = ev.clientY;
     toque = { x, y, t: setTimeout(() => {
       toque = null;

@@ -287,6 +287,7 @@
     const a = ancora.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight;
     let x = Math.max(m, Math.min(a.left + a.width / 2 - w / 2, vw - w - m));
     let y = a.bottom + 8 + hh <= vh - m ? a.bottom + 8 : a.top - 8 - hh >= m ? a.top - 8 - hh : Math.max(m, vh - hh - m);
+    if (movel()) { x = Math.max(m, (vw - w) / 2); y = Math.max(m, (vh - hh) / 2); } // celular: centrado na tela; tocar fora fecha (pointerdown acima)
     el.style.left = x + 'px'; el.style.top = y + 'px';
     const r = el.getBoundingClientRect();
     el.style.left = x - (r.left - x) + 'px'; el.style.top = y - (r.top - y) + 'px';

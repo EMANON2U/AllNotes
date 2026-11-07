@@ -16,9 +16,10 @@
 .aj-menu button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
 .aj-menu-ic { display: grid; place-items: center; flex: none; width: 20px; height: 20px; }
 .aj-menu-ic svg { width: 20px; height: 20px; }
-.aj-menu button:hover { background: var(--card2); color: var(--fg); }
+@media (hover: hover) { .aj-menu button:hover { background: var(--card2); color: var(--fg); } }
 .aj-menu button[aria-current="true"] { background: var(--acento-suave); color: var(--acento-texto); }
 .aj-menu button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.aj-voltar { display: none; }
 .aj-paineis { min-width: 0; display: flex; flex-direction: column; gap: var(--esp-4); }
 .aj-painel { display: flex; flex-direction: column; gap: var(--esp-4); }
 .aj-painel[hidden] { display: none; }
@@ -108,9 +109,23 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 3px 8px; border-rad
 .dica-campo { margin: 0; padding: 0 16px 12px; font-size: 13px; color: var(--fg2); }
 
 @media (max-width: 720px) {
-  .ajustes { display: flex; flex-direction: column; gap: var(--esp-3); max-width: none; min-width: 0; }
-  .aj-menu { min-width: 0; max-width: 100%; position: static; flex-direction: row; overflow-x: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--rolagem) transparent; }
-  .aj-menu button { flex: none; min-height: 44px; min-width: 44px; white-space: nowrap; }
+  .ajustes { display: flex; flex-direction: column; align-items: stretch; gap: var(--esp-3); width: 100%; max-width: none; min-width: 0; box-sizing: border-box; }
+  .aj-paineis, .aj-painel, .ajustes .cartao { width: 100%; min-width: 0; box-sizing: border-box; } /* o cartão Perfil não encolhe mais que os outros */
+  /* Lista vertical de seções (como o Ajustes do iOS); tocar abre a seção, com "‹ Ajustes" para voltar */
+  .aj-menu { min-width: 0; max-width: 100%; position: static; flex-direction: column; gap: 0; overflow: hidden; padding: 0; }
+  .aj-menu button { flex: none; width: 100%; min-height: 52px; padding: 0 16px; gap: 14px; font-size: 16px; color: var(--fg); }
+  .aj-menu button + button { border-top: 1px solid var(--linha); border-radius: 0; }
+  .aj-menu button::after { content: "›"; margin-left: auto; color: var(--fg3); font-size: 22px; line-height: 1; }
+  .aj-menu button[aria-current="true"] { background: none; color: var(--fg); }
+  .aj-menu-ic, .aj-menu-ic svg { width: 24px; height: 24px; }
+  .aj-voltar {
+    display: flex; align-items: center; gap: 4px; align-self: flex-start; min-height: 44px; margin-left: -8px; padding: 0 12px 0 8px; border: 0; background: none;
+    color: var(--acento-texto); font-size: 17px; font-weight: 500;
+  }
+  .aj-voltar > span:first-child { font-size: 30px; line-height: 1; margin-top: -3px; }
+  [data-aj-nivel="lista"] .aj-voltar, [data-aj-nivel="lista"] .aj-paineis { display: none; }
+  [data-aj-nivel="secao"] .aj-menu, [data-aj-nivel="secao"] > .cabeca { display: none; }
+  .aj-campo select { font-size: 16px; }
   .ajustes .cartao { padding: 18px; }
   .ap-grade { grid-template-columns: 1fr; }
   .aj-campo input[type=text], .aj-campo input[type=time] { font-size: 16px; }

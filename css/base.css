@@ -159,7 +159,7 @@ body:has(dialog[open]) { overflow: hidden; }
   display: grid; place-items: center; color: var(--fg2); text-decoration: none; transition: background var(--dur-hover), color var(--dur), transform var(--dur-press) var(--ease);
 }
 .rail a svg, .rail button svg { width: 22px; height: 22px; }
-.rail a:hover, .rail button:hover { background: var(--card2); color: var(--fg); }
+@media (hover: hover) { .rail a:hover, .rail button:hover { background: var(--card2); color: var(--fg); } }
 .rail a[aria-current="page"] { background: none; color: var(--sobre-furta); }
 .rail-ind {
   position: absolute; z-index: 0; top: 0; left: 0; width: 44px; height: 44px; border-radius: 14px; background: var(--furta);
@@ -203,7 +203,7 @@ body.rail-aberto .app { margin-left: var(--rail-espaco); }
 }
 .busca { display: flex; align-items: center; color: var(--fg2); min-width: 0; max-width: 100%; }
 .busca-ico { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; padding: 0; color: inherit; display: grid; place-items: center; }
-.busca-ico:hover { background: var(--card2); color: var(--fg); }
+@media (hover: hover) { .busca-ico:hover { background: var(--card2); color: var(--fg); } }
 .busca svg { width: 18px; height: 18px; flex: none; }
 .busca input {
   width: 0; min-width: 0; opacity: 0; margin-left: 0; border: 0; background: none; outline: 0; font-size: var(--t-l); padding: 0;
@@ -225,7 +225,7 @@ main#view { padding-top: var(--esp-5); outline: 0; min-width: 0; }
   display: grid; place-items: center; box-shadow: var(--vidro-brilho), var(--sombra-furta), var(--sombra-m);
 }
 .fab svg { width: 24px; height: 24px; }
-.fab:hover { filter: saturate(1.12); }
+@media (hover: hover) { .fab:hover { filter: saturate(1.12); } }
 
 /* ---------- Componentes comuns ---------- */
 /* Cartão é a única camada de vidro do conteúdo: linhas dentro dele ficam transparentes, sem blur próprio. */
@@ -236,21 +236,21 @@ main#view { padding-top: var(--esp-5); outline: 0; min-width: 0; }
 .link { border: 0; background: none; padding: 0; color: var(--acento-texto); font-size: inherit; }
 .link.forte { font-weight: 600; }
 .link.perigo { color: var(--erro); }
-.link:hover { opacity: .7; }
+@media (hover: hover) { .link:hover { opacity: .7; } }
 .botao {
   height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--linha); background: var(--card);
   font-weight: 600; font-size: var(--t-m);
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
 }
 .botao svg { width: 16px; height: 16px; flex: none; }
-.botao:hover { background: var(--card-hover); }
+@media (hover: hover) { .botao:hover { background: var(--card-hover); } }
 .botao.primario, .ct-primario { border-color: transparent; background: var(--tinta); color: var(--sobre-tinta); }
-.botao.primario:hover, .ct-primario:hover { background: var(--tinta-hover); }
+@media (hover: hover) { .botao.primario:hover, .ct-primario:hover { background: var(--tinta-hover); } }
 .botao.primario:disabled { opacity: .6; cursor: default; }
 .botao.perigo { color: var(--erro); }
 .botao-icone { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--linha); background: var(--card); color: var(--fg2); display: grid; place-items: center; padding: 0; }
 .botao-icone svg { width: 18px; height: 18px; }
-.botao-icone:hover { color: var(--fg); background: var(--card-hover); }
+@media (hover: hover) { .botao-icone:hover { color: var(--fg); background: var(--card-hover); } }
 
 .cabeca { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--esp-4) var(--esp-5); margin-bottom: var(--gap-secao); }
 .cabeca-txt { min-width: 0; }
@@ -263,7 +263,7 @@ main#view { padding-top: var(--esp-5); outline: 0; min-width: 0; }
   height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--linha); background: var(--card); color: var(--fg);
   font-size: var(--t-s); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap;
 }
-.pilula:hover { background: var(--card-hover); }
+@media (hover: hover) { .pilula:hover { background: var(--card-hover); } }
 .pilula.on { background: var(--furta) border-box; border-color: transparent; color: var(--sobre-furta); }
 .pilula .n { font-size: 12px; opacity: .65; font-variant-numeric: tabular-nums; }
 .pilula.on .n { opacity: 1; }
@@ -274,7 +274,7 @@ main#view { padding-top: var(--esp-5); outline: 0; min-width: 0; }
 .alterna { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--card); border: 1px solid var(--linha); }
 .alterna a { height: 28px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--fg2); text-decoration: none; }
 .alterna a svg { width: 15px; height: 15px; }
-.alterna a:hover { color: var(--fg); }
+@media (hover: hover) { .alterna a:hover { color: var(--fg); } }
 .alterna a[aria-current="page"] { background: var(--acento-suave); color: var(--acento-texto); }
 .cabeca.cabeca-col { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 16px; }
 .cabeca-linha { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -314,7 +314,7 @@ main#view { padding-top: var(--esp-5); outline: 0; min-width: 0; }
   display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: center; border: 0; background: none; text-align: left;
   padding: 9px 10px; border-radius: var(--raio-in);
 }
-.lista-cat:hover { background: var(--card2); }
+@media (hover: hover) { .lista-cat:hover { background: var(--card2); } }
 .lista-cat.on { background: var(--acento-suave); }
 .lista-cat .nome { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
 .lista-cat .nome i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
@@ -339,7 +339,8 @@ ul.linhas { list-style: none; margin: 0; padding: 0; overflow: hidden; }
   cursor: grab; touch-action: none; opacity: 0; transition: opacity var(--dur-hover);
 }
 .alca svg { width: 14px; height: 14px; }
-.tarefa:hover .alca, .tarefa:focus-within .alca, .tarefa.arrastando .alca { opacity: 1; }
+@media (hover: hover) { .tarefa:hover .alca { opacity: 1; } }
+.tarefa:focus-within .alca, .tarefa.arrastando .alca { opacity: 1; }
 .tarefa.arrastando .alca { cursor: grabbing; }
 @media (hover: none) { .alca { opacity: .6; } }
 .tarefa + .tarefa .corpo { border-top: 1px solid var(--linha); }
@@ -347,7 +348,7 @@ ul.linhas { list-style: none; margin: 0; padding: 0; overflow: hidden; }
   flex: none; width: 22px; height: 22px; margin: 15px 14px 0 0; padding: 0; border-radius: 50%; border: 1.5px solid var(--contorno);
   background: none; color: var(--sobre-c); display: grid; place-items: center; transition: background var(--dur-hover), border-color var(--dur-hover);
 }
-.check:hover { border-color: var(--c); }
+@media (hover: hover) { .check:hover { border-color: var(--c); } }
 .check svg { width: 12px; height: 12px; opacity: 0; }
 .tarefa.feita .check { background: var(--c); border-color: var(--c); }
 .tarefa.feita .check svg { opacity: 1; }
@@ -398,7 +399,7 @@ ul.linhas { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 .progresso { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: var(--t-xs); color: var(--fg2); font-variant-numeric: tabular-nums; }
 .progresso .barra { grid-column: auto; flex: 1; height: 4px; --c: var(--acento); }
 .cartao-projeto.novo { align-items: center; justify-content: center; gap: 10px; min-height: 220px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; border: 1.5px dashed var(--contorno); color: var(--acento-texto); font-weight: 600; }
-.cartao-projeto.novo:hover { background: var(--card); transform: none; box-shadow: none; }
+@media (hover: hover) { .cartao-projeto.novo:hover { background: var(--card); transform: none; box-shadow: none; } }
 .cartao-projeto.novo svg { width: 26px; height: 26px; }
 
 /* ---------- Folhas (modais iOS) ---------- */
@@ -435,7 +436,7 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 .campo .val a { text-decoration: none; }
 .campo.bloco { display: block; }
 .ib { border: 0; background: none; color: var(--acento-texto); padding: 6px; border-radius: 8px; flex: none; display: grid; place-items: center; }
-.ib:hover { background: var(--acento-suave); }
+@media (hover: hover) { .ib:hover { background: var(--acento-suave); } }
 .ib svg { width: 16px; height: 16px; }
 .chave { appearance: none; -webkit-appearance: none; margin: 0 0 0 auto; width: 46px; height: 28px; border-radius: 999px; background: var(--chave-off); position: relative; cursor: pointer; transition: background var(--dur-hover); flex: none; }
 .chave::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--chave-botao); box-shadow: var(--sombra-botao); transition: transform var(--dur-hover) var(--ease); }
@@ -490,7 +491,7 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 .icones label:has(input:checked) { background: var(--acento-rail); color: var(--sobre-rail); }
 .icones label:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
 .x { border: 0; background: none; color: var(--fg3); padding: 4px; border-radius: 6px; display: grid; place-items: center; }
-.x:hover { color: var(--erro); }
+@media (hover: hover) { .x:hover { color: var(--erro); } }
 .x svg { width: 14px; height: 14px; }
 .grupo .adicionar { width: 100%; padding: 12px 16px; border-top: 1px solid var(--linha); }
 .mais-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; border: 0; background: none; padding: 4px 16px; font-weight: 600; color: var(--acento-texto); }
@@ -631,6 +632,8 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   /* Projetos */
   .grade-projetos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
   .miniatura { height: 112px; }
+  .cartao-projeto.novo { min-height: 96px; scroll-margin-bottom: calc(var(--abas-h) + 96px); } /* nunca fica sob a barra de abas nem o FAB */
+  .grade-projetos { padding-bottom: 8px; }
 
   .confirma { gap: 8px; }
 

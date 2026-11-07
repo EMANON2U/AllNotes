@@ -319,6 +319,7 @@
   const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', atalhos: 'teclado',
     idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc' };
   let secao = 'conta';
+  let secaoAberta = false; // celular: false = lista de seções, true = a seção escolhida
   let confirmando = false;
   let importacao = null; // { pronto, origem: 'arquivo' | 'copia', em }: importação validada, à espera da confirmação com as contagens
   const LIMITE_IMPORTACAO = 25 * 1024 * 1024;
@@ -404,10 +405,12 @@
       return `<div class="aj-painel" data-painel="${id}"${id === secao ? '' : ' hidden'}>${html}</div>`;
     };
     const atalhos = (App.atalhos && App.atalhos.lista()) || [];
+    el.dataset.ajNivel = secaoAberta ? 'secao' : 'lista'; // celular: lista de seções ou uma seção aberta (no desktop não tem efeito)
     el.innerHTML = `
       <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Ajustes')}</h1>
         <p class="subtitulo">${App.u.pl(App.ativos(e.itens).length, 'item', 'itens')} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
+        <button type="button" class="aj-voltar" data-aj-voltar aria-label="${T('Ajustes')}"><span aria-hidden="true">‹</span><span>${T('Ajustes')}</span></button>
         <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${secoes.map(([id, nome]) =>
           `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}><span class="aj-menu-ic" aria-hidden="true">${icone(ICONE_SECAO[id])}</span><span>${T(nome)}</span></button>`).join('')}</nav>
         <div class="aj-paineis">
@@ -510,6 +513,7 @@
   App.registrarVisao('ajustes', {
     titulo: 'Ajustes',
     render(el) {
+      secaoAberta = false;
       confirmando = false;
       importacao = null;
       confirmandoCat = null;
@@ -532,8 +536,19 @@
 
       raiz.addEventListener('click', ev => {
         const nav = ev.target.closest('[data-aj-sec]');
+        if (ev.target.closest('[data-aj-voltar]')) {
+          secaoAberta = false;
+          raiz.dataset.ajNivel = 'lista';
+          window.scrollTo(0, 0);
+          const atual = raiz.querySelector(`[data-aj-sec="${secao}"]`);
+          if (atual) atual.focus({ preventScroll: true });
+          return;
+        }
         if (nav) {
           secao = nav.dataset.ajSec;
+          secaoAberta = true;
+          raiz.dataset.ajNivel = 'secao';
+          window.scrollTo(0, 0);
           raiz.querySelectorAll('[data-aj-sec]').forEach(b => { if (b === nav) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
           raiz.querySelectorAll('[data-painel]').forEach(p => { p.hidden = p.dataset.painel !== secao; });
           return;

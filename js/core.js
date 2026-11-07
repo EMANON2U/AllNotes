@@ -405,7 +405,17 @@
       if (typeof w.id !== 'string' || !ID_OK.test(w.id)) delete w.id;
       for (const k of ['x', 'y', 'w', 'h']) if (k in w && typeof w[k] !== 'number') delete w[k];
     });
-    return { ...o, widgets };
+    const r = { ...o, widgets };
+    // cel (Início no celular): só ordem (ids de widgets existentes) e tamanhos permitidos; o resto é descartado. O desktop ignora esta chave.
+    delete r.cel;
+    if (objeto(o.cel)) {
+      const ids = new Set(widgets.map(w => w.id).filter(id => typeof id === 'string'));
+      const ordem = Array.isArray(o.cel.ordem) ? [...new Set(o.cel.ordem.filter(id => typeof id === 'string' && ids.has(id)))] : [];
+      const tam = {};
+      if (objeto(o.cel.tam)) for (const id of Object.keys(o.cel.tam)) if (ids.has(id) && (o.cel.tam[id] === 'meio' || o.cel.tam[id] === 'cheio')) tam[id] = o.cel.tam[id];
+      if (ordem.length || Object.keys(tam).length) r.cel = { ordem, tam };
+    }
+    return r;
   };
   // Vault (js/vault.js): aqui só o formato do que está em claro. Tudo é recusado, nunca consertado: salt, iv e ct em base64 com tamanho exato ou limitado,
   // iter dentro da faixa. iter abaixo do mínimo é recusado para um registro adulterado não enfraquecer a próxima cifragem. Campo fora da lista não passa.

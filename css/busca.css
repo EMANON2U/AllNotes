@@ -17,12 +17,13 @@
   .busca:hover .busca-escopo { width: min(96px, 18vw); opacity: 1; margin-left: 2px; padding: 0 6px; border-radius: 999px; }
   .busca:hover input { flex: 1 1 auto; height: 28px; margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--vidro-borda); }
 }
-.busca-escopo:hover { background: var(--card2); color: var(--fg); }
+@media (hover: hover) { .busca-escopo:hover { background: var(--card2); color: var(--fg); } }
 .busca-escopo:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .busca-escopo { transition: none; } }
 
 /* Celular: a busca aberta toma a navbar inteira, no lugar da marca, e o texto tem 16px para o iOS não dar zoom */
 @media (max-width: 720px) {
+  .busca-escopo { font-size: 16px; }
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .marca-nav { display: none; }
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca { grid-column: 1 / -1; flex: 1 1 auto; }
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca-cancelar {

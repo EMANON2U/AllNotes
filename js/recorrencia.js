@@ -7,6 +7,7 @@
   EN['Lembrete: {titulo}'] = 'Reminder: {titulo}';
   EN['Lembrete perdido: {titulo}'] = 'Missed reminder: {titulo}';
   EN['Abrir'] = 'Open';
+  EN['Fechar'] = 'Close';
   EN['Ativar avisos'] = 'Enable alerts';
   EN['Ative os avisos para receber lembretes fora do site'] = 'Enable alerts to get reminders outside the site';
 
@@ -128,7 +129,9 @@
     dlg.setAttribute('role', 'alertdialog');
     dlg.setAttribute('aria-labelledby', 'lembrete-titulo');
     dlg.setAttribute('aria-describedby', 'lembrete-quando');
+    // Fechar explícito: o lembrete nunca fecha ao tocar fora (some só por uma das ações ou por Fechar, que vale como Dispensar)
     dlg.innerHTML = `<div class="lembrete-card">
+      <button type="button" class="link lembrete-fechar" data-l="fechar"></button>
       <p class="lembrete-etq" data-l-etq></p>
       <h2 class="lembrete-titulo" id="lembrete-titulo"></h2>
       <p class="lembrete-quando" id="lembrete-quando"></p>
@@ -139,7 +142,7 @@
         <button type="button" class="botao" data-l="abrir"></button>
         <button type="button" class="botao" data-l="dispensar"></button>
       </div></div>`;
-    dlg.addEventListener('click', ev => { const b = ev.target.closest('[data-l]'); if (b) agir(b.dataset.l); });
+    dlg.addEventListener('click', ev => { const b = ev.target.closest('[data-l]'); if (b) agir(b.dataset.l === 'fechar' ? 'dispensar' : b.dataset.l); });
     dlg.addEventListener('cancel', ev => { ev.preventDefault(); agir('dispensar'); }); // Esc = Dispensar
     return dlg;
   }
@@ -160,6 +163,7 @@
     q('[data-l-etq]').textContent = App.t('Lembrete');
     q('.lembrete-titulo').textContent = it.titulo;
     q('.lembrete-quando').textContent = `${App.u.rotuloData(it.data)} · ${App.u.fmtHora(it.lembrete)}`;
+    q('[data-l="fechar"]').textContent = App.t('Fechar');
     q('[data-l="concluir"]').textContent = App.t('Concluir');
     q('[data-l="adiar"]').textContent = App.t('Adiar 10 min');
     q('[data-l="abrir"]').textContent = App.t('Abrir');

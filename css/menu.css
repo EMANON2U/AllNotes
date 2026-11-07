@@ -2,13 +2,14 @@
 .menu-app {
   position: fixed; z-index: 90; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); padding: 6px; display: flex; flex-direction: column; gap: 2px;
   border-radius: var(--raio-m); background: var(--menu); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-brilho), var(--sombra-l);
-  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur); max-height: calc(100vh - 16px); overflow-y: auto;
+  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur); max-height: calc(100dvh - 16px); overflow-y: auto;
 }
 .menu-app-i {
   display: flex; align-items: center; min-height: 40px; width: 100%; padding: 0 12px; border: 0; border-radius: var(--raio-s); background: none;
   color: var(--fg); font-size: 14px; text-align: left; cursor: pointer; transition: background var(--dur) var(--ease);
 }
-.menu-app-i:hover, .menu-app-i:focus-visible { background: var(--card2); outline: 0; }
+.menu-app-i:focus-visible { background: var(--card2); outline: 0; }
+@media (hover: hover) { .menu-app-i:hover { background: var(--card2); } }
 .menu-app-i:focus-visible { box-shadow: inset 0 0 0 2px var(--acento); }
 .menu-app-i > span { display: flex; flex-direction: column; gap: 1px; padding: 4px 0; }
 .menu-app-i small { font-size: 12px; color: var(--fg2); }
@@ -21,13 +22,29 @@
 
 /* Toque longo não abre o menu de imagem/texto do sistema nos itens que têm menu próprio */
 .tarefa, .kb-cartao, .cartao-projeto, .ini-w, .kb-col, .ini-row { -webkit-touch-callout: none; }
+@media (hover: none) {
+  .tarefa, .kb-cartao, .cartao-projeto, .ini-w, .kb-col, .ini-row, .cal-dia, .cal-tar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+
+/* Celular: o menu vira folha de ações no rodapé (js/menu.js põe o véu e a classe) */
+.menu-app-veu { display: none; }
+@media (max-width: 720px) {
+  .menu-app-veu { display: block; position: fixed; inset: 0; z-index: 89; background: var(--folha-veu); }
+  .menu-app.menu-app-baixo {
+    left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); top: auto; bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    min-width: 0; max-width: none; max-height: min(70dvh, calc(100dvh - 24px)); padding: 8px; border-radius: var(--raio-l); background: var(--folha); animation: menu-sobe .22s var(--ease);
+  }
+  .menu-app-baixo .menu-app-i { min-height: 52px; font-size: 17px; }
+}
+@keyframes menu-sobe { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .menu-app.menu-app-baixo { animation: none; } }
 
 /* Lista de atalhos (?) */
 dialog.atalhos {
-  width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--vidro-borda); border-radius: var(--raio-l);
+  width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--vidro-borda); border-radius: var(--raio-l);
   background: var(--folha); color: var(--fg); box-shadow: var(--vidro-brilho), var(--sombra-l); -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
 }
 dialog.atalhos::backdrop { background: var(--folha-veu); }
-.atalhos-corpo { padding: 20px 22px; overflow-y: auto; max-height: calc(100vh - 48px); }
+.atalhos-corpo { padding: 20px 22px; overflow-y: auto; max-height: calc(100dvh - 48px); }
 .atalhos-corpo h2 { margin: 0 0 4px; font-size: 18px; }
 .atalhos-corpo .botao { margin-top: 18px; }
