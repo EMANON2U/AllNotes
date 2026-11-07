@@ -35,6 +35,7 @@
     ajustes: svg('<path d="M4 6h7M15 6h1M4 14h1M9 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/>'),
     gastos: svg('<path d="M10 2.5v15"/><path d="M13.6 6.2c-.5-1.3-1.9-2.1-3.6-2.1-2.1 0-3.6 1.1-3.6 2.7 0 3.8 7.4 1.9 7.4 5.9 0 1.7-1.6 2.9-3.8 2.9-1.9 0-3.3-.9-3.8-2.3"/>'),
     plus: svg('<path d="M10 4.5v11M4.5 10h11"/>', 2.2),
+    mais: svg('<path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/>', 3),
     x: svg('<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>', 2),
     check: svg('<path d="M5 10.5l3.3 3.2L15 6.8"/>', 2.6),
     search: svg('<circle cx="8.8" cy="8.8" r="5.3"/><path d="m13 13 4 4"/>'),
@@ -1537,7 +1538,9 @@
     if (v) {
       try { v.render(el, r.params); } catch (err) {
         console.error(err); // dado ruim não pode derrubar o app inteiro nem a sincronização
-        el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Não foi possível mostrar esta página'))}</h2><p>${u.esc(App.t('Algum dado dela está com problema. Volte ao Início ou recarregue a página.'))}</p><p><a href="#/inicio">${u.esc(App.t('Ir para o Início'))}</a></p></div>`;
+        el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Não foi possível mostrar esta página'))}</h2><p>${u.esc(App.t('Algum dado dela está com problema. Volte ao Início ou recarregue a página.'))}</p><p class="subtitulo erro-detalhe">${u.esc(String((err && err.message) || err))}</p><p><a href="#/inicio">${u.esc(App.t('Ir para o Início'))}</a> · <button type="button" class="link" data-recarregar>${u.esc(App.t('Recarregar'))}</button></p></div>`;
+        const rec = el.querySelector('[data-recarregar]');
+        if (rec) rec.addEventListener('click', () => location.reload());
       }
     } else el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Página não encontrada'))}</h2></div>`;
     document.title = `${j ? u.nomeJanela(j) : v ? App.t(v.titulo) : App.t('AllNotes')} · ${App.t('AllNotes')}`;

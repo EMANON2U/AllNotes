@@ -504,6 +504,26 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 .mais-det.abre .mais-in { visibility: visible; padding-top: 14px; transition: visibility 0s; }
 @media (prefers-reduced-motion: reduce) { .mais-corpo, .mais-btn svg { transition: none; } }
 .rodape-acoes { display: flex; justify-content: center; gap: 28px; }
+.folha-grab, .abas, .busca-cancelar { display: none; } /* só no celular (bloco de 720px no fim do arquivo) */
+/* Nova janela no celular: Ícone e Cor são linhas que expandem (padrão .mais-det) */
+.exp-linha + .exp-linha { border-top: 1px solid var(--linha); }
+.exp-linha .mais-btn { min-height: 52px; gap: 12px; justify-content: flex-start; color: var(--fg); }
+.exp-linha .mais-btn > span:first-child { flex: 1; text-align: left; }
+.exp-prev { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--fg2); }
+.exp-prev svg { width: 22px; height: 22px; }
+.exp-prev[data-exp-prev="cor"] { background: var(--c, transparent); border: 1px solid var(--linha); }
+.exp-linha .swatches.seletor-cor { flex-wrap: nowrap; overflow-x: auto; padding: 10px 16px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.exp-linha .swatches.seletor-cor::-webkit-scrollbar { display: none; }
+.exp-linha .swatches label, .exp-linha .sw-mais { flex: none; }
+/* Folha "Mais" (barra de abas do celular) */
+.mais-lista { display: flex; flex-direction: column; background: var(--card); border-radius: var(--raio-in); overflow: hidden; }
+.mais-item {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 16px; border: 0; background: none;
+  color: var(--fg); text-decoration: none; font: inherit; font-size: 16px; text-align: left;
+}
+.mais-item + .mais-item { border-top: 1px solid var(--linha); }
+.mais-item svg { width: 22px; height: 22px; flex: none; color: var(--fg2); }
+.mais-item[aria-current="page"], .mais-item[aria-current="page"] svg { color: var(--acento-texto); }
 .heroi { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 4px 0 2px; }
 .heroi h3 { margin: 6px 0 0; font-size: var(--t-2xl); letter-spacing: var(--trk-texto); }
 .heroi p { margin: 0; color: var(--fg2); font-size: 14px; line-height: 20px; max-width: 360px; }
@@ -615,15 +635,19 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .confirma { gap: 8px; }
 
   /* Folhas: embaixo, largura total, rolagem interna e topo fixo */
+  /* Folha compacta: altura pelo conteúdo, no máximo 85dvh. --vv-h e --teclado vêm do visualViewport (js/sheets.js); --arrasto, do gesto de fechar. */
   dialog.folha {
-    margin: auto 0 0; width: 100%; max-width: none; border-radius: 22px 22px 0 0; border-bottom: 0;
-    max-height: calc(100dvh - max(12px, env(safe-area-inset-top, 0px))); overscroll-behavior: contain;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    margin: auto 0 var(--teclado, 0px); width: 100%; max-width: none; border-radius: 22px 22px 0 0; border-bottom: 0; height: auto;
+    max-height: min(85dvh, calc(var(--vv-h, 100dvh) - max(12px, env(safe-area-inset-top, 0px)) - 24px)); overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom, 0px); transform: translateY(var(--arrasto, 0px));
   }
+  dialog.folha.soltando { transition: transform .2s var(--ease-folha); }
   dialog.folha[open] { animation: sobe-folha var(--dur-folha) var(--ease-folha); }
+  .folha-grab { display: block; position: sticky; top: 0; z-index: 3; height: 22px; margin-bottom: -22px; touch-action: none; }
+  .folha-grab::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--fg3); opacity: .6; }
   .folha-topo {
-    padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
-    border-radius: 22px 22px 0 0;
+    padding: 14px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+    border-radius: 22px 22px 0 0; touch-action: none;
   }
   .folha-topo h2 { text-align: center; padding: 0 4px; overflow-wrap: anywhere; }
   .folha-topo .link { padding: 0 8px; }
@@ -650,6 +674,38 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .cor-h { height: 44px; }
   .mais-btn { min-height: 44px; }
   .grupo .adicionar { min-height: 52px; }
+}
+/* Celular: barra de abas estilo iOS (substitui o .rail, que segue montado e escondido), topo compacto, FAB e toast acima da barra */
+@media (max-width: 720px) {
+  :root { --abas-h: calc(49px + env(safe-area-inset-bottom, 0px)); }
+  html { scroll-padding-bottom: calc(var(--abas-h) + 80px); }
+  .rail { display: none; }
+  .abas {
+    position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; display: flex; align-items: stretch; height: var(--abas-h);
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    background: var(--vidro); -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur); border-top: 1px solid var(--vidro-borda);
+  }
+  .aba {
+    flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 0 2px; border: 0; background: none; color: var(--fg2); text-decoration: none; font: inherit; font-size: 10px; font-weight: 500; line-height: 12px;
+  }
+  .aba svg { width: 24px; height: 24px; flex: none; }
+  .aba span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aba[aria-current="page"], .aba.on { color: var(--acento-texto); }
+  .app { padding-bottom: calc(var(--abas-h) + 80px); }
+  .fab { right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--abas-h) + 16px); }
+  .fab.fab-fora-celular { display: none; }
+  .toast { bottom: calc(var(--abas-h) + 16px + 56px + 12px); }
+  body.teclado-aberto .abas, body.teclado-aberto .fab { display: none; }
+
+  /* Topo compacto: 44px, logo à esquerda, lupa à direita; a busca aberta toma a linha (ver busca.css) */
+  .navbar {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0;
+    border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .marca-nav { order: 0; min-height: 44px; }
+  .busca { order: 1; }
+  main#view { padding-top: 12px; }
 }
 @media (max-width: 400px) {
   .titulo-pagina { line-height: 32px; }

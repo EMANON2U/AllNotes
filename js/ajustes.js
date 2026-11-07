@@ -256,7 +256,7 @@
         App.corCampo.ligar(dlg);
         App.seletorIcone.ligar(dlg);
         f.nome.addEventListener('input', () => f.nome.setCustomValidity(''));
-        if (!cat) f.nome.focus();
+        if (!cat && !matchMedia('(max-width: 720px)').matches) f.nome.focus(); // sem teclado automático no celular
       },
       aoSalvar(f) {
         const novo = f.nome.value.trim();
@@ -394,7 +394,15 @@
     const temCopia = !!App.copiaAnterior();
     const secoes = SECOES;
     if (!secoes.some(([id]) => id === secao)) secao = 'conta';
-    const painel = (id, html) => `<div class="aj-painel" data-painel="${id}"${id === secao ? '' : ' hidden'}>${html}</div>`;
+    // Cada seção é montada à parte: se uma falhar, o resto da página continua.
+    const painel = (id, montar) => {
+      let html;
+      try { html = typeof montar === 'function' ? montar() : montar; } catch (err) {
+        console.error(err);
+        html = `<section class="cartao"><p class="aviso" role="alert">${esc(App.t('Esta seção falhou: {msg}', { msg: String((err && err.message) || err) }))}</p></section>`;
+      }
+      return `<div class="aj-painel" data-painel="${id}"${id === secao ? '' : ' hidden'}>${html}</div>`;
+    };
     const atalhos = (App.atalhos && App.atalhos.lista()) || [];
     el.innerHTML = `
       <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Ajustes')}</h1>
@@ -403,16 +411,16 @@
         <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${secoes.map(([id, nome]) =>
           `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}><span class="aj-menu-ic" aria-hidden="true">${icone(ICONE_SECAO[id])}</span><span>${T(nome)}</span></button>`).join('')}</nav>
         <div class="aj-paineis">
-          ${painel('conta', `${App.contaAtiva ? '<section class="cartao" data-aj-conta></section>' : ''}
+          ${painel('conta', () => `${App.contaAtiva ? '<section class="cartao" data-aj-conta></section>' : ''}
             <section class="cartao">
               <h2>${T('Perfil')}</h2>
               ${App.contaAtiva ? '' : `<p class="subtitulo">${T('Sem conta: seus dados ficam só neste navegador.')}</p>`}
               <label class="aj-campo">${T('Seu nome')}
                 <input type="text" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60"></label>
             </section>`)}
-          ${painel('aparencia', blocoAparencia())}
-          ${painel('categorias', blocoCategorias())}
-          ${painel('workspace', `<section class="cartao">
+          ${painel('aparencia', () => blocoAparencia())}
+          ${painel('categorias', () => blocoCategorias())}
+          ${painel('workspace', () => `<section class="cartao">
               <h2>${T('Ao trocar de janela')}</h2>
               <fieldset class="aj-radios">
                 <legend class="visually-hidden">${T('Ao trocar de janela')}</legend>
@@ -436,7 +444,7 @@
     `<label class="aj-radio"><input type="checkbox" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}><span>${T(k === 'layout' ? 'Travar layout' : 'Travar cards')}</span></label>`).join('')}</div>`).join('')}
               </div>
             </section>`)}
-          ${painel('tarefas', `<section class="cartao">
+          ${painel('tarefas', () => `<section class="cartao">
               <h2>${T('Tarefas e lembretes')}</h2>
               <label class="aj-campo">${T('Onde criar')}
                 <select data-aj-novo="destinoNovo">${DESTINOS.map(([v, rotulo]) => `<option value="${v}"${e.prefs.destinoNovo === v ? ' selected' : ''}>${T(rotulo)}</option>`).join('')}</select></label>
@@ -445,17 +453,17 @@
               <label class="aj-campo">${T('Aviso de lembrete')}
                 <select data-aj-novo="lembreteModo">${MODOS_LEMBRETE.map(([v, rotulo]) => `<option value="${v}"${e.prefs.lembreteModo === v ? ' selected' : ''}>${T(rotulo)}</option>`).join('')}</select></label>
             </section>`)}
-          ${painel('atalhos', `<section class="cartao">
+          ${painel('atalhos', () => `<section class="cartao">
               <h2>${T('Atalhos de teclado')}</h2>
               <p class="subtitulo">${T('Os atalhos não funcionam enquanto você digita num campo.')}</p>
               <dl class="aj-atalhos">${atalhos.map(([tecla, desc]) => `<dt><kbd class="tecla">${esc(tecla)}</kbd></dt><dd>${T(desc)}</dd>`).join('')}</dl>
             </section>`)}
-          ${painel('idioma', `<section class="cartao">
+          ${painel('idioma', () => `<section class="cartao">
               <h2>${T('Idioma e região')}</h2>
               ${camposRegiao().map(([pref, rotulo, opcoes]) => `<label class="aj-campo">${T(rotulo)}
                 <select data-aj-pref="${pref}">${opcoes.map(([v, txt]) => `<option value="${v}"${e.prefs[pref] === v ? ' selected' : ''}>${esc(txt)}</option>`).join('')}</select></label>`).join('')}
             </section>`)}
-          ${painel('dados', `<section class="cartao">
+          ${painel('dados', () => `<section class="cartao">
               <h2>${T('Dados')}</h2>
               <p class="subtitulo">${T(App.contaAtiva ? 'Seus dados ficam neste navegador e sincronizam com a sua conta. Restaurar um backup substitui tudo, em todos os seus aparelhos.' : 'Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')}</p>
               ${importacao ? blocoImportacao() : `<div class="ajustes-acoes">
@@ -471,14 +479,14 @@
               <p class="aviso" role="status" data-aj-msg></p>
               <p class="subtitulo">${T('As notas do Vault entram no arquivo exportado só como texto cifrado: sem a senha, ninguém as lê.')}</p>
             </section>`)}
-          ${painel('vault', `<section class="cartao">
+          ${painel('vault', () => `<section class="cartao">
               <h2>${T('Vault')}</h2>
               <p class="subtitulo">${T('O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.')} ${T('Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.')}</p>
               <label class="aj-campo">${T('Travar depois de')}
                 <select data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${m === 0 ? T('Imediatamente') : T('{n} min', { n: m })}</option>`).join('')}</select></label>
             </section>`)}
           ${painel('gcal', '<section class="cartao" data-aj-gcal></section>')}
-          ${painel('legal', `<section class="cartao">
+          ${painel('legal', () => `<section class="cartao">
               <h2>${T('Legal')}</h2>
               <ul class="aj-links">
                 <li><a href="termos.html" target="_blank" rel="noopener noreferrer">${T('Termos de Uso')}</a></li>
@@ -488,11 +496,15 @@
             </section>`)}
         </div>
       </div>`;
+    const falhou = (alvo, err) => {
+      console.error(err);
+      alvo.innerHTML = `<p class="aviso" role="alert">${esc(App.t('Esta seção falhou: {msg}', { msg: String((err && err.message) || err) }))}</p>`;
+    };
     const conta = el.querySelector('[data-aj-conta]');
-    if (conta) App.conta.montarAjustes(conta);
+    if (conta) { try { App.conta.montarAjustes(conta); } catch (err) { falhou(conta, err); } }
     const gc = el.querySelector('[data-aj-gcal]');
-    if (gc && App.gcal) App.gcal.montarAjustes(gc);
-    atualizarAviso(el);
+    if (gc && App.gcal) { try { App.gcal.montarAjustes(gc); } catch (err) { falhou(gc, err); } }
+    try { atualizarAviso(el); } catch (err) { console.error(err); }
   }
 
   App.registrarVisao('ajustes', {

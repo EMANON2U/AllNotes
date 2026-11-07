@@ -24,7 +24,11 @@
 /* Celular: a busca aberta toma a navbar inteira, no lugar da marca, e o texto tem 16px para o iOS não dar zoom */
 @media (max-width: 720px) {
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .marca-nav { display: none; }
-  .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca { grid-column: 1 / -1; }
+  .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca { grid-column: 1 / -1; flex: 1 1 auto; }
+  .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca-cancelar {
+    display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: 0 4px 0 12px; border: 0; background: none;
+    color: var(--acento-texto); font-size: 16px; font-weight: 600;
+  }
   .navbar .busca:focus-within input, .navbar .busca.aberta input, .navbar .busca:has(input:not(:placeholder-shown)) input {
     flex: 1 1 auto; width: auto; min-width: 0; height: 44px; font-size: 16px; margin-left: 4px; padding-left: 8px;
   }

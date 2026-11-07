@@ -43,8 +43,61 @@
     ind.classList.add('on');
     if (!ind.classList.contains('pronto')) requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.add('pronto')));
   }
+  // ---------- Barra de abas (celular, até 720px) ----------
+  // Início, Calendário, as 2 primeiras janelas e "Mais". O .rail continua montado (escondido por CSS no celular).
+  const abas = document.getElementById('abas');
+  let assinaturaAbas = '';
+  const itemAba = (chave, href, nome, ico) => `<a class="aba" href="${esc(href)}" data-chave="${esc(chave)}" aria-label="${esc(nome)}">${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
+  function montarAbas(janelas) {
+    const fixas = janelas.slice(0, 2);
+    const sig = JSON.stringify([App.idioma(), ...fixas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
+    if (sig !== assinaturaAbas) {
+      assinaturaAbas = sig;
+      abas.innerHTML = `${itemAba('inicio', '#/inicio', App.t('Início'), 'inicio')}
+        ${itemAba('calendario', '#/calendario', App.t('Calendário'), 'cal')}
+        ${fixas.map(j => itemAba('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
+        <button type="button" class="aba" data-aba-mais aria-haspopup="dialog" aria-label="${esc(App.t('Mais'))}">${icone('mais')}<span>${T('Mais')}</span></button>`;
+    }
+    const ativa = chaveAtiva();
+    let achou = false;
+    for (const a of abas.querySelectorAll('a[data-chave]')) {
+      const on = a.dataset.chave === ativa;
+      achou = achou || on;
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (a.dataset.chave.startsWith('j:')) { const j = App.janela(a.dataset.chave.slice(2)); if (j) a.setAttribute('href', destinoJanela(j)); }
+    }
+    abas.querySelector('[data-aba-mais]').classList.toggle('on', !achou && !!ativa);
+  }
+  function abrirMais() {
+    const janelas = App.janelas().slice(2);
+    const ativa = chaveAtiva();
+    const linha = (chave, href, nome, ico) => `<a class="mais-item" href="${esc(href)}" data-chave="${esc(chave)}"${chave === ativa ? ' aria-current="page"' : ''}>${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
+    const dlg = App.folha({
+      titulo: App.t('Mais'), salvar: null, classe: 'folha-mais',
+      html: `<nav class="mais-lista" aria-label="${T('Mais')}">
+        ${janelas.map(j => linha('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
+        ${linha('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
+        ${linha('vault', '#/vault', App.t('Vault'), 'cadeado')}
+        ${linha('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
+        ${linha('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
+        <button type="button" class="mais-item" data-mais-nova>${icone('plus')}<span>${T('Nova janela')}</span></button>
+      </nav>`
+    });
+    dlg.corpo.addEventListener('click', e => {
+      if (e.target.closest('[data-mais-nova]')) { dlg.close(); App.abrirJanela(null); }
+      else if (e.target.closest('a.mais-item')) dlg.close();
+    });
+  }
+  abas.addEventListener('click', e => { if (e.target.closest('[data-aba-mais]')) abrirMais(); });
+  // Barra e FAB somem enquanto um campo tem foco (teclado aberto). Usa classe porque :has() com focus não cobre todos os navegadores.
+  const campoTexto = el => !!el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select');
+  const marcarTeclado = () => document.body.classList.toggle('teclado-aberto', campoTexto(document.activeElement));
+  document.addEventListener('focusin', marcarTeclado);
+  document.addEventListener('focusout', () => setTimeout(marcarTeclado, 0));
+
   function montarRail() {
     const janelas = App.janelas();
+    montarAbas(janelas);
     const sig = JSON.stringify([App.idioma(), ...janelas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
     if (sig !== assinatura) { // só reconstrói quando a lista de janelas (ou o idioma) muda
       assinatura = sig;
@@ -148,6 +201,16 @@
   atualizarEscopo(true);
   document.getElementById('btnBusca').addEventListener('click', () => { buscaBox.classList.add('aberta'); busca.focus(); });
   busca.addEventListener('blur', () => { if (!busca.value) buscaBox.classList.remove('aberta'); });
+  // Celular: "Cancelar" limpa a busca e recolhe o campo
+  document.getElementById('buscaCancelar').addEventListener('click', () => {
+    clearTimeout(timerBusca);
+    const tinha = !!busca.value || !!App.busca;
+    busca.value = '';
+    App.busca = '';
+    buscaBox.classList.remove('aberta');
+    busca.blur();
+    if (tinha) App.emit('mudou');
+  });
   // Botão flutuante, o único "novo" do app: aparece em toda rota e segue a área
   const fab = document.getElementById('btnFab');
   document.getElementById('icoFab').innerHTML = icone('plus');
@@ -157,6 +220,7 @@
     fab.setAttribute('aria-label', rotulo);
     fab.title = rotulo;
     fab.hidden = !App.rota || App.rota.visao === 'vault'; // no Vault o "+" criaria uma tarefa comum, sem cifra, onde a pessoa espera uma nota protegida
+    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario'].includes(App.rota.visao)); // CSS esconde só no celular
   }
   fab.addEventListener('click', () => {
     const j = janelaDaRota();
@@ -191,6 +255,9 @@
   function textosFixos() {
     document.documentElement.lang = App.idioma() === 'pt' ? 'pt-BR' : 'en';
     rail.setAttribute('aria-label', App.t('Janelas'));
+    abas.setAttribute('aria-label', App.t('Janelas'));
+    const bc = document.getElementById('buscaCancelar');
+    bc.textContent = App.t('Cancelar');
     const bb = document.getElementById('btnBusca');
     bb.setAttribute('aria-label', App.t('Buscar'));
     bb.title = App.t('Buscar');

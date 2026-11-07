@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   const { esc, icone, cv, hoje, T, alfa } = App.u;
+  const movel = () => matchMedia('(max-width: 720px)').matches;
 
   // Folha genérica: Cancelar · título · Salvar. `titulo` e `salvar` chegam já traduzidos. aoSalvar(form) devolve false para manter aberta.
   App.folha = function (opc) {
@@ -10,6 +11,7 @@
     const idTit = App.u.id('ft');
     dlg.setAttribute('aria-labelledby', idTit);
     dlg.innerHTML = `<form class="folha-form">
+      <span class="folha-grab" aria-hidden="true"></span>
       <header class="folha-topo">
         ${opc.salvar === null ? '<span></span>' : `<button type="button" class="link" data-fechar>${T('Cancelar')}</button>`}
         <h2 id="${idTit}">${esc(opc.titulo)}</h2>
@@ -26,6 +28,7 @@
     form.addEventListener('change', dlg.marcarSujo);
     const tentarFechar = () => {
       if (!sujo) { dlg.close(); return; }
+      dlg.style.removeProperty('--arrasto');
       let box = dlg.querySelector('.folha-confirma');
       if (box) { // segundo Esc: volta a editar (a folha só fecha por Descartar)
         box.remove();
@@ -52,17 +55,71 @@
       tentarFechar();
     });
     dlg.addEventListener('click', e => { if (e.target.closest('[data-fechar]')) dlg.close(); });
-    dlg.addEventListener('mousedown', e => { if (e.target === dlg) tentarFechar(); });
+    // Tocar fora: pointerdown (a folha compacta deixa fundo para tocar). O mousedown de compatibilidade que vem depois é ignorado.
+    let fora = 0;
+    dlg.addEventListener('pointerdown', e => {
+      if (e.target !== dlg) return;
+      fora = Date.now();
+      if (e.pointerType === 'touch') { // o toque que fecha não pode virar clique no que estava atrás
+        const engolir = ev => { ev.preventDefault(); ev.stopPropagation(); };
+        document.addEventListener('click', engolir, true);
+        setTimeout(() => document.removeEventListener('click', engolir, true), 450);
+      }
+      tentarFechar();
+    });
+    dlg.addEventListener('mousedown', e => { if (e.target === dlg && Date.now() - fora > 600) tentarFechar(); });
+    // Celular: arrastar o grabber ou o topo para baixo fecha; solto antes do limite, volta. Dirty form: volta e pede confirmação.
+    let arr = null;
+    dlg.addEventListener('pointerdown', e => {
+      if (!movel() || e.button > 0 || !e.target.closest('.folha-grab, .folha-topo') || e.target.closest('button, a, input, select, textarea')) return;
+      arr = { id: e.pointerId, y0: e.clientY, y: e.clientY, t: e.timeStamp, vy: 0 };
+      dlg.setPointerCapture(e.pointerId);
+      dlg.classList.remove('soltando');
+    });
+    dlg.addEventListener('pointermove', e => {
+      if (!arr || e.pointerId !== arr.id) return;
+      const dt = Math.max(1, e.timeStamp - arr.t);
+      arr.vy = (e.clientY - arr.y) / dt;
+      arr.y = e.clientY; arr.t = e.timeStamp;
+      dlg.style.setProperty('--arrasto', Math.max(0, e.clientY - arr.y0) + 'px');
+    });
+    const soltar = e => {
+      if (!arr || e.pointerId !== arr.id) return;
+      const dy = Math.max(0, arr.y - arr.y0), vy = arr.vy;
+      arr = null;
+      dlg.classList.add('soltando');
+      if (e.type === 'pointercancel' || (dy < 120 && vy < 0.6)) { dlg.style.removeProperty('--arrasto'); return; }
+      if (sujo) { dlg.style.removeProperty('--arrasto'); tentarFechar(); return; }
+      dlg.style.setProperty('--arrasto', '100dvh');
+      setTimeout(() => dlg.close(), 180);
+    };
+    dlg.addEventListener('pointerup', soltar);
+    dlg.addEventListener('pointercancel', soltar);
+    // Teclado do iOS: a folha sobe com o visualViewport e a altura máxima acompanha a área visível.
+    const vv = window.visualViewport;
+    const ajustarVV = () => {
+      if (!movel() || !vv) { dlg.style.removeProperty('--vv-h'); dlg.style.removeProperty('--teclado'); return; }
+      dlg.style.setProperty('--vv-h', vv.height + 'px');
+      dlg.style.setProperty('--teclado', Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px');
+    };
+    if (vv) { vv.addEventListener('resize', ajustarVV); vv.addEventListener('scroll', ajustarVV); }
     form.addEventListener('submit', e => {
       e.preventDefault();
       if (opc.salvar === null) return;
       if (opc.aoSalvar && opc.aoSalvar(form, dlg) === false) return;
       dlg.close();
     });
-    dlg.addEventListener('close', () => { if (opc.aoFechar) opc.aoFechar(); dlg.remove(); });
+    dlg.addEventListener('close', () => {
+      if (vv) { vv.removeEventListener('resize', ajustarVV); vv.removeEventListener('scroll', ajustarVV); }
+      if (opc.aoFechar) opc.aoFechar();
+      dlg.remove();
+    });
     (document.getElementById('folhas') || document.body).append(dlg);
     dlg.showModal();
+    ajustarVV();
     if (opc.aoMontar) opc.aoMontar(dlg, form);
+    // Celular: nenhuma folha abre com campo focado (o teclado cobriria a folha)
+    if (movel()) { const a = document.activeElement; if (a && dlg.contains(a) && a.matches('input, textarea, select')) a.blur(); }
     return dlg;
   };
 
@@ -492,7 +549,7 @@
         if (f.janelaId) f.janelaId.addEventListener('change', () => { f.coluna.innerHTML = colunasHtml(f.janelaId.value); });
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.itens.excluir(item.id); });
-        if (!item) f.titulo.focus();
+        if (!item && !movel()) f.titulo.focus();
       },
       aoSalvar(f, dlg) {
         if (!f.noLista.checked && !f.noKanban.checked) {
@@ -557,7 +614,7 @@
         validarLocal();
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.projetos.excluir(projeto.id); });
-        if (!projeto) f.nome.focus();
+        if (!projeto && !movel()) f.nome.focus();
       },
       aoSalvar(f) {
         const patch = {
@@ -579,12 +636,23 @@
     const j = janela || { nome: '', icone: 'janela', cor: 'blue', kanbanAtivo: true };
     const fixa = janela && (janela.id === 'tarefas' || janela.id === 'projetos');
     const nomeExib = janela ? App.u.nomeJanela(janela) : '';
+    // Celular: formulário curto. Nome e Kanban à vista; Ícone e Cor são linhas que expandem (padrão .mais-det).
+    const compacto = movel();
+    const linhaExp = (id, rotulo, prev, corpo) => `<div class="mais-det exp-linha" data-exp="${id}">
+        <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="exp-${id}">
+          <span>${T(rotulo)}</span><span class="exp-prev" data-exp-prev="${id}" aria-hidden="true">${prev}</span>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+        </button>
+        <div class="mais-corpo" id="exp-${id}"><div class="mais-in">${corpo}</div></div></div>`;
+    const blocoIconeCor = compacto
+      ? `<div class="grupo">${linhaExp('icone', 'Ícone', App.u.iconeHtml(j.icone), App.seletorIcone.html(j.icone, 'janela'))}${linhaExp('cor', 'Cor', '', App.corCampo.html(j.cor))}</div>`
+      : `<div><p class="ghead">${T('Ícone')}</p><div class="grupo">${App.seletorIcone.html(j.icone, 'janela')}</div></div>
+      <div><p class="ghead">${T('Cor')}</p><div class="grupo">${App.corCampo.html(j.cor)}</div></div>`;
     const html = `
       <div class="grupo">
         <label class="campo pilha"><input name="nome" placeholder="${T('Nome da janela')}" required autocomplete="off" value="${esc(nomeExib)}"></label>
       </div>
-      <div><p class="ghead">${T('Ícone')}</p><div class="grupo">${App.seletorIcone.html(j.icone, 'janela')}</div></div>
-      <div><p class="ghead">${T('Cor')}</p><div class="grupo">${App.corCampo.html(j.cor)}</div></div>
+      ${blocoIconeCor}
       <div class="grupo">${campo('Habilitar Kanban', `<input type="checkbox" name="kanbanAtivo" class="chave" role="switch"${App.kanbanAtivo(j) ? ' checked' : ''}>`)}
         <p class="dica-campo">${T('Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.')}</p></div>
       ${janela && !fixa ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir janela')}</button></div>` : ''}`;
@@ -593,9 +661,28 @@
       aoMontar(dlg, f) {
         App.seletorIcone.ligar(dlg);
         App.corCampo.ligar(dlg);
+        if (compacto) {
+          dlg.querySelectorAll('.exp-linha').forEach(det => {
+            const btn = det.querySelector('[data-mais]');
+            btn.addEventListener('click', () => {
+              const abre = !det.classList.contains('abre');
+              det.classList.toggle('abre', abre);
+              btn.setAttribute('aria-expanded', String(abre));
+            });
+          });
+          const prevIc = dlg.querySelector('[data-exp-prev="icone"]'), prevCor = dlg.querySelector('[data-exp-prev="cor"]');
+          const atualizar = () => {
+            prevIc.innerHTML = App.u.iconeOk(f.icone.value) ? App.u.iconeHtml(f.icone.value) : '';
+            const c = App.corCampo.ler(f);
+            prevCor.style.setProperty('--c', typeof c === 'string' ? (App.u.hex(c) || cv(c)) : 'transparent');
+          };
+          dlg.addEventListener('change', atualizar);
+          dlg.addEventListener('input', atualizar);
+          atualizar();
+        }
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.janelas.excluir(janela.id); });
-        if (!janela) f.nome.focus();
+        if (!janela && !movel()) f.nome.focus();
       },
       aoSalvar(f) {
         const cor = App.corCampo.ler(f);

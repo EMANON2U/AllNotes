@@ -432,3 +432,8 @@ Object.assign(App.I18N.en, {
   'Opcional. Tarefas com data viram eventos numa agenda própria, AllNotes, separada dos seus eventos pessoais; só as criadas depois de conectar.': 'Optional. Tasks with a date become events in their own AllNotes calendar, apart from your personal events; only those created after connecting.',
   'Eventos que já estão no Google continuam lá. Notas do Vault nunca são enviadas.': 'Events already in Google stay there. Vault notes are never sent.'
 });
+
+// Celular: barra de abas, folha "Mais", erros de página e de seção
+Object.assign(App.I18N.en, {
+  'Mais': 'More', 'Recarregar': 'Reload', 'Esta seção falhou: {msg}': 'This section failed: {msg}'
+});
