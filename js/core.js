@@ -85,6 +85,11 @@
   const sepData = ordem => ordem === 'ymd' ? '-' : '/';
   const ordensLocale = {};
   const PESO_PRIORIDADE = { alta: 0, media: 1, baixa: 2 };
+  const centavos = n => {
+    if (n == null || n === '') return '';
+    const r = Math.round(Number(n) * 100) / 100;
+    return Number.isFinite(r) ? r.toLocaleString(u.locale, { minimumFractionDigits: Number.isInteger(r) ? 0 : 2, maximumFractionDigits: 2 }) : '';
+  };
   let msId = 0, seqId = 0;
   const sorteId = () => {
     try { return crypto.getRandomValues(new Uint32Array(1))[0].toString(36).padStart(6, '0').slice(-6); } catch (err) { return Math.random().toString(36).slice(2, 8).padEnd(6, '0'); }
@@ -228,11 +233,12 @@
       if (!i.prazo) return '';
       return `<span class="prazo-tag${!i.feito && u.dias(i.prazo) < 0 ? ' vencido' : ''}">${u.esc(App.t('Prazo {data}', { data: u.fmtDiaMes(u.parse(i.prazo)) }))}</span>`;
     },
-    brl: n => 'R$ ' + Number(n).toLocaleString(u.locale),
+    brl: n => { const v = centavos(n); return v ? 'R$ ' + v : ''; },
     faixa(min, max) {
-      if (min == null) min = max;
-      if (max == null) max = min;
-      return min === max ? u.brl(min) : `${u.brl(min)} – ${Number(max).toLocaleString(u.locale)}`;
+      let a = centavos(min), b = centavos(max);
+      if (!a) a = b;
+      if (!b) b = a;
+      return !a ? '' : a === b ? 'R$ ' + a : `R$ ${a} – ${b}`;
     },
     cv: c => !c || typeof c !== 'string' || !COR_OK.test(c) ? 'var(--gray)' : /^(#|rgb|hsl|var\()/.test(c) ? c : `var(--${c})`,
     pastel: c => u.tem(PASTEIS, c) ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} var(--mix-cat, 24%), var(--card-solido))`,

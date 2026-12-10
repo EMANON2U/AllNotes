@@ -121,6 +121,9 @@ projeto = { id, nome, descricao, coluna, ferramenta, local, link, cor, inicio, n
 App.estado; App.salvar()                       // salvar emite 'mudou'
 App.on(evento, fn); App.emit(evento, dados)    // eventos: 'mudou', 'item:concluido' {item}, 'item:excluido' {item}, 'item:reaberto' {item}, 'rota' {rota}
 App.u = { esc, iso, hoje, dias, rotuloData, brl, faixa, cv /*token→var(--x)*/, id(prefixo), agora, icone(nome) }
+// brl(n): 'R$ ' + valor arredondado a centavos, no locale ativo (inteiro sem casas, senão 2 casas: 'R$ 10,50'); null, undefined ou não numérico = ''.
+// faixa(min, max): um valor só quando iguais ou quando falta um dos dois; os dois vazios = ''. O mesmo formato do Gastos.
+// id(prefixo): prefixo + milissegundo + contador da aba + 6 caracteres aleatórios (crypto); nunca repete dentro da mesma aba.
 App.ativos(lista)                              // sem excluidoEm
 App.janela(id); App.janelas()                  // ordenadas
 App.itens.criar(dados) / atualizar(id, patch) / concluir(id, bool) / mover(id, colunaId, ordem) / excluir(id) / restaurar(id) / apagar(id)
