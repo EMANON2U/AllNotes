@@ -3,6 +3,13 @@
   'use strict';
   const { esc, icone, iso, fmtData } = App.u;
   const t = App.t;
+  Object.assign(App.I18N.en, {
+    'Será excluído para sempre. Não dá para desfazer.': 'It will be deleted forever. This cannot be undone.',
+    'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.': 'The window and its deleted items will be deleted forever. This cannot be undone.',
+    '{n} serão excluídos para sempre. Não dá para desfazer.': '{n} will be deleted forever. This cannot be undone.',
+    'Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.': 'Deleted items stay here for {n} days, then disappear. You can restore them until then.',
+    'Tudo o que você excluir aparece aqui.': 'Anything you delete shows up here.'
+  });
 
   const DIA = 864e5, PRAZO_DIAS = 30;
   const GRUPOS = [
@@ -56,16 +63,20 @@
     const titulo = g.titulo(x) || t(g.vazio);
     const quando = t('Excluído em {data}', { data: fmtData(iso(new Date(x.excluidoEm))) });
     const falta = restam === 0 ? t('Some hoje') : t(restam === 1 ? '{n} dia restante' : '{n} dias restantes', { n: restam });
-    const acoes = st.confirma === chave
-      ? `<span class="lx-confirma" role="group" aria-label="${esc(t('Confirmar'))}"><span>${esc(t('Excluir para sempre?'))}</span>
-          <button type="button" class="link perigo" data-acao="apagar-sim" data-tipo="${g.tipo}" data-id="${esc(x.id)}">${esc(t('Excluir'))}</button>
-          <button type="button" class="link" data-acao="cancelar" data-foco="r:${esc(chave)}:nao">${esc(t('Cancelar'))}</button></span>`
+    const confirmando = st.confirma === chave;
+    const aviso = g.tipo === 'janela' ? 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.' : 'Será excluído para sempre. Não dá para desfazer.';
+    const acoes = confirmando
+      ? `<button type="button" class="link perigo" data-acao="apagar-sim" data-tipo="${g.tipo}" data-id="${esc(x.id)}">${esc(t('Excluir para sempre'))}</button>
+         <button type="button" class="link" data-acao="cancelar" data-foco="r:${esc(chave)}:nao">${esc(t('Cancelar'))}</button>`
       : `<button type="button" class="link forte" data-acao="restaurar" data-tipo="${g.tipo}" data-id="${esc(x.id)}" data-foco="r:${esc(chave)}:rest">${esc(t('Restaurar'))}</button>
          <button type="button" class="link perigo" data-acao="apagar" data-chave="${esc(chave)}" data-foco="r:${esc(chave)}:del">${esc(t('Excluir para sempre'))}</button>`;
-    return `<li class="lx-linha">
+    const meta = confirmando
+      ? `<span class="lx-aviso" role="alert">${esc(t(aviso))}</span>`
+      : `${esc(quando)}<span aria-hidden="true"> · </span><span class="${restam <= 3 ? 'lx-urgente' : ''}">${esc(falta)}</span>`;
+    return `<li class="lx-linha${confirmando ? ' confirma' : ''}">
       <div class="lx-txt">
         <div class="lx-titulo">${esc(titulo)}</div>
-        <div class="lx-meta">${esc(quando)}<span aria-hidden="true"> · </span><span class="${restam <= 3 ? 'lx-urgente' : ''}">${esc(falta)}</span></div>
+        <div class="lx-meta">${meta}</div>
       </div>
       <div class="lx-acoes">${acoes}</div>
     </li>`;
@@ -79,17 +90,18 @@
     const total = grupos.reduce((s, g) => s + g.itens.length, 0);
     if (!total) st.confirma = null;
 
-    const esvaziar = !total ? ''
-      : st.confirma === 'todas'
-        ? `<span class="lx-confirma" role="group" aria-label="${esc(t('Confirmar'))}"><span>${esc(t('Excluir para sempre {n}?', { n: t(total === 1 ? '{n} item' : '{n} itens', { n: total }) }))}</span>
-            <button type="button" class="botao perigo" data-acao="esvaziar-sim">${esc(t('Excluir tudo'))}</button>
-            <button type="button" class="botao" data-acao="cancelar" data-foco="e:nao">${esc(t('Cancelar'))}</button></span>`
-        : `<button type="button" class="botao perigo" data-acao="esvaziar" data-foco="e:btn">${esc(t('Esvaziar lixeira'))}</button>`;
+    const esvaziar = !total || st.confirma === 'todas' ? ''
+      : `<button type="button" class="botao perigo" data-acao="esvaziar" data-foco="e:btn">${esc(t('Esvaziar lixeira'))}</button>`;
+    const barra = st.confirma === 'todas'
+      ? `<div class="lx-barra" role="alert"><p>${esc(t('{n} serão excluídos para sempre. Não dá para desfazer.', { n: t(total === 1 ? '{n} item' : '{n} itens', { n: total }) }))}</p>
+          <div class="lx-acoes"><button type="button" class="botao perigo" data-acao="esvaziar-sim">${esc(t('Excluir tudo'))}</button>
+            <button type="button" class="botao" data-acao="cancelar" data-foco="e:nao">${esc(t('Cancelar'))}</button></div></div>`
+      : '';
 
     const corpo = total
-      ? grupos.map(g => `<section class="lx-grupo"><h2>${esc(t(g.nome))}<span class="c">${g.itens.length}</span></h2>
-          <ul class="cartao lx-lista">${g.itens.map(x => linha(g, x, st)).join('')}</ul></section>`).join('')
-      : `<div class="vazio">${icone('lixeira')}<p class="vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p class="vazio-txt">${esc(t('Itens apagados aparecem aqui até você restaurá-los ou excluí-los.'))}</p></div>`;
+      ? grupos.map(g => `<section class="lx-grupo" aria-label="${esc(t(g.nome))}"><h2>${esc(t(g.nome))}<span class="c">${g.itens.length}</span></h2>
+          <ul class="lx-lista">${g.itens.map(x => linha(g, x, st)).join('')}</ul></section>`).join('')
+      : `<div class="lx-vazio"><p class="lx-vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p>${esc(t('Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.', { n: PRAZO_DIAS }))}</p></div>`;
 
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
     raiz.innerHTML = `
@@ -100,17 +112,22 @@
         </div>
         <div class="cabeca-ctl">${esvaziar}</div>
       </div>
-      ${corpo}`;
+      ${barra}${corpo}`;
     if (foco) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+  }
+
+  function focar(chave) {
+    const alvo = chave && atual.raiz.querySelector(`[data-foco="${CSS.escape(chave)}"]`);
+    if (alvo) alvo.focus();
   }
 
   function clicar(ev) {
     const b = ev.target.closest('[data-acao]');
     if (!b || !atual || !atual.raiz.contains(b)) return;
     const { acao, tipo, id, chave } = b.dataset;
-    if (acao === 'apagar') { atual.confirma = chave; return desenhar(); }
-    if (acao === 'esvaziar') { atual.confirma = 'todas'; return desenhar(); }
-    if (acao === 'cancelar') { atual.confirma = null; return desenhar(); }
+    if (acao === 'apagar') { atual.confirma = chave; atual.volta = b.dataset.foco; desenhar(); return focar('r:' + chave + ':nao'); }
+    if (acao === 'esvaziar') { atual.confirma = 'todas'; atual.volta = b.dataset.foco; desenhar(); return focar('e:nao'); }
+    if (acao === 'cancelar') { atual.confirma = null; desenhar(); return focar(atual.volta); }
     if (acao === 'apagar-sim') { atual.confirma = null; apagar(tipo, id); return; }
     if (acao === 'esvaziar-sim') {
       const alvos = [];
