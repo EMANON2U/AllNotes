@@ -85,6 +85,7 @@
   const sepData = ordem => ordem === 'ymd' ? '-' : '/';
   const ordensLocale = {};
   const PESO_PRIORIDADE = { alta: 0, media: 1, baixa: 2 };
+  const PASSADO_SEM_ANO = 90;
   const centavos = n => {
     if (n == null || n === '') return '';
     const r = Math.round(Number(n) * 100) / 100;
@@ -156,7 +157,7 @@
       const d = String(txt ?? '').replace(/\D/g, '').slice(0, 8);
       return d.slice(0, c[0]) + (d.length > c[0] ? sep + d.slice(c[0], c[1]) : '') + (d.length > c[1] ? sep + d.slice(c[1]) : '');
     },
-    // Texto na ordem ativa (completo, ou só dia e mês) -> 'YYYY-MM-DD' (null se inválida). Sem ano: ano atual, ou o próximo se a data já passou.
+    // Texto na ordem ativa (completo, ou só dia e mês) -> 'YYYY-MM-DD' (null se inválida). Sem ano: a data que passou há até 90 dias (fica atrasada), senão a próxima vez que ela cai.
     lerData(txt) {
       const o = u.ordemData();
       let t = String(txt ?? '');
@@ -179,7 +180,15 @@
       mes = Number(mes);
       let a = ano ? Number(ano) : new Date().getFullYear();
       let dt = new Date(a, mes - 1, d);
-      if (!ano && dt.getMonth() === mes - 1 && dt.getDate() === d && u.iso(dt) < u.hoje()) { a++; dt = new Date(a, mes - 1, d); }
+      if (!ano) {
+        const hj = u.parse(u.hoje());
+        const perto = [a - 1, a, a + 1].map(y => new Date(y, mes - 1, d))
+          .filter(x => x.getMonth() === mes - 1 && x.getDate() === d && Math.round((x - hj) / 864e5) >= -PASSADO_SEM_ANO)
+          .sort((x, y) => x - y)[0];
+        if (!perto) return null;
+        a = perto.getFullYear();
+        dt = perto;
+      }
       if (dt.getFullYear() !== a || dt.getMonth() !== mes - 1 || dt.getDate() !== d) return null;
       return `${String(a).padStart(4, '0')}-${pad(mes)}-${pad(d)}`;
     },
