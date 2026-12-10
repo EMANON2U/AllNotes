@@ -10,38 +10,14 @@
   function destinoJanela(j) {
     return `#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`;
   }
-  const ind = document.createElement('span');
-  ind.className = 'rail-ind';
-  ind.setAttribute('aria-hidden', 'true');
-
   function itemRail(chave, href, nome, ico) {
-    return `<a href="${esc(href)}" data-chave="${esc(chave)}" data-tip="${esc(nome)}" aria-label="${esc(nome)}">${App.u.iconeHtml(ico)}</a>`;
+    return `<a class="rail-item" href="${esc(href)}" data-chave="${esc(chave)}">${App.u.iconeHtml(ico)}<span class="rot">${esc(nome)}</span></a>`;
   }
   function chaveAtiva() {
     const r = App.rota;
     if (!r) return null;
     if (r.params && r.params.janelaId) return 'j:' + r.params.janelaId;
     return r.visao;
-  }
-  // Move o indicador único até o ícone ativo (animado por CSS via transform).
-  let ultimoX = null, ultimoY = null;
-  function posicionarIndicador() {
-    const a = rail.querySelector('a[aria-current="page"]');
-    if (!a) { ind.classList.remove('on'); return; }
-    const rr = rail.getBoundingClientRect(), ar = a.getBoundingClientRect();
-    const x = ar.left - rr.left - rail.clientLeft + rail.scrollLeft;
-    const y = ar.top - rr.top - rail.clientTop + rail.scrollTop;
-    if (ultimoX !== null) {
-      // salto longo: duração cresce com a raiz da distância (com teto) e a curva perde o efeito elástico
-      const icones = Math.hypot(x - ultimoX, y - ultimoY) / 44;
-      const dur = Math.min(460, 220 + 60 * Math.sqrt(icones));
-      ind.style.setProperty('--ind-dur', `${Math.round(dur)}ms`);
-      ind.style.setProperty('--ind-ease', icones <= 2 ? 'cubic-bezier(.34, 1.3, .5, 1)' : 'cubic-bezier(.22, 1, .36, 1)');
-    }
-    ultimoX = x; ultimoY = y;
-    ind.style.transform = `translate(${x}px, ${y}px)`;
-    ind.classList.add('on');
-    if (!ind.classList.contains('pronto')) requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.add('pronto')));
   }
   // ---------- Barra de abas (celular, até 720px) ----------
   // Início, Calendário, as 2 primeiras janelas e "Mais". O .rail continua montado (escondido por CSS no celular).
@@ -101,14 +77,14 @@
     const sig = JSON.stringify([App.idioma(), ...janelas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
     if (sig !== assinatura) { // só reconstrói quando a lista de janelas (ou o idioma) muda
       assinatura = sig;
-      const foco = document.activeElement && rail.contains(document.activeElement) ? document.activeElement.getAttribute('data-tip') : null;
       rail.innerHTML = `
-        <div class="marca" aria-hidden="true">${icone('check')}</div>
+        <div class="rail-topo"><a class="rail-marca" href="#/inicio"><span class="marca" aria-hidden="true">${icone('check')}</span><span>${esc(App.t('AllNotes'))}</span></a></div>
+        <button type="button" class="rail-nova" data-nova-item>${icone('plus')}<span id="railNovaRot">${T('Nova tarefa')}</span></button>
         <div class="rail-grupo">
           ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}
           ${itemRail('calendario', '#/calendario', App.t('Calendário'), 'cal')}
           ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
-          <button type="button" data-tip="${T('Nova janela')}" aria-label="${T('Nova janela')}" data-nova>${icone('plus')}</button>
+          <button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>
         </div>
         <div class="rail-grupo rodape">
           ${itemRail('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
@@ -116,8 +92,7 @@
           ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
           ${itemRail('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
         </div>`;
-      rail.prepend(ind);
-      if (foco) { const alvo = [...rail.querySelectorAll('[data-tip]')].find(x => x.getAttribute('data-tip') === foco); if (alvo) alvo.focus(); }
+      atualizarFab();
     }
     const ativa = chaveAtiva();
     for (const a of rail.querySelectorAll('a[data-chave]')) {
@@ -125,29 +100,11 @@
       if (chave === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       if (chave.startsWith('j:')) { const j = App.janela(chave.slice(2)); if (j) a.setAttribute('href', destinoJanela(j)); }
     }
-    posicionarIndicador();
   }
-  // Rail escondido: abre na zona da borda esquerda ou com foco de teclado; fecha ~400ms depois que o ponteiro sai.
-  const zona = document.getElementById('railZona');
-  let timerRail = null;
-  const focoTeclado = () => { try { return !!rail.querySelector(':focus-visible'); } catch (err) { return rail.contains(document.activeElement); } };
-  function abrirRail() { clearTimeout(timerRail); rail.classList.add('aberto'); document.body.classList.add('rail-aberto'); }
-  function agendarFechar() {
-    clearTimeout(timerRail);
-    timerRail = setTimeout(() => { if (!focoTeclado()) { rail.classList.remove('aberto'); document.body.classList.remove('rail-aberto'); } }, 400);
-  }
-  zona.addEventListener('pointerenter', abrirRail);
-  zona.addEventListener('pointerleave', agendarFechar);
-  rail.addEventListener('pointerenter', abrirRail);
-  rail.addEventListener('pointerleave', agendarFechar);
-  rail.addEventListener('focusin', abrirRail);
-  rail.addEventListener('focusout', e => { if (!e.relatedTarget || !rail.contains(e.relatedTarget)) agendarFechar(); });
-  rail.addEventListener('click', e => { if (e.target.closest('[data-nova]')) App.abrirJanela(null); });
-  // Barra lateral Fixa: a classe só muda o CSS (no celular a barra já é fixa e nada muda). Aplica sem recarregar.
-  const aplicarBarra = () => document.body.classList.toggle('rail-fixo', App.estado.prefs.barraLateral === 'fixa');
-  App.on('mudou', aplicarBarra);
-  aplicarBarra();
-  window.addEventListener('resize', posicionarIndicador);
+  rail.addEventListener('click', e => {
+    if (e.target.closest('[data-nova]')) App.abrirJanela(null);
+    else if (e.target.closest('[data-nova-item]')) document.getElementById('btnFab').click();
+  });
   App.on('mudou', montarRail);
   App.on('rota', montarRail);
 
@@ -219,6 +176,8 @@
     const rotulo = App.t(j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
     fab.setAttribute('aria-label', rotulo);
     fab.title = rotulo;
+    const rn = document.getElementById('railNovaRot'); if (rn) rn.textContent = rotulo;
+    const rb = document.querySelector('.rail-nova'); if (rb) rb.hidden = !App.rota || App.rota.visao === 'vault';
     fab.hidden = !App.rota || App.rota.visao === 'vault'; // no Vault o "+" criaria uma tarefa comum, sem cifra, onde a pessoa espera uma nota protegida
     fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario'].includes(App.rota.visao)); // CSS esconde só no celular
   }

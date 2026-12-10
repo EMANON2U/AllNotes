@@ -102,95 +102,60 @@ a { color: var(--acento-texto); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body:has(dialog[open]) { overflow: hidden; }
 
-/* ---------- Rail ---------- */
-/* Escondido por padrão: aparece na zona de ativação da borda esquerda, ou com foco de teclado. */
-.rail-zona { position: fixed; z-index: 49; top: 0; bottom: 0; left: 0; width: 24px; }
-.rail::-webkit-scrollbar { display: none; }
+/* ---------- Barra lateral ---------- */
+:root { --rail-w: 248px; }
 .rail {
-  position: fixed; z-index: 50; top: 16px; bottom: 16px; left: 16px; width: 64px; border-radius: 32px;
-  background: var(--vidro);
-  border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-brilho), var(--sombra-m);
-  display: flex; flex-direction: column; align-items: center; padding: 14px 0; gap: 18px;
-  transform: translateX(calc(-100% - 32px)); opacity: 0; pointer-events: none;
-  transition: transform .22s var(--ease), opacity .2s var(--ease);
+  position: fixed; z-index: 50; top: 0; bottom: 0; left: 0; width: var(--rail-w);
+  display: flex; flex-direction: column; gap: var(--esp-5); padding: var(--esp-4) var(--esp-3);
+  background: var(--bg); border-right: 1px solid var(--linha); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
-.rail.aberto { transform: none; opacity: 1; pointer-events: auto; }
-.rail .marca { width: 40px; height: 40px; border-radius: 13px; background: var(--furta); color: var(--sobre-furta); display: grid; place-items: center; flex: none; }
-.rail .marca svg { width: 22px; height: 22px; }
-.rail-grupo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.rail-grupo.rodape { margin-top: auto; }
-.rail a, .rail button {
-  position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 14px; border: 0; background: none; padding: 0;
-  display: grid; place-items: center; color: var(--fg2); text-decoration: none; transition: background var(--dur-hover), color var(--dur), transform var(--dur-press) var(--ease);
+.rail::-webkit-scrollbar { display: none; }
+.rail-topo { display: flex; align-items: center; min-height: 44px; padding: 0 var(--esp-2); }
+.rail-marca { display: inline-flex; align-items: center; gap: var(--esp-2); color: var(--fg); text-decoration: none; font-size: var(--t-xl); font-weight: 500; letter-spacing: var(--trk-titulo); border-radius: var(--raio-s); }
+.rail .marca { width: 28px; height: 28px; border-radius: var(--raio-s); background: var(--tinta); color: var(--sobre-tinta); display: grid; place-items: center; flex: none; }
+.rail .marca svg { width: 16px; height: 16px; }
+.rail-nova {
+  display: flex; align-items: center; gap: var(--esp-2); width: 100%; height: 40px; padding: 0 var(--esp-3); border: 0; border-radius: var(--raio-s);
+  background: var(--acento); color: var(--sobre-acento); font-size: var(--t-m); font-weight: 500;
 }
-.rail a svg, .rail button svg { width: 22px; height: 22px; }
-@media (hover: hover) { .rail a:hover, .rail button:hover { background: var(--card2); color: var(--fg); } }
-.rail a[aria-current="page"] { background: none; color: var(--sobre-furta); }
-.rail-ind {
-  position: absolute; z-index: 0; top: 0; left: 0; width: 44px; height: 44px; border-radius: 14px; background: var(--furta);
-  box-shadow: var(--sombra-furta); opacity: 0; pointer-events: none;
+.rail-nova svg { width: 18px; height: 18px; flex: none; }
+@media (hover: hover) { .rail-nova:hover { filter: brightness(1.08); } }
+.rail-grupo { display: flex; flex-direction: column; gap: 2px; }
+.rail-grupo.rodape { margin-top: auto; padding-top: var(--esp-3); border-top: 1px solid var(--linha); }
+.rail-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 var(--esp-3); border: 0; border-radius: var(--raio-s);
+  background: none; color: var(--fg2); font-size: var(--t-m); font-weight: 400; text-align: left; text-decoration: none;
 }
-.rail-ind.on { opacity: 1; }
-/* duração e curva vêm do JS conforme a distância: saltos longos ficam mais suaves e menos elásticos */
-.rail-ind.pronto { transition: transform var(--ind-dur, .26s) var(--ind-ease, cubic-bezier(.34, 1.1, .5, 1)), opacity .2s; }
-@media (prefers-reduced-motion: reduce) {
-  .rail-ind.pronto, .rail a, .rail button { transition: none; }
-}
-.rail a::after, .rail button::after {
-  content: attr(data-tip); position: absolute; left: calc(100% + 14px); top: 0; bottom: 0; height: fit-content; margin: auto 0; /* sem transform fracionário */
-  background: var(--vidro-escuro); /* sem blur: dentro do rail só enxergaria o próprio rail */
-  color: var(--sobre-vidro-escuro); font-size: var(--t-s); font-weight: 500; white-space: nowrap; padding: 6px 12px; border-radius: 999px;
-  opacity: 0; pointer-events: none; transition: opacity var(--dur-press); box-shadow: var(--sombra-m);
-}
-.rail a:hover::after, .rail button:hover::after, .rail a:focus-visible::after, .rail button:focus-visible::after { opacity: 1; }
-/* Desktop: barra escondida não mantém a passada de blur (com opacity 0 o vidro ainda repinta a cada hover dos ícones: origem das faixas coloridas). O foco de teclado a abre e liga o vidro de novo. */
-@media (min-width: 721px) and ((min-width: 1001px) or (hover: hover)) {
-  .rail:not(.aberto) { }
-  body.rail-fixo .rail-zona { display: none; }
-  body.rail-fixo .rail { transform: none; opacity: 1; pointer-events: auto; transition: none; }
-  body.rail-fixo .app { margin-left: var(--rail-espaco); }
-}
+.rail-item svg { width: 18px; height: 18px; flex: none; color: var(--fg3); }
+.rail-item .rot { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .rail-item:hover { background: var(--card2); color: var(--fg); } .rail-item:hover svg { color: var(--fg2); } }
+.rail-item[aria-current="page"] { background: var(--card2); color: var(--fg); font-weight: 500; }
+.rail-item[aria-current="page"] svg { color: var(--fg); }
 
-/* ---------- Casca e navbar ---------- */
-/* --rail-espaco = left do rail + largura + folga; body.rail-aberto empurra o layout (só no desktop) */
-:root { --rail-espaco: calc(16px + 64px + 16px); }
-.app {
-  min-width: 0; padding: clamp(12px, 1.6vw, 20px) clamp(16px, 3.2vw, 48px) 120px;
-  transition: margin-left .22s var(--ease);
-}
-body.rail-aberto .app { margin-left: var(--rail-espaco); }
-@media (prefers-reduced-motion: reduce) { .app { transition: none; } }
+/* ---------- Casca e cabeçalho ---------- */
+.app { min-width: 0; margin-left: var(--rail-w); padding: 0 var(--esp-6) 96px; }
 .navbar {
-  position: sticky; top: 16px; z-index: 40; height: 56px; padding: 0 18px; border-radius: 999px;
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
-  background: var(--vidro);
-  border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-brilho), var(--sombra-m);
+  max-width: 1200px; margin: 0 auto; height: 72px; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4);
 }
-.busca { display: flex; align-items: center; color: var(--fg2); min-width: 0; max-width: 100%; }
-.busca-ico { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; padding: 0; color: inherit; display: grid; place-items: center; }
-@media (hover: hover) { .busca-ico:hover { background: var(--card2); color: var(--fg); } }
-.busca svg { width: 18px; height: 18px; flex: none; }
-.busca input {
-  width: 0; min-width: 0; opacity: 0; margin-left: 0; border: 0; background: none; outline: 0; font-size: var(--t-l); padding: 0;
-  transition: width var(--dur) var(--ease), opacity var(--dur) var(--ease), margin-left var(--dur) var(--ease);
+main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outline: 0; min-width: 0; }
+.marca-nav { display: inline-flex; align-items: center; gap: var(--esp-2); font-weight: 500; font-size: var(--t-l); color: var(--fg); text-decoration: none; border-radius: var(--raio-s); order: 1; }
+.marca-nav .logo, #marcaNome { display: none; }
+.busca {
+  display: flex; align-items: center; gap: var(--esp-1); flex: 1 1 auto; max-width: 420px; height: 36px; min-width: 0; padding: 0 var(--esp-2);
+  color: var(--fg2); background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s);
 }
-.busca input::placeholder { color: var(--fg2); }
-.busca:focus-within input, .busca.aberta input, .busca:has(input:not(:placeholder-shown)) input { width: min(200px, 34vw); opacity: 1; margin-left: 4px; }
-@media (hover: hover) { .busca:hover input { width: min(200px, 34vw); opacity: 1; margin-left: 4px; } }
-@media (prefers-reduced-motion: reduce) { .busca input { transition: none; } }
-.marca-nav { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 16px; color: inherit; text-decoration: none; border-radius: 999px; }
-.marca-nav .logo { width: 28px; height: 28px; border-radius: 9px; background: var(--furta); color: var(--sobre-furta); display: grid; place-items: center; }
-.marca-nav .logo svg { width: 16px; height: 16px; }
-main#view { padding-top: var(--esp-5); outline: 0; min-width: 0; }
-
-/* Botão flutuante, o único "novo" do app */
+.busca:focus-within { border-color: var(--contorno); }
+.busca-ico { flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--raio-xs); background: none; padding: 0; color: var(--fg3); display: grid; place-items: center; cursor: default; }
+.busca svg { width: 16px; height: 16px; flex: none; }
+.busca input { flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: 0; font-size: var(--t-m); padding: 0 var(--esp-1); }
+.busca input::placeholder { color: var(--fg3); }
 .fab {
   position: fixed; z-index: 45; right: max(20px, env(safe-area-inset-right, 0px)); bottom: max(24px, env(safe-area-inset-bottom, 0px));
-  width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--furta); color: var(--sobre-furta);
-  display: grid; place-items: center; box-shadow: var(--vidro-brilho), var(--sombra-furta), var(--sombra-m);
+  width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--acento); color: var(--sobre-acento);
+  display: none; place-items: center; box-shadow: var(--sombra-m);
 }
 .fab svg { width: 24px; height: 24px; }
-@media (hover: hover) { .fab:hover { filter: saturate(1.12); } }
+@media (hover: hover) { .fab:hover { filter: brightness(1.08); } }
 
 /* ---------- Componentes comuns ---------- */
 /* Cartão é a única camada de vidro do conteúdo: linhas dentro dele ficam transparentes, sem blur próprio. */
@@ -511,41 +476,7 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .duas-colunas { grid-template-columns: minmax(0, 1fr); }
   .painel { position: static; }
 }
-/* Barra inferior: celular, ou tablet sem ponteiro de hover (o rail lateral só abre com hover). */
-@media (max-width: 720px), (max-width: 1000px) and (hover: none) {
-  html { scroll-padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 150px); }
-  body { overflow-x: clip; }
-  .rail-zona { display: none; }
-  .rail {
-    top: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px));
-    left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
-    width: auto; height: 64px; border-radius: 32px; flex-direction: row; justify-content: flex-start; padding: 10px 14px; gap: 14px;
-    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
-    transform: none; opacity: 1; pointer-events: auto; /* no celular não há ponteiro: a barra fica sempre visível */
-    /* bordas esmaecidas: dica de que há mais ícones na rolagem */
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent);
-  }
-  .rail .marca { display: none; }
-  .rail-grupo { flex-direction: row; flex: none; }
-  .rail-grupo:not(.rodape) { margin-left: auto; } /* margens automáticas centram com poucas janelas e somem quando rola */
-  .rail-grupo.rodape { margin-top: 0; margin-left: 0; margin-right: auto; }
-  .rail a::after, .rail button::after { display: none; }
-  .rail a, .rail button { flex: none; }
-  .app {
-    padding-top: max(12px, env(safe-area-inset-top, 0px)); padding-bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 168px);
-    padding-left: max(16px, 3.2vw, env(safe-area-inset-left, 0px)); padding-right: max(16px, 3.2vw, env(safe-area-inset-right, 0px));
-  }
-  body.rail-aberto .app, body.rail-fixo .app { margin-left: 0; }
-  .fab {
-    right: max(16px, env(safe-area-inset-right, 0px));
-    bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 64px + 16px);
-  }
-  .toast { bottom: calc(max(12px, env(safe-area-inset-bottom, 0px)) + 64px + 16px + 56px + 12px); }
-}
 @media (max-width: 720px) {
-  .navbar { position: static; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; padding: 0 6px; }
-  .marca-nav { justify-self: center; }
-  .marca-nav span:last-child { display: none; }
   .busca-ico { width: 44px; height: 44px; }
   main#view { padding-top: 20px; }
   .titulo-pagina { line-height: 34px; }
@@ -650,29 +581,31 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .abas {
     position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; display: flex; align-items: stretch; height: var(--abas-h);
     padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-    background: var(--vidro); border-top: 1px solid var(--vidro-borda);
+    background: var(--bg); border-top: 1px solid var(--linha);
   }
   .aba {
     flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    padding: 0 2px; border: 0; background: none; color: var(--fg2); text-decoration: none; font: inherit; font-size: 10px; font-weight: 500; line-height: 12px;
+    padding: 0 2px; border: 0; background: none; color: var(--fg2); text-decoration: none; font: inherit; font-size: 11px; font-weight: 500; line-height: 14px;
   }
   .aba svg { width: 24px; height: 24px; flex: none; }
   .aba span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .aba[aria-current="page"], .aba.on { color: var(--acento-texto); }
-  .app { padding-bottom: calc(var(--abas-h) + 80px); }
-  .fab { right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--abas-h) + 16px); }
+  .app { margin-left: 0; padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) calc(var(--abas-h) + 80px) max(16px, env(safe-area-inset-left, 0px)); }
+  .fab { display: grid; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--abas-h) + 16px); }
   .fab.fab-fora-celular { display: none; }
   .toast { bottom: calc(var(--abas-h) + 16px + 56px + 12px); }
   body.teclado-aberto .abas, body.teclado-aberto .fab { display: none; }
-
-  /* Topo compacto: 44px, logo à esquerda, lupa à direita; a busca aberta toma a linha (ver busca.css) */
-  .navbar {
-    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 0;
-    border: 0; border-radius: 0; background: none; box-shadow: none;
-  }
-  .marca-nav { order: 0; min-height: 44px; }
-  .busca { order: 1; }
-  main#view { padding-top: 12px; }
+  .navbar { height: 56px; gap: var(--esp-2); }
+  .marca-nav { order: 0; min-height: 44px; font-size: var(--t-xl); letter-spacing: var(--trk-titulo); }
+  .marca-nav .logo { display: grid; width: 28px; height: 28px; border-radius: var(--raio-s); background: var(--tinta); color: var(--sobre-tinta); place-items: center; }
+  .marca-nav .logo svg { width: 16px; height: 16px; }
+  #marcaNome { display: inline; }
+  .busca { order: 1; flex: none; max-width: none; height: 44px; padding: 0; background: none; border: 0; }
+  .busca-ico { width: 44px; height: 44px; color: var(--fg2); cursor: pointer; }
+  .busca input, .busca-escopo { display: none; }
+  .busca:focus-within input, .busca.aberta input, .busca:has(input:not(:placeholder-shown)) input,
+  .busca:focus-within .busca-escopo, .busca.aberta .busca-escopo, .busca:has(input:not(:placeholder-shown)) .busca-escopo { display: block; }
+  main#view { padding-top: var(--esp-2); }
 }
 @media (max-width: 400px) {
   .titulo-pagina { line-height: 32px; }
