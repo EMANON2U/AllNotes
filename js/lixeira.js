@@ -8,10 +8,12 @@
     'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.': 'The window and its deleted items will be deleted forever. This cannot be undone.',
     '{n} serão excluídos para sempre. Não dá para desfazer.': '{n} will be deleted forever. This cannot be undone.',
     'Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.': 'Deleted items stay here for {n} days, then disappear. You can restore them until then.',
-    'Tudo o que você excluir aparece aqui.': 'Anything you delete shows up here.'
+    'Tudo o que você excluir aparece aqui.': 'Anything you delete shows up here.',
+    '{n} itens da Lixeira foram excluídos de vez': '{n} items were permanently deleted from the Trash',
+    'Não foi possível restaurar a cópia': 'Could not restore the copy'
   });
 
-  const DIA = 864e5, PRAZO_DIAS = 30;
+  const DIA = 864e5, PRAZO_DIAS = 30, RELOGIO_FOLGA_DIAS = 2, LOTE_AVISO = 20;
   const GRUPOS = [
     { tipo: 'item', nome: 'Tarefas e itens', lista: () => App.estado.itens, titulo: x => x.titulo, vazio: 'Sem título' },
     { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
@@ -29,6 +31,7 @@
   function apagarLote(alvos) {
     const ids = { item: new Set(), projeto: new Set(), janela: new Set() };
     for (const v of alvos) ids[v.tipo].add(v.id);
+    if (ids.projeto.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.projeto.has(i.projetoId)).map(i => ({ id: i.id, patch: { projetoId: null } })));
     // itens excluídos da janela saem junto; os ativos (criados em outro aparelho depois da exclusão) vão para 'tarefas'
     if (ids.janela.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.janela.has(i.janelaId) && !i.excluidoEm).map(i => ({ id: i.id, patch: { janelaId: 'tarefas', coluna: null } })));
     App.estado.itens = App.estado.itens.filter(i => !ids.item.has(i.id) && !ids.janela.has(i.janelaId));
@@ -43,14 +46,41 @@
     else App.janelas.restaurar(id);
   };
 
+  function maiorCarimbo() {
+    let max = 0;
+    const e = App.estado;
+    for (const lista of [e.itens, e.projetos, e.janelas]) {
+      for (const x of lista) {
+        for (const campo of ['criadoEm', 'atualizadoEm', 'excluidoEm']) {
+          const v = x[campo] ? App.u.ms(x[campo]) : 0;
+          if (v > max) max = v;
+        }
+      }
+    }
+    return max;
+  }
+  const relogioPlausivel = () => Date.now() - maiorCarimbo() <= RELOGIO_FOLGA_DIAS * DIA;
+
   // Apaga de vez o que passou de 30 dias. Retorna quantos foram removidos.
   function purgar() {
     const velhos = [];
     for (const g of GRUPOS) for (const x of g.lista()) if (x.excluidoEm && idade(x) > PRAZO_DIAS * DIA) velhos.push({ tipo: g.tipo, id: x.id });
     if (!velhos.length) return 0;
+    if (!relogioPlausivel()) return 0;
+    if (!App.backup()) return 0;
+    const copia = velhos.length > LOTE_AVISO ? App.copiaAnterior() : null;
     lote = true;
     try { apagarLote(velhos); } finally { lote = false; }
+    if (copia) {
+      App.toast(t('{n} itens da Lixeira foram excluídos de vez', { n: velhos.length }), { acao: { rotulo: t('Desfazer'), fn: () => restaurarCopia(copia) } });
+    }
     return velhos.length;
+  }
+
+  function restaurarCopia(copia) {
+    const pronto = App.prepararImportacao(copia.dados);
+    const r = pronto.ok ? App.aplicarImportacao(pronto) : { ok: false };
+    App.toast(t(r.ok ? 'Cópia restaurada' : 'Não foi possível restaurar a cópia'));
   }
 
   function todos() {
