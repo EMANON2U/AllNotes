@@ -9,7 +9,7 @@
 ![Supabase](https://img.shields.io/badge/Supabase-sincroniza%C3%A7%C3%A3o-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![Idiomas](https://img.shields.io/badge/idiomas-PT%20%7C%20EN-0078D4?style=for-the-badge)
 
-<img src="docs/inicio.png" width="820" alt="Tela Início do AllNotes com semana, estatísticas e projetos">
+<img src="docs/inicio.png" width="820" alt="Tela Início do AllNotes com a data como título, semana, estatísticas e projetos">
 
 </div>
 
@@ -35,15 +35,17 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 | **Repetição e lembretes** | Tarefas recorrentes, lembrete com adiar e fila. |
 | **Importar** | Todoist, TickTick, Trello, Google Tasks, CSV e texto solto. Só adiciona, nunca apaga. |
 | **Sincronização** | Supabase com segurança por linha (RLS), cota por pessoa e fotos em bucket privado. |
-| **Aparência livre** | Tema claro e escuro, cor do app, cantos, densidade, vidro e fonte. |
+| **Visual sóbrio** | Papel quente no claro, grafite no escuro, um acento só (verde-cipreste) e a fonte Geist. Segue o tema do sistema ou o que você escolher, com densidade ajustável. |
 | **Português e inglês** | Segue o idioma do sistema ou o que você escolher. |
 
 ## Como fica
 
+O visual segue o [sistema de design](docs/DESIGN_SYSTEM.md): neutros quentes, um acento, sem vidro nem gradiente, contraste calculado e alvos de toque de 44 px.
+
 <table>
 <tr>
 <td width="50%"><img src="docs/tarefas.png" alt="Lista de tarefas agrupada por data"><br><sub><b>Tarefas:</b> grupos por data, filtros e categorias.</sub></td>
-<td width="50%"><img src="docs/calendario.png" alt="Calendário do mês"><br><sub><b>Calendário:</b> tarefas com data de todas as janelas.</sub></td>
+<td width="50%"><img src="docs/gastos-escuro.png" alt="Gastos no tema escuro"><br><sub><b>Gastos</b> no tema escuro: previsto, pago e falta pagar.</sub></td>
 </tr>
 </table>
 
@@ -51,7 +53,7 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 <tr>
 <td width="33%"><img src="docs/celular-inicio.png" alt="Início no celular"><br><sub><b>Início</b> no celular.</sub></td>
 <td width="33%"><img src="docs/celular-tarefas.png" alt="Tarefas no celular"><br><sub><b>Tarefas</b> com barra de abas.</sub></td>
-<td width="33%"><img src="docs/celular-calendario.png" alt="Calendário no celular"><br><sub><b>Calendário</b> com agenda do dia.</sub></td>
+<td width="33%"><img src="docs/celular-calendario.png" alt="Calendário no celular, tema escuro"><br><sub><b>Calendário</b> no escuro, com agenda do dia.</sub></td>
 </tr>
 </table>
 
@@ -100,7 +102,8 @@ O app está funcional e em fase de revisão antes de abrir ao público. Ainda fa
 - rodar o esquema e os testes de RLS no projeto Supabase real;
 - CAPTCHA no login e e-mail de envio próprio;
 - preencher e revisar com advogado `termos.html` e `privacidade.html` (hoje são rascunho);
-- corrigir os itens abertos da última auditoria.
+- corrigir os itens abertos da última auditoria;
+- fluxo de convite: cadastro fechado, só entra quem foi convidado.
 
 ## Segurança
 
