@@ -684,8 +684,8 @@
     setTimeout(avisarBloqueio, 500); // App.toast e as traduções só existem depois que os scripts terminam de carregar
   }
   // Formatos antigos (v1, v2): mesma limpeza da v3, por registro.
-  const limparV2 = o => {
-    const l = limparEstado({ itens: o.tarefas, projetos: o.projetos, categorias: o.categorias });
+  const limparV2 = (o, local) => {
+    const l = limparEstado({ itens: o.tarefas, projetos: o.projetos, categorias: o.categorias }, local);
     return { categorias: l.categorias, tarefas: l.itens, projetos: l.projetos };
   };
   // Ids e nomes de dados.exemplo.js: exemplo intocado não vai para conta nenhuma, mesmo que tenha ficado no navegador.
@@ -713,13 +713,18 @@
     const textoV3 = cru(CHAVE), v3 = lido(CHAVE);
     if (v3 && v3.versao === 3 && Array.isArray(v3.itens)) return prepararEstado(higienizar(v3));
     if (textoV3) protegerIlegivel(textoV3);
-    const v2 = lido(CHAVE_V2);
-    if (v2 && Array.isArray(v2.tarefas)) return prepararEstado(deV2(limparV2(v2)));
-    const v1 = lido(CHAVE_V1);
-    if (v1 && Array.isArray(v1.tarefas)) {
-      const cats = objeto(v1.categorias) ? v1.categorias : {};
-      for (const [nome, c] of Object.entries(cats)) if (objeto(c)) c.cor = (window.CATEGORIAS && window.CATEGORIAS[nome] && window.CATEGORIAS[nome].cor) || 'gray';
-      return prepararEstado(deV2(limparV2({ categorias: cats, tarefas: v1.tarefas, projetos: globais().projetos })));
+    try {
+      const v2 = lido(CHAVE_V2);
+      if (v2 && Array.isArray(v2.tarefas)) return prepararEstado(deV2(limparV2(v2, true)));
+      const v1 = lido(CHAVE_V1);
+      if (v1 && Array.isArray(v1.tarefas)) {
+        const cats = objeto(v1.categorias) ? v1.categorias : {};
+        for (const [nome, c] of Object.entries(cats)) if (objeto(c)) c.cor = (window.CATEGORIAS && window.CATEGORIAS[nome] && window.CATEGORIAS[nome].cor) || 'gray';
+        return prepararEstado(deV2(limparV2({ categorias: cats, tarefas: v1.tarefas, projetos: globais().projetos }, true)));
+      }
+    } catch (err) {
+      console.error(err);
+      if (!bloqueada) protegerIlegivel(cru(CHAVE_V2) || cru(CHAVE_V1) || '');
     }
     return prepararEstado(deV2(globais()));
   }
@@ -974,9 +979,9 @@
       let bruto = null, e = null;
       const v3 = lido(CHAVE), v2 = lido(CHAVE_V2), v1 = lido(CHAVE_V1);
       try {
-        if (v3 && v3.versao === 3 && Array.isArray(v3.itens)) { bruto = v3; e = limparEstado(v3); }
-        else if (v2 && Array.isArray(v2.tarefas)) { bruto = v2; e = deV2(limparV2(v2)); }
-        else if (v1 && Array.isArray(v1.tarefas)) { bruto = v1; e = deV2(limparV2(v1)); }
+        if (v3 && v3.versao === 3 && Array.isArray(v3.itens)) { bruto = v3; e = limparEstado(v3, true); }
+        else if (v2 && Array.isArray(v2.tarefas)) { bruto = v2; e = deV2(limparV2(v2, true)); }
+        else if (v1 && Array.isArray(v1.tarefas)) { bruto = v1; e = deV2(limparV2(v1, true)); }
       } catch (err) { return null; }
       if (!e) return null;
       prepararEstado(e);
