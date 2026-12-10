@@ -1,0 +1,156 @@
+# Sistema de design do AllNotes
+
+Regras para as telas parecerem do mesmo app. Valem para toda tela nova e para o redesign das telas existentes. Os valores marcados **(proposta)** esperam a aprovação do responsável; o resto decorre das regras do projeto.
+
+Contraste citado abaixo é a razão calculada pela fórmula WCAG 2.x sobre o fundo indicado.
+
+## 1. Direção
+
+- **Produto.** App de tarefas, calendário, gastos e notas cifradas para um grupo fechado de até 30 pessoas.
+- **Modo da tela.** Operar: a pessoa abre todo dia, várias vezes. Clareza, consistência e velocidade valem mais que expressão. Padrões que ela já conhece.
+- **Caráter.** Calmo, exato, discreto. Luxo aqui é precisão e silêncio: espaço, alinhamento, detalhe fino e nenhum efeito.
+- **Mundo.** Papel e tinta, luz de mesa à noite. Define o tom dos neutros e o acento.
+- **Momentos.** Poucos lugares onde a tela ganha riqueza: a data grande do Início, o gráfico principal de Gastos e o marco de concluir uma tarefa. O resto fica quieto.
+- **Assinatura.** O círculo de concluir: ao marcar, o traço do visto se desenha em 180 ms. É o único detalhe próprio do produto e só aparece onde há tarefa.
+- **Teste do template.** Trocando o nome por outro app de tarefas, a tela ainda serviria? Se sim, empurrar mais a direção no texto, no momento e na assinatura.
+
+## 2. Cores
+
+Tema claro e tema escuro, seguindo o sistema (`prefers-color-scheme`), com escolha manual em Ajustes. O escuro desenha a elevação com degraus de superfície e linha fina; não é o claro invertido.
+
+Neutros em rampa quente de saturação muito baixa. Nenhuma superfície lê como uma cor.
+
+| Papel | Claro | Escuro |
+|---|---|---|
+| Fundo da página | `#f8f6f2` | `#141413` |
+| Superfície (card) | `#fdfcfa` | `#1a1a18` |
+| Superfície elevada (campo, linha ativa) | `#f0ede7` | `#232321` |
+| Linha fina | texto 1 a 8% | texto 1 a 8% |
+| Texto 1 | `#1d1b18` (15,9) | `#ececea` (15,6) |
+| Texto 2 | `#57524a` (7,2) | `#a3a29d` (7,2) |
+| Texto discreto (só meta e legenda) | `#756f66` (4,6) | `#8a8984` (5,3) |
+
+**Acento (proposta):** verde-cipreste, usado em no máximo uns poucos por cento da tela: ação principal, seleção e o número que importa.
+
+| Papel | Claro | Escuro |
+|---|---|---|
+| Acento | `#2d5a4c` (7,3 no fundo) | `#8cc7b1` (9,6 no fundo) |
+| Texto sobre o acento | `#ffffff` (7,8) | `#0f1a16` (9,3) |
+
+Cores de estado, sempre acompanhadas de rótulo ou ícone, nunca sozinhas:
+
+| Estado | Claro | Escuro |
+|---|---|---|
+| Atrasada, erro | `#b42318` (6,1) | `#f0706a` (6,4) |
+| Pago, sucesso | `#1f7a4d` (4,9) | `#5cc08f` (8,2) |
+| Atenção | `#8a5a00` (5,5) | `#e0a84a` (8,7) |
+
+Categorias das tarefas usam uma paleta de **seis** tons apagados, com a mesma luminosidade, ligados a um nome e a um ponto pequeno. Cor da categoria nunca é o único sinal.
+
+Proibido: gradiente de matiz para matiz, texto em gradiente, brilho colorido, sombra colorida, malha ou manchas de cor no fundo, vidro como enfeite, roxo e neon.
+
+## 3. Tipografia
+
+- **Família:** uma só, **Geist** (licença OFL), hospedada no próprio site em `fonts/` para não depender de CDN e manter a CSP. Reserva: `-apple-system, "Segoe UI", system-ui, sans-serif`. **(proposta)**
+- **Pesos:** 400 e 500; 600 só para ênfase rara. Nada de 700 a 900.
+- **Hierarquia por tamanho e cor**, não por peso.
+- **Caixa de frase** em tudo. Sem rótulo em maiúsculas com espaçamento largo.
+- **Números** com `font-variant-numeric: tabular-nums` e um formato só por tela.
+- **Espaçamento entre letras:** 0 abaixo de 16 px; de 40 px para cima pode chegar a -0,02em.
+- **Títulos** com `text-wrap: balance`. Texto corrido entre 45 e 75 caracteres por linha.
+
+| Uso | Tamanho / linha | Peso |
+|---|---|---|
+| Meta, contagem, legenda | 12 / 16 | 400 |
+| Texto secundário | 13 / 20 | 400 |
+| Corpo, itens de navegação | 15 / 22 | 400, 500 |
+| Título de seção | 17 / 24 | 500 |
+| Título de tela | 28 / 32 | 500 |
+| Data do Início (momento) | 56 / 56 no computador, 40 / 44 no celular | 400 |
+| Valor em destaque (Gastos) | 32 / 36 | 500 |
+
+## 4. Espaçamento e layout
+
+- Grade de **4 px**. Escala: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80.
+- Mesma coisa, mesmo tamanho: todas as linhas de uma lista têm a mesma altura e o mesmo espaço entre si.
+- Espaço dentro do grupo menor que o espaço entre grupos. Mais espaço acima do título que abaixo.
+- Page padding: 16 no celular, 32 no computador. Largura máxima do conteúdo 1200.
+- Navegação lateral de 248 de largura no computador; no celular, barra de abas embaixo com alvo de 44 px.
+- Alvo de toque mínimo de 44 px, mesmo quando a marca visual é menor.
+- Alinhamento: ícones numa coluna, rótulos começando na mesma linha, números à direita.
+- Responsivo é estrutural: reordenar e colapsar, não diminuir. Ordem de foco igual à ordem visual.
+- Pontos de quebra: 390, 768, 1024, 1440.
+- Sem card dentro de card. Agrupar por proximidade antes de pôr caixa.
+
+## 5. Elevação, formas e movimento
+
+- **Claro:** sombra pequena e neutra `0 1px 2px rgb(0 0 0 / 0.05)`; elementos flutuantes `0 8px 24px rgb(0 0 0 / 0.08)`.
+- **Escuro:** degraus de superfície e linha fina, sem sombra, exceto em elementos flutuantes.
+- **Raios:** campo e botão 10, cartão 14, painel e folha 20, etiqueta 6. Raio interno = raio externo menos o espaço entre os dois, nunca menos de 4.
+- **Movimento:** uma curva só, `cubic-bezier(0.22, 1, 0.36, 1)`. Passar o mouse e pressionar 140 ms; menus 200 ms; entrada de folha 320 ms. Entrada sobe de 8 px. Pressionar encolhe a 0,98.
+- Animar só `color`, `background-color`, `border-color`, `opacity` e `transform`. Nunca largura, altura, margem ou desfoque grande.
+- Nada se move em laço. Sem `hover` que escale cartão. Ações repetidas (filtrar, trocar de aba) quase sem animação.
+- `prefers-reduced-motion: reduce` desliga tudo, e nada fica escondido por causa disso.
+
+## 6. Ícones
+
+Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou discreto). O mesmo espaço de 8 px até o rótulo. Nada de emoji. A cor de categoria é um ponto pequeno, nunca o ícone colorido.
+
+## 7. Componentes
+
+- **Botão principal:** cor de acento, texto sobre acento, 40 de altura (44 no celular), raio 10. Um por tela.
+- **Botão secundário:** superfície elevada com linha fina, texto 1.
+- **Botão de texto:** sem fundo, para ações de baixo peso.
+- **Campo:** superfície elevada, linha fina, foco com anel de 2 px no acento mais 2 px de afastamento. Rótulo sempre visível; o placeholder nunca substitui o rótulo.
+- **Linha de tarefa:** círculo de concluir (assinatura), título, meta discreta à direita (data, categoria). Uma altura só.
+- **Folha e diálogo:** só quando a tarefa pede interrupção. Fecham com Esc e toque fora (exceto lembrete). Foco preso dentro e devolvido ao fechar.
+- **Menu:** aparece em 200 ms a partir de onde abriu, teclas de seta navegam.
+- **Aviso (toast):** diz o que aconteceu e oferece Desfazer.
+- **Estado vazio:** uma frase que explica o próximo passo e um botão com a ação.
+- **Carregando:** esqueleto com a forma do conteúdo, só depois de 150 ms; opacidade apenas; parado com movimento reduzido.
+- **Erro:** diz o problema e como resolver, no lugar onde ocorreu.
+
+## 8. Texto da interface
+
+- Português do Brasil, voz direta e calma. Botão diz a ação: "Salvar alterações", não "OK".
+- Sem exclamação, sem saudação ("Bom dia!"): o título nomeia o contexto, como "Quinta, 10 de dezembro".
+- Rótulos curtos, sem ponto final. Parágrafos de várias frases mantêm o ponto.
+- Sem palavras de propaganda e sem número que não possa ser provado.
+- Dados de exemplo plausíveis, nunca `123.456`.
+
+## 9. Acessibilidade (piso)
+
+- Contraste do texto comum e do placeholder ≥ 4,5:1; texto grande ≥ 3:1; ícones e bordas de controle ≥ 3:1.
+- Todo controle tem nome acessível. Imagens têm `alt`. Títulos em ordem.
+- Tab chega primeiro ao "Pular para o conteúdo". O anel de foco aparece na hora e nunca fica sob o cabeçalho.
+- Cor nunca é o único sinal.
+- Toque ≥ 44 px. Campo ≥ 16 px no celular para evitar o zoom do iOS.
+
+## 10. Faça e não faça
+
+| Faça | Não faça |
+|---|---|
+| Um elemento em destaque por tela | Dois ou três competindo |
+| Agrupar por espaço e alinhamento | Colocar caixa em volta de tudo |
+| Neutros quentes e um acento | Gradiente, vidro, neon, roxo |
+| Mesmo componente para a mesma função | Estilo novo por tela |
+| Dizer o estado: salvando, salvo, offline | Deixar a pessoa adivinhar |
+| Oferecer Desfazer | Pedir confirmação para tudo |
+
+## 11. Como verificar uma tela
+
+1. Capturar em 390 x 844 e 1440 x 900, no claro e no escuro, e olhar as quatro imagens.
+2. Teste de apertar os olhos: dá para ver o principal, o secundário e os grupos, nessa ordem?
+3. Conferir `scrollWidth <= innerWidth` em 320, 390, 768, 1024 e 1440.
+4. Percorrer com Tab: foco visível, ordem lógica, nada sem nome.
+5. Medir alvos de toque e contraste.
+6. Emular `prefers-reduced-motion: reduce`.
+7. Provar os estados: vazio, carregando, erro, texto longo, e listas com 0, 1 e 200 itens.
+8. Preencher a tabela de Gestalt (7) e Nielsen (10) e corrigir o que for "atenção" ou "falha". Conferir de novo.
+
+## 12. Lacunas conhecidas
+
+- Acento e família tipográfica aguardam aprovação.
+- A paleta de seis tons de categoria ainda não foi definida em valores.
+- Logo, ícone do app e imagem de compartilhamento serão explorados e desenhados na etapa de marca.
+- Escala de tipografia para inglês não foi medida, e o texto em inglês costuma ser mais curto.
