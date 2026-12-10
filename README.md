@@ -97,9 +97,8 @@ LEGAL-PENDENCIAS.md   O que falta preencher nos termos e na privacidade
 
 ## Estado do projeto
 
-Beta fechado, só por convite, publicado em `notes.emanon.com.br` (Cloudflare Pages). Esquema e testes de RLS passaram no Supabase de São Paulo, o cadastro está fechado e termos e privacidade estão preenchidos. Ainda faltam:
+Beta fechado, só por convite, publicado em `notes.emanon.com.br` (Cloudflare Pages). Esquema e testes de RLS passaram no Supabase de São Paulo, o cadastro está fechado, o e-mail de acesso sai por SMTP próprio (Resend) e termos e privacidade estão preenchidos. Ainda faltam:
 
-- SMTP próprio com SPF e DKIM, antes de convidar o grupo inteiro;
 - revisão de `termos.html` e `privacidade.html` por advogado;
 - CAPTCHA no login (opcional enquanto o cadastro é fechado);
 - testes em dois aparelhos com o site publicado.
