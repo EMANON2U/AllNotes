@@ -14,8 +14,6 @@
     : '<script src="dados.exemplo.js"><\/script><script src="dados.local.js"><\/script>');
   if (!ativa) return;
 
-  const CHAVE_GOOGLE = 'organizador-login-google';
-  const GCAL_ESCOPO = 'https://www.googleapis.com/auth/calendar.app.created';
   const VERSAO_TERMOS = '2026-12-10.2'; // suba ao mudar termos.html ou privacidade.html
   const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
   const ESPERA_REENVIO = 60;
@@ -85,14 +83,12 @@
       </form>`);
     const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
     f.email.focus();
-    // Entrar com Google: o mesmo login já traz a permissão do Google Calendar (escopo calendar.app.created), que App.gcal usa ao voltar.
     if (t.querySelector('[data-google]')) t.querySelector('[data-google]').addEventListener('click', async () => {
       if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
       gravar(CHAVE_ACEITE, JSON.stringify({ em: new Date().toISOString(), versao: VERSAO_TERMOS }));
-      try { sessionStorage.setItem(CHAVE_GOOGLE, '1'); } catch (err) { /* sem a marca, o token do login não liga o Calendar */ }
       let error = null;
       try {
-        ({ error } = await cliente.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0], scopes: GCAL_ESCOPO, queryParams: { prompt: 'consent' } } }));
+        ({ error } = await cliente.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0] } }));
       } catch (err) { error = err; }
       if (error) msg.textContent = App.t(erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível entrar com Google agora.');
     });
@@ -192,12 +188,7 @@
       if (secaoAjustes && secaoAjustes.isConnected && !modoAjustes) desenharConta();
     });
     if (sessao) {
-      let doGoogle = false;
-      try { doGoogle = sessionStorage.getItem(CHAVE_GOOGLE) === '1'; sessionStorage.removeItem(CHAVE_GOOGLE); } catch (err) { /* sem marca */ }
-      const r = abrirSessao(sessao.user);
-      // Só o retorno do "Entrar com Google" liga o Calendar; o token que a biblioteca guarda na sessão não é reaproveitado depois.
-      if (doGoogle && sessao.provider_token && App.gcal) App.gcal.usarToken(sessao.provider_token, 3600);
-      return r;
+      return abrirSessao(sessao.user);
     }
     // Sem rede e com token vencido a biblioteca não devolve sessão, mas a pessoa continua dentro: abre o local, e nada sobe até o servidor confirmar.
     const lembrada = (() => { try { return JSON.parse(ler(CHAVE_CONTA)); } catch (err) { return null; } })();

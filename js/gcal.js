@@ -270,19 +270,6 @@
     pintarAjustes();
     return true;
   }
-  // Token que veio do "Entrar com Google" (provider_token do Supabase): liga a integração sem outro pop-up.
-  function usarToken(t, segundos) {
-    if (typeof t !== 'string' || !t || t.length > 4096) return false;
-    token = t; expira = Date.now() + Math.max(60, Number(segundos) || 3600) * 1000 - 60000;
-    if (!ativo()) {
-      varrer(false); // o que já existe não é enviado: sem exportação em massa
-      App.estado.prefs.gcal = { ativo: true, calendario: agenda() };
-      App.salvar();
-    }
-    garantirAgenda().then(esvaziar);
-    pintarAjustes();
-    return true;
-  }
   function desconectar() {
     const t = token;
     token = null; expira = 0; fila = []; avisouReconectar = false;
@@ -320,5 +307,5 @@
     });
   }
 
-  App.gcal = { ativo, conectar, desconectar, usarToken, pendentes: () => fila.length, montarAjustes };
+  App.gcal = { ativo, conectar, desconectar, pendentes: () => fila.length, montarAjustes };
 })();
