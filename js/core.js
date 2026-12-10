@@ -664,9 +664,19 @@
   // tamanho do banco: registro grande e válido fica. Sem conserto, vale o estado como veio.
   // Vault em disco com algo que não passou na validação: o que sai fica numa cópia à parte (é só texto cifrado), para nada se perder em silêncio.
   const CHAVE_VAULT_ILEGIVEL = 'organizador-v3-vault-ilegivel';
+  let vaultIlegivelPendente = null;
+  const gravarVaultIlegivel = () => {
+    if (vaultIlegivelPendente === null) return true;
+    try {
+      if (localStorage.getItem(CHAVE_VAULT_ILEGIVEL) === null) localStorage.setItem(CHAVE_VAULT_ILEGIVEL, vaultIlegivelPendente);
+      vaultIlegivelPendente = null;
+      return true;
+    } catch (err) { return false; }
+  };
   const guardarVaultIlegivel = (bruto, limpo) => {
     if (!bruto || (limpo && Array.isArray(bruto.entradas) && limpo.entradas.length === bruto.entradas.length)) return;
-    try { if (localStorage.getItem(CHAVE_VAULT_ILEGIVEL) === null) localStorage.setItem(CHAVE_VAULT_ILEGIVEL, JSON.stringify(bruto)); } catch (err) { /* sem espaço */ }
+    try { vaultIlegivelPendente = JSON.stringify(bruto); } catch (err) { return; }
+    if (!gravarVaultIlegivel()) setTimeout(() => { if (vaultIlegivelPendente !== null) avisarSemEspaco(); }, 500);
   };
   const higienizar = bruto => {
     try {
@@ -752,6 +762,9 @@
   // Disco cheio ou bloqueado: avisa na tela e para o sync saber que o estado em disco ficou para trás (ver App.on('armazenamento:falhou') em sync.js).
   App.avisarArmazenamento = () => {
     App.emit('armazenamento:falhou');
+    avisarSemEspaco();
+  };
+  const avisarSemEspaco = () => {
     if (Date.now() - avisoCheio < 30000 || typeof App.toast !== 'function') return;
     avisoCheio = Date.now();
     App.toast(App.t('Sem espaço no navegador: as últimas alterações podem não ficar salvas aqui. Exporte seus dados e libere espaço.'), { ms: 12000 });
@@ -761,6 +774,7 @@
     if (bloqueada) { avisarBloqueio(); return true; } // a chave existe e não foi lida: gravar apagaria o que a pessoa tem lá
     try {
       if (rastreando) incorporarOutraAba();
+      if (!gravarVaultIlegivel()) avisarSemEspaco();
       const txt = JSON.stringify(App.estado);
       localStorage.setItem(chave, txt);
       ultimoVisto = txt;
@@ -1031,6 +1045,7 @@
       salvarPendente = false; // nada mais deve ser gravado: a conta está saindo deste navegador
       rastreando = false;
       chave = chaveBackup = null;
+      vaultIlegivelPendente = null;
       try {
         for (const k of Object.keys(localStorage)) if (k.startsWith(`${CHAVE}:${uid}`) || k.startsWith(`${CHAVE_BACKUP}:${uid}`) || k === 'organizador-tema' || k === CHAVE_VAULT_ILEGIVEL) localStorage.removeItem(k);
       } catch (err) { /* sem armazenamento */ }
