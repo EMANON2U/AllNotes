@@ -16,7 +16,7 @@
 
   const CHAVE_GOOGLE = 'organizador-login-google';
   const GCAL_ESCOPO = 'https://www.googleapis.com/auth/calendar.app.created';
-  const VERSAO_TERMOS = '2026-12-10.1'; // suba ao mudar termos.html ou privacidade.html
+  const VERSAO_TERMOS = '2026-12-10.2'; // suba ao mudar termos.html ou privacidade.html
   const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
   const ESPERA_REENVIO = 60;
   const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
