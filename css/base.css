@@ -138,13 +138,13 @@ body:has(dialog[open]) { overflow: hidden; }
   max-width: 1200px; margin: 0 auto; height: 72px; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4);
 }
 main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outline: 0; min-width: 0; }
-.marca-nav { display: inline-flex; align-items: center; gap: var(--esp-2); font-weight: 500; font-size: var(--t-l); color: var(--fg); text-decoration: none; border-radius: var(--raio-s); order: 1; }
+.marca-nav { display: none; align-items: center; gap: var(--esp-2); font-weight: 500; font-size: var(--t-l); color: var(--fg); text-decoration: none; border-radius: var(--raio-s); order: 1; }
 .marca-nav .logo, #marcaNome { display: none; }
 .busca {
   display: flex; align-items: center; gap: var(--esp-1); flex: 1 1 auto; max-width: 420px; height: 36px; min-width: 0; padding: 0 var(--esp-2);
   color: var(--fg2); background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s);
 }
-.busca:focus-within { border-color: var(--contorno); }
+.busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
 .busca-ico { flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--raio-xs); background: none; padding: 0; color: var(--fg3); display: grid; place-items: center; cursor: default; }
 .busca svg { width: 16px; height: 16px; flex: none; }
 .busca input { flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: 0; font-size: var(--t-m); padding: 0 var(--esp-1); }
@@ -596,7 +596,7 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .toast { bottom: calc(var(--abas-h) + 16px + 56px + 12px); }
   body.teclado-aberto .abas, body.teclado-aberto .fab { display: none; }
   .navbar { height: 56px; gap: var(--esp-2); }
-  .marca-nav { order: 0; min-height: 44px; font-size: var(--t-xl); letter-spacing: var(--trk-titulo); }
+  .marca-nav { display: inline-flex; order: 0; min-height: 44px; font-size: var(--t-xl); letter-spacing: var(--trk-titulo); }
   .marca-nav .logo { display: grid; width: 28px; height: 28px; border-radius: var(--raio-s); background: var(--tinta); color: var(--sobre-tinta); place-items: center; }
   .marca-nav .logo svg { width: 16px; height: 16px; }
   #marcaNome { display: inline; }
