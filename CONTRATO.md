@@ -141,7 +141,7 @@ App.menu = { abrir(x, y, itens, origem), fechar(), aberto() }   // menu.js: iten
 App.atalhos = { lista(), abrirAjuda() }        // atalhos.js: lista() = [[tecla, descrição]], a mesma de Ajustes > Atalhos
 App.toast(msg, { acao: { rotulo, fn } })      // excluir mostra "Desfazer"
 App.registrarVisao(id, { titulo, render(el, params) })
-App.backup()                                  // core.js: guarda o estado na posição única de cópia (a de "Restaurar cópia"); false se não coube. O Vault chama antes de apagar
+App.backup()                                  // core.js: guarda o estado na posição única de cópia (a de "Restaurar cópia"); false se não coube. Sem espaço para as duas, a antiga sai para a nova entrar; se nem assim couber, a antiga volta para o lugar (nunca fica sem cópia). O Vault e a limpeza da Lixeira chamam antes de apagar
 App.vault = { MINUTOS /*[0,1,5,15,30]*/, minutos(), disponivel(), aberto(), travar(), _inatividadeTeste(ms), _faltaTeste() }   // vault.js. Não expõe chave nem texto; _inatividadeTeste (encurta o tempo sem uso) e _faltaTeste (ms até travar, ou null) só servem ao teste de navegador
 App.ir(rota)                                   // hash: #/inicio, #/calendario, #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes, #/vault
 App.gcal = { ativo(), conectar(), desconectar(), pendentes(), montarAjustes(el) }   // gcal.js (ver "Google Calendar")
