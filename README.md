@@ -111,3 +111,7 @@ O app está funcional e em fase de revisão antes de abrir ao público. Ainda fa
 - Cada pessoa só lê e grava os próprios registros (RLS forçada).
 - Notas do Vault são cifradas no navegador antes de sair.
 - Encontrou uma falha? Abra uma issue sem expor dados de ninguém.
+
+## Licença
+
+Todos os direitos reservados. O código e o design não podem ser copiados, modificados nem redistribuídos sem autorização por escrito. Detalhes em [LICENSE](LICENSE).
