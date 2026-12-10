@@ -1,6 +1,6 @@
 # Sistema de design do AllNotes
 
-Regras para as telas parecerem do mesmo app. Valem para toda tela nova e para o redesign das telas existentes. Os valores marcados **(proposta)** esperam a aprovação do responsável; o resto decorre das regras do projeto.
+Regras para as telas parecerem do mesmo app. Valem para toda tela nova e para o redesign das telas existentes. Os valores marcados esperam a aprovação do responsável; o resto decorre das regras do projeto.
 
 Contraste citado abaixo é a razão calculada pela fórmula WCAG 2.x sobre o fundo indicado.
 
@@ -30,7 +30,7 @@ Neutros em rampa quente de saturação muito baixa. Nenhuma superfície lê como
 | Texto 2 | `#57524a` (7,2) | `#a3a29d` (7,2) |
 | Texto discreto (só meta e legenda) | `#756f66` (4,6) | `#8a8984` (5,3) |
 
-**Acento (proposta):** verde-cipreste, usado em no máximo uns poucos por cento da tela: ação principal, seleção e o número que importa.
+**Acento (aprovado):** verde-cipreste, usado em no máximo uns poucos por cento da tela: ação principal, seleção e o número que importa.
 
 | Papel | Claro | Escuro |
 |---|---|---|
@@ -51,7 +51,7 @@ Proibido: gradiente de matiz para matiz, texto em gradiente, brilho colorido, so
 
 ## 3. Tipografia
 
-- **Família:** uma só, **Geist** (licença OFL), hospedada no próprio site em `fonts/` para não depender de CDN e manter a CSP. Reserva: `-apple-system, "Segoe UI", system-ui, sans-serif`. **(proposta)**
+- **Família:** uma só, **Geist** (licença OFL), hospedada no próprio site em `fonts/` para não depender de CDN e manter a CSP. Reserva: `-apple-system, "Segoe UI", system-ui, sans-serif`.
 - **Pesos:** 400 e 500; 600 só para ênfase rara. Nada de 700 a 900.
 - **Hierarquia por tamanho e cor**, não por peso.
 - **Caixa de frase** em tudo. Sem rótulo em maiúsculas com espaçamento largo.
@@ -150,7 +150,6 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 
 ## 12. Lacunas conhecidas
 
-- Acento e família tipográfica aguardam aprovação.
 - A paleta de seis tons de categoria ainda não foi definida em valores.
 - Logo, ícone do app e imagem de compartilhamento serão explorados e desenhados na etapa de marca.
 - Escala de tipografia para inglês não foi medida, e o texto em inglês costuma ser mais curto.
