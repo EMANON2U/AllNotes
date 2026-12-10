@@ -122,6 +122,14 @@
   // A última coluna "concluída" não sai: sem ela, mover os cartões reabriria as tarefas feitas (e apagaria a próxima ocorrência de uma repetição).
   const ultimaConcluida = (j, c) => c.concluida && j.colunas.filter(k => k.concluida).length === 1;
 
+  function devolverColuna(janelaId, coluna, posicao) {
+    const j = App.janela(janelaId);
+    if (!j || !coluna || j.colunas.some(c => c.id === coluna.id)) return;
+    const arr = j.colunas.slice();
+    arr.splice(Math.min(posicao, arr.length), 0, coluna);
+    salvarColunas(j, arr);
+  }
+
   // Cartões da coluna vão para `destino` (no fim) antes de ela sair; nada se perde.
   function removerColuna(j, id, destino) {
     if (j.colunas.length < 2) return;
@@ -130,6 +138,7 @@
     const seus = ordenados(j, todos.filter(x => colDe(j, x) === id)).map(x => x.id);
     const antes = j.colunas.slice();
     const depois = antes.filter(c => c.id !== id);
+    const removida = antes.find(c => c.id === id), posicao = antes.findIndex(c => c.id === id);
     if (seus.length && !depois.some(c => c.id === destino)) return;
     escrever(() => {
       if (seus.length) {
@@ -140,7 +149,7 @@
     });
     desenhar();
     if (seus.length) App.toast(App.t('Coluna removida'));
-    else App.toast(App.t('Coluna removida'), { acao: { rotulo: App.t('Desfazer'), fn: () => salvarColunas(j, antes) } });
+    else App.toast(App.t('Coluna removida'), { acao: { rotulo: App.t('Desfazer'), fn: () => devolverColuna(j.id, removida, posicao) } });
   }
 
   function renomearColuna(j, id, nome) {
