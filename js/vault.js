@@ -12,7 +12,7 @@
     'O Vault precisa de https ou localhost': 'The Vault needs https or localhost',
     'Este navegador não libera a criptografia nesta página (por exemplo, aberta como arquivo). Abra o app por https ou localhost para usar o Vault.': 'This browser does not allow cryptography on this page (for example, when opened as a file). Open the app through https or localhost to use the Vault.',
     'Criar o Vault': 'Create the Vault',
-    'Título e conteúdo são cifrados neste navegador antes de salvar ou sincronizar. O servidor guarda só texto cifrado e não consegue ler nada disso.': 'Title and content are encrypted in this browser before being saved or synced. The server keeps only ciphertext and cannot read any of it.',
+    'Título e conteúdo são cifrados neste navegador antes de salvar ou sincronizar. O servidor guarda só texto cifrado. A proteção depende da força da senha e vale contra quem lê o banco, não contra quem altera o app publicado.': 'Title and content are encrypted in this browser before being saved or synced. The server keeps only ciphertext. The protection depends on the strength of the passphrase and holds against whoever reads the database, not against whoever changes the published app.',
     'Se você esquecer a senha, o conteúdo se perde para sempre. Ninguém consegue recuperá-lo, nem o dono do site.': 'If you forget the passphrase, the content is lost forever. Nobody can recover it, not even the site owner.',
     'Senha (mínimo de {n} caracteres)': 'Passphrase (at least {n} characters)',
     'Repita a senha': 'Repeat the passphrase',
@@ -46,14 +46,14 @@
     'Nota salva.': 'Note saved.',
     'Nota apagada.': 'Note deleted.',
     'Apagar esta nota para sempre? Ela não vai para a Lixeira.': 'Delete this note forever? It does not go to the Trash.',
-    'Exportações e backups levam só o texto cifrado destas notas.': 'Exports and backups carry only the ciphertext of these notes.',
     'Trocar senha': 'Change passphrase',
     'Senha atual': 'Current passphrase',
     'Nova senha (mínimo de {n} caracteres)': 'New passphrase (at least {n} characters)',
     'Repita a nova senha': 'Repeat the new passphrase',
-    'Senha trocada.': 'Passphrase changed.',
+    'Senha trocada. Arquivos exportados e cópias de antes continuam abrindo com a senha antiga.': 'Passphrase changed. Exported files and earlier copies still open with the old passphrase.',
+    'Trocar a senha não recifra arquivos exportados, a cópia de “Restaurar cópia” nem aparelhos ainda sem sincronizar: eles continuam abrindo com a senha antiga.': 'Changing the passphrase does not re-encrypt exported files, the “Restore copy” copy or devices not yet synced: they still open with the old passphrase.',
     'Senha atual incorreta ou indisponível. Tente de novo em {n} s.': 'Current passphrase wrong or unavailable. Try again in {n} s.',
-    'Senha trocada. Notas que ainda precisam da senha antiga: {n}.': 'Passphrase changed. Notes that still need the old passphrase: {n}.',
+    'Senha trocada. Notas que ainda precisam da senha antiga: {n}. Arquivos exportados e cópias de antes continuam abrindo com a senha antiga.': 'Passphrase changed. Notes that still need the old passphrase: {n}. Exported files and earlier copies still open with the old passphrase.',
     'Nota com senha antiga': 'Note with old passphrase',
     'precisa da senha antiga': 'needs the old passphrase',
     'Esta nota foi salva com uma senha que já foi trocada e continua guardada, sem alteração. Informe a senha antiga para reabri-la: ela é recifrada com a senha atual.': 'This note was saved with a passphrase that has since been changed and is still kept, unchanged. Enter the old passphrase to reopen it: it is re-encrypted with the current one.',
@@ -66,23 +66,22 @@
     'Não foi possível salvar a nota aberta antes de travar.': 'Could not save the open note before locking.',
     'O Vault mudou enquanto a senha era trocada. Nada foi alterado: tente de novo.': 'The Vault changed while the passphrase was being changed. Nothing was changed: try again.',
     'Segurança': 'Security',
-    'Abrir o Vault': 'Open the Vault', 'Digite a senha para ler suas notas. Sem ela, ninguém lê, nem o servidor.': 'Type the passphrase to read your notes. Without it nobody can read them, not even the server.',
+    'Abrir o Vault': 'Open the Vault', 'Digite a senha para ler suas notas. Sem ela, quem lê o banco vê só texto cifrado.': 'Type the passphrase to read your notes. Without it, whoever reads the database sees only ciphertext.',
     'Travado. Título e conteúdo ficam cifrados.': 'Locked. Title and content stay encrypted.', 'Aberto. Trava ao sair desta tela.': 'Open. Locks when you leave this screen.', 'Aberto. Trava sozinho após {n} min sem uso.': 'Open. Locks by itself after {n} min without use.',
-    'Cifrados: título e conteúdo de cada nota. Visíveis sem a senha: datas e quantidade de notas. Exportações e backups levam só o texto cifrado.': 'Encrypted: title and content of each note. Visible without the passphrase: dates and number of notes. Exports and backups carry only ciphertext.',
+    'Cifrados: título e conteúdo de cada nota. Visíveis sem a senha: datas, quantidade e tamanho aproximado das notas, e quando a senha foi trocada. Exportações e backups levam só o texto cifrado. A proteção depende da força da senha e vale contra quem lê o banco, não contra quem altera o app publicado.': 'Encrypted: title and content of each note. Visible without the passphrase: dates, number and approximate size of the notes, and when the passphrase was changed. Exports and backups carry only ciphertext. The protection depends on the strength of the passphrase and holds against whoever reads the database, not against whoever changes the published app.',
     'Apagar Vault': 'Delete Vault',
-    'Isto apaga todas as notas do Vault em todos os seus aparelhos, para sempre. Não há como desfazer e nada vai para a Lixeira.': 'This deletes every Vault note on all your devices, forever. It cannot be undone and nothing goes to the Trash.',
-    'Com o Vault aberto, apagar também pede a senha.': 'While the Vault is open, deleting also asks for the passphrase.',
+    'Isto apaga todas as notas do Vault em todos os seus aparelhos. Nada vai para a Lixeira: só volta por “Restaurar cópia” em Ajustes, neste navegador, enquanto outra importação, restauração ou exclusão do Vault não trocar a cópia.': 'This deletes every Vault note on all your devices. Nothing goes to the Trash: it only comes back through “Restore copy” in Settings, in this browser, until another import, restore or Vault deletion replaces the copy.',
+    'Com o Vault aberto, apagar também pede a senha, só para evitar engano: travado, o Vault apaga sem ela.': 'While the Vault is open, deleting also asks for the passphrase, only to avoid mistakes: when locked, the Vault is deleted without it.',
     'Com o Vault travado, apagar não pede a senha: é a única saída para quem a esqueceu.': 'While the Vault is locked, deleting does not ask for the passphrase: it is the only way out for someone who forgot it.',
     'Continuar': 'Continue',
     'Confirmar a exclusão': 'Confirm deletion',
-    'Apagar o Vault inteiro para sempre, em todos os seus aparelhos? Antes, o app guarda uma cópia neste navegador, que “Restaurar cópia” em Ajustes pode devolver.': 'Delete the whole Vault forever, on all your devices? First, the app keeps a copy in this browser, which “Restore copy” in Settings can bring back.',
+    'Apagar o Vault inteiro, em todos os seus aparelhos? Antes, o app guarda uma cópia neste navegador, que “Restaurar cópia” em Ajustes devolve enquanto outra importação, restauração ou exclusão do Vault não a trocar.': 'Delete the whole Vault, on all your devices? First, the app keeps a copy in this browser, which “Restore copy” in Settings brings back until another import, restore or Vault deletion replaces it.',
     'Não foi possível guardar a cópia de segurança. Nada foi apagado.': 'Could not keep the backup copy. Nothing was deleted.',
     'Para confirmar, digite {p}': 'To confirm, type {p}',
     'APAGAR': 'DELETE',
     'Digite a palavra exatamente como aparece.': 'Type the word exactly as shown.',
     'Vault apagado.': 'Vault deleted.',
     'O banco ainda não aceita o Vault: as notas seguem neste navegador, mas não sincronizam. O dono do site precisa rodar de novo supabase/schema.sql (veja SEGURANCA.md) e recarregar a página.': 'The database does not accept the Vault yet: notes stay in this browser but do not sync. The site owner must run supabase/schema.sql again (see SEGURANCA.md) and reload the page.',
-    'As notas do Vault entram no arquivo exportado só como texto cifrado: sem a senha, ninguém as lê.': 'Vault notes go into the exported file only as ciphertext: without the passphrase nobody can read them.',
     'O Vault trava sozinho depois deste tempo sem uso da tela do Vault. Fora dela, trava em até 1 minuto. Sair e recarregar a página travam na hora.': 'The Vault locks by itself after this much time without using the Vault screen. Away from it, it locks within 1 minute. Signing out and reloading the page lock it at once.',
     'Vault travado em outra aba.': 'Vault locked in another tab.',
     'Travar depois de': 'Lock after',
@@ -354,14 +353,14 @@
     const sem = T('Com o Vault travado, apagar não pede a senha: é a única saída para quem a esqueceu.');
     if (apagando === 2) {
       return `<div class="ct-confirma" role="alertdialog" aria-label="${T('Confirmar a exclusão')}"><p><strong>${T('Confirmar a exclusão')}</strong></p>
-        <p>${T('Apagar o Vault inteiro para sempre, em todos os seus aparelhos? Antes, o app guarda uma cópia neste navegador, que “Restaurar cópia” em Ajustes pode devolver.')}</p>
+        <p>${T('Apagar o Vault inteiro, em todos os seus aparelhos? Antes, o app guarda uma cópia neste navegador, que “Restaurar cópia” em Ajustes devolve enquanto outra importação, restauração ou exclusão do Vault não a trocar.')}</p>
         ${aberto ? '' : `<p>${sem}</p>`}
         <p class="aviso" role="alert" data-vault-msg></p>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-vault="apagar-sim">${T('Apagar Vault')}</button><button type="button" class="botao" data-vault="apagar-nao">${T('Cancelar')}</button></div></div>`;
     }
     const p = App.t('APAGAR');
     return `<form class="ct-confirma" data-vault-form="apagar" role="alertdialog" aria-label="${T('Apagar Vault')}" autocomplete="off" novalidate>
-      <p>${aberto ? T('Com o Vault aberto, apagar também pede a senha.') : sem}</p>
+      <p>${aberto ? T('Com o Vault aberto, apagar também pede a senha, só para evitar engano: travado, o Vault apaga sem ela.') : sem}</p>
       <label class="aj-campo">${T('Para confirmar, digite {p}', { p })}<input type="text" name="palavra" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       ${aberto ? campoSenha('senha', App.t('Senha'), 'current-password') : ''}
       <p class="aviso" role="alert" data-vault-msg></p>
@@ -369,7 +368,7 @@
         <button type="button" class="botao" data-vault="apagar-nao">${T('Cancelar')}</button></div></form>`;
   }
   const secaoApagar = () => `<section class="vault-bloco vault-perigo"><h2>${T('Apagar Vault')}</h2>
-    <p class="subtitulo">${T('Isto apaga todas as notas do Vault em todos os seus aparelhos, para sempre. Não há como desfazer e nada vai para a Lixeira.')}</p>
+    <p class="subtitulo">${T('Isto apaga todas as notas do Vault em todos os seus aparelhos. Nada vai para a Lixeira: só volta por “Restaurar cópia” em Ajustes, neste navegador, enquanto outra importação, restauração ou exclusão do Vault não trocar a cópia.')}</p>
     <div data-vault-apagar>${blocoApagar()}</div></section>`;
 
   function desenhar() {
@@ -381,7 +380,7 @@
         <p class="subtitulo">${T('Este navegador não libera a criptografia nesta página (por exemplo, aberta como arquivo). Abra o app por https ou localhost para usar o Vault.')}</p></section>`;
     } else if (m === 'criar') {
       raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="vault-bloco"><h2>${T('Criar o Vault')}</h2>
-        <p class="subtitulo">${T('Título e conteúdo são cifrados neste navegador antes de salvar ou sincronizar. O servidor guarda só texto cifrado e não consegue ler nada disso.')}</p>
+        <p class="subtitulo">${T('Título e conteúdo são cifrados neste navegador antes de salvar ou sincronizar. O servidor guarda só texto cifrado. A proteção depende da força da senha e vale contra quem lê o banco, não contra quem altera o app publicado.')}</p>
         <form class="vault-form" data-vault-form="criar" novalidate>
           ${campoUsuario()}
           ${campoSenha('senha', App.t('Senha (mínimo de {n} caracteres)', { n: MIN_SENHA }), 'new-password')}
@@ -393,7 +392,7 @@
         </form></section>`;
     } else if (m === 'travado') {
       raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="vault-bloco"><h2>${T('Abrir o Vault')}</h2>
-        <p class="subtitulo">${T('Digite a senha para ler suas notas. Sem ela, ninguém lê, nem o servidor.')}</p>
+        <p class="subtitulo">${T('Digite a senha para ler suas notas. Sem ela, quem lê o banco vê só texto cifrado.')}</p>
         ${avisoIter()}
         <form class="vault-form" data-vault-form="destravar" novalidate>
           ${campoUsuario()}
@@ -408,7 +407,7 @@
         <input type="search" class="vault-busca" data-vault-busca value="${esc(busca)}" placeholder="${T('Buscar nas notas')}" aria-label="${T('Buscar nas notas')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <ul class="vault-lista" data-vault-lista></ul>
         <section class="vault-bloco"><h2>${T('Segurança')}</h2>
-          <p class="subtitulo">${T('Cifrados: título e conteúdo de cada nota. Visíveis sem a senha: datas e quantidade de notas. Exportações e backups levam só o texto cifrado.')}</p>
+          <p class="subtitulo">${T('Cifrados: título e conteúdo de cada nota. Visíveis sem a senha: datas, quantidade e tamanho aproximado das notas, e quando a senha foi trocada. Exportações e backups levam só o texto cifrado. A proteção depende da força da senha e vale contra quem lê o banco, não contra quem altera o app publicado.')}</p>
           <div class="ajustes-acoes"><button type="button" class="botao" data-vault="trocar">${T('Trocar senha')}</button></div></section>
         ${secaoApagar()}`;
       sigLista = null; // <ul> novo e vazio: tem de desenhar
@@ -711,6 +710,7 @@
       titulo: App.t('Trocar senha'), salvar: App.t('Trocar senha'), classe: 'vault-folha',
       html: `<div class="vault-folha-senhas">${campoUsuario()}${campoSenha('atual', App.t('Senha atual'), 'current-password')}${campoSenha('nova', App.t('Nova senha (mínimo de {n} caracteres)', { n: MIN_SENHA }), 'new-password')}${medidor()}${campoSenha('confirma', App.t('Repita a nova senha'), 'new-password')}</div>
         <p class="vault-aviso">${T('Se você esquecer a senha, o conteúdo se perde para sempre. Ninguém consegue recuperá-lo, nem o dono do site.')}</p>
+        <p class="vault-aviso">${T('Trocar a senha não recifra arquivos exportados, a cópia de “Restaurar cópia” nem aparelhos ainda sem sincronizar: eles continuam abrindo com a senha antiga.')}</p>
         <p class="aviso" role="alert" data-vault-msg></p>`,
       aoMontar(dlg) { esta = dlg; folhas.set(dlg, {}); ligarSenhas(dlg); dlg.querySelector('input[name="atual"]').focus(); },
       aoFechar() { ocupada(false); folhas.delete(esta); },
@@ -731,7 +731,7 @@
           if (r === 'ok') {
             const v = App.estado.vault, pendentes = v ? v.entradas.filter(x => daAntiga(x, v)).length : 0;
             dlg.close();
-            App.toast(pendentes ? App.t('Senha trocada. Notas que ainda precisam da senha antiga: {n}.', { n: pendentes }) : App.t('Senha trocada.'));
+            App.toast(pendentes ? App.t('Senha trocada. Notas que ainda precisam da senha antiga: {n}. Arquivos exportados e cópias de antes continuam abrindo com a senha antiga.', { n: pendentes }) : App.t('Senha trocada. Arquivos exportados e cópias de antes continuam abrindo com a senha antiga.'), { ms: 10000 });
             return;
           }
           const texto = r === 'senha' ? App.t('Senha atual incorreta ou indisponível. Tente de novo em {n} s.', { n: errou() })
