@@ -1,17 +1,22 @@
-/* Folha "Importar de outro app". Cores só por tokens de base.css. */
-.folha-importar .imp-bloco { display: grid; gap: 10px; padding: 14px 16px; }
-.imp-dica, .imp-detalhe, .imp-formato { margin: 0; font-size: 13px; color: var(--fg2); }
-.imp-formato { color: var(--fg); font-size: 14px; }
-.imp-alerta { color: var(--alerta); font-weight: 600; }
-.imp-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
-.imp-nome { min-width: 0; overflow-wrap: anywhere; font-size: 13px; color: var(--fg2); }
+.folha-importar .imp-bloco { display: grid; gap: var(--esp-3); padding: var(--esp-4); }
+.imp-dica, .imp-detalhe, .imp-formato { margin: 0; font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
+.imp-formato { color: var(--fg); font-size: var(--t-m); }
+.imp-alerta { color: var(--alerta); font-weight: 500; }
+.imp-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3); min-width: 0; }
+.imp-linha .botao { height: 44px; border-radius: var(--raio-s); }
+.imp-nome { min-width: 0; overflow-wrap: anywhere; font-size: var(--t-s); color: var(--fg2); }
 .imp-texto {
-  width: 100%; box-sizing: border-box; min-height: 88px; resize: vertical; padding: 10px 12px;
-  border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card2); color: var(--fg); font: inherit; font-size: 14px;
+  width: 100%; min-height: 96px; resize: vertical; padding: var(--esp-3); outline: 0;
+  border: 1px solid var(--contorno); border-radius: var(--raio-s); background: var(--card2); color: var(--fg); font: inherit; font-size: var(--t-m); line-height: 20px;
+  transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
+.imp-texto::placeholder { color: var(--fg3); }
+.imp-texto:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
 @media (max-width: 720px) { .imp-texto { font-size: 16px; } }
-.imp-msg { margin: 0; padding: 0 4px; font-size: 13px; color: var(--erro); }
+.imp-msg { margin: 0; padding: 0 var(--esp-1); font-size: var(--t-s); line-height: 20px; color: var(--erro); }
 .imp-msg:empty { display: none; }
-.imp-lista { margin: 0; padding-left: 20px; display: grid; gap: 2px; font-size: 14px; }
+.imp-lista { margin: 0; padding-left: var(--esp-5); display: grid; gap: 2px; font-size: var(--t-m); }
 .imp-lista li { overflow-wrap: anywhere; }
 .folha-importar .folha-topo .link:disabled { opacity: .4; cursor: default; }
+.folha-importar .onde-fica { padding: 0; min-height: 0; }
+@media (max-width: 720px) { .folha-importar .imp-linha .botao { flex: 1 1 auto; } }

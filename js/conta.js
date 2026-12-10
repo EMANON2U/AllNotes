@@ -50,7 +50,7 @@
     }
     document.body.classList.add('ct-bloqueado');
     t.innerHTML = `<main class="ct-cartao">
-      <div class="ct-marca"><span class="ct-logo" aria-hidden="true">${App.u.icone('check')}</span><span>${T('AllNotes')}</span></div>
+      <div class="ct-marca"><span class="ct-logo" aria-hidden="true"></span><span>${T('AllNotes')}</span></div>
       ${html}</main>`;
     return t;
   }
@@ -74,14 +74,14 @@
 
   function mostrarLogin(aviso) {
     const t = tela(`<h1>${T('Entrar')}</h1>
-      <p class="ct-texto">${T('Enviamos um link de acesso para o seu e-mail. Sem senha.')}</p>
+      <p class="ct-texto">${T('O acesso é só por convite. Use o e-mail que recebeu o convite: enviamos um link para ele, sem senha.')}</p>
       <form class="ct-form" novalidate>
         <label class="ct-campo">${T('E-mail')}
           <input type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${T('voce@exemplo.com')}"></label>
         <label class="ct-aceite"><input type="checkbox" name="aceite" required><span>${textoAceite()}</span></label>
+        <p class="ct-msg" role="alert" data-msg>${aviso ? T(aviso) : ''}</p>
         <button type="submit" class="ct-primario">${T('Enviar link de acesso')}</button>
         <button type="button" class="ct-google" data-google>${T('Entrar com Google')}</button>
-        <p class="ct-msg" role="alert" data-msg>${aviso ? T(aviso) : ''}</p>
       </form>`);
     const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
     f.email.focus();
@@ -99,7 +99,7 @@
     f.addEventListener('submit', async ev => {
       ev.preventDefault();
       const email = f.email.value.trim();
-      if (!email || !f.email.validity.valid) { msg.textContent = App.t('Digite um e-mail válido.'); f.email.focus(); return; }
+      if (!email || !f.email.validity.valid) { msg.textContent = App.t('Digite um e-mail válido, como nome@exemplo.com.'); f.email.focus(); return; }
       if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
       const b = f.querySelector('button');
       b.disabled = true;
@@ -122,7 +122,7 @@
     const codigo = error.code || '';
     if (error.status === 429 || /rate_limit|too_many/i.test(codigo)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
     if (['signup_disabled', 'otp_disabled', 'user_not_found', 'email_not_confirmed'].includes(codigo)) return null;
-    if (codigo === 'email_address_invalid' || codigo === 'validation_failed') return 'Digite um e-mail válido.';
+    if (codigo === 'email_address_invalid' || codigo === 'validation_failed') return 'Digite um e-mail válido, como nome@exemplo.com.';
     if (erroDeRede(error)) return 'Sem conexão. Verifique a internet e tente de novo.';
     return 'Não foi possível enviar agora. Tente de novo em instantes.';
   }
@@ -417,15 +417,17 @@
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-conta="excluir-mesmo" disabled>${T('Excluir minha conta')}</button>
           <button type="button" class="botao" data-conta="cancelar">${T('Cancelar')}</button></div></div>`;
     }
-    sec.innerHTML = `<h2>${T('Conta')}</h2>
-      <p class="subtitulo ct-email">${App.u.esc(usuario.email)}</p>
-      <p class="ct-situacao" role="status" data-conta-situacao data-situacao="${App.u.esc(s)}">${T(ROTULOS[s] || ROTULOS.sincronizando)}</p>
+    const fila = (rotulo, dica, botao) => `<div class="aj-linha"><span class="aj-linha-txt"><span class="aj-rotulo">${rotulo}</span>${dica ? `<span class="aj-dica">${dica}</span>` : ''}</span><span class="aj-ctl">${botao}</span></div>`;
+    sec.innerHTML = `<h2 class="aj-grupo-tit">${T('Conta')}</h2>
+      <div class="aj-lista">
+        <div class="aj-linha"><span class="aj-rotulo">${T('E-mail')}</span><span class="aj-ctl ct-email">${App.u.esc(usuario.email)}</span></div>
+        <div class="aj-linha"><span class="aj-rotulo">${T('Sincronização')}</span><span class="aj-ctl ct-situacao" role="status" data-conta-situacao data-situacao="${App.u.esc(s)}">${T(ROTULOS[s] || ROTULOS.sincronizando)}</span></div>
+        ${modoAjustes ? '' : `${fila(T('Exportar meus dados'), T('Baixa um arquivo com tudo, inclusive o Vault cifrado.'), `<button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>`)}
+        ${fila(T('Sair'), T('Seus dados continuam na conta.'), `<button type="button" class="botao" data-conta="sair">${T('Sair')}</button>`)}
+        ${fila(T('Excluir minha conta'), T('Apaga a conta e todos os dados dela, em todos os aparelhos.'), `<button type="button" class="botao perigo" data-conta="excluir">${T('Excluir conta')}</button>`)}`}
+        ${extra}
+      </div>
       ${App.sync.cotaExcedida() ? `<p class="ct-cota" role="alert">${T('Limite da conta atingido (20 mil registros ou 50 MB). Seus dados continuam neste navegador, mas o que não coube não sobe. Apague itens e esvazie a Lixeira para liberar espaço; exportar uma cópia também ajuda.')}</p>` : ''}
-      ${modoAjustes ? '' : `<div class="ajustes-acoes">
-        <button type="button" class="botao" data-aj="exportar">${T('Exportar meus dados')}</button>
-        <button type="button" class="botao" data-conta="sair">${T('Sair')}</button>
-        <button type="button" class="botao perigo" data-conta="excluir">${T('Excluir minha conta')}</button></div>`}
-      ${extra}
       <p class="aviso" role="status" data-conta-msg>${App.u.esc(msgAjustes)}</p>`;
     const foco = sec.querySelector('[data-conta-confirma], [data-conta="sair-mesmo"]');
     if (foco) foco.focus();

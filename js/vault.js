@@ -66,6 +66,9 @@
     'Não foi possível salvar a nota aberta antes de travar.': 'Could not save the open note before locking.',
     'O Vault mudou enquanto a senha era trocada. Nada foi alterado: tente de novo.': 'The Vault changed while the passphrase was being changed. Nothing was changed: try again.',
     'Segurança': 'Security',
+    'Abrir o Vault': 'Open the Vault', 'Digite a senha para ler suas notas. Sem ela, ninguém lê, nem o servidor.': 'Type the passphrase to read your notes. Without it nobody can read them, not even the server.',
+    'Travado. Título e conteúdo ficam cifrados.': 'Locked. Title and content stay encrypted.', 'Aberto. Trava ao sair desta tela.': 'Open. Locks when you leave this screen.', 'Aberto. Trava sozinho após {n} min sem uso.': 'Open. Locks by itself after {n} min without use.',
+    'Cifrados: título e conteúdo de cada nota. Visíveis sem a senha: datas e quantidade de notas. Exportações e backups levam só o texto cifrado.': 'Encrypted: title and content of each note. Visible without the passphrase: dates and number of notes. Exports and backups carry only ciphertext.',
     'Apagar Vault': 'Delete Vault',
     'Isto apaga todas as notas do Vault em todos os seus aparelhos, para sempre. Não há como desfazer e nada vai para a Lixeira.': 'This deletes every Vault note on all your devices, forever. It cannot be undone and nothing goes to the Trash.',
     'Com o Vault aberto, apagar também pede a senha.': 'While the Vault is open, deleting also asks for the passphrase.',
@@ -244,7 +247,13 @@
   const campoSenha = (nome, rotulo) => `<label class="aj-campo">${esc(rotulo)}<input type="password" name="${nome}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
   const aviso = () => `<div data-vault-recusado>${blocoRecusa()}</div>`;
   const blocoRecusa = () => (App.sync && App.sync.vaultRecusado() ? `<p class="vault-aviso" role="alert">${T('O banco ainda não aceita o Vault: as notas seguem neste navegador, mas não sincronizam. O dono do site precisa rodar de novo supabase/schema.sql (veja SEGURANCA.md) e recarregar a página.')}</p>` : '');
-  const cabeca = (subtitulo, ctl = '') => `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Vault')}</h1><p class="subtitulo">${T(subtitulo)}</p></div>${ctl ? `<div class="cabeca-ctl">${ctl}</div>` : ''}</div>`;
+  const estadoVault = m => {
+    if (m !== 'aberto' && m !== 'travado') return '';
+    const min = minutos();
+    const txt = m === 'travado' ? App.t('Travado. Título e conteúdo ficam cifrados.') : min === 0 ? App.t('Aberto. Trava ao sair desta tela.') : App.t('Aberto. Trava sozinho após {n} min sem uso.', { n: min });
+    return `<p class="vault-estado" data-estado="${m}" role="status">${icone('cadeado')}<span>${txt}</span></p>`;
+  };
+  const cabeca = (subtitulo, ctl = '') => `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Vault')}</h1><p class="subtitulo">${T(subtitulo)}</p>${estadoVault(raiz && raiz.dataset.modo)}</div>${ctl ? `<div class="cabeca-ctl">${ctl}</div>` : ''}</div>`;
   // Apagar o Vault em duas confirmações: 1) a palavra (e a senha, com o Vault aberto); 2) o mesmo bloco de confirmação de apagar uma nota.
   function blocoApagar() {
     if (!apagando) return `<div class="ajustes-acoes"><button type="button" class="botao perigo" data-vault="apagar">${T('Apagar Vault')}</button></div>`;
@@ -266,7 +275,7 @@
       <div class="ajustes-acoes"><button type="submit" class="botao perigo">${T('Continuar')}</button>
         <button type="button" class="botao" data-vault="apagar-nao">${T('Cancelar')}</button></div></form>`;
   }
-  const secaoApagar = () => `<section class="cartao"><h2>${T('Apagar Vault')}</h2>
+  const secaoApagar = () => `<section class="vault-bloco vault-perigo"><h2>${T('Apagar Vault')}</h2>
     <p class="subtitulo">${T('Isto apaga todas as notas do Vault em todos os seus aparelhos, para sempre. Não há como desfazer e nada vai para a Lixeira.')}</p>
     <div data-vault-apagar>${blocoApagar()}</div></section>`;
 
@@ -275,10 +284,10 @@
     const m = modo();
     raiz.dataset.modo = m;
     if (m === 'sem-cripto') {
-      raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}<section class="cartao"><h2>${T('O Vault precisa de https ou localhost')}</h2>
+      raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}<section class="vault-bloco"><h2>${T('O Vault precisa de https ou localhost')}</h2>
         <p class="subtitulo">${T('Este navegador não libera a criptografia nesta página (por exemplo, aberta como arquivo). Abra o app por https ou localhost para usar o Vault.')}</p></section>`;
     } else if (m === 'criar') {
-      raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="cartao"><h2>${T('Criar o Vault')}</h2>
+      raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="vault-bloco"><h2>${T('Criar o Vault')}</h2>
         <p class="subtitulo">${T('Título e conteúdo são cifrados neste navegador antes de salvar ou sincronizar. O servidor guarda só texto cifrado e não consegue ler nada disso.')}</p>
         <form class="vault-form" data-vault-form="criar" autocomplete="off" novalidate>
           ${campoSenha('senha', App.t('Senha (mínimo de {n} caracteres)', { n: MIN_SENHA }))}
@@ -288,7 +297,8 @@
           <div class="ajustes-acoes"><button type="submit" class="botao primario">${T('Criar Vault')}</button></div>
         </form></section>`;
     } else if (m === 'travado') {
-      raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="cartao"><h2>${T('Vault travado')}</h2>
+      raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="vault-bloco"><h2>${T('Abrir o Vault')}</h2>
+        <p class="subtitulo">${T('Digite a senha para ler suas notas. Sem ela, ninguém lê, nem o servidor.')}</p>
         <form class="vault-form" data-vault-form="destravar" autocomplete="off" novalidate>
           ${campoSenha('senha', App.t('Senha'))}
           <p class="aviso" role="alert" data-vault-msg></p>
@@ -300,8 +310,8 @@
         ${aviso()}
         <input type="search" class="vault-busca" data-vault-busca value="${esc(busca)}" placeholder="${T('Buscar nas notas')}" aria-label="${T('Buscar nas notas')}" autocomplete="off" spellcheck="false">
         <ul class="vault-lista" data-vault-lista></ul>
-        <section class="cartao"><h2>${T('Segurança')}</h2>
-          <p class="subtitulo">${T('Exportações e backups levam só o texto cifrado destas notas.')}</p>
+        <section class="vault-bloco"><h2>${T('Segurança')}</h2>
+          <p class="subtitulo">${T('Cifrados: título e conteúdo de cada nota. Visíveis sem a senha: datas e quantidade de notas. Exportações e backups levam só o texto cifrado.')}</p>
           <div class="ajustes-acoes"><button type="button" class="botao" data-vault="trocar">${T('Trocar senha')}</button></div></section>
         ${secaoApagar()}`;
       sigLista = null; // <ul> novo e vazio: tem de desenhar

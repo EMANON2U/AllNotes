@@ -604,8 +604,8 @@
       if (g && typeof g === 'object' && !Array.isArray(g)) e.prefs.gcal = { ativo: g.ativo === true, calendario: agendaOk(g.calendario) }; else delete e.prefs.gcal;
     }
     // Aparência livre (js/ajustes.js): cor inválida ou fora da faixa some, e o padrão do tema vale. Valores chegam planos, sem objeto.
-    for (const k of ['apCor', 'apFundo', 'apSuperficie']) if (k in e.prefs && !u.hex(e.prefs[k])) delete e.prefs[k]; else if (k in e.prefs) e.prefs[k] = u.hex(e.prefs[k]);
-    for (const [k, min, max] of [['apCantos', 0, 200], ['apVidro', 0, 100]]) if (k in e.prefs && !(Number.isFinite(e.prefs[k]) && e.prefs[k] >= min && e.prefs[k] <= max)) delete e.prefs[k];
+    for (const k of ['apCor', 'apFundo', 'apSuperficie', 'apVidro']) delete e.prefs[k];
+    if ('apCantos' in e.prefs && !(Number.isFinite(e.prefs.apCantos) && e.prefs.apCantos >= 0 && e.prefs.apCantos <= 200)) delete e.prefs.apCantos;
     if ('apDensidade' in e.prefs && !['compacta', 'ampla'].includes(e.prefs.apDensidade)) delete e.prefs.apDensidade;
     if ('apFonte' in e.prefs && !/^[a-z]{1,20}$/.test(e.prefs.apFonte)) delete e.prefs.apFonte;
     const agora = u.agora();

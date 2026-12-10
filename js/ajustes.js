@@ -13,15 +13,25 @@
     'Atalhos': 'Shortcuts', 'Legal': 'Legal',
     'Sem conta: seus dados ficam só neste navegador.': 'No account: your data stays only in this browser.',
     // Aparência
-    'Tema': 'Theme', 'Cor de destaque': 'Accent color', 'Cor de fundo': 'Background color', 'Cor de superfície': 'Surface color',
-    'Escolher cor': 'Pick color',
-    'Cantos': 'Corners', 'Densidade': 'Density', 'Compacta': 'Compact', 'Ampla': 'Roomy', 'Intensidade do vidro': 'Glass intensity',
-    'Fonte': 'Font', 'Fonte do sistema': 'System font', 'Serifada': 'Serif', 'Monoespaçada': 'Monospace', 'Arredondada': 'Rounded', 'Humanista': 'Humanist',
+    'Tema': 'Theme',
+    'Cantos': 'Corners', 'Densidade': 'Density', 'Compacta': 'Compact', 'Ampla': 'Roomy', 'Padrão': 'Default',
+    'Fonte': 'Font', 'Padrão (Geist)': 'Default (Geist)', 'Serifada': 'Serif', 'Monoespaçada': 'Monospace', 'Arredondada': 'Rounded', 'Humanista': 'Humanist',
     'Restaurar padrão': 'Restore defaults', 'Aparência restaurada': 'Appearance restored',
-    'Texto com contraste abaixo de AA (4,5:1):': 'Text contrast below AA (4.5:1):',
-    'texto principal sobre o fundo': 'main text on the background', 'texto principal sobre a superfície': 'main text on the surface',
-    'texto secundário sobre a superfície': 'secondary text on the surface', 'cor de destaque sobre a superfície': 'accent color on the surface',
-    'texto sobre a cor de destaque': 'text on the accent color',
+    'O acesso é só por convite. Use o e-mail que recebeu o convite: enviamos um link para ele, sem senha.': 'Access is by invitation only. Use the email that received the invitation: we send a link to it, no password.',
+    'Digite um e-mail válido, como nome@exemplo.com.': 'Type a valid email, like name@example.com.',
+    'Sincronização': 'Sync', 'Baixa um arquivo com tudo, inclusive o Vault cifrado.': 'Downloads a file with everything, including the encrypted Vault.',
+    'Seus dados continuam na conta.': 'Your data stays in the account.', 'Apaga a conta e todos os dados dela, em todos os aparelhos.': 'Deletes the account and all its data, on every device.',
+    'Excluir conta': 'Delete account',
+    'Restaurar': 'Restore', 'O tema Automático segue o claro ou escuro do seu aparelho.': 'Automatic follows the light or dark setting of your device.',
+    'Densidade, fonte e cantos voltam ao original. O tema não muda.': 'Density, font and corners go back to the original. The theme does not change.',
+    'Exportar dados': 'Export data', 'Baixa um arquivo com tudo. As notas do Vault vão só como texto cifrado.': 'Downloads a file with everything. Vault notes go only as ciphertext.',
+    'Todoist, TickTick, Trello, Google Tasks, CSV ou texto. Só adiciona tarefas.': 'Todoist, TickTick, Trello, Google Tasks, CSV or text. Only adds tasks.',
+    'Troca tudo o que há aqui pelo conteúdo de um arquivo exportado. Você vê as contagens antes de confirmar.': 'Replaces everything here with the contents of an exported file. You see the counts before confirming.',
+    'Escolher arquivo': 'Choose file', 'Importar': 'Import',
+    'Volta ao estado guardado antes da última troca de dados.': 'Goes back to the state saved before the last data swap.',
+    'Isto troca tudo o que há aqui pelos dados de exemplo. O estado de agora fica guardado em “Restaurar cópia”.': 'This replaces everything here with the sample data. The current state is kept under “Restore copy”.',
+    'Dados de exemplo': 'Sample data', 'Substitui seus dados pelos de exemplo. A cópia anterior fica guardada.': 'Replaces your data with the sample data. The previous copy is kept.',
+    'As tarefas não são apagadas.': 'The tasks are not deleted.',
     // Categorias
     'Crie, renomeie, mude a cor e o ícone, reordene ou exclua. Vale para todas as janelas.': 'Create, rename, change color and icon, reorder or delete. Applies to every window.',
     'Editar categoria': 'Edit category',
@@ -42,7 +52,6 @@
     'Lista': 'List',
     'Carro': 'Car', 'Pessoas': 'People', 'Saúde': 'Health', 'Chip': 'Chip', 'Etiqueta': 'Tag', 'Sino': 'Bell', 'Marcador': 'Marker', 'Sol': 'Sun', 'Dinheiro': 'Money',
     // Workspace, Atalhos, Legal
-    'Barra lateral': 'Sidebar', 'Flexível: aparece ao chegar na borda': 'Flexible: appears at the edge', 'Fixa: sempre visível': 'Fixed: always visible',
     'Travas do workspace': 'Workspace locks', 'Atalhos de teclado': 'Keyboard shortcuts',
     'Os atalhos não funcionam enquanto você digita num campo.': 'Shortcuts do not work while you are typing in a field.',
     'Abre em outra aba.': 'Opens in another tab.',
@@ -51,46 +60,26 @@
     'Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.': 'When off, the window loses its Kanban and the List/Kanban switch. Nothing is deleted.'
   });
 
-  // ---------- Aparência livre: tudo por variáveis CSS no <html>, guardado em prefs (ap*) ----------
   const FONTES = [
-    ['sistema', 'Fonte do sistema', null],
+    ['sistema', 'Padrão (Geist)', null],
     ['serifa', 'Serifada', 'Georgia, "Times New Roman", serif'],
     ['mono', 'Monoespaçada', 'ui-monospace, "SF Mono", Consolas, monospace'],
     ['arredondada', 'Arredondada', 'ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif'],
     ['humanista', 'Humanista', 'Optima, Candara, "Segoe UI", sans-serif']
   ];
-  const CHAVES_AP = ['apCor', 'apFundo', 'apSuperficie', 'apCantos', 'apDensidade', 'apVidro', 'apFonte'];
+  const CHAVES_AP = ['apCantos', 'apDensidade', 'apFonte'];
+  const CHAVES_ANTIGAS = ['apCor', 'apFundo', 'apSuperficie', 'apVidro'];
   const ESPACOS = { compacta: .8, ampla: 1.2 };
   const aplicadas = new Set();
   let assinatura = null;
 
-  const canal = h => { const v = parseInt(h, 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
-  const luz = hex => .2126 * canal(hex.slice(1, 3)) + .7152 * canal(hex.slice(3, 5)) + .0722 * canal(hex.slice(5, 7));
-  const razao = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-  const mistura = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * t + parseInt(b.slice(i, i + 2), 16) * (1 - t)).toString(16).padStart(2, '0')).join('');
-  const lerToken = nome => App.u.hex(getComputedStyle(document.documentElement).getPropertyValue(nome));
-
-  // Dos dois tokens de texto sobre destaque (--ap-claro e --ap-escuro), o de maior contraste com a cor.
-  const melhorTexto = cor => {
-    const claro = lerToken('--ap-claro'), escuro = lerToken('--ap-escuro');
-    return !claro || !escuro ? claro || escuro : razao(cor, claro) >= razao(cor, escuro) ? claro : escuro;
-  };
-  // Opacidade de cada superfície de vidro = a0 + (.5 - g) * k, entre o piso e 1 (g = intensidade/100). Mesma conta dos tokens em base.css;
-  // menus e folhas têm o piso alto para o texto continuar legível. [token, a0 (g = .5), k, piso]
-  const VIDRO = [['--card', .68, .6, .3], ['--card-hover', .92, .12, .45], ['--card-forte', .84, .28, .4], ['--menu', .9, .16, .75],
-    ['--folha', .88, .2, .72], ['--folha-topo', .76, .44, .6], ['--vidro', .72, .52, .3], ['--vidro-suave', .42, 1.12, .15]];
-  const alfaVidro = (g, a0, k, piso) => Math.min(1, Math.max(piso, a0 + (.5 - g) * k));
-  const glassG = p => (Number.isFinite(p.apVidro) && p.apVidro >= 0 && p.apVidro <= 100 ? p.apVidro / 100 : .5);
-  const vidroOk = !!(window.CSS && CSS.supports && (CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)')));
-  let metaMexida = false; // o theme-color está com a cor de fundo livre
-  // aplicarTema (tema-inicial.js) regrava o theme-color com o --bg padrão: depois dele, a cor de fundo livre volta ao meta.
-  function metaFundo() {
-    const fundo = App.u.hex(((App.estado && App.estado.prefs) || {}).apFundo);
-    const meta = document.querySelector('meta[name=theme-color]');
-    if (fundo && meta) meta.setAttribute('content', fundo);
+  function limparAntigas() {
+    const p = (App.estado && App.estado.prefs) || null;
+    if (p) for (const k of CHAVES_ANTIGAS) if (k in p) delete p[k];
   }
   function aplicarAparencia() {
     const p = (App.estado && App.estado.prefs) || {};
+    limparAntigas();
     const sig = JSON.stringify(CHAVES_AP.map(k => p[k]));
     if (sig === assinatura) return;
     assinatura = sig;
@@ -98,55 +87,14 @@
     const def = (nome, valor) => { raiz.style.setProperty(nome, valor); aplicadas.add(nome); };
     for (const n of aplicadas) raiz.style.removeProperty(n);
     aplicadas.clear();
-    const cor = App.u.hex(p.apCor), fundo = App.u.hex(p.apFundo), sup = App.u.hex(p.apSuperficie);
-    if (cor) { // cada valor passou por App.u.hex: só #rrggbb entra em CSS
-      const sobre = melhorTexto(cor) === lerToken('--ap-claro') ? 'var(--ap-claro)' : 'var(--ap-escuro)';
-      def('--acento', cor); def('--acento-texto', cor);
-      def('--acento-suave', `color-mix(in srgb, ${cor} 16%, transparent)`);
-      def('--realce', `color-mix(in srgb, ${cor} 8%, transparent)`);
-      def('--selecao', `color-mix(in srgb, ${cor} 26%, transparent)`);
-      def('--acento-rail', `color-mix(in srgb, ${cor} 55%, var(--card-solido))`);
-      def('--sobre-acento', sobre); def('--sobre-furta', sobre);
-      def('--furta', `linear-gradient(120deg, color-mix(in srgb, ${cor} 75%, var(--pink)) 0%, ${cor} 45%, color-mix(in srgb, ${cor} 75%, var(--blue)) 100%)`);
-    }
-    if (fundo) { def('--bg', fundo); metaFundo(); metaMexida = true; }
-    else if (metaMexida) { metaMexida = false; if (window.aplicarTema) window.aplicarTema(p.tema); } // fundo livre saiu: o theme-color volta ao do tema
-    const g = glassG(p);
-    if (sup) { // sem backdrop-filter, as superfícies ficam sólidas (como no CSS base); com ele, a opacidade segue a intensidade do vidro
-      for (const [nome, a0, k, piso] of VIDRO) def(nome, vidroOk ? `color-mix(in srgb, ${sup} ${Math.round(alfaVidro(g, a0, k, piso) * 100)}%, transparent)` : sup);
-      def('--card-solido', sup); def('--chip', sup); def('--vidro-solido', sup);
-    }
     if (Number.isFinite(p.apCantos) && p.apCantos >= 0 && p.apCantos <= 200 && p.apCantos !== 100) {
-      for (const [n, px] of [['xs', 8], ['s', 12], ['m', 16], ['l', 24]]) def(`--raio-${n}`, `${Math.round(px * p.apCantos) / 100}px`);
+      for (const [n, px] of [['xs', 6], ['s', 10], ['m', 14], ['l', 20]]) def(`--raio-${n}`, `${Math.round(px * p.apCantos) / 100}px`);
     }
     if (Object.hasOwn(ESPACOS, p.apDensidade)) [4, 8, 12, 16, 24, 32].forEach((px, i) => def(`--esp-${i + 1}`, `${Math.round(px * ESPACOS[p.apDensidade])}px`));
-    if (Number.isFinite(p.apVidro) && p.apVidro >= 0 && p.apVidro <= 100 && p.apVidro !== 50) {
-      // Uma só intensidade (0 a 100) move opacidade (--vidro-g, lida pelos tokens do CSS), desfoque e saturação; 50 = visual padrão.
-      def('--vidro-g', String(g));
-      def('--vidro-blur', `saturate(${Math.round(100 + g * 140)}%) blur(${Math.round(p.apVidro * .48)}px)`);
-      def('--vidro-blur-leve', `saturate(${Math.round(100 + g * 100)}%) blur(${Math.round(p.apVidro * .28)}px)`);
-    }
     const fonte = FONTES.find(f => f[0] === p.apFonte);
     if (fonte && fonte[2]) def('--fonte', fonte[2]);
   }
-
-  // Pares de texto que ficam abaixo de AA (4,5:1) com as cores de agora. Lê os tokens já resolvidos do tema.
-  function avisosContraste() {
-    const p = App.estado.prefs, ruins = [];
-    const bg = lerToken('--bg'), fg = lerToken('--fg'), fg2 = lerToken('--fg2'), solido = lerToken('--card-solido');
-    if (!bg || !fg || !solido) return ruins;
-    const sup = vidroOk ? mistura(solido, bg, alfaVidro(glassG(p), .68, .6, .3)) : solido; // o vidro deixa passar parte do fundo: cartão, o pior caso
-    const pares = [['texto principal sobre o fundo', fg, bg], ['texto principal sobre a superfície', fg, sup]];
-    if (fg2) pares.push(['texto secundário sobre a superfície', fg2, sup]);
-    if (App.u.hex(p.apCor)) {
-      pares.push(['cor de destaque sobre a superfície', App.u.hex(p.apCor), sup]);
-      const sobre = melhorTexto(App.u.hex(p.apCor));
-      if (sobre) pares.push(['texto sobre a cor de destaque', sobre, App.u.hex(p.apCor)]);
-    }
-    for (const [rotulo, a, b] of pares) { const r = razao(a, b); if (r < 4.5) ruins.push({ rotulo, r }); }
-    return ruins;
-  }
-  App.aparencia = { aplicar: aplicarAparencia, avisos: avisosContraste, chaves: CHAVES_AP, meta: metaFundo };
+  App.aparencia = { aplicar: aplicarAparencia, avisos: () => [], chaves: CHAVES_AP, meta: () => {} };
   aplicarAparencia();
   App.on('mudou', aplicarAparencia);
 
@@ -281,12 +229,12 @@
       const c = cats[nome], n = App.categorias.uso(nome), q = esc(nome);
       const confirma = confirmandoCat === nome ? `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Excluir a categoria “{nome}”?', { nome })}">
         <p><strong>${T('Excluir a categoria “{nome}”?', { nome })}</strong></p>
-        <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')}</p>
+        <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')} ${T('As tarefas não são apagadas.')}</p>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="excluir-sim" data-cat="${q}">${T('Excluir categoria')}</button>
           <button type="button" class="botao" data-cat-acao="excluir-nao" data-cat="${q}">${T('Cancelar')}</button></div></div>` : '';
       return `<li data-cat-linha="${q}"><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
-        <span class="aj-cat-ic" aria-hidden="true">${c.icone ? App.u.iconeHtml(c.icone) : '<i></i>'}</span>
-        <span class="aj-cat-nome">${q}</span><span class="aj-cat-n">${n}</span>
+        ${c.icone ? `<span class="aj-cat-ic" aria-hidden="true">${App.u.iconeHtml(c.icone)}</span>` : ''}
+        <span class="aj-cat-nome"><i class="aj-ponto" aria-hidden="true"></i><span>${q}</span></span><span class="aj-cat-n">${n}</span>
         <span class="aj-cat-acoes">
           <button type="button" class="botao-icone" data-cat-acao="sobe" data-cat="${q}" aria-label="${T('Subir')}: ${q}" title="${T('Subir')}"${i === 0 ? ' disabled' : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 5-5 5 5"/></svg></button>
           <button type="button" class="botao-icone" data-cat-acao="desce" data-cat="${q}" aria-label="${T('Descer')}: ${q}" title="${T('Descer')}"${i === nomes.length - 1 ? ' disabled' : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button>
@@ -294,9 +242,9 @@
           <button type="button" class="botao-icone perigo" data-cat-acao="excluir" data-cat="${q}" aria-label="${T('Excluir')}: ${q}" title="${T('Excluir')}">${icone('lixeira')}</button>
         </span></div>${confirma}</li>`;
     };
-    return `<section class="cartao"><h2>${T('Categorias')}</h2>
-      <p class="subtitulo">${T('Crie, renomeie, mude a cor e o ícone, reordene ou exclua. Vale para todas as janelas.')}</p>
-      ${nomes.length ? `<ul class="aj-cats">${nomes.map(linha).join('')}</ul>` : `<p class="subtitulo">${T('Nenhuma categoria ainda.')}</p>`}
+    return `<section class="aj-grupo"><h2 class="aj-grupo-tit">${T('Categorias')}</h2>
+      ${nomes.length ? `<ul class="aj-lista aj-cats">${nomes.map(linha).join('')}</ul>` : `<div class="aj-lista"><p class="aj-vazio">${T('Nenhuma categoria ainda.')}</p></div>`}
+      <p class="aj-grupo-desc">${T('Crie, renomeie, mude a cor e o ícone, reordene ou exclua. Vale para todas as janelas.')}</p>
       <div class="ajustes-acoes"><button type="button" class="botao" data-cat-acao="nova">${icone('plus')} ${T('Nova categoria')}</button>
         <button type="button" class="botao" data-cat-acao="padrao">${T('Redefinir categorias')}</button></div>
       ${confirmandoPadrao ? blocoRedefinir() : ''}</section>`;
@@ -352,151 +300,85 @@
         <button type="button" class="botao" data-aj="importar-nao">${T('Cancelar')}</button></div></div>`;
   }
 
-  // Campo de cor: o mesmo swatch "Mais cores" das folhas (seletor nativo, sem digitar hexadecimal). Só #rrggbb validado é aplicado.
-  // Sem valor guardado, o swatch mostra a cor do tema (não selecionado) e o texto ao lado diz "Padrão".
-  function campoCor(chave, rotulo, valor) {
-    const h = App.u.hex(App.estado.prefs[chave]);
-    return `<div class="aj-campo"><span id="ap-r-${chave}">${T(rotulo)}</span>
-      <div class="ap-cor">${App.corCampo.maisSwatch(h, valor, `data-ap-cor="${chave}"`, `${App.t('Escolher cor')}: ${App.t(rotulo)}`)}
-        <output class="ap-cor-val" data-ap-val="${chave}" for="ap-r-${chave}">${h ? esc(h) : T('Padrão')}</output></div></div>`;
-  }
-  function faixa(chave, rotulo, min, max, padrao) {
-    const v = Number.isFinite(App.estado.prefs[chave]) ? App.estado.prefs[chave] : padrao;
-    return `<label class="aj-campo"><span>${T(rotulo)}</span><span class="ap-faixa"><input type="range" data-ap-num="${chave}" min="${min}" max="${max}" step="${max === 100 ? 5 : 10}" value="${v}"><output>${v}%</output></span></label>`;
-  }
+  const grupo = (titulo, corpo, desc = '', extra = '') => `<section class="aj-grupo"${extra}>${titulo ? `<h2 class="aj-grupo-tit">${titulo}</h2>` : ''}<div class="aj-lista">${corpo}</div>${desc ? `<p class="aj-grupo-desc">${desc}</p>` : ''}</section>`;
+  const linha = (rotulo, controle, dica = '', tag = 'label') => `<${tag} class="aj-linha"><span class="aj-linha-txt"><span class="aj-rotulo">${rotulo}</span>${dica ? `<span class="aj-dica">${dica}</span>` : ''}</span><span class="aj-ctl">${controle}</span></${tag}>`;
+  const opcao = (nome, valor, rotulo, marcado) => `<label class="aj-linha aj-opcao"><span class="aj-rotulo">${T(rotulo)}</span><input type="radio" class="aj-marca" name="${nome}" value="${valor}"${marcado ? ' checked' : ''}></label>`;
+  const seletor = (attr, opcoes, atual) => `<select class="aj-select" ${attr}>${opcoes.map(([v, txt]) => `<option value="${esc(v)}"${atual === v ? ' selected' : ''}>${esc(txt)}</option>`).join('')}</select>`;
+  const acaoLinha = (rotulo, dica, botao) => linha(rotulo, botao, dica, 'div');
+
   function blocoAparencia() {
-    const e = App.estado, p = e.prefs;
-    const atual = nome => lerToken(nome) || '#ffffff';
+    const p = App.estado.prefs;
     const dens = Object.hasOwn(ESPACOS, p.apDensidade) ? p.apDensidade : 'padrao';
-    return `<section class="cartao"><h2>${T('Aparência')}</h2>
-        <fieldset class="aj-radios"><legend>${T('Tema')}</legend>
-          ${TEMAS.map(([v, rotulo]) => `<label class="aj-radio"><input type="radio" name="aj-tema" value="${v}" ${p.tema === v ? 'checked' : ''}><span>${T(rotulo)}</span></label>`).join('')}
-        </fieldset></section>
-      <section class="cartao"><h2>${T('Personalizar')}</h2>
-        <div class="ap-grade">${campoCor('apCor', 'Cor de destaque', App.u.hex(p.apCor) || atual('--acento'))}${campoCor('apFundo', 'Cor de fundo', App.u.hex(p.apFundo) || atual('--bg'))}
-          ${campoCor('apSuperficie', 'Cor de superfície', App.u.hex(p.apSuperficie) || atual('--card-solido'))}
-          <label class="aj-campo"><span>${T('Fonte')}</span><select data-ap-sel="apFonte">${FONTES.map(([v, nome]) => `<option value="${v}"${(p.apFonte || 'sistema') === v ? ' selected' : ''}>${T(nome)}</option>`).join('')}</select></label>
-          <label class="aj-campo"><span>${T('Densidade')}</span><select data-ap-sel="apDensidade">${[['compacta', 'Compacta'], ['padrao', 'Padrão'], ['ampla', 'Ampla']].map(([v, nome]) => `<option value="${v}"${dens === v ? ' selected' : ''}>${T(nome)}</option>`).join('')}</select></label>
-          ${faixa('apCantos', 'Cantos', 0, 200, 100)}${faixa('apVidro', 'Intensidade do vidro', 0, 100, 50)}
-        </div>
-        <div class="ap-aviso" role="alert" data-ap-aviso hidden></div>
-        <div class="ajustes-acoes"><button type="button" class="botao" data-ap-restaurar>${T('Restaurar padrão')}</button></div></section>`;
-  }
-  function atualizarAviso(raiz) {
-    const box = raiz.querySelector('[data-ap-aviso]');
-    if (!box) return;
-    const ruins = avisosContraste();
-    box.hidden = !ruins.length;
-    box.innerHTML = ruins.length ? `${T('Texto com contraste abaixo de AA (4,5:1):')}<ul>${ruins.map(x => `<li>${T(x.rotulo)}: ${x.r.toFixed(1)}:1</li>`).join('')}</ul>` : '';
+    const cantos = Number.isFinite(p.apCantos) ? p.apCantos : 100;
+    const tema = `<div class="aj-seg" role="radiogroup" aria-label="${T('Tema')}">${TEMAS.map(([v, r]) => `<label class="aj-seg-op"><input type="radio" name="aj-tema" value="${v}"${p.tema === v ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>`;
+    const corpo = `<div class="aj-linha aj-linha-seg"><span class="aj-rotulo">${T('Tema')}</span>${tema}</div>
+      ${linha(T('Densidade'), seletor('data-ap-sel="apDensidade"', [['compacta', App.t('Compacta')], ['padrao', App.t('Padrão')], ['ampla', App.t('Ampla')]], dens))}
+      ${linha(T('Fonte'), seletor('data-ap-sel="apFonte"', FONTES.map(([v, nome]) => [v, App.t(nome)]), p.apFonte || 'sistema'))}
+      <label class="aj-linha"><span class="aj-rotulo">${T('Cantos')}</span><span class="aj-ctl ap-faixa"><input type="range" data-ap-num="apCantos" min="0" max="200" step="10" value="${cantos}"><output>${cantos}%</output></span></label>
+      ${acaoLinha(T('Restaurar padrão'), T('Densidade, fonte e cantos voltam ao original. O tema não muda.'), `<button type="button" class="botao" data-ap-restaurar>${T('Restaurar')}</button>`)}`;
+    return grupo(T('Aparência'), corpo, T('O tema Automático segue o claro ou escuro do seu aparelho.'));
   }
 
   function desenharAjustes(el) {
     const e = App.estado;
     const temCopia = !!App.copiaAnterior();
-    const secoes = SECOES;
-    if (!secoes.some(([id]) => id === secao)) secao = 'conta';
-    // Cada seção é montada à parte: se uma falhar, o resto da página continua.
+    if (!SECOES.some(([id]) => id === secao)) secao = 'conta';
     const painel = (id, montar) => {
       let html;
       try { html = typeof montar === 'function' ? montar() : montar; } catch (err) {
         console.error(err);
-        html = `<section class="cartao"><p class="aviso" role="alert">${esc(App.t('Esta seção falhou: {msg}', { msg: String((err && err.message) || err) }))}</p></section>`;
+        html = `<p class="aviso" role="alert">${esc(App.t('Esta seção falhou: {msg}', { msg: String((err && err.message) || err) }))}</p>`;
       }
       return `<div class="aj-painel" data-painel="${id}"${id === secao ? '' : ' hidden'}>${html}</div>`;
     };
     const atalhos = (App.atalhos && App.atalhos.lista()) || [];
-    el.dataset.ajNivel = secaoAberta ? 'secao' : 'lista'; // celular: lista de seções ou uma seção aberta (no desktop não tem efeito)
+    el.dataset.ajNivel = secaoAberta ? 'secao' : 'lista';
+    const dadosBotoes = () => {
+      if (importacao) return blocoImportacao();
+      const l = [
+        acaoLinha(T('Exportar dados'), T('Baixa um arquivo com tudo. As notas do Vault vão só como texto cifrado.'), `<button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>`),
+        acaoLinha(T('Importar de outro app'), T('Todoist, TickTick, Trello, Google Tasks, CSV ou texto. Só adiciona tarefas.'), `<button type="button" class="botao" data-aj="importar-outro">${T('Importar')}</button>`),
+        acaoLinha(T('Restaurar backup'), T('Troca tudo o que há aqui pelo conteúdo de um arquivo exportado. Você vê as contagens antes de confirmar.'), `<button type="button" class="botao" data-aj="importar">${T('Escolher arquivo')}</button>`)
+      ];
+      if (temCopia) l.push(acaoLinha(T('Restaurar cópia'), T('Volta ao estado guardado antes da última troca de dados.'), `<button type="button" class="botao" data-aj="restaurar-copia">${T('Restaurar')}</button>`));
+      if (!App.contaAtiva) {
+        l.push(confirmando
+          ? `<div class="aj-linha aj-confirma" role="alertdialog" aria-label="${T('Voltar aos dados de exemplo?')}"><span class="aj-linha-txt"><span class="aj-rotulo">${T('Voltar aos dados de exemplo?')}</span><span class="aj-dica">${T('Isto troca tudo o que há aqui pelos dados de exemplo. O estado de agora fica guardado em “Restaurar cópia”.')}</span></span><span class="aj-ctl"><button type="button" class="botao perigo" data-aj="sim">${T('Restaurar exemplo')}</button><button type="button" class="botao" data-aj="nao">${T('Cancelar')}</button></span></div>`
+          : acaoLinha(T('Dados de exemplo'), T('Substitui seus dados pelos de exemplo. A cópia anterior fica guardada.'), `<button type="button" class="botao perigo" data-aj="restaurar">${T('Restaurar exemplo')}</button>`));
+      }
+      return l.join('');
+    };
     el.innerHTML = `
       <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Ajustes')}</h1>
         <p class="subtitulo">${App.u.pl(App.ativos(e.itens).length, 'item', 'itens')} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
-        <button type="button" class="aj-voltar" data-aj-voltar aria-label="${T('Ajustes')}"><span aria-hidden="true">‹</span><span>${T('Ajustes')}</span></button>
-        <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${secoes.map(([id, nome]) =>
-          `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}><span class="aj-menu-ic" aria-hidden="true">${icone(ICONE_SECAO[id])}</span><span>${T(nome)}</span></button>`).join('')}</nav>
+        <button type="button" class="aj-voltar" data-aj-voltar aria-label="${T('Ajustes')}"><span class="aj-voltar-seta" aria-hidden="true"></span><span>${T('Ajustes')}</span></button>
+        <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${SECOES.map(([id, nome]) =>
+          `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}><span class="aj-menu-ic" aria-hidden="true">${icone(ICONE_SECAO[id])}</span><span class="aj-menu-nome">${T(nome)}</span></button>`).join('')}</nav>
         <div class="aj-paineis">
-          ${painel('conta', () => `${App.contaAtiva ? '<section class="cartao" data-aj-conta></section>' : ''}
-            <section class="cartao">
-              <h2>${T('Perfil')}</h2>
-              ${App.contaAtiva ? '' : `<p class="subtitulo">${T('Sem conta: seus dados ficam só neste navegador.')}</p>`}
-              <label class="aj-campo">${T('Seu nome')}
-                <input type="text" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60"></label>
-            </section>`)}
+          ${painel('conta', () => `${App.contaAtiva ? '<section class="aj-grupo" data-aj-conta></section>' : ''}
+            ${grupo(T('Perfil'), linha(T('Seu nome'), `<input type="text" class="aj-texto" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60">`), App.contaAtiva ? '' : T('Sem conta: seus dados ficam só neste navegador.'))}`)}
           ${painel('aparencia', () => blocoAparencia())}
           ${painel('categorias', () => blocoCategorias())}
-          ${painel('workspace', () => `<section class="cartao">
-              <h2>${T('Ao trocar de janela')}</h2>
-              <fieldset class="aj-radios">
-                <legend class="visually-hidden">${T('Ao trocar de janela')}</legend>
-                <label class="aj-radio"><input type="radio" name="aj-troca" value="manter" ${e.prefs.trocarLista === 'lista' ? '' : 'checked'}><span>${T('Manter a visualização atual')}</span></label>
-                <label class="aj-radio"><input type="radio" name="aj-troca" value="lista" ${e.prefs.trocarLista === 'lista' ? 'checked' : ''}><span>${T('Sempre abrir em Lista')}</span></label>
-              </fieldset>
-            </section>
-            <section class="cartao">
-              <h2>${T('Barra lateral')}</h2>
-              <fieldset class="aj-radios">
-                <legend class="visually-hidden">${T('Barra lateral')}</legend>
-                <label class="aj-radio"><input type="radio" name="aj-barra" value="flexivel" ${e.prefs.barraLateral === 'fixa' ? '' : 'checked'}><span>${T('Flexível: aparece ao chegar na borda')}</span></label>
-                <label class="aj-radio"><input type="radio" name="aj-barra" value="fixa" ${e.prefs.barraLateral === 'fixa' ? 'checked' : ''}><span>${T('Fixa: sempre visível')}</span></label>
-              </fieldset>
-            </section>
-            <section class="cartao">
-              <h2>${T('Travas do workspace')}</h2>
-              <p class="subtitulo">${T('Cada janela tem as suas travas.')}</p>
-              <div class="aj-travas" role="group" aria-label="${T('Travas por área')}">${App.travas.escopos().map(a => `
-                <div class="aj-trava-linha"><span class="aj-trava-nome">${esc(a.nome)}</span>${a.aplica.map(k =>
-    `<label class="aj-radio"><input type="checkbox" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}><span>${T(k === 'layout' ? 'Travar layout' : 'Travar cards')}</span></label>`).join('')}</div>`).join('')}
-              </div>
-            </section>`)}
-          ${painel('tarefas', () => `<section class="cartao">
-              <h2>${T('Tarefas e lembretes')}</h2>
-              <label class="aj-campo">${T('Onde criar')}
-                <select data-aj-novo="destinoNovo">${DESTINOS.map(([v, rotulo]) => `<option value="${v}"${e.prefs.destinoNovo === v ? ' selected' : ''}>${T(rotulo)}</option>`).join('')}</select></label>
-              <label class="aj-campo">${T('Horário padrão')}
-                <input type="time" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}"></label>
-              <label class="aj-campo">${T('Aviso de lembrete')}
-                <select data-aj-novo="lembreteModo">${MODOS_LEMBRETE.map(([v, rotulo]) => `<option value="${v}"${e.prefs.lembreteModo === v ? ' selected' : ''}>${T(rotulo)}</option>`).join('')}</select></label>
-            </section>`)}
-          ${painel('atalhos', () => `<section class="cartao">
-              <h2>${T('Atalhos de teclado')}</h2>
-              <p class="subtitulo">${T('Os atalhos não funcionam enquanto você digita num campo.')}</p>
-              <dl class="aj-atalhos">${atalhos.map(([tecla, desc]) => `<dt><kbd class="tecla">${esc(tecla)}</kbd></dt><dd>${T(desc)}</dd>`).join('')}</dl>
-            </section>`)}
-          ${painel('idioma', () => `<section class="cartao">
-              <h2>${T('Idioma e região')}</h2>
-              ${camposRegiao().map(([pref, rotulo, opcoes]) => `<label class="aj-campo">${T(rotulo)}
-                <select data-aj-pref="${pref}">${opcoes.map(([v, txt]) => `<option value="${v}"${e.prefs[pref] === v ? ' selected' : ''}>${esc(txt)}</option>`).join('')}</select></label>`).join('')}
-            </section>`)}
-          ${painel('dados', () => `<section class="cartao">
-              <h2>${T('Dados')}</h2>
-              <p class="subtitulo">${T(App.contaAtiva ? 'Seus dados ficam neste navegador e sincronizam com a sua conta. Restaurar um backup substitui tudo, em todos os seus aparelhos.' : 'Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')}</p>
-              ${importacao ? blocoImportacao() : `<div class="ajustes-acoes">
-                <button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>
-                <button type="button" class="botao" data-aj="importar-outro">${T('Importar de outro app')}</button>
-                <button type="button" class="botao" data-aj="importar">${T('Restaurar backup')}</button>
-                ${temCopia ? `<button type="button" class="botao" data-aj="restaurar-copia">${T('Restaurar cópia')}</button>` : ''}
-                ${App.contaAtiva ? '' : confirmando
-                  ? `<span class="confirma">${T('Voltar aos dados de exemplo?')} <button type="button" class="botao perigo" data-aj="sim">${T('Restaurar')}</button><button type="button" class="botao" data-aj="nao">${T('Cancelar')}</button></span>`
-                  : `<button type="button" class="botao perigo" data-aj="restaurar">${T('Restaurar exemplo')}</button>`}
-              </div>`}
-              <input type="file" accept="application/json,.json" hidden data-aj-arquivo>
-              <p class="aviso" role="status" data-aj-msg></p>
-              <p class="subtitulo">${T('As notas do Vault entram no arquivo exportado só como texto cifrado: sem a senha, ninguém as lê.')}</p>
-            </section>`)}
-          ${painel('vault', () => `<section class="cartao">
-              <h2>${T('Vault')}</h2>
-              <p class="subtitulo">${T('O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.')} ${T('Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.')}</p>
-              <label class="aj-campo">${T('Travar depois de')}
-                <select data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${m === 0 ? T('Imediatamente') : T('{n} min', { n: m })}</option>`).join('')}</select></label>
-            </section>`)}
-          ${painel('gcal', '<section class="cartao" data-aj-gcal></section>')}
-          ${painel('legal', () => `<section class="cartao">
-              <h2>${T('Legal')}</h2>
-              <ul class="aj-links">
-                <li><a href="termos.html" target="_blank" rel="noopener noreferrer">${T('Termos de Uso')}</a></li>
-                <li><a href="privacidade.html" target="_blank" rel="noopener noreferrer">${T('Política de Privacidade')}</a></li>
-              </ul>
-              <p class="subtitulo">${T('Abre em outra aba.')}</p>
-            </section>`)}
+          ${painel('workspace', () => `${grupo(T('Ao trocar de janela'), opcao('aj-troca', 'manter', 'Manter a visualização atual', e.prefs.trocarLista !== 'lista') + opcao('aj-troca', 'lista', 'Sempre abrir em Lista', e.prefs.trocarLista === 'lista'))}
+            ${App.travas.escopos().map(a => grupo(esc(a.nome), a.aplica.map(k =>
+              linha(T(k === 'layout' ? 'Travar layout' : 'Travar cards'), `<input type="checkbox" class="chave" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}>`)).join(''))).join('')}
+            <p class="aj-grupo-desc aj-solta">${T('Cada janela tem as suas travas.')}</p>`)}
+          ${painel('tarefas', () => grupo(T('Tarefas e lembretes'),
+              linha(T('Onde criar'), seletor('data-aj-novo="destinoNovo"', DESTINOS.map(([v, r]) => [v, App.t(r)]), e.prefs.destinoNovo)) +
+              linha(T('Horário padrão'), `<input type="time" class="aj-texto aj-hora" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}">`) +
+              linha(T('Aviso de lembrete'), seletor('data-aj-novo="lembreteModo"', MODOS_LEMBRETE.map(([v, r]) => [v, App.t(r)]), e.prefs.lembreteModo))))}
+          ${painel('atalhos', () => grupo(T('Atalhos de teclado'), atalhos.map(([tecla, desc]) => `<div class="aj-linha"><span class="aj-rotulo">${T(desc)}</span><span class="aj-ctl"><kbd class="tecla">${esc(tecla)}</kbd></span></div>`).join(''), T('Os atalhos não funcionam enquanto você digita num campo.')))}
+          ${painel('idioma', () => grupo(T('Idioma e região'), camposRegiao().map(([pref, rotulo, opcoes]) =>
+              linha(T(rotulo), seletor(`data-aj-pref="${pref}"`, opcoes, e.prefs[pref]))).join('')))}
+          ${painel('dados', () => grupo(T('Dados'), `${dadosBotoes()}<input type="file" accept="application/json,.json" hidden data-aj-arquivo>`,
+              T(App.contaAtiva ? 'Seus dados ficam neste navegador e sincronizam com a sua conta. Restaurar um backup substitui tudo, em todos os seus aparelhos.' : 'Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')) + `<p class="aviso" role="status" data-aj-msg></p>`)}
+          ${painel('vault', () => grupo(T('Vault'), linha(T('Travar depois de'), `<select class="aj-select" data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${m === 0 ? T('Imediatamente') : T('{n} min', { n: m })}</option>`).join('')}</select>`),
+              `${T('O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.')} ${T('Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.')}`))}
+          ${painel('gcal', '<section class="aj-grupo aj-livre" data-aj-gcal></section>')}
+          ${painel('legal', () => grupo(T('Legal'),
+              `<a class="aj-linha aj-link" href="termos.html" target="_blank" rel="noopener noreferrer"><span class="aj-rotulo">${T('Termos de Uso')}</span><span class="aj-ext" aria-hidden="true"></span></a>
+               <a class="aj-linha aj-link" href="privacidade.html" target="_blank" rel="noopener noreferrer"><span class="aj-rotulo">${T('Política de Privacidade')}</span><span class="aj-ext" aria-hidden="true"></span></a>`, T('Abre em outra aba.')))}
         </div>
       </div>`;
     const falhou = (alvo, err) => {
@@ -507,7 +389,6 @@
     if (conta) { try { App.conta.montarAjustes(conta); } catch (err) { falhou(conta, err); } }
     const gc = el.querySelector('[data-aj-gcal]');
     if (gc && App.gcal) { try { App.gcal.montarAjustes(gc); } catch (err) { falhou(gc, err); } }
-    try { atualizarAviso(el); } catch (err) { console.error(err); }
   }
 
   App.registrarVisao('ajustes', {
@@ -554,7 +435,7 @@
           return;
         }
         if (ev.target.closest('[data-ap-restaurar]')) {
-          for (const k of CHAVES_AP) delete App.estado.prefs[k];
+          for (const k of [...CHAVES_AP, ...CHAVES_ANTIGAS]) delete App.estado.prefs[k];
           App.salvar();
           aplicarAparencia();
           redesenhar();
@@ -629,27 +510,19 @@
       raiz.addEventListener('input', ev => {
         const t = ev.target;
         const p = App.estado.prefs;
-        if (t.matches('[data-ap-cor]')) {
-          const k = t.dataset.apCor, h = App.u.hex(t.value);
-          if (!h) return;
-          p[k] = h;
-          raiz.querySelector(`[data-ap-val="${k}"]`).textContent = h;
-          const sw = t.closest('.sw-mais');
-          sw.style.setProperty('--c', h); sw.classList.add('on');
-        } else if (t.matches('[data-ap-num]')) {
+        if (t.matches('[data-ap-num]')) {
           const k = t.dataset.apNum, n = Number(t.value);
           if (!Number.isFinite(n)) return;
           p[k] = n;
           t.parentElement.querySelector('output').textContent = n + '%';
         } else return;
         aplicarAparencia();
-        atualizarAviso(raiz);
         salvarDepois();
       });
 
       raiz.addEventListener('change', async ev => {
         const t = ev.target;
-        if (t.matches('[data-ap-cor], [data-ap-num]')) { App.salvar(); atualizarAviso(raiz); return; }
+        if (t.matches('[data-ap-num]')) { App.salvar(); return; }
         if (t.matches('[data-ap-sel]')) {
           const k = t.dataset.apSel, v = t.value;
           if (k === 'apFonte') { if (v === 'sistema') delete App.estado.prefs[k]; else if (FONTES.some(f => f[0] === v)) App.estado.prefs[k] = v; }
@@ -669,15 +542,9 @@
           App.salvar();
           return;
         }
-        if (t.matches('input[name="aj-barra"]')) {
-          App.estado.prefs.barraLateral = t.value === 'fixa' ? 'fixa' : 'flexivel';
-          App.salvar(); // app.js aplica a classe ao ouvir 'mudou'
-          return;
-        }
         if (t.matches('input[name="aj-tema"]')) {
           App.estado.prefs.tema = t.value;
           App.salvar();
-          atualizarAviso(raiz);
           return;
         }
         if (t.matches('[data-aj-vault]')) {
@@ -718,11 +585,5 @@
         t.value = '';
       });
     }
-  });
-
-  // O tema mudou (auto acompanha o sistema): o aviso de contraste da página aberta acompanha.
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    const v = document.querySelector('.ajustes');
-    if (v) atualizarAviso(v.parentElement);
   });
 })();
