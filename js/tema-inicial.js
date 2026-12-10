@@ -1,8 +1,10 @@
 // Aplica o tema antes da primeira pintura. js/app.js reusa window.aplicarTema (App ainda não existe aqui).
 // As cores de theme-color repetem --bg de css/base.css nos dois temas.
 (function () {
-  // Defesa contra clickjacking (sem cabeçalho HTTP frame-ancestors no host atual): dentro de um quadro de outro site, o app some, tenta sair
-  // dele e para de carregar os scripts seguintes. O host futuro deve mandar Content-Security-Policy: frame-ancestors 'none' (ver SEGURANCA.md).
+  if (/\.pages\.dev$/.test(location.hostname)) {
+    location.replace('https://notes.emanon.com.br' + location.pathname + location.search + location.hash);
+    return;
+  }
   if (window.top !== window.self) {
     document.documentElement.style.display = 'none';
     try { window.top.location = window.self.location; } catch (err) { /* o navegador pode recusar navegar o topo */ }

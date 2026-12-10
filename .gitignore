@@ -8,3 +8,5 @@ dados.local.js
 supabase/.temp/
 supabase/.branches/
 dist/
+
+.wrangler/
