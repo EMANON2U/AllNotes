@@ -7,13 +7,15 @@
 
   const MAIS = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>';
   const ALCA = icone('alca');
+  const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3 6-6.5"/></svg>';
+  const BANDEIRA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V3.5M5 4h9l-2 3.2 2 3.3H5"/></svg>';
   const PALETA =['blue', 'purple', 'pink', 'orange', 'yellow', 'teal', 'indigo', 'red'];
   const MARGEM = 8; // margin-bottom de .kb-cartao e .kb-fantasma em kanban.css
 
   Object.assign(App.I18N.en, {
     'Kanban': 'Kanban', 'Lista': 'List', 'Grade': 'Grid', 'Visão': 'View', 'Quadro': 'Board',
     'Nova coluna': 'New column', 'Renomear': 'Rename', 'Mover para a esquerda': 'Move left', 'Mover para a direita': 'Move right',
-    'Remover': 'Remove', 'Nenhum cartão': 'No cards', 'Tarefas que estão só na Lista não aparecem aqui.': 'Tasks that are only in the List do not show here.','Novo cartão em {nome}': 'New card in {nome}',
+    'Remover': 'Remove', 'Nenhum cartão': 'No cards', 'Adicionar cartão': 'Add card', 'Novo cartão em {nome}': 'New card in {nome}',
     'Opções da coluna {nome}': '{nome} column options', 'Nome da coluna': 'Column name', '1 cartão': '1 card', '{n} cartões': '{n} cards',
     'Remover coluna': 'Remove column', '1 cartão será movido para:': '1 card will be moved to:', '{n} cartões serão movidos para:': '{n} cards will be moved to:',
     'Coluna removida': 'Column removed', 'Desfazer': 'Undo', 'Prioridade alta': 'High priority', 'Mover cartão para': 'Move card to',
@@ -146,19 +148,24 @@
   }
 
   // ---------- Desenho ----------
-  function cartao(j, x) {
+  function cartao(j, x, recem) {
     const e = App.estado;
-    const comum = `class="kb-cartao${x.feito ? ' feita' : ''}" role="button" tabindex="0" data-id="${esc(x.id)}" data-foco="k:${esc(x.id)}" aria-describedby="kb-dica"`;
+    const comum = `class="kb-cartao${x.feito ? ' feita' : ''}${recem ? ' recem' : ''}" role="button" tabindex="0" data-id="${esc(x.id)}" data-foco="k:${esc(x.id)}" aria-describedby="kb-dica"`;
+    const grip = `<span class="kb-grip" aria-hidden="true">${ALCA}</span>`;
     if (ehProjetos(j)) {
       const pr = App.projetos.progresso(x);
       return `<div ${comum} style="--c:${cv(x.cor)}">
-        <div class="kb-titulo"><i class="kb-ponto" aria-hidden="true"></i>${esc(x.nome)}</div>
-        ${pr.total ? `<div class="kb-meta"><span class="kb-sub">${icone('check')}${pr.feitas}/${pr.total}</span></div>` : ''}
+        ${grip}
+        <div class="kb-txt">
+          <div class="kb-titulo">${esc(x.nome)}</div>
+          ${pr.total ? `<div class="kb-meta"><span class="kb-sub">${icone('check')}${pr.feitas}/${pr.total}</span></div>` : ''}
+        </div>
       </div>`;
     }
     const subs = x.subtarefas || [];
     const cat = x.categoria && App.u.tem(e.categorias, x.categoria) ? e.categorias[x.categoria] : null;
     const meta = [];
+    if (x.prioridade === 'alta' && !x.feito) meta.push(`<span class="prio">${BANDEIRA}${T('Alta')}<span class="visually-hidden"> ${T('Prioridade alta')}</span></span>`);
     const rotulo = App.u.rotuloQuando(x);
     if (rotulo) {
       const d = x.data ? dias(x.data) : 1;
@@ -166,14 +173,18 @@
     }
     if (x.prazo) meta.push(App.u.etiquetaPrazo(x));
     if (subs.length) meta.push(`<span class="kb-sub">${icone('check')}${subs.filter(s => s.feito).length}/${subs.length}</span>`);
-    if (x.categoria) meta.push(`<span class="kb-cat" style="--c:${cv(cat ? cat.cor : 'gray')}" title="${esc(x.categoria)}"><i aria-hidden="true"></i><span class="visually-hidden">${esc(x.categoria)}</span></span>`);
+    if (x.categoria) meta.push(`<span class="kb-cat" style="--c:${cv(cat ? cat.cor : 'gray')}"><i aria-hidden="true"></i><span class="kb-cat-nome">${esc(x.categoria)}</span></span>`);
     return `<div ${comum}>
-      <div class="kb-titulo">${x.prioridade === 'alta' && !x.feito ? `<span class="bang" title="${T('Prioridade alta')}" aria-label="${T('Prioridade alta')}">!!!</span>` : ''}${esc(x.titulo)}</div>
-      ${meta.length ? `<div class="kb-meta">${meta.join('')}</div>` : ''}
+      ${grip}
+      <span class="check-c" aria-hidden="true">${CHECK}</span>
+      <div class="kb-txt">
+        <div class="kb-titulo">${esc(x.titulo)}</div>
+        ${meta.length ? `<div class="kb-meta">${meta.join('')}</div>` : ''}
+      </div>
     </div>`;
   }
 
-  function colunaHtml(j, c, n, st, its, total) {
+  function colunaHtml(j, c, n, st, its, total, recentes) {
     const id = esc(c.id), nomeTxt = nomeCol(j, c), nome = esc(nomeTxt), ultima = n === j.colunas.length - 1, unica = j.colunas.length === 1 || ultimaConcluida(j, c);
     const titulo = st.renomeando === c.id
       ? `<input class="kb-renome" data-col="${id}" data-foco="r:${id}" value="${nome}" maxlength="60" aria-label="${T('Nome da coluna')}" autocomplete="off">`
@@ -213,7 +224,7 @@
         </span>
       </header>
       ${confirma}
-      <div class="kb-lista" data-col="${id}" role="group" aria-label="${nome}">${its.length ? its.map(x => cartao(j, x)).join('') : `<div class="kb-vazio">${icone('kanban')}<p class="vazio-tit">${T('Nenhum cartão')}</p><p class="vazio-txt">${T('Tarefas que estão só na Lista não aparecem aqui.')}</p></div>`}</div>
+      <div class="kb-lista" data-col="${id}" role="group" aria-label="${nome}">${its.length ? its.map(x => cartao(j, x, recentes.has(x.id))).join('') : `<div class="kb-vazio"><p>${T('Nenhum cartão')}</p>${c.concluida ? '' : `<button type="button" class="link" data-acao="novo" data-col="${id}">${T('Adicionar cartão')}</button>`}</div>`}</div>
     </section>`;
   }
 
@@ -239,6 +250,9 @@
     });
 
     const proj = ehProjetos(j);
+    const feitosAgora = new Set(proj ? [] : todos.filter(x => x.feito).map(x => x.id));
+    const recentes = new Set(ctx.feitos && !reduzMovimento() ? [...feitosAgora].filter(id => !ctx.feitos.has(id)) : []);
+    ctx.feitos = feitosAgora;
     const quadro0 = conteudo.querySelector('.kb-quadro');
     const esq = quadro0 ? quadro0.scrollLeft : 0;
     const topos = {};
@@ -268,7 +282,7 @@
         </div>
       </div>
       <div class="kb-quadro" role="group" aria-label="${T('Quadro')}">
-        ${j.colunas.map((c, n) => colunaHtml(j, c, n, st, ordenados(j, porCol.get(c.id)), totais.get(c.id))).join('')}
+        ${j.colunas.map((c, n) => colunaHtml(j, c, n, st, ordenados(j, porCol.get(c.id)), totais.get(c.id), recentes)).join('')}
         <div class="kb-nova"><button type="button" class="kb-nova-btn" data-acao="nova-col" data-foco="n:">${icone('plus')}<span>${T('Nova coluna')}</span></button></div>
       </div>`;
 

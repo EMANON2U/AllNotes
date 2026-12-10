@@ -3,8 +3,15 @@
   'use strict';
   const { esc, icone, dias, hoje, iso, faixa, cv, norm, pl, T, reduzMovimento, alfa, pesoPrioridade: peso } = App.u;
 
+  Object.assign(App.I18N.en, {
+    'Crie a primeira tarefa para ver o seu dia aqui.': 'Create your first task to see your day here.'
+  });
+
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
   const ALCA = icone('alca');
+  const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3 6-6.5"/></svg>';
+  const BANDEIRA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V3.5M5 4h9l-2 3.2 2 3.3H5"/></svg>';
+  const TEMPO_FEITO = 520;
   const FILTROS = [
     { id: 'todas', nome: 'Todas', f: () => true },
     { id: 'hoje', nome: 'Hoje', f: i => !i.feito && i.data && dias(i.data) === 0 },
@@ -76,17 +83,20 @@
     const e = App.estado;
     const subs = i.subtarefas || [];
     let quando = '';
-    const rotulo = App.u.rotuloQuando(i, i.data && !i.feito ? i.lembrete : null); // tarefa sem hora continua mostrando o lembrete
+    const rotulo = App.u.rotuloQuando(i, i.data && !i.feito ? i.lembrete : null);
     if (rotulo) {
       const d = i.data ? dias(i.data) : 1;
       quando = `<span class="quando ${i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${esc(rotulo)}</span>`;
     }
     const prazo = App.u.etiquetaPrazo(i);
     const cat = i.categoria && App.u.tem(e.categorias, i.categoria) ? e.categorias[i.categoria] : null;
-    const metaDe = () => { // só a linha aberta mostra a meta
+    const prio = i.prioridade === 'alta' && !i.feito ? `<span class="prio">${BANDEIRA}${T('Alta')}<span class="visually-hidden"> ${T('Prioridade alta')}</span></span>` : '';
+    const catHtml = i.categoria ? `<span class="cat"><i aria-hidden="true"></i><span class="cat-nome">${esc(i.categoria)}</span></span>` : '';
+    const metaDe = () => {
       const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
       const col = i.noKanban && j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
-      const meta = i.categoria ? [`<span class="cat"><i></i>${esc(i.categoria)}${i.subcategoria ? ' · ' + esc(i.subcategoria) : ''}</span>`] : [];
+      const meta = [];
+      if (i.subcategoria) meta.push(`<span>${esc(i.subcategoria)}</span>`);
       if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
       if (i.pago) meta.push(`<span>${T('Pago')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
       if (proj) meta.push(`<span>${T('Projeto: {nome}', { nome: proj.nome })}</span>`);
@@ -94,18 +104,19 @@
       if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
       return meta.join('');
     };
-    return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${esc(i.id)}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(cat ? cat.cor : j.cor)}">
+    const extras = aberta ? metaDe() : '';
+    return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${esc(i.id)}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(cat ? cat.cor : 'gray')}">
       ${ordenavel ? `<span class="alca" data-alca title="${T('Arraste para reordenar')}">${ALCA}</span>` : ''}
-      <button type="button" class="check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
+      <button type="button" class="check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}"><span class="check-c">${CHECK}</span></button>
       <div class="corpo">
         <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${esc(i.id)}" aria-expanded="${aberta}">
-          <div class="titulo">${i.prioridade === 'alta' && !i.feito ? `<span class="bang" title="${T('Prioridade alta')}" aria-label="${T('Prioridade alta')}">!!!</span>` : ''}${esc(i.titulo)}</div>
-          ${quando || prazo ? `<div class="quando-linha">${quando}${prazo}</div>` : ''}
+          <span class="titulo">${esc(i.titulo)}</span>
+          ${prio || quando || prazo || catHtml ? `<span class="quieto">${prio}${quando}${prazo}${catHtml}</span>` : ''}
         </div>
         ${aberta ? `<div class="detalhes">
-          <div class="meta">${metaDe()}</div>
+          ${extras ? `<div class="meta">${extras}</div>` : ''}
           ${i.notas ? `<div class="notas md">${App.md.html(i.notas)}</div>` : ''}
-          ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}" data-acao="sub" data-n="${n}" aria-pressed="${!!s.feito}"><span class="mini">${icone('check')}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
+          ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}" data-acao="sub" data-n="${n}" aria-pressed="${!!s.feito}"><span class="mini">${CHECK}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
           <div class="acoes">
             <button type="button" class="link" data-acao="editar">${T('Editar')}</button>
             <button type="button" class="link" data-acao="amanha">${T('Mover para amanhã')}</button>
@@ -136,7 +147,7 @@
       }
       return h;
     }).join('');
-    return `<aside class="painel cartao" aria-label="${T('Categorias')}"><h2>${T('Categorias')}</h2><div class="lista-cats">${itens}</div></aside>`;
+    return `<aside class="painel" aria-label="${T('Categorias')}"><h2>${T('Categorias')}</h2><div class="lista-cats">${itens}</div></aside>`;
   }
 
   function desenhar() {
@@ -179,15 +190,15 @@
               <button type="button" class="link" data-acao="reabrir-todas" data-foco="a:reabrir">${T('Reabrir todas')}</button></span>`;
       }
       corpo += `<section class="grupo-lista"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${T(nome)}<span class="c">${its.length}</span>${acoes}</h3>
-        <ul class="cartao linhas"${ordenavel ? ' data-ord-lista' : ''}>${its.map(i => linha(i, j, st.abertas.has(i.id), ordenavel)).join('')}</ul></section>`;
+        <ul class="linhas"${ordenavel ? ' data-ord-lista' : ''}>${its.map(i => linha(i, j, st.abertas.has(i.id), ordenavel)).join('')}</ul></section>`;
     }
     atual.feitas = grupos.get('Concluídas');
     if (!atual.feitas.length) st.confirmaApagar = false;
     if (!lista.length) {
       if (st.filtro !== 'todas' || st.cat || App.busca) {
         const onde = st.filtro !== 'todas' ? App.t(filtro.nome) : st.cat ? (st.sub || st.cat) : App.t('busca');
-        corpo = `<div class="vazio">${icone('lista')}<p class="vazio-tit">${T('Nada em {onde}', { onde })}</p><p class="vazio-txt"><button type="button" class="link" data-acao="limpar" data-foco="v:limpar">${T('Limpar filtros')}</button></p></div>`;
-      } else corpo = `<div class="vazio">${icone('lista')}<p class="vazio-tit">${T('Nenhuma tarefa')}</p><p class="vazio-txt">${T('Nada por aqui. Use o + para criar uma tarefa.')}</p></div>`;
+        corpo = `<div class="vazio"><p class="vazio-tit">${T('Nada em {onde}', { onde })}</p><button type="button" class="botao" data-acao="limpar" data-foco="v:limpar">${T('Limpar filtros')}</button></div>`;
+      } else corpo = `<div class="vazio"><p class="vazio-tit">${T('Crie a primeira tarefa para ver o seu dia aqui.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Nova tarefa')}</button></div>`;
     }
 
     const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
@@ -233,6 +244,16 @@
     desenhar();
   }
   document.addEventListener('click', ev => { if (!ev.ordMenu && atual && atual.raiz.isConnected) fecharMenu(false); });
+
+  function segurar() {
+    const ctx = atual;
+    ctx.seguro = true;
+    clearTimeout(ctx.espera);
+    ctx.espera = setTimeout(() => {
+      ctx.seguro = false;
+      if (atual === ctx && ctx.raiz.isConnected) desenhar();
+    }, TEMPO_FEITO);
+  }
 
   const feitasVisiveis = () => (atual.feitas || []).filter(i => i.feito && !i.excluidoEm);
 
@@ -349,6 +370,7 @@
       else { st.cat = cat; st.sub = sub || null; }
       return desenhar();
     }
+    if (acao === 'novo') return App.abrirItem(null, { ...App.opcNovo(j.id), noLista: true, noKanban: false });
     if (acao === 'ord-menu') { ev.ordMenu = true; st.menuSd = !st.menuSd; st.focarMenu = st.menuSd; return desenhar(); }
     if (acao === 'ord-sd') { ev.ordMenu = true; st.menuSd = false; st.focarBtn = true; if (ORDENS_SD.some(o => o.id === el.dataset.ord)) return App.janelas.atualizar(j.id, { ordemSemData: el.dataset.ord }); return desenhar(); }
     if (acao === 'editar-janela') return App.abrirJanela(j);
@@ -373,6 +395,7 @@
     if (!item) return;
     if (acao === 'toggle') {
       const id = item.id, concluindo = !item.feito;
+      if (concluindo && li && !reduzMovimento()) { li.classList.add('feita'); segurar(); }
       App.itens.concluir(id, concluindo);
       if (concluindo) App.toast(App.t('Concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.concluir(id, false) } });
       return;
@@ -412,5 +435,5 @@
       desenhar();
     }
   });
-  App.on('mudou', () => { if (atual && atual.raiz.isConnected && !atual.reordenando) desenhar(); });
+  App.on('mudou', () => { if (atual && atual.raiz.isConnected && !atual.reordenando && !atual.seguro) desenhar(); });
 })();

@@ -7,7 +7,7 @@
   --card: #fdfcfa; --card2: rgba(29, 27, 24, .05); --card-hover: #f4f1eb; --card-forte: #fdfcfa; --card-solido: #fdfcfa; --chip: #fdfcfa;
   --fg: #1d1b18; --fg2: #57524a; --fg3: #756f66; --linha: rgba(29, 27, 24, .09); --contorno: #8a847a;
   --tinta: #1d1b18; --tinta-hover: #3a3731; --sobre-tinta: #ffffff;
-  --acento: #2d5a4c; --acento-suave: rgba(45, 90, 76, .10); --acento-texto: #2d5a4c; --acento-rail: #2d5a4c;
+  --acento-no-escuro: #8cc7b1; --acento: #2d5a4c; --acento-suave: rgba(45, 90, 76, .10); --acento-texto: #2d5a4c; --acento-rail: #2d5a4c;
   --sobre-acento: #ffffff; --sobre-rail: #ffffff; --sobre-c: #ffffff; --realce: rgba(45, 90, 76, .06);
   --selecao: rgba(45, 90, 76, .2); --rolagem: rgba(29, 27, 24, .25);
   --erro: #b42318; --alerta: #8a5a00; --dinheiro: #1f7a4d;
@@ -232,7 +232,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
   padding: 10px 18px; border-radius: var(--raio-m); transition: opacity var(--dur-saida) var(--ease), transform var(--dur-saida) var(--ease), visibility 0s var(--dur-saida); max-width: calc(100vw - 32px);
 }
 .toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
-.toast button { border: 0; background: none; color: var(--acento-rail); font-weight: 500; padding: 0; }
+.toast button { border: 0; background: none; color: var(--acento-no-escuro); font-weight: 500; padding: 0; }
 
 /* ---------- Lista ---------- */
 .duas-colunas { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--esp-5); align-items: start; }

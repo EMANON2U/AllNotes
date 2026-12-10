@@ -3,7 +3,7 @@
   'use strict';
   const { esc, icone, cv, pastel, pl, T } = App.u;
   const fmt = s => App.u.fmtData(s);
-  Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks' });
+  Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Crie o primeiro projeto para acompanhar as etapas.': 'Create your first project to track its steps.' });
   let atual = null;
   const filtros = Object.create(null); // coluna escolhida por janela ('' = todos)
 
@@ -11,17 +11,12 @@
     const col = j.colunas.find(c => c.id === p.coluna);
     const pr = App.projetos.progresso(p);
     return `<button type="button" class="cartao-projeto" data-id="${esc(p.id)}" style="--c:${cv(p.cor)}">
-      <span class="miniatura" style="background:${pastel(p.cor)}">
-        <span class="etiqueta">${esc(col ? App.u.nomeColuna(j, col) : '')}</span>
-        <span class="chip">${App.u.iconeHtml(j.icone)}</span>
-      </span>
-      <span class="info">
-        <span class="nome">${esc(p.nome)}</span>
-        ${p.descricao ? `<span class="desc">${esc(p.descricao)}</span>` : ''}
-        <span class="progresso">${pr.total
-          ? `<span class="barra"><b style="width:${pr.pct}%"></b></span><span>${pr.feitas}/${pr.total}</span>`
-          : `<span>${T('Sem etapas')}</span>`}</span>
-      </span>
+      <span class="proj-col"><i aria-hidden="true"></i>${esc(col ? App.u.nomeColuna(j, col) : '')}</span>
+      <span class="nome">${esc(p.nome)}</span>
+      ${p.descricao ? `<span class="desc">${esc(p.descricao)}</span>` : ''}
+      <span class="progresso">${pr.total
+        ? `<span class="barra" aria-hidden="true"><b style="width:${pr.pct}%"></b></span><span>${pr.feitas}/${pr.total}</span>`
+        : `<span>${T('Sem etapas')}</span>`}</span>
     </button>`;
   }
 
@@ -60,11 +55,11 @@
           ${j.colunas.map(c => `<button type="button" class="pilula ${fil === c.id ? 'on' : ''}" data-acao="filtro" data-f="${esc(c.id)}" data-foco="p:${esc(c.id)}" aria-pressed="${fil === c.id}">${esc(App.u.nomeColuna(j, c))}<span class="n">${buscados.filter(p => p.coluna === c.id).length}</span></button>`).join('')}
         </div>
       </div>
-      <div class="grade-projetos">
+      ${todos.length ? `<div class="grade-projetos">
         ${lista.map(p => cartao(p, j)).join('')}
         <button type="button" class="cartao-projeto novo" data-acao="novo">${icone('plus')}<span>${T('Novo projeto')}</span></button>
-      </div>
-      ${!lista.length && todos.length ? `<div class="vazio">${T('Nenhum projeto nesta seleção.')}</div>` : ''}`;
+      </div>` : `<div class="vazio"><p class="vazio-tit">${T('Crie o primeiro projeto para acompanhar as etapas.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Novo projeto')}</button></div>`}
+      ${!lista.length && todos.length ? `<div class="vazio"><p class="vazio-tit">${T('Nenhum projeto nesta seleção.')}</p></div>` : ''}`;
     if (foco != null) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
   }
 
@@ -138,7 +133,7 @@
     };
     let off = () => {};
     dlg = App.folha({
-      titulo: App.t('Projeto'), salvar: null, html: '',
+      titulo: App.t('Projeto'), salvar: null, html: '', classe: 'folha-edicao',
       aoFechar: () => off(),
       aoMontar(d) {
         dlg = d; // aoMontar roda antes de App.folha devolver

@@ -658,7 +658,7 @@
         <p class="dica-campo">${T('Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.')}</p></div>
       ${janela && !fixa ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir janela')}</button></div>` : ''}`;
     App.folha({
-      titulo: App.t(janela ? 'Editar janela' : 'Nova janela'), html,
+      titulo: App.t(janela ? 'Editar janela' : 'Nova janela'), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
         App.seletorIcone.ligar(dlg);
         App.corCampo.ligar(dlg);

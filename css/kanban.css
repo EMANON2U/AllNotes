@@ -1,159 +1,185 @@
-/* Visão Kanban: quadro com colunas editáveis, arraste por ponteiro e teclado. */
 .visao-kanban, .kb-conteudo { min-width: 0; }
 
-/* Quadro: rola na horizontal dentro do próprio contêiner; a página nunca rola de lado. */
 .kb-quadro {
   position: relative; display: flex; align-items: stretch; gap: var(--esp-4); min-width: 0; max-width: 100%;
-  height: max(360px, calc(100dvh - 340px)); padding: 4px 4px 14px; margin: -4px;
+  height: max(360px, calc(100dvh - 300px)); padding: var(--esp-1) var(--esp-1) var(--esp-3); margin: calc(var(--esp-1) * -1);
   overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin;
 }
 
-/* Coluna: translúcida e sem backdrop-filter de propósito. O filtro prenderia o cartão arrastado (position: fixed)
-   à coluna e isolaria o menu da coluna (z-index) das colunas vizinhas. */
 .kb-col {
   flex: 1 1 clamp(248px, 24vw, 300px); max-width: 360px; min-width: 0; max-height: 100%; display: flex; flex-direction: column;
-  background: var(--vidro-suave); border: 1px solid var(--vidro-borda); border-radius: var(--raio-m);
-  box-shadow: var(--vidro-brilho), var(--sombra-s);
-  transition: box-shadow var(--dur) var(--ease);
+  background: none; border: 1px solid var(--linha); border-radius: var(--raio-m); box-shadow: none;
+  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-.kb-col.alvo { box-shadow: 0 0 0 2px var(--acento); }
-.kb-col-topo { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 8px 8px 14px; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.kb-col.alvo { background: var(--card2); border-color: var(--contorno); box-shadow: none; }
+.kb-col-topo {
+  position: relative; flex: none; display: flex; align-items: center; gap: var(--esp-2); min-height: 48px; padding: var(--esp-2) var(--esp-2) var(--esp-2) var(--esp-4);
+  cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
 .kb-ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
-.kb-col-nome { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: var(--trk-texto); overflow-wrap: anywhere; }
+.kb-col-nome { flex: 1; min-width: 0; margin: 0; font-size: var(--t-m); line-height: 20px; font-weight: 500; letter-spacing: var(--trk-texto); overflow-wrap: anywhere; }
 .kb-n { flex: none; font-size: var(--t-xs); color: var(--fg2); font-variant-numeric: tabular-nums; }
 .kb-renome {
-  flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--acento); border-radius: var(--raio-xs); background: var(--card-forte);
-  font-size: 14px; font-weight: 600; outline: 0; box-shadow: 0 0 0 3px var(--acento-suave);
+  flex: 1; min-width: 0; height: 32px; padding: 0 var(--esp-2); border: 1px solid var(--acento); border-radius: var(--raio-xs); background: var(--card);
+  font-size: var(--t-m); font-weight: 500; outline: 0; box-shadow: var(--anel-foco);
 }
 .kb-col-acoes { flex: none; display: flex; align-items: center; gap: 2px; }
 .kb-menu-box { position: relative; display: flex; }
 .kb-ib {
-  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--fg2);
+  width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--raio-xs); background: none; color: var(--fg2);
   display: grid; place-items: center;
 }
 .kb-ib svg { width: 16px; height: 16px; }
-.kb-ib:hover, .kb-ib[aria-expanded="true"] { background: var(--card2); color: var(--fg); }
+@media (hover: hover) { .kb-ib:hover { background: var(--card2); color: var(--fg); } }
+.kb-ib[aria-expanded="true"] { background: var(--card2); color: var(--fg); }
 
-/* Menu da coluna */
 .kb-menu {
-  position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 190px; padding: 4px;
+  position: absolute; right: 0; top: calc(100% + var(--esp-1)); z-index: 30; min-width: 192px; padding: var(--esp-1);
   display: flex; flex-direction: column; background: var(--menu); border: 1px solid var(--vidro-borda);
-
-  border-radius: var(--raio-m); box-shadow: var(--vidro-brilho), var(--sombra-m);
+  border-radius: var(--raio-m); box-shadow: var(--sombra-m);
 }
 .kb-menu button {
-  width: 100%; border: 0; background: none; text-align: left; padding: 8px 10px; border-radius: 8px;
-  color: var(--fg); font-size: 14px; font-weight: 500;
+  width: 100%; border: 0; background: none; text-align: left; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-xs);
+  color: var(--fg); font-size: var(--t-m); font-weight: 400;
 }
-.kb-menu button:hover:not(:disabled) { background: var(--card2); }
+@media (hover: hover) { .kb-menu button:hover:not(:disabled) { background: var(--card2); } }
 .kb-menu button:disabled { color: var(--fg2); opacity: .5; cursor: default; }
 .kb-menu button.perigo:not(:disabled) { color: var(--erro); }
 
-/* Confirmação inline de remoção */
 .kb-confirma {
-  flex: none; margin: 0 10px 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
-  background: var(--card-forte); border: 1px solid var(--linha); border-radius: var(--raio-s); font-size: 13px;
+  flex: none; margin: 0 var(--esp-3) var(--esp-2); padding: var(--esp-3); display: flex; flex-direction: column; gap: var(--esp-2);
+  background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s); font-size: var(--t-s);
 }
 .kb-confirma p { margin: 0; color: var(--fg2); }
-.kb-confirma select { width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--linha); border-radius: 10px; background: var(--card2); }
-.kb-confirma-acoes { display: flex; gap: 16px; font-size: var(--t-s); font-weight: 500; }
+.kb-confirma select { width: 100%; min-width: 0; height: 36px; padding: 0 var(--esp-2); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card2); }
+.kb-confirma-acoes { display: flex; gap: var(--esp-4); font-size: var(--t-s); font-weight: 500; }
 
-/* Lista de cartões da coluna */
-.kb-lista { position: relative; flex: 1 1 auto; min-height: 72px; padding: 4px 10px 6px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.kb-vazio { padding: var(--esp-5) var(--esp-2); text-align: center; font-size: var(--t-s); color: var(--fg2); display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); }
-.kb-vazio svg { width: 32px; height: 32px; color: var(--fg3); }
+.kb-lista { position: relative; flex: 1 1 auto; min-height: 72px; padding: var(--esp-1) var(--esp-3) var(--esp-3); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.kb-vazio { padding: var(--esp-5) var(--esp-2); text-align: center; font-size: var(--t-s); line-height: 20px; color: var(--fg2); display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); }
 .kb-vazio p { margin: 0; }
-.kb-vazio .vazio-tit { color: var(--fg); font-size: var(--t-m); font-weight: 600; }
+.kb-vazio .link { color: var(--fg2); font-weight: 500; font-size: var(--t-s); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--linha); }
+@media (hover: hover) { .kb-vazio .link:hover { opacity: 1; color: var(--fg); } }
 .kb-lista.tem-fantasma .kb-vazio { display: none; }
 
-/* Cartão: preenchimento mais denso sem blur, porque uma coluna pode ter muitos */
 .kb-cartao {
-  position: relative; margin-bottom: 8px; padding: 12px 14px; background: var(--card-forte); border-radius: var(--raio-s);
-  box-shadow: var(--vidro-brilho), var(--sombra-s); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  transition: box-shadow var(--dur) var(--ease);
+  position: relative; display: flex; align-items: flex-start; gap: var(--esp-3); margin-bottom: var(--esp-2); padding: var(--esp-3) var(--esp-4);
+  background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s); box-shadow: none;
+  cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  transition: background-color var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
-  .kb-cartao:hover { box-shadow: var(--vidro-brilho), var(--sombra-m); }
+  .kb-cartao:hover { background: var(--card-hover); border-color: var(--contorno); }
 }
-.kb-titulo { font-size: var(--t-m); line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
-.kb-titulo .kb-ponto { margin-right: 8px; vertical-align: 1px; }
-.kb-cartao.feita .kb-titulo { color: var(--fg2); text-decoration: line-through; }
-.kb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: var(--t-xs); line-height: 18px; color: var(--fg2); }
+.kb-txt { flex: 1; min-width: 0; }
+.kb-titulo { font-size: var(--t-l); line-height: 22px; font-weight: 400; overflow-wrap: anywhere; padding-right: var(--esp-4); }
+.kb-cartao.feita .kb-titulo { color: var(--fg2); text-decoration: line-through; text-decoration-color: var(--contorno); }
+.kb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3); margin-top: var(--esp-1); font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
 .kb-quando { font-variant-numeric: tabular-nums; }
 .kb-quando.atrasada { color: var(--erro); }
-.kb-quando.hoje { color: var(--acento-texto); font-weight: 600; }
-.kb-sub { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
-.kb-sub svg { width: 12px; height: 12px; }
-.kb-cat { display: inline-flex; align-items: center; }
-.kb-cat i { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.kb-quando.hoje { color: var(--acento-texto); font-weight: 500; }
+.kb-sub { display: inline-flex; align-items: center; gap: var(--esp-1); font-variant-numeric: tabular-nums; }
+.kb-sub svg { width: 14px; height: 14px; }
+.kb-cat { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; }
+.kb-cat i { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.kb-cat-nome { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-meta .prio { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--alerta); }
+.kb-meta .prio svg { width: 14px; height: 14px; }
+.kb-meta .prazo-tag { padding: 0; border-radius: 0; background: none; font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
+.kb-meta .prazo-tag.vencido { color: var(--erro); font-weight: 400; }
 
-/* Arraste: o cartão sai do fluxo e segue o ponteiro; o marcador guarda o lugar */
+.kb-cartao .check-c {
+  flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--contorno);
+  display: grid; place-items: center; color: var(--sobre-acento);
+}
+.kb-cartao .check-c svg { width: 16px; height: 16px; }
+.kb-cartao .check-c path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.kb-cartao.feita .check-c { background: var(--acento); border-color: var(--acento); }
+.kb-cartao.feita .check-c path { stroke-dashoffset: 0; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .kb-cartao.recem .check-c { animation: kb-preenche 180ms var(--ease) both; }
+  .kb-cartao.recem .check-c path { animation: kb-traca 180ms var(--ease) 60ms both; }
+}
+@keyframes kb-traca { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes kb-preenche { from { transform: scale(.88); } to { transform: none; } }
+
+.kb-grip {
+  position: absolute; top: var(--esp-3); right: var(--esp-2); width: 16px; height: 22px; display: grid; place-items: center;
+  color: var(--fg3); opacity: 0; pointer-events: none; transition: opacity var(--dur-hover) var(--ease);
+}
+.kb-grip svg { width: 14px; height: 14px; }
+@media (hover: hover) and (pointer: fine) { .kb-cartao:hover .kb-grip { opacity: 1; } }
+.kb-cartao:focus-visible .kb-grip { opacity: 1; }
+.trava-cards .kb-grip { display: none; }
+
 .kb-quadro.kb-em-arraste, .kb-quadro.kb-em-arraste * { user-select: none; -webkit-user-select: none; }
 .kb-cartao.arrastando {
-  position: fixed; z-index: 1000; margin: 0; cursor: grabbing; background: var(--card-solido); box-shadow: var(--sombra-m);
-  outline: 2px solid var(--acento); outline-offset: -2px; transition: none; will-change: transform;
+  position: fixed; z-index: 1000; margin: 0; cursor: grabbing; background: var(--card); border-color: var(--contorno); box-shadow: var(--sombra-m);
+  transition: none; will-change: transform;
 }
+.kb-cartao.arrastando .kb-grip { opacity: 1; }
 .kb-cartao.arrastando.solta { transition: transform var(--dur) var(--ease); }
 .kb-fantasma {
-  margin-bottom: 8px; border: 1.5px dashed var(--acento); border-radius: var(--raio-s);
-  background: var(--acento-suave); opacity: .75; pointer-events: none;
+  margin-bottom: var(--esp-2); border: 1px dashed var(--contorno); border-radius: var(--raio-s);
+  background: var(--card2); pointer-events: none;
 }
 .kb-em-arraste .kb-cartao:not(.arrastando), .kb-em-arraste .kb-fantasma { transition: transform var(--dur) var(--ease); }
 
-/* Arraste de coluna: pega-se pelo cabeçalho; a coluna sai do fluxo e segue o ponteiro, o marcador guarda o lugar */
 .kb-col-topo .kb-renome { cursor: text; user-select: text; -webkit-user-select: text; }
 .kb-col-topo button { cursor: pointer; }
 .kb-col-topo .kb-alca { cursor: grab; }
 .kb-alca {
-  flex: none; width: 20px; height: 28px; margin: 0 -6px 0 -8px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--fg3);
-  display: grid; place-items: center; cursor: grab; touch-action: none;
+  flex: none; width: 20px; height: 32px; margin: 0 calc(var(--esp-2) * -1) 0 calc(var(--esp-3) * -1); padding: 0; border: 0; border-radius: var(--raio-xs); background: none; color: var(--fg3);
+  display: grid; place-items: center; cursor: grab; touch-action: none; opacity: 0; transition: opacity var(--dur-hover) var(--ease), background-color var(--dur-hover) var(--ease);
 }
 .kb-alca svg { width: 14px; height: 14px; }
-.kb-alca:hover, .kb-alca:focus-visible { color: var(--fg); background: var(--card2); }
+@media (hover: hover) { .kb-col:hover .kb-alca { opacity: 1; } .kb-alca:hover { color: var(--fg); background: var(--card2); } }
+.kb-alca:focus-visible { opacity: 1; color: var(--fg); background: var(--card2); }
+@media (hover: none) { .kb-alca { opacity: 1; } }
 .kb-col.arrastando {
-  position: fixed; z-index: 1000; margin: 0; max-height: none; cursor: grabbing; background: var(--card-solido); box-shadow: var(--sombra-m);
-  outline: 2px solid var(--acento); outline-offset: -2px; transition: none; will-change: transform;
+  position: fixed; z-index: 1000; margin: 0; max-height: none; cursor: grabbing; background: var(--card); border-color: var(--contorno); box-shadow: var(--sombra-m);
+  transition: none; will-change: transform;
 }
+.kb-col.arrastando .kb-alca { opacity: 1; }
 .kb-col.arrastando .kb-col-topo { cursor: grabbing; }
 .kb-col.arrastando.solta { transition: transform var(--dur) var(--ease); }
 .kb-col-fantasma {
-  min-width: 0; border: 1.5px dashed var(--acento); border-radius: var(--raio-m); background: var(--acento-suave); opacity: .75; pointer-events: none;
+  min-width: 0; border: 1px dashed var(--contorno); border-radius: var(--raio-m); background: var(--card2); pointer-events: none;
 }
 .kb-em-arraste-col .kb-col:not(.arrastando), .kb-em-arraste-col .kb-col-fantasma, .kb-em-arraste-col .kb-nova { transition: transform var(--dur) var(--ease); }
 .kb-quadro.kb-em-arraste-col { scroll-snap-type: none; }
 
-/* Travas: sem alça nem cursor de arrastar */
 .trava-layout .kb-col-topo { cursor: default; }
 .trava-cards .kb-cartao { cursor: pointer; }
 
-/* Nova coluna */
 .kb-nova { flex: 0 0 clamp(200px, 18vw, 240px); align-self: flex-start; }
 .kb-nova-btn {
-  width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px;
-  border: 1.5px dashed var(--linha); border-radius: var(--raio-m); background: none; color: var(--acento-texto); font-weight: 600;
+  width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: var(--esp-2);
+  border: 1px solid var(--linha); border-radius: var(--raio-m); background: none; color: var(--fg2); font-weight: 500; font-size: var(--t-m);
 }
-.kb-nova-btn:hover { background: var(--vidro-suave); }
-.kb-nova-btn svg { width: 18px; height: 18px; }
+@media (hover: hover) { .kb-nova-btn:hover { background: var(--card2); color: var(--fg); } }
+.kb-nova-btn svg { width: 16px; height: 16px; }
 
-/* Celular: uma coluna por vez com um pedaço da próxima; a página rola na vertical, só o quadro rola de lado */
 @media (max-width: 720px) {
   .kb-quadro {
-    height: auto; overflow-y: visible; gap: var(--esp-3); padding: 4px 4px 14px;
-    scroll-snap-type: x mandatory; scroll-padding-inline: 4px; -webkit-overflow-scrolling: touch;
+    height: auto; overflow-y: visible; gap: var(--esp-3); padding: var(--esp-1) var(--esp-1) var(--esp-3);
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--esp-1); -webkit-overflow-scrolling: touch;
   }
   .kb-col { flex: 0 0 85%; max-height: none; scroll-snap-align: start; scroll-snap-stop: always; }
   .kb-nova { flex: 0 0 65%; scroll-snap-align: start; }
   .kb-lista { min-height: 96px; overflow-y: visible; overscroll-behavior: auto; }
-  .kb-col-topo { padding: 8px 4px 6px 14px; }
+  .kb-col-topo { padding: var(--esp-1) var(--esp-1) var(--esp-1) var(--esp-4); min-height: 52px; }
   .kb-ib { width: 44px; height: 44px; }
   .kb-ib svg { width: 18px; height: 18px; }
-  .kb-menu { min-width: min(220px, 70vw); max-width: calc(100vw - 48px); }
-  .kb-menu button { min-height: 44px; font-size: 15px; }
+  .kb-menu { min-width: min(224px, 70vw); max-width: calc(100vw - 48px); }
+  .kb-menu button { min-height: 44px; font-size: var(--t-l); }
   .kb-renome { height: 44px; font-size: 16px; }
   .kb-confirma select { height: 44px; font-size: 16px; }
-  .kb-confirma-acoes { gap: 8px 16px; flex-wrap: wrap; }
+  .kb-confirma-acoes { gap: var(--esp-2) var(--esp-4); flex-wrap: wrap; }
   .kb-confirma-acoes button { min-height: 44px; }
-  .kb-cartao { padding: 14px; touch-action: pan-x pan-y; }
+  .kb-cartao { padding: var(--esp-4); touch-action: pan-x pan-y; }
+  .kb-vazio .link { min-height: 44px; }
+  .kb-nova-btn { min-height: 52px; }
+  .kb-grip { display: none; }
 }
 @media (min-width: 721px) and (max-width: 1000px) {
   .kb-col { flex-basis: clamp(260px, 36vw, 320px); }
