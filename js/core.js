@@ -1117,11 +1117,12 @@
       for (const { id, patch } of lista) {
         const it = achar(App.estado.itens, id);
         if (!it) continue;
-        const estava = it.feito;
+        const estava = it.feito, lugarAntes = it.janelaId + '|' + it.coluna;
         Object.assign(it, patch);
         if (!it.noLista && !it.noKanban) it.noLista = true;
         if ('janelaId' in patch && !App.janela(it.janelaId)) it.janelaId = 'tarefas';
         reconciliar(it, 'coluna' in patch ? 'coluna' : 'feito' in patch ? 'feito' : null);
+        if (!('ordem' in patch) && it.janelaId + '|' + it.coluna !== lugarAntes) it.ordem = proximaOrdem(App.estado.itens, x => x !== it && x.janelaId === it.janelaId && x.coluna === it.coluna);
         toque(it);
         feitos.push({ it, estava });
       }
