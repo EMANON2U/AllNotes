@@ -86,10 +86,23 @@
     'O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.': 'The Vault locks by itself after this much time without use. Signing out and reloading the page lock it at once.',
     'Travar depois de': 'Lock after',
     '{n} min': '{n} min',
-    'O Vault daqui também será trocado pelo do arquivo, e a senha dele passa a valer.': 'The Vault here will also be replaced by the one in the file, and its passphrase becomes the valid one.'
+    'O Vault daqui também será trocado pelo do arquivo, e a senha dele passa a valer.': 'The Vault here will also be replaced by the one in the file, and its passphrase becomes the valid one.',
+    'Mostrar': 'Show', 'Ocultar': 'Hide', 'Mostrar senha': 'Show passphrase', 'Ocultar senha': 'Hide passphrase',
+    'Dica: uma frase com 4 palavras soltas é forte e fácil de lembrar.': 'Tip: a phrase of 4 unrelated words is strong and easy to remember.',
+    'Curta demais: faltam {n} caracteres.': 'Too short: {n} more characters needed.',
+    'Repetitiva demais.': 'Too repetitive.',
+    'Muito comum: está entre as senhas mais usadas.': 'Too common: it is among the most used passwords.',
+    'Sequência de teclado ou de letras: fácil de adivinhar.': 'Keyboard or letter sequence: easy to guess.',
+    'Aceitável. Uma frase com 4 palavras é mais forte.': 'Acceptable. A phrase of 4 words is stronger.',
+    'Forte.': 'Strong.',
+    'Esta senha é muito comum. Use uma frase com 4 palavras soltas.': 'This passphrase is too common. Use a phrase of 4 unrelated words.',
+    'Esta senha é uma sequência de teclado ou de letras. Use uma frase com 4 palavras soltas.': 'This passphrase is a keyboard or letter sequence. Use a phrase of 4 unrelated words.',
+    'Trocando a senha…': 'Changing the passphrase…',
+    'O Vault mudou em outro lugar. A nota aberta foi guardada antes de travar.': 'The Vault changed somewhere else. The open note was kept before locking.',
+    'O Vault travou antes de salvar. Nada foi alterado.': 'The Vault locked before saving. Nothing was changed.'
   });
 
-  const ITER = 600000, MIN_SENHA = 10, MAX_NOTA = 160000; // MAX_NOTA em bytes: cifrada em base64 ainda cabe em VAULT_CT_MAX (core.js)
+  const ITER = 600000, MIN_SENHA = 12, MAX_NOTA = 160000; // MAX_NOTA em bytes: cifrada em base64 ainda cabe em VAULT_CT_MAX (core.js)
   const MINUTOS = [0, 1, 5, 15, 30], MINUTOS_PADRAO = 5, ESPERA_MAX = 60; // 0 = Imediatamente: trava ao sair da tela, da aba ou da janela
   const TEXTO_VERIFICADOR = 'allnotes-vault-ok', CTX_VERIFICADOR = 'allnotes-vault:verificador';
   const ctxNota = id => `allnotes-vault:${id}`;
@@ -152,6 +165,7 @@
   const usou = () => { if (chave) ultimoUso = Date.now(); };
   ['pointerdown', 'pointermove', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, usou, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { // timer de aba escondida atrasa, e o aparelho pode ter dormido
+    document.documentElement.classList.toggle('vault-oculto', document.hidden);
     if (!chave) return;
     if (document.hidden && imediato()) travar('imediato'); else armar();
   });
@@ -171,7 +185,7 @@
     return lista;
   }
   // Cifra os rascunhos com a chave capturada antes de zerar a memória e grava. Se a nota existe com outra chave (outro aparelho a recifrou), o rascunho vira nota nova: nada é sobrescrito.
-  async function salvarRascunhos({ lista, k, salt, iter }) {
+  async function salvarRascunhos({ lista, k, salt, iter }, motivo) {
     let salvas = 0;
     for (const r of lista) {
       try {
@@ -190,7 +204,7 @@
       } catch (err) { /* conta como não salva */ }
     }
     if (salvas) { App.salvar(); App.salvarAgora(); } // ao travar a tela o texto cifrado tem de estar em disco
-    App.toast(App.t(salvas === lista.length ? 'A nota aberta foi salva antes de travar.' : 'Não foi possível salvar a nota aberta antes de travar.'));
+    App.toast(App.t(salvas !== lista.length ? 'Não foi possível salvar a nota aberta antes de travar.' : motivo === 'mudou' ? 'O Vault mudou em outro lugar. A nota aberta foi guardada antes de travar.' : 'A nota aberta foi salva antes de travar.'));
   }
 
   function fecharFolhas() {
@@ -217,7 +231,7 @@
     clearTimeout(timerTrava);
     fecharFolhas();
     desenhar();
-    if (guardar && guardar.lista.length) salvarRascunhos(guardar);
+    if (guardar && guardar.lista.length) salvarRascunhos(guardar, motivo);
     if (estava && motivo === 'tempo') App.toast(App.t('Vault travado por inatividade.'));
   }
   function abrirCom(k, salt, iter) {
@@ -241,10 +255,60 @@
 
   // ---------- Tela ----------
   const modo = () => (!disponivel() ? 'sem-cripto' : !App.estado.vault ? 'criar' : chave ? 'aberto' : 'travado');
-  const senhaOk = s => [...s].length >= MIN_SENHA;
   // "aaaaaaaaaa", "abababababab", "1231231231": poucos símbolos distintos ou um bloco curto repetido. Quem tem salt e verificador do servidor ataca isso primeiro.
   const senhaRepetitiva = s => new Set(s).size < 4 || /^(.+?)\1+$/su.test(s);
-  const campoSenha = (nome, rotulo) => `<label class="aj-campo">${esc(rotulo)}<input type="password" name="${nome}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>`;
+  function avaliarSenha(s) {
+    const n = [...s].length, lista = App.senhasComuns;
+    if (n < MIN_SENHA) return { ok: false, motivo: 'curta', falta: MIN_SENHA - n };
+    if (senhaRepetitiva(s)) return { ok: false, motivo: 'repetitiva' };
+    if (lista && lista.tem(s)) return { ok: false, motivo: 'comum' };
+    if (lista && lista.sequencia(s)) return { ok: false, motivo: 'sequencia' };
+    const palavras = s.trim().split(/[\s._,;:-]+/u).filter(p => [...p].length >= 2).length;
+    return { ok: true, motivo: n >= 16 || palavras >= 4 ? 'forte' : 'aceitavel' };
+  }
+  const erroSenha = a => (a.motivo === 'curta' ? App.t('A senha precisa de pelo menos {n} caracteres.', { n: MIN_SENHA })
+    : a.motivo === 'repetitiva' ? App.t('A senha é repetitiva demais. Use uma frase ou misture caracteres.')
+      : a.motivo === 'comum' ? App.t('Esta senha é muito comum. Use uma frase com 4 palavras soltas.')
+        : App.t('Esta senha é uma sequência de teclado ou de letras. Use uma frase com 4 palavras soltas.'));
+  const TEXTO_FORCA = { curta: 'Curta demais: faltam {n} caracteres.', repetitiva: 'Repetitiva demais.', comum: 'Muito comum: está entre as senhas mais usadas.',
+    sequencia: 'Sequência de teclado ou de letras: fácil de adivinhar.', aceitavel: 'Aceitável. Uma frase com 4 palavras é mais forte.', forte: 'Forte.' };
+  const NIVEL_FORCA = { curta: 1, repetitiva: 1, comum: 1, sequencia: 1, aceitavel: 2, forte: 3 };
+  const medidor = () => `<div class="vault-forca" data-nivel="0"><span class="vault-forca-barra" aria-hidden="true"><i></i><i></i><i></i></span>
+    <p class="vault-forca-txt" data-vault-forca aria-live="polite">${T('Dica: uma frase com 4 palavras soltas é forte e fácil de lembrar.')}</p></div>`;
+  function medir(campo) {
+    const box = campo.form && campo.form.querySelector('.vault-forca');
+    if (!box) return;
+    const a = campo.value ? avaliarSenha(campo.value) : null;
+    const txt = a ? App.t(TEXTO_FORCA[a.motivo], { n: a.falta }) : App.t('Dica: uma frase com 4 palavras soltas é forte e fácil de lembrar.');
+    box.dataset.nivel = String(a ? NIVEL_FORCA[a.motivo] : 0);
+    const p = box.querySelector('[data-vault-forca]');
+    if (p.textContent !== txt) p.textContent = txt;
+  }
+  const USUARIO = 'AllNotes Vault';
+  const campoUsuario = () => `<input type="text" name="usuario" value="${USUARIO}" autocomplete="username" hidden tabindex="-1" aria-hidden="true">`;
+  const campoSenha = (nome, rotulo, auto) => {
+    const id = App.u.id('vs');
+    return `<div class="aj-campo"><label for="${id}">${esc(rotulo)}</label><span class="vault-senha"><input type="password" id="${id}" name="${nome}" autocomplete="${auto}" autocapitalize="off" autocorrect="off" spellcheck="false">`
+      + `<button type="button" class="link vault-ver" data-vault-ver aria-pressed="false" aria-label="${T('Mostrar senha')}">${T('Mostrar')}</button></span></div>`;
+  };
+  function alternarVer(b) {
+    const campo = b.parentNode.querySelector('input');
+    if (!campo) return;
+    const ver = campo.type === 'password';
+    campo.type = ver ? 'text' : 'password';
+    b.setAttribute('aria-pressed', String(ver));
+    b.setAttribute('aria-label', App.t(ver ? 'Ocultar senha' : 'Mostrar senha'));
+    b.textContent = App.t(ver ? 'Ocultar' : 'Mostrar');
+  }
+  function ligarSenhas(el) {
+    el.addEventListener('click', ev => { const b = ev.target.closest('[data-vault-ver]'); if (b) alternarVer(b); });
+    el.addEventListener('input', ev => {
+      const f = ev.target.form;
+      if (!f || !f.querySelector('.vault-forca') || !ev.target.matches('input[name="senha"], input[name="nova"], input[name="confirma"]')) return;
+      msgEm(f, '');
+      if (ev.target.name !== 'confirma') medir(ev.target);
+    });
+  }
   const aviso = () => `<div data-vault-recusado>${blocoRecusa()}</div>`;
   const blocoRecusa = () => (App.sync && App.sync.vaultRecusado() ? `<p class="vault-aviso" role="alert">${T('O banco ainda não aceita o Vault: as notas seguem neste navegador, mas não sincronizam. O dono do site precisa rodar de novo supabase/schema.sql (veja SEGURANCA.md) e recarregar a página.')}</p>` : '');
   const estadoVault = m => {
@@ -270,7 +334,7 @@
     return `<form class="ct-confirma" data-vault-form="apagar" role="alertdialog" aria-label="${T('Apagar Vault')}" autocomplete="off" novalidate>
       <p>${aberto ? T('Com o Vault aberto, apagar também pede a senha.') : sem}</p>
       <label class="aj-campo">${T('Para confirmar, digite {p}', { p })}<input type="text" name="palavra" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      ${aberto ? campoSenha('senha', App.t('Senha')) : ''}
+      ${aberto ? campoSenha('senha', App.t('Senha'), 'current-password') : ''}
       <p class="aviso" role="alert" data-vault-msg></p>
       <div class="ajustes-acoes"><button type="submit" class="botao perigo">${T('Continuar')}</button>
         <button type="button" class="botao" data-vault="apagar-nao">${T('Cancelar')}</button></div></form>`;
@@ -289,9 +353,11 @@
     } else if (m === 'criar') {
       raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="vault-bloco"><h2>${T('Criar o Vault')}</h2>
         <p class="subtitulo">${T('Título e conteúdo são cifrados neste navegador antes de salvar ou sincronizar. O servidor guarda só texto cifrado e não consegue ler nada disso.')}</p>
-        <form class="vault-form" data-vault-form="criar" autocomplete="off" novalidate>
-          ${campoSenha('senha', App.t('Senha (mínimo de {n} caracteres)', { n: MIN_SENHA }))}
-          ${campoSenha('confirma', App.t('Repita a senha'))}
+        <form class="vault-form" data-vault-form="criar" novalidate>
+          ${campoUsuario()}
+          ${campoSenha('senha', App.t('Senha (mínimo de {n} caracteres)', { n: MIN_SENHA }), 'new-password')}
+          ${medidor()}
+          ${campoSenha('confirma', App.t('Repita a senha'), 'new-password')}
           <label class="vault-ciente"><input type="checkbox" name="ciente" required aria-required="true"><span>${T('Li e compreendi: se eu esquecer a senha, o conteúdo se perde para sempre e ninguém consegue recuperá-lo.')}</span></label>
           <p class="aviso" role="alert" data-vault-msg></p>
           <div class="ajustes-acoes"><button type="submit" class="botao primario">${T('Criar Vault')}</button></div>
@@ -299,8 +365,9 @@
     } else if (m === 'travado') {
       raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="vault-bloco"><h2>${T('Abrir o Vault')}</h2>
         <p class="subtitulo">${T('Digite a senha para ler suas notas. Sem ela, ninguém lê, nem o servidor.')}</p>
-        <form class="vault-form" data-vault-form="destravar" autocomplete="off" novalidate>
-          ${campoSenha('senha', App.t('Senha'))}
+        <form class="vault-form" data-vault-form="destravar" novalidate>
+          ${campoUsuario()}
+          ${campoSenha('senha', App.t('Senha'), 'current-password')}
           <p class="aviso" role="alert" data-vault-msg></p>
           <div class="ajustes-acoes"><button type="submit" class="botao primario">${T('Destravar')}</button></div>
         </form></section>
@@ -308,7 +375,7 @@
     } else {
       raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.', `<button type="button" class="botao" data-vault="nova">${T('Nova nota')}</button><button type="button" class="botao" data-vault="travar">${icone('cadeado')}${T('Travar')}</button>`)}
         ${aviso()}
-        <input type="search" class="vault-busca" data-vault-busca value="${esc(busca)}" placeholder="${T('Buscar nas notas')}" aria-label="${T('Buscar nas notas')}" autocomplete="off" spellcheck="false">
+        <input type="search" class="vault-busca" data-vault-busca value="${esc(busca)}" placeholder="${T('Buscar nas notas')}" aria-label="${T('Buscar nas notas')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
         <ul class="vault-lista" data-vault-lista></ul>
         <section class="vault-bloco"><h2>${T('Segurança')}</h2>
           <p class="subtitulo">${T('Cifrados: título e conteúdo de cada nota. Visíveis sem a senha: datas e quantidade de notas. Exportações e backups levam só o texto cifrado.')}</p>
@@ -339,14 +406,14 @@
     const vivas = new Set(ativas.map(n => n.id));
     for (const id of cache.keys()) if (!vivas.has(id)) cache.delete(id);
     // Todo 'mudou' (pull, lembrete, Google Calendar) passa por aqui: sem mudança nas notas, na busca ou nos avisos, não recria a lista (e não tira o foco de Apagar/Cancelar).
-    const sig = JSON.stringify([ativas.map(n => [n.id, n.iv, n.ct, n.atualizadoEm]), busca, apagandoNota, senhaAntigaPara]);
-    if (sig === sigLista) return;
-    sigLista = sig;
+    if (assinatura(ativas) === sigLista) return;
     desenharLista();
   }
+  const assinatura = ativas => JSON.stringify([ativas.map(n => [n.id, n.iv, n.ct, n.atualizadoEm]), busca, apagandoNota, senhaAntigaPara]);
   function desenharLista() {
     const ul = raiz && raiz.querySelector('[data-vault-lista]'), v = App.estado.vault;
     if (!ul || !v || !chave) return;
+    sigLista = assinatura(v.entradas.filter(x => { const c = !x.excluidoEm && cache.get(x.id); return !!c && c.iv === x.iv && c.ct === x.ct; }));
     const q = App.u.norm(busca.trim());
     const notas = v.entradas.filter(x => !x.excluidoEm && cache.has(x.id)).map(x => ({ e: x, n: cache.get(x.id) }))
       .filter(({ n }) => !q || (!n.erro && !n.antiga && App.u.norm(`${n.titulo}\n${n.texto}`).includes(q)))
@@ -360,7 +427,7 @@
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-vault="nota-apagar-sim" data-id="${id}">${T('Apagar')}</button><button type="button" class="botao" data-vault="nota-apagar-nao">${T('Cancelar')}</button></div></div>` : '';
       const antiga = n.antiga && senhaAntigaPara === e.id ? `<form class="vault-nota-confirma" data-vault-form="antiga" data-id="${id}" autocomplete="off" novalidate>
         <p>${T('Esta nota foi salva com uma senha que já foi trocada e continua guardada, sem alteração. Informe a senha antiga para reabri-la: ela é recifrada com a senha atual.')}</p>
-        ${campoSenha('antiga', App.t('Senha antiga'))}
+        ${campoSenha('antiga', App.t('Senha antiga'), 'current-password')}
         <p class="aviso" role="alert" data-vault-msg></p>
         <div class="ajustes-acoes"><button type="submit" class="botao">${T('Reabrir')}</button><button type="button" class="botao" data-vault="antiga-nao">${T('Cancelar')}</button></div></form>` : '';
       const corpo = n.erro
@@ -390,9 +457,8 @@
   }
 
   async function aoCriar(form) {
-    const senha = form.elements.senha.value;
-    if (!senhaOk(senha)) return msgEm(form, App.t('A senha precisa de pelo menos {n} caracteres.', { n: MIN_SENHA }));
-    if (senhaRepetitiva(senha)) return msgEm(form, App.t('A senha é repetitiva demais. Use uma frase ou misture caracteres.'));
+    const senha = form.elements.senha.value, forca = avaliarSenha(senha);
+    if (!forca.ok) return msgEm(form, erroSenha(forca));
     if (senha !== form.elements.confirma.value) return msgEm(form, App.t('As senhas não são iguais.'));
     if (!form.elements.ciente.checked) return msgEm(form, App.t('Marque a caixa para confirmar que entendeu.'));
     // Dois aparelhos criando cada um o seu: um verificador venceria o outro e as notas do perdedor nunca mais abririam.
@@ -528,9 +594,9 @@
     let esta = null;
     App.folha({
       titulo: App.t(id ? 'Editar nota' : 'Nova nota'), classe: 'folha-edicao vault-folha vault-folha-nota',
-      html: `<div class="grupo"><label class="campo pilha"><input type="text" name="titulo" value="${esc(n ? n.titulo : '')}" placeholder="${T('Título')}" aria-label="${T('Título')}" autocomplete="off" spellcheck="false"></label></div>
+      html: `<div class="grupo"><label class="campo pilha"><input type="text" name="titulo" value="${esc(n ? n.titulo : '')}" placeholder="${T('Título')}" aria-label="${T('Título')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label></div>
         <div class="grupo"><div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>
-          <label class="campo pilha"><textarea name="texto" placeholder="${T('Escreva em Markdown…')}" aria-label="${T('Notas')}" autocomplete="off" spellcheck="false">${esc(n ? n.texto : '')}</textarea></label>
+          <label class="campo pilha"><textarea name="texto" placeholder="${T('Escreva em Markdown…')}" aria-label="${T('Notas')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(n ? n.texto : '')}</textarea></label>
           <div class="notas md md-previa" data-md-previa hidden></div></div>
         <p class="aviso" role="alert" data-vault-msg></p>`,
       aoMontar(dlg) {
@@ -557,6 +623,10 @@
           salvando = false;
           if (r === 'grande') msgEm(dlg, App.t('A nota é grande demais para o Vault.'));
           else if (r === 'ok') { dlg.close(); App.toast(App.t('Nota salva.')); }
+          else if (r === 'travado' && dlg.isConnected) {
+            if (chave && !naMemoria()) travar('mudou');
+            else msgEm(dlg, App.t('O Vault travou antes de salvar. Nada foi alterado.'));
+          }
         }, () => {
           salvando = false;
           msgEm(dlg, App.t('Não foi possível concluir. Nada foi alterado.'));
@@ -592,24 +662,40 @@
   }
   function abrirFolhaTroca() {
     let esta = null;
+    const bloquear = ev => {
+      if (ev.type === 'keydown' && ev.key !== 'Escape') return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+    };
+    const ocupada = sim => {
+      if (!esta) return;
+      esta.setAttribute('aria-busy', String(sim));
+      esta.querySelectorAll('.folha-topo button, [data-vault-ver]').forEach(b => { b.disabled = sim; });
+      esta.querySelectorAll('input').forEach(c => { c.readOnly = sim; });
+      const f = sim ? 'addEventListener' : 'removeEventListener';
+      document[f]('keydown', bloquear, true);
+      ['cancel', 'pointerdown', 'mousedown'].forEach(t => esta[f](t, bloquear, true));
+    };
     App.folha({
       titulo: App.t('Trocar senha'), salvar: App.t('Trocar senha'), classe: 'vault-folha',
-      html: `<div class="vault-folha-senhas">${campoSenha('atual', App.t('Senha atual'))}${campoSenha('nova', App.t('Nova senha (mínimo de {n} caracteres)', { n: MIN_SENHA }))}${campoSenha('confirma', App.t('Repita a nova senha'))}</div>
+      html: `<div class="vault-folha-senhas">${campoUsuario()}${campoSenha('atual', App.t('Senha atual'), 'current-password')}${campoSenha('nova', App.t('Nova senha (mínimo de {n} caracteres)', { n: MIN_SENHA }), 'new-password')}${medidor()}${campoSenha('confirma', App.t('Repita a nova senha'), 'new-password')}</div>
         <p class="vault-aviso">${T('Se você esquecer a senha, o conteúdo se perde para sempre. Ninguém consegue recuperá-lo, nem o dono do site.')}</p>
         <p class="aviso" role="alert" data-vault-msg></p>`,
-      aoMontar(dlg) { esta = dlg; folhas.set(dlg, {}); dlg.querySelector('input[name="atual"]').focus(); },
-      aoFechar() { folhas.delete(esta); },
+      aoMontar(dlg) { esta = dlg; folhas.set(dlg, {}); ligarSenhas(dlg); dlg.querySelector('input[name="atual"]').focus(); },
+      aoFechar() { ocupada(false); folhas.delete(esta); },
       aoSalvar(form, dlg) {
         const { atual, nova, confirma } = form.elements, s = espera();
         if (s) { msgEm(dlg, App.t('Aguarde {n} s para tentar de novo.', { n: s })); return false; }
-        if (!senhaOk(nova.value)) { msgEm(dlg, App.t('A senha precisa de pelo menos {n} caracteres.', { n: MIN_SENHA })); return false; }
-        if (senhaRepetitiva(nova.value)) { msgEm(dlg, App.t('A senha é repetitiva demais. Use uma frase ou misture caracteres.')); return false; }
+        const forca = avaliarSenha(nova.value);
+        if (!forca.ok) { msgEm(dlg, erroSenha(forca)); return false; }
         if (nova.value !== confirma.value) { msgEm(dlg, App.t('As senhas não são iguais.')); return false; }
         if (ocupado) return false;
         ocupado = true;
-        msgEm(dlg, App.t('Abrindo…'));
+        ocupada(true);
+        msgEm(dlg, App.t('Trocando a senha…'));
         trocarSenha(atual.value, nova.value).catch(() => 'erro').then(r => {
           ocupado = false;
+          ocupada(false);
           if (r === 'travado') return;
           if (r === 'ok') {
             const v = App.estado.vault, pendentes = v ? v.entradas.filter(x => daAntiga(x, v)).length : 0;
@@ -628,7 +714,13 @@
   }
 
   // ---------- Ligações ----------
+  const focarNaLista = (sel, id) => {
+    const ul = raiz && raiz.querySelector('[data-vault-lista]');
+    const b = ul && [...ul.querySelectorAll(sel)].find(x => !id || x.dataset.id === id);
+    if (b) b.focus();
+  };
   function ligar(el) {
+    ligarSenhas(el);
     el.addEventListener('submit', ev => {
       const form = ev.target.closest('[data-vault-form]');
       if (!form) return;
@@ -656,9 +748,9 @@
       else if (a === 'apagar-nao') { apagando = 0; redesenharApagar(); }
       else if (a === 'apagar-sim' && apagando === 2) apagarVault();
       else if (a === 'antiga-abrir' && chave) { senhaAntigaPara = id; desenharLista(); const c = el.querySelector('input[name="antiga"]'); if (c) c.focus(); }
-      else if (a === 'antiga-nao') { senhaAntigaPara = null; desenharLista(); }
-      else if (a === 'nota-apagar') { apagandoNota = id; desenharLista(); }
-      else if (a === 'nota-apagar-nao') { apagandoNota = null; desenharLista(); }
+      else if (a === 'antiga-nao') { const era = senhaAntigaPara; senhaAntigaPara = null; desenharLista(); focarNaLista('[data-vault="antiga-abrir"]', era); }
+      else if (a === 'nota-apagar') { apagandoNota = id; desenharLista(); focarNaLista('[data-vault="nota-apagar-sim"]'); }
+      else if (a === 'nota-apagar-nao') { const era = apagandoNota; apagandoNota = null; desenharLista(); focarNaLista('[data-vault="nota-apagar"]', era); }
       else if (a === 'nota-apagar-sim' && naMemoria()) { // sem Lixeira: a Lixeira não consegue ler a nota. A lápide vem do rastreio de core.js
         App.estado.vault.entradas = App.estado.vault.entradas.filter(x => x.id !== id);
         cache.delete(id);

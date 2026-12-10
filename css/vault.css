@@ -25,13 +25,28 @@
 .vault .ct-confirma p + p { margin-top: 0; }
 .vault .ct-confirma .ajustes-acoes { margin-top: var(--esp-1); }
 
-.vault input[type=password], .vault input[type=search], .vault input[type=text], .vault-folha input[type=password] {
+.vault input[type=password], .vault input[type=search], .vault input[type=text], .vault-folha input[type=password], .vault-folha .vault-senha input[type=text] {
   width: 100%; min-height: 44px; padding: 10px var(--esp-3); border: 1px solid var(--contorno); border-radius: var(--raio-s);
   background: var(--card2); color: var(--fg); font-size: 16px; font-weight: 400; outline: 0;
   transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
 .vault input::placeholder { color: var(--fg3); }
-.vault input:focus-visible, .vault-folha input[type=password]:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.vault input:focus-visible, .vault-folha input[type=password]:focus-visible, .vault-folha .vault-senha input[type=text]:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.vault-senha { position: relative; display: flex; align-items: center; min-width: 0; }
+.vault .vault-senha input, .vault-folha .vault-senha input { padding-right: calc(var(--esp-6) * 3); }
+.vault-senha .vault-ver { position: absolute; top: 0; right: var(--esp-1); bottom: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 var(--esp-3); font-size: var(--t-m); font-weight: 500; color: var(--acento-texto); }
+.vault-senha .vault-ver:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; border-radius: var(--raio-xs); }
+.vault-senha .vault-ver:disabled { opacity: .5; }
+.vault-forca { display: flex; flex-direction: column; gap: var(--esp-1); margin-top: calc(var(--esp-2) * -1); }
+.vault-folha-senhas .vault-forca { margin-top: var(--esp-2); }
+.vault-forca-barra { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--esp-1); max-width: 180px; }
+.vault-forca-barra i { height: var(--esp-1); border-radius: var(--raio-xs); background: var(--linha); }
+.vault-forca[data-nivel="1"] .vault-forca-barra i:first-child { background: var(--erro); }
+.vault-forca[data-nivel="2"] .vault-forca-barra i:nth-child(-n+2) { background: var(--alerta); }
+.vault-forca[data-nivel="3"] .vault-forca-barra i { background: var(--acento); }
+.vault-forca-txt { margin: 0; font-size: var(--t-s); font-weight: 400; line-height: 18px; color: var(--fg2); }
+.vault-forca[data-nivel="1"] .vault-forca-txt { color: var(--erro); }
+.vault-oculto .vault-lista, .vault-oculto .vault-busca, .vault-oculto dialog.vault-folha-nota .folha-corpo { visibility: hidden; }
 .vault-busca { margin-bottom: var(--esp-4); }
 
 .vault-aviso { margin: var(--esp-3) 0 0; padding: var(--esp-3) var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card2); color: var(--fg); font-size: var(--t-m); line-height: 20px; }
