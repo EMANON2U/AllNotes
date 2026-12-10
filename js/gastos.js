@@ -164,7 +164,22 @@
         </div>
       </div>
       ${corpo}`;
-    if (foco) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+    const viz = atual.vizinhos;
+    atual.vizinhos = null;
+    const alvo = foco && raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`);
+    if (alvo) alvo.focus();
+    else if (foco && viz) {
+      const vivo = [...viz.depois, ...viz.antes].find(x => raiz.querySelector(`.gs-linha[data-id="${CSS.escape(x)}"]`));
+      const prox = vivo ? raiz.querySelector(`[data-foco="b:${CSS.escape(vivo)}"]`) : raiz.querySelector(`[data-foco="p:${filtro}"]`);
+      if (prox) prox.focus();
+    }
+  }
+
+  function focoDepoisDe(id) {
+    const ids = [...atual.raiz.querySelectorAll('.gs-linha')].map(l => l.dataset.id);
+    const n = ids.indexOf(id);
+    if (n < 0) return null;
+    return { depois: ids.slice(n + 1), antes: ids.slice(0, n).reverse() };
   }
 
   function alternarPago(id) {
@@ -185,7 +200,13 @@
     if (!alvo || !atual || !atual.raiz.contains(alvo)) return;
     const acao = alvo.dataset.acao;
     if (acao === 'filtro') { filtro = alvo.dataset.f; return desenhar(); }
-    if (acao === 'pago') return alternarPago(alvo.dataset.id);
+    if (acao === 'pago') {
+      const ctx = atual;
+      ctx.vizinhos = focoDepoisDe(alvo.dataset.id);
+      alternarPago(alvo.dataset.id);
+      queueMicrotask(() => { ctx.vizinhos = null; });
+      return;
+    }
     if (acao === 'novo') return App.abrirItem(null, { janelaId: 'tarefas' });
     const item = App.estado.itens.find(x => x.id === alvo.dataset.id);
     if (item) App.abrirItem(item);
@@ -203,4 +224,5 @@
     }
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+  App.on('dia', () => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();
