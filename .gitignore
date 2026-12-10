@@ -7,3 +7,4 @@ dados.local.js
 *.key
 supabase/.temp/
 supabase/.branches/
+dist/
