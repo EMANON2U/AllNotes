@@ -78,7 +78,7 @@
     if (sig !== assinatura) { // só reconstrói quando a lista de janelas (ou o idioma) muda
       assinatura = sig;
       rail.innerHTML = `
-        <div class="rail-topo"><a class="rail-marca" href="#/inicio"><span class="marca" aria-hidden="true">${icone('check')}</span><span>${esc(App.t('AllNotes'))}</span></a></div>
+        <div class="rail-topo"><a class="rail-marca" href="#/inicio"><span class="marca" aria-hidden="true">${icone('marca')}</span><span>${esc(App.t('AllNotes'))}</span></a></div>
         <button type="button" class="rail-nova" data-nova-item>${icone('plus')}<span id="railNovaRot">${T('Nova tarefa')}</span></button>
         <div class="rail-grupo">
           ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}
@@ -191,7 +191,7 @@
   App.on('rota', atualizarFab);
   atualizarFab();
   document.getElementById('icoBusca').innerHTML = icone('search');
-  document.getElementById('logo').innerHTML = icone('check');
+  document.getElementById('logo').innerHTML = icone('marca');
 
   // ---------- Tema ----------
   // window.aplicarTema vem do <head> de index.html, que já aplicou o tema salvo antes da primeira pintura.
