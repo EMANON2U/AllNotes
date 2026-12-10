@@ -4,6 +4,8 @@
 
 Arquivos: `privacidade.html`, `termos.html`, `css/legal.css`. Os dois HTML trazem português e inglês na mesma página (links `#pt` e `#en`). O português é o texto que vale.
 
+> **Atualização 2026-12-10:** todos os campos acima foram preenchidos com os dados do MEI (CNPJ 70.510.259/0001-68, Jundiaí/SP, foro de Jundiaí, Supabase em São Paulo, maiores de 18 anos, aviso de 30 dias). O bloco "Rascunho" foi removido das páginas. **Falta a revisão por advogado**, que pode passar de 15/12. Confirmar: e-mail de contato (veio do comprovante do CNPJ), prazos de backup e logs (hoje "os do provedor") e o provedor de e-mail quando houver SMTP próprio (a linha foi removida; volta a existir com SMTP).
+
 ## 1. Campos a preencher (aparecem em amarelo nas páginas)
 
 | Campo | Onde aparece |
