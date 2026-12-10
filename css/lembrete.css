@@ -5,11 +5,11 @@ dialog.lembrete {
 }
 dialog.lembrete::backdrop {
   background: var(--folha-veu);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+
 }
 .lembrete-card {
   display: flex; flex-direction: column; gap: 6px; padding: 20px;
-  background: var(--folha); -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+  background: var(--folha);
   border: 1px solid var(--vidro-borda); border-radius: var(--raio-l); box-shadow: var(--vidro-brilho), var(--sombra-l);
 }
 dialog.lembrete[open] .lembrete-card { animation: lembrete-pula .36s cubic-bezier(.34, 1.56, .64, 1) both; }

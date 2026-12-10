@@ -8,7 +8,7 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .ct-cartao {
   width: 100%; max-width: 420px; padding: var(--esp-6); border-radius: var(--raio-l);
   background: var(--folha); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-brilho), var(--sombra-l);
-  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+
 }
 .ct-marca { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-5); font-weight: 600; font-size: 16px; }
 .ct-logo { width: 32px; height: 32px; border-radius: 10px; background: var(--furta); color: var(--sobre-furta); display: grid; place-items: center; }

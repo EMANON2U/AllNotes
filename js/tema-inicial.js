@@ -12,7 +12,7 @@
   window.aplicarTema = function (tema) {
     var escuro = tema === 'escuro' || (tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-tema', escuro ? 'escuro' : 'claro');
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', escuro ? '#0D0E13' : '#F1F2F6');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', escuro ? '#141413' : '#f8f6f2');
     document.querySelector('meta[name="color-scheme"]').setAttribute('content', escuro ? 'dark' : 'light');
   };
   // Com conta os dados ficam em chave por usuário e a sessão ainda não foi lida: js/app.js guarda só o tema em 'organizador-tema'.

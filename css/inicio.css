@@ -26,12 +26,12 @@
 .ini-mais {
   width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--vidro-borda, transparent); border-radius: 999px;
   background: var(--vidro); color: var(--fg2);
-  -webkit-backdrop-filter: var(--vidro-blur-leve); backdrop-filter: var(--vidro-blur-leve);
+
   opacity: 0; transition: opacity var(--dur, .2s) var(--ease, ease), background var(--dur, .2s) var(--ease, ease), color var(--dur, .2s) var(--ease, ease);
 }
 .ini-mais svg { width: 20px; height: 20px; }
 @media (hover: hover) { .ini-mais:hover { color: var(--fg); } }
-.ini-add .travas-btn { width: 36px; height: 36px; border-radius: 999px; background: var(--vidro); -webkit-backdrop-filter: var(--vidro-blur-leve); backdrop-filter: var(--vidro-blur-leve); opacity: 0; transition: opacity var(--dur, .2s) var(--ease, ease), background var(--dur, .2s) var(--ease, ease), color var(--dur, .2s) var(--ease, ease); }
+.ini-add .travas-btn { width: 36px; height: 36px; border-radius: 999px; background: var(--vidro); opacity: 0; transition: opacity var(--dur, .2s) var(--ease, ease), background var(--dur, .2s) var(--ease, ease), color var(--dur, .2s) var(--ease, ease); }
 .ini-add .travas-btn svg { width: 18px; height: 18px; }
 .ini-add .travas-btn.on { background: var(--acento-suave); }
 .ini-mais.on { background: var(--furta) border-box; border-color: transparent; color: var(--sobre-furta); }
@@ -44,7 +44,7 @@
 .ini-menu {
   position: absolute; z-index: 45; top: calc(100% + 8px); right: 0; width: min(300px, calc(100vw - 32px)); padding: 6px;
   background: var(--menu); border: 1px solid var(--vidro-borda); border-radius: var(--raio-m);
-  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+
   box-shadow: var(--vidro-brilho), var(--sombra-m);
   animation: ini-pop var(--dur, .16s) var(--ease, cubic-bezier(.2, .8, .2, 1)); transform-origin: top right;
 }
@@ -75,7 +75,7 @@
   width: calc(var(--gw) / 48 * 100% - var(--gap)); height: calc(var(--gh) * 8px - var(--gap));
   container-type: size; container-name: ini;
   background: var(--card); border: 1px solid var(--vidro-borda); border-radius: var(--raio-l, var(--raio)); box-shadow: var(--vidro-brilho), var(--sombra-s);
-  -webkit-backdrop-filter: var(--vidro-blur-leve); backdrop-filter: var(--vidro-blur-leve);
+
   transition: left var(--dur, .22s) var(--ease, ease), top var(--dur, .22s) var(--ease, ease), width var(--dur, .22s) var(--ease, ease), height var(--dur, .22s) var(--ease, ease),
     opacity var(--dur, .2s) var(--ease, ease), box-shadow var(--dur, .2s) var(--ease, ease);
 }
@@ -294,11 +294,11 @@
   .ini-saud { font-size: 24px; }
   .ini-resumo { font-size: 14px; }
   .ini-add { top: 6px; right: 6px; gap: 4px; }
-  .ini-mais, .ini-add .travas-btn { width: 44px; height: 44px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ini-mais, .ini-add .travas-btn { width: 44px; height: 44px; background: var(--card-forte); }
   .ini-add .travas-btn.on { background: var(--acento-suave); }
   .ini-menu { right: 0; width: min(300px, calc(100vw - 48px)); max-width: calc(100vw - 48px); }
   .ini-menu-i { min-height: 52px; }
-  .ini-w { position: static; width: auto; height: auto; container-type: inline-size; padding: 14px; background: var(--card-forte); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .ini-w { position: static; width: auto; height: auto; container-type: inline-size; padding: 14px; background: var(--card-forte); }
   .ini-w-cab { min-height: 44px; }
   .ini-w-acoes .botao-icone, .ini-rm { width: 44px; height: 44px; }
   .ini-ctl { top: 6px; right: 6px; }

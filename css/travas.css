@@ -5,7 +5,7 @@
 .travas-menu {
   position: absolute; z-index: 45; top: calc(100% + 8px); right: 0; width: min(300px, calc(100vw - 32px)); padding: 6px;
   display: flex; flex-direction: column; background: var(--menu); border: 1px solid var(--vidro-borda); border-radius: var(--raio-m);
-  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+
   box-shadow: var(--vidro-brilho), var(--sombra-m);
 }
 .travas-cab { margin: 0; padding: 6px 10px 4px; font-size: 12.5px; font-weight: 500; color: var(--fg2); overflow-wrap: anywhere; }

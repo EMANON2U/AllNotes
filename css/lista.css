@@ -18,7 +18,7 @@
 .menu-ord-lista {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 200px; padding: 4px;
   display: flex; flex-direction: column; background: var(--menu); border: 1px solid var(--vidro-borda);
-  -webkit-backdrop-filter: var(--vidro-blur); backdrop-filter: var(--vidro-blur);
+
   border-radius: var(--raio-m); box-shadow: var(--vidro-brilho), var(--sombra-m);
 }
 .menu-ord-lista button {
