@@ -9,6 +9,7 @@
   let foco = null;  // dia (YYYY-MM-DD) que recebe o teclado
   let sel = null;   // dia aberto na lista abaixo da grade
   let atual = null; // { raiz }
+  let chipTab = null;
 
   const primeiroDoMes = d => new Date(d.getFullYear(), d.getMonth(), 1);
   const comecoSemana = () => (App.idioma() === 'pt' ? 1 : 0); // segunda no português, domingo no inglês
@@ -31,19 +32,21 @@
     const c = it.categoria && App.u.tem(App.estado.categorias, it.categoria) ? App.estado.categorias[it.categoria].cor : null;
     return App.u.cv(c);
   }
-  function chip(it) {
+  function chip(it, tab, prefixo) {
     const hora = `<span class="cal-hora">${it.hora ? esc(App.u.fmtHora(it.hora)) : ''}</span>`;
     const feito = it.feito ? `<span class="visually-hidden"> (${T('feita')})</span>` : '';
-    return `<button type="button" class="cal-tar${it.feito ? ' feito' : ''}" data-id="${esc(it.id)}" style="--c:${esc(corDe(it))}" tabindex="-1">
+    return `<button type="button" class="cal-tar${it.feito ? ' feito' : ''}" data-id="${esc(it.id)}" data-foco="${prefixo}:${esc(it.id)}" style="--c:${esc(corDe(it))}" tabindex="${tab ? 0 : -1}">
       <span class="cal-ponto" aria-hidden="true"></span>${hora}<span class="cal-tit">${esc(it.titulo)}</span>${feito}</button>`;
   }
   function celula(d, dia, fora) {
     const ts = tarefasDoDia(dia);
     const resto = ts.length - MAX_CHIPS;
+    const vis = ts.slice(0, MAX_CHIPS);
+    const comTab = dia === foco ? (vis.find(x => x.id === chipTab) || vis[0]) : null;
     const rotulo = `${App.u.fmtData(dia)}${ts.length ? ', ' + App.u.pl(ts.length, 'tarefa', 'tarefas') : ''}`;
-    return `<div class="cal-dia${fora ? ' fora' : ''}${dia === hoje() ? ' hoje' : ''}${dia === sel ? ' aberto' : ''}" data-dia="${dia}" role="group" tabindex="${dia === foco ? 0 : -1}" aria-label="${esc(rotulo)}"${dia === hoje() ? ' aria-current="date"' : ''}>
+    return `<div class="cal-dia${fora ? ' fora' : ''}${dia === hoje() ? ' hoje' : ''}${dia === sel ? ' aberto' : ''}" data-dia="${dia}" data-foco="d:${dia}" role="group" tabindex="${dia === foco ? 0 : -1}" aria-label="${esc(rotulo)}"${dia === hoje() ? ' aria-current="date"' : ''}>
       <button type="button" class="cal-num" data-cal-abrir="${dia}" tabindex="-1" aria-label="${esc(App.t('Abrir {dia}', { dia: App.u.fmtData(dia) }))}">${d.getDate()}</button>
-      <div class="cal-tars">${ts.slice(0, MAX_CHIPS).map(chip).join('')}${resto > 0 ? `<button type="button" class="cal-mais" data-cal-mais="${dia}" tabindex="-1" aria-label="${esc(App.t('Ver mais {n}', { n: resto }))}">+${resto}</button>` : ''}</div>
+      <div class="cal-tars">${vis.map(it => chip(it, it === comTab, 'g')).join('')}${resto > 0 ? `<button type="button" class="cal-mais" data-cal-mais="${dia}" data-foco="m:${dia}" tabindex="-1" aria-label="${esc(App.t('Ver mais {n}', { n: resto }))}">+${resto}</button>` : ''}</div>
       ${ts.length ? `<span class="cal-pontos" aria-hidden="true">${ts.slice(0, 3).map(it => `<i style="--c:${esc(corDe(it))}"></i>`).join('')}</span>` : ''}
     </div>`;
   }
@@ -52,15 +55,17 @@
     const ts = tarefasDoDia(sel);
     return `<section class="cal-lista" aria-label="${esc(App.u.fmtData(sel))}">
       <div class="cal-lista-cab"><h2>${esc(App.u.rotuloData(sel))}</h2>
-        <button type="button" class="cal-bt cal-novo" data-cal="novo">${icone('plus')}<span>${T('Nova tarefa')}</span></button></div>
-      ${ts.length ? `<div class="cal-lista-itens">${ts.map(chip).join('')}</div>` : `<p class="cal-vazio">${T('Nenhuma tarefa neste dia.')}</p>`}
+        <button type="button" class="cal-bt cal-novo" data-cal="novo" data-foco="novo">${icone('plus')}<span>${T('Nova tarefa')}</span></button></div>
+      ${ts.length ? `<div class="cal-lista-itens">${ts.map(it => chip(it, true, 'c')).join('')}</div>` : `<p class="cal-vazio">${T('Nenhuma tarefa neste dia.')}</p>`}
     </section>`;
   }
 
   function desenhar() {
     const raiz = atual.raiz;
     porDia = agruparPorDia();
-    const tinhaFoco = raiz.contains(document.activeElement);
+    const ativo = document.activeElement;
+    const tinhaFoco = raiz.contains(ativo);
+    const focoAnterior = tinhaFoco && ativo.dataset ? ativo.dataset.foco : null;
     const ini = comecoSemana();
     const fmt = new Intl.DateTimeFormat(App.u.locale, { weekday: 'short' });
     const nomes = Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 7 + (ini + i) % 7)).replace(/\.$/, ''));
@@ -83,7 +88,10 @@
       <div class="cal-grade" role="group" aria-label="${esc(titulo)}">${cel}</div>
       ${doMes ? '' : `<p class="cal-vazio cal-vazio-mes">${T('Nenhuma tarefa com data neste mês.')}</p>`}
       ${listaDoDia()}`;
-    if (tinhaFoco) { const c = raiz.querySelector(`.cal-dia[data-dia="${foco}"]`); if (c) c.focus({ preventScroll: true }); }
+    if (tinhaFoco) {
+      const alvo = (focoAnterior && raiz.querySelector(`[data-foco="${CSS.escape(focoAnterior)}"]`)) || raiz.querySelector(`.cal-dia[data-dia="${foco}"]`);
+      if (alvo) alvo.focus({ preventScroll: true });
+    }
   }
 
   // Celular: a agenda do dia está sempre aberta; num mês novo abre no hoje (se estiver nele) ou no dia 1.
@@ -151,9 +159,29 @@
     const dia = ev.target.closest('.cal-dia');
     if (dia) abrirDia(dia.dataset.dia);
   }
+  function teclarNaCelula(ev, dia, alvo) {
+    if (!alvo.matches('.cal-tars > button')) return;
+    const botoes = [...dia.querySelectorAll('.cal-tars > button')];
+    const i = botoes.indexOf(alvo);
+    const irPara = n => {
+      const novo = botoes[n];
+      if (!novo) return;
+      ev.preventDefault();
+      botoes.forEach(b => { b.tabIndex = b === novo ? 0 : -1; });
+      if (novo.classList.contains('cal-tar')) chipTab = novo.dataset.id;
+      novo.focus();
+    };
+    if (ev.key === 'ArrowDown') irPara(Math.min(i + 1, botoes.length - 1));
+    else if (ev.key === 'ArrowUp') irPara(Math.max(i - 1, 0));
+    else if (ev.key === 'Home') irPara(0);
+    else if (ev.key === 'End') irPara(botoes.length - 1);
+    else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); foco = dia.dataset.dia; moverFoco(ev.key === 'ArrowLeft' ? -1 : 1); }
+    else if (ev.key === 'Escape') { ev.preventDefault(); dia.focus(); }
+  }
   function teclar(ev) {
     const dia = ev.target.closest && ev.target.closest('.cal-dia');
-    if (!dia || ev.target !== dia) return;
+    if (!dia) return;
+    if (ev.target !== dia) return teclarNaCelula(ev, dia, ev.target);
     const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key];
     if (passo) { ev.preventDefault(); foco = dia.dataset.dia; moverFoco(passo); }
     else if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrirDia(dia.dataset.dia); }
@@ -166,6 +194,7 @@
       raiz.className = 'visao-calendario';
       el.append(raiz);
       atual = { raiz };
+      chipTab = null;
       mes = primeiroDoMes(new Date());
       foco = hoje();
       sel = movel() ? hoje() : null;
@@ -182,4 +211,5 @@
     sel = null; desenhar();
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+  App.on('dia', () => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();
