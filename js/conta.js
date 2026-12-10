@@ -81,12 +81,12 @@
         <label class="ct-aceite"><input type="checkbox" name="aceite" required><span>${textoAceite()}</span></label>
         <p class="ct-msg" role="alert" data-msg>${aviso ? T(aviso) : ''}</p>
         <button type="submit" class="ct-primario">${T('Enviar link de acesso')}</button>
-        <button type="button" class="ct-google" data-google>${T('Entrar com Google')}</button>
+        ${App.CONFIG.entrarComGoogle === true ? `<button type="button" class="ct-google" data-google>${T('Entrar com Google')}</button>` : ''}
       </form>`);
     const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
     f.email.focus();
     // Entrar com Google: o mesmo login já traz a permissão do Google Calendar (escopo calendar.app.created), que App.gcal usa ao voltar.
-    t.querySelector('[data-google]').addEventListener('click', async () => {
+    if (t.querySelector('[data-google]')) t.querySelector('[data-google]').addEventListener('click', async () => {
       if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
       gravar(CHAVE_ACEITE, JSON.stringify({ em: new Date().toISOString(), versao: VERSAO_TERMOS }));
       try { sessionStorage.setItem(CHAVE_GOOGLE, '1'); } catch (err) { /* sem a marca, o token do login não liga o Calendar */ }
