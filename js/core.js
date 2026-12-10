@@ -1298,9 +1298,15 @@
   App.categorias = {
     // Cria a lista/subcategoria se ainda não existir; quem chama salva depois.
     garantir(nome, sub) {
-      if (PROIBIDAS.has(nome)) return '';
-      const cats = App.estado.categorias;
-      if (!u.tem(cats, nome)) cats[nome] = { cor: CORES_CAT[Object.keys(cats).length % CORES_CAT.length], subs: [] };
+      nome = String(nome ?? '').trim().slice(0, 60);
+      if (!nome || PROIBIDAS.has(nome)) return '';
+      const cats = App.estado.categorias, ks = Object.keys(cats);
+      if (!u.tem(cats, nome)) {
+        const igual = ks.find(n => u.norm(n) === u.norm(nome));
+        if (igual) nome = igual;
+        else cats[nome] = { cor: CORES_CAT[ks.length % CORES_CAT.length], subs: [], ordem: ks.reduce((m, n) => Number.isFinite(cats[n].ordem) ? Math.max(m, cats[n].ordem + 1) : m, ks.length) };
+      }
+      sub = String(sub ?? '').trim();
       if (sub && !cats[nome].subs.includes(sub)) cats[nome].subs.push(sub);
       return nome;
     },
