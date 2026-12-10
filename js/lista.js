@@ -4,7 +4,9 @@
   const { esc, icone, dias, hoje, iso, faixa, cv, norm, pl, T, reduzMovimento, alfa, pesoPrioridade: peso } = App.u;
 
   Object.assign(App.I18N.en, {
-    'Crie a primeira tarefa para ver o seu dia aqui.': 'Create your first task to see your day here.'
+    'Crie a primeira tarefa para ver o seu dia aqui.': 'Create your first task to see your day here.',
+    'Mover {titulo}. Arraste ou use Alt com as setas para cima e para baixo': 'Move {titulo}. Drag or use Alt with the up and down arrow keys',
+    '{titulo} movido: posição {pos} de {total}': '{titulo} moved: position {pos} of {total}'
   });
 
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
@@ -75,6 +77,7 @@
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
     if (!a.data && !b.data && !a.feito && a.ordemLista !== b.ordemLista) return a.ordemLista - b.ordemLista; // "Sem data": ordem manual
+    if ((a.hora || '') !== (b.hora || '')) return !a.hora ? 1 : !b.hora ? -1 : a.hora < b.hora ? -1 : 1;
     if (peso(a.prioridade) !== peso(b.prioridade)) return peso(a.prioridade) - peso(b.prioridade);
     return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
@@ -106,7 +109,7 @@
     };
     const extras = aberta ? metaDe() : '';
     return `<li class="tarefa ${i.feito ? 'feita' : ''}" data-id="${esc(i.id)}"${ordenavel ? ' data-ord="1"' : ''} style="--c:${cv(cat ? cat.cor : 'gray')}">
-      ${ordenavel ? `<span class="alca" data-alca title="${T('Arraste para reordenar')}">${ALCA}</span>` : ''}
+      ${ordenavel ? `<span class="alca" data-alca role="button" tabindex="0" data-foco="a:${esc(i.id)}" aria-label="${T('Mover {titulo}. Arraste ou use Alt com as setas para cima e para baixo', { titulo: i.titulo })}" title="${T('Arraste para reordenar')}">${ALCA}</span>` : ''}
       <button type="button" class="check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}"><span class="check-c">${CHECK}</span></button>
       <div class="corpo">
         <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${esc(i.id)}" aria-expanded="${aberta}">
@@ -118,7 +121,7 @@
           ${i.notas ? `<div class="notas md">${App.md.html(i.notas)}</div>` : ''}
           ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}" data-acao="sub" data-n="${n}" aria-pressed="${!!s.feito}"><span class="mini">${CHECK}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
           <div class="acoes">
-            <button type="button" class="link" data-acao="editar">${T('Editar')}</button>
+            <button type="button" class="link" data-acao="editar" data-foco="e:${esc(i.id)}">${T('Editar')}</button>
             <button type="button" class="link" data-acao="amanha">${T('Mover para amanhã')}</button>
             ${App.kanbanAtivo(j) ? `<button type="button" class="link" data-acao="kanban" data-foco="b:${esc(i.id)}">${T(i.noKanban ? 'Tirar do Kanban' : 'Enviar ao Kanban')}</button>` : ''}
             <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
@@ -275,14 +278,37 @@
     desenhar();
   }
 
+  function anunciar(texto) {
+    const a = atual && atual.aviso;
+    if (!a) return;
+    a.textContent = '';
+    setTimeout(() => { a.textContent = texto; }, 30);
+  }
+
+  function moverTeclado(alca, tecla) {
+    const li = alca.closest('.tarefa');
+    if (!li || App.travas.cards() || atual.arraste) return;
+    const ul = li.parentElement;
+    const itens = [...ul.querySelectorAll(':scope > .tarefa')];
+    const i = itens.indexOf(li), n = i + (tecla === 'ArrowUp' ? -1 : 1);
+    if (i < 0 || n < 0 || n >= itens.length) return;
+    const ids = itens.map(x => x.dataset.id);
+    [ids[i], ids[n]] = [ids[n], ids[i]];
+    const it = App.estado.itens.find(x => x.id === li.dataset.id);
+    reordenar(ids);
+    anunciar(App.t('{titulo} movido: posição {pos} de {total}', { titulo: it ? it.titulo : '', pos: n + 1, total: itens.length }));
+  }
+
   // Arrastar pela alça (mouse e toque). Nada muda de lugar no DOM durante o arraste: a linha segue o ponteiro,
   // as outras deslizam (transform, estilo FLIP) para abrir espaço e um marcador suave mostra onde ela vai cair.
   function iniciarArraste(ev) {
     const alca = ev.target.closest('[data-alca]');
     const li = alca && alca.closest('.tarefa');
-    if (!li || App.travas.cards() ||(ev.pointerType === 'mouse' && ev.button !== 0)) return;
+    const ctx = atual;
+    if (!li || ctx.arraste || !ev.isPrimary || App.travas.cards() || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
     const ul = li.parentElement;
     ev.preventDefault();
+    ctx.arraste = true;
     const itens = [...ul.querySelectorAll(':scope > .tarefa')];
     const d = itens.indexOf(li);
     const rects = itens.map(x => x.getBoundingClientRect());
@@ -327,11 +353,13 @@
       ordem.splice(k, 0, li);
       const ids = ordem.map(x => x.dataset.id);
       const terminar = () => {
-        if (k !== d) return reordenar(ids);
+        ctx.arraste = false;
+        if (k !== d) { ctx.redesenhar = false; return reordenar(ids); }
         ul.classList.remove('ord-ativo');
         li.classList.remove('arrastando', 'ord-solta');
         itens.forEach(x => { x.style.transform = ''; });
         fantasma.remove();
+        if (ctx.redesenhar && atual === ctx && ctx.raiz.isConnected) { ctx.redesenhar = false; desenhar(); }
       };
       if (reduz) return terminar();
       // Solta: a linha desliza até a posição final; as outras já estão nas delas.
@@ -418,8 +446,12 @@
     render(el, params) {
       const raiz = document.createElement('div');
       raiz.className = 'visao-lista';
-      el.append(raiz);
-      atual = { raiz, janelaId: params.janelaId };
+      const aviso = document.createElement('div');
+      aviso.className = 'visually-hidden';
+      aviso.setAttribute('role', 'status');
+      aviso.setAttribute('aria-live', 'polite');
+      el.append(raiz, aviso);
+      atual = { raiz, aviso, janelaId: params.janelaId, arraste: false, redesenhar: false };
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('pointerdown', iniciarArraste);
       raiz.addEventListener('keydown', ev => {
@@ -430,10 +462,19 @@
           it[(it.indexOf(ev.target) + (ev.key === 'ArrowDown' ? 1 : it.length - 1)) % it.length].focus();
           return;
         }
+        if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && ev.target.matches('[data-alca]')) {
+          ev.preventDefault();
+          return moverTeclado(ev.target, ev.key);
+        }
         if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.linha')) { ev.preventDefault(); ev.target.click(); }
       });
       desenhar();
     }
   });
-  App.on('mudou', () => { if (atual && atual.raiz.isConnected && !atual.reordenando && !atual.seguro) desenhar(); });
+  App.on('mudou', () => {
+    if (!atual || !atual.raiz.isConnected || atual.reordenando || atual.seguro) return;
+    if (atual.arraste) { atual.redesenhar = true; return; }
+    desenhar();
+  });
+  App.on('dia', () => { if (atual && atual.raiz.isConnected && !atual.arraste) desenhar(); });
 })();
