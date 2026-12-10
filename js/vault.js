@@ -100,10 +100,11 @@
     'Esta senha é uma sequência de teclado ou de letras. Use uma frase com 4 palavras soltas.': 'This passphrase is a keyboard or letter sequence. Use a phrase of 4 unrelated words.',
     'Trocando a senha…': 'Changing the passphrase…',
     'O Vault mudou em outro lugar. A nota aberta foi guardada antes de travar.': 'The Vault changed somewhere else. The open note was kept before locking.',
-    'O Vault travou antes de salvar. Nada foi alterado.': 'The Vault locked before saving. Nothing was changed.'
+    'O Vault travou antes de salvar. Nada foi alterado.': 'The Vault locked before saving. Nothing was changed.',
+    'Parâmetro incomum: este Vault pede {n} iterações, mais que o padrão de {p}. Se você não mudou isso, os dados podem ter sido alterados. Destravar pode demorar.': 'Unusual parameter: this Vault asks for {n} iterations, more than the default of {p}. If you did not change this, the data may have been tampered with. Unlocking may take a while.'
   });
 
-  const ITER = 600000, MIN_SENHA = 12, MAX_NOTA = 160000, FORA_MAX = 60000; // MAX_NOTA em bytes: cifrada em base64 ainda cabe em VAULT_CT_MAX (core.js)
+  const ITER = 600000, MIN_SENHA = 12, MAX_NOTA = 160000, FORA_MAX = 60000, PASSO = 256; // MAX_NOTA em bytes: cifrada em base64 ainda cabe em VAULT_CT_MAX (core.js)
   const MINUTOS = [0, 1, 5, 15, 30], MINUTOS_PADRAO = 5, ESPERA_MAX = 60; // 0 = Imediatamente: trava ao sair da tela, da aba ou da janela
   const TEXTO_VERIFICADOR = 'allnotes-vault-ok', CTX_VERIFICADOR = 'allnotes-vault:verificador';
   const ctxNota = id => `allnotes-vault:${id}`;
@@ -143,7 +144,12 @@
   const confere = async (k, verificador) => {
     try { return (await decifrar(k, verificador, CTX_VERIFICADOR)) === TEXTO_VERIFICADOR; } catch (err) { return false; }
   };
-  const fecharNota = (k, id, nota) => cifrar(k, JSON.stringify({ t: nota.titulo, c: nota.texto }), ctxNota(id));
+  function claroDe(nota) {
+    const base = { t: nota.titulo, c: nota.texto, p: '' }, n = enc.encode(JSON.stringify(base)).length;
+    return JSON.stringify({ ...base, p: ' '.repeat(Math.ceil(n / PASSO) * PASSO - n) });
+  }
+  const cabe = nota => enc.encode(claroDe(nota)).length <= MAX_NOTA;
+  const fecharNota = (k, id, nota) => cifrar(k, claroDe(nota), ctxNota(id));
   async function abrirNota(k, n) {
     const o = JSON.parse(await decifrar(k, n, ctxNota(n.id)));
     if (!o || typeof o.t !== 'string' || typeof o.c !== 'string') throw new Error('formato');
@@ -200,7 +206,7 @@
     let salvas = 0;
     for (const r of lista) {
       try {
-        if (enc.encode(JSON.stringify(r.nota)).length > MAX_NOTA) continue;
+        if (!cabe(r.nota)) continue;
         let v = App.estado.vault;
         if (!v) break;
         const x = r.id && v.entradas.find(e => e.id === r.id);
@@ -326,6 +332,12 @@
       if (ev.target.name !== 'confirma') medir(ev.target);
     });
   }
+  const avisoIter = () => {
+    const v = App.estado.vault, n = v && v.iter;
+    if (!Number.isInteger(n) || n <= ITER) return '';
+    const f = x => x.toLocaleString(App.u.locale);
+    return `<p class="vault-aviso" role="note">${T('Parâmetro incomum: este Vault pede {n} iterações, mais que o padrão de {p}. Se você não mudou isso, os dados podem ter sido alterados. Destravar pode demorar.', { n: f(n), p: f(ITER) })}</p>`;
+  };
   const aviso = () => `<div data-vault-recusado>${blocoRecusa()}</div>`;
   const blocoRecusa = () => (App.sync && App.sync.vaultRecusado() ? `<p class="vault-aviso" role="alert">${T('O banco ainda não aceita o Vault: as notas seguem neste navegador, mas não sincronizam. O dono do site precisa rodar de novo supabase/schema.sql (veja SEGURANCA.md) e recarregar a página.')}</p>` : '');
   const estadoVault = m => {
@@ -382,6 +394,7 @@
     } else if (m === 'travado') {
       raiz.innerHTML = `${cabeca('Notas privadas, cifradas neste navegador.')}${aviso()}<section class="vault-bloco"><h2>${T('Abrir o Vault')}</h2>
         <p class="subtitulo">${T('Digite a senha para ler suas notas. Sem ela, ninguém lê, nem o servidor.')}</p>
+        ${avisoIter()}
         <form class="vault-form" data-vault-form="destravar" novalidate>
           ${campoUsuario()}
           ${campoSenha('senha', App.t('Senha'), 'current-password')}
@@ -592,7 +605,7 @@
   };
   async function salvarNota(id, nota) {
     const g = geracao, k = chave;
-    if (enc.encode(JSON.stringify(nota)).length > MAX_NOTA) return 'grande';
+    if (!cabe(nota)) return 'grande';
     const novoId = id || App.u.id('v');
     const { iv, ct } = await fecharNota(k, novoId, nota);
     if (g !== geracao || !naMemoria()) return 'travado';
@@ -666,7 +679,7 @@
       // Nota de uma senha ainda mais antiga (ou ilegível): continua como está, sem tocar. Ela nunca bloqueia a troca nem é apagada.
       if (daAntiga(n, antes)) { entradas.push({ ...n }); continue; }
       let claro;
-      try { claro = await abrirNota(kAtual, n); } catch (err) { entradas.push({ ...n }); continue; }
+      try { claro = await abrirNota(kAtual, n); } catch (err) { entradas.push(n.salt ? { ...n } : { ...n, salt: antes.salt, iter: antes.iter, atualizadoEm: agora }); continue; }
       entradas.push({ ...n, ...(await fecharNota(kNova, n.id, claro)), salt, iter: ITER, atualizadoEm: agora });
     }
     if (g !== geracao) return 'travado';

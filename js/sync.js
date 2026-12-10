@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const DEBOUNCE = 2000, INTERVALO = 3 * 60 * 1000, ESPERA_BASE = 2000, ESPERA_MAX = 5 * 60 * 1000;
-  const PAGINA = 500, LOTE = 200, LOTE_BYTES = 1500000, LIMITE_REGISTRO = 230000; // o banco mede dados::text, um pouco maior que o JSON
+  const PAGINA = 500, LOTE = 200, LOTE_BYTES = 1500000, LIMITE_REGISTRO = 230000, TROCADOS_MAX = 50; // o banco mede dados::text, um pouco maior que o JSON
   const FOLGA_CURSOR = 2 * 60 * 1000; // relê um pouco para trás: transação de outro aparelho pode terminar depois de começar
   const CHAVE_PERGUNTA = 'organizador-v3-migracao', CHAVE_ANON_BACKUP = 'organizador-v3-anonimo-backup';
 
@@ -51,10 +51,38 @@
   function lerVisto() {
     let o = null;
     try { o = JSON.parse(localStorage.getItem(chaveVisto())); } catch (err) { /* sem marca */ }
-    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+    const r = Object.create(null);
+    if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (Number.isFinite(v)) r[k] = v;
+    return r;
   }
   function gravarVisto(o) { try { localStorage.setItem(chaveVisto(), JSON.stringify(o)); } catch (err) { /* sem espaço: a marca fica para a próxima */ } }
-  const subirVisto = (o, id, t) => { const n = App.u.ms(t); if (n > (o[id] || 0)) { o[id] = n; return true; } return false; };
+  const vistoDe = (o, id) => (Object.hasOwn(o, id) ? o[id] : 0);
+  const subirVisto = (o, id, t) => { const n = App.u.ms(t); if (n > vistoDe(o, id)) { o[id] = n; return true; } return false; };
+  const chaveMetaVista = () => `${App.registros.chave()}:vault-meta-visto`;
+  function lerMetaVista() {
+    let o = null;
+    try { o = JSON.parse(localStorage.getItem(chaveMetaVista())); } catch (err) { o = null; }
+    const ok = !!o && typeof o === 'object' && !Array.isArray(o);
+    return {
+      t: ok && Number.isFinite(o.t) ? o.t : 0,
+      salt: ok && typeof o.salt === 'string' ? o.salt : null,
+      trocados: ok && Array.isArray(o.trocados) ? o.trocados.filter(x => typeof x === 'string').slice(-TROCADOS_MAX) : []
+    };
+  }
+  function gravarMetaVista(o) { try { localStorage.setItem(chaveMetaVista(), JSON.stringify(o)); } catch (err) { return false; } return true; }
+  function verMeta(mv, t, salt) {
+    mv.t = Math.max(mv.t, ms(t));
+    if (mv.salt && mv.salt !== salt && !mv.trocados.includes(mv.salt)) mv.trocados.push(mv.salt);
+    mv.trocados = mv.trocados.filter(x => x !== salt).slice(-TROCADOS_MAX);
+    mv.salt = salt;
+  }
+  const metaRecusada = (mv, t, salt) => ms(t) < mv.t ? 'velha' : salt && salt !== mv.salt && mv.trocados.includes(salt) ? 'trocada' : null;
+  let avisouMeta = false;
+  function avisarMeta() {
+    if (avisouMeta) return;
+    avisouMeta = true;
+    App.toast(App.t('O servidor devolveu uma versão antiga do Vault, com uma senha já trocada ou mais velha que a vista aqui. Ela foi ignorada neste aparelho.'), { ms: 12000 });
+  }
   let avisouVolta = false;
   function avisarVolta() {
     if (avisouVolta) return;
@@ -98,8 +126,8 @@
   function mesclar(linhas, vistos) {
     App.salvarAgora(); // o rastreio anota pendências na meta: precisa vir antes de lerMeta
     const mapa = App.registros.mapa(), m = lerMeta(), pend = new Set(m.pendentes), aplicar = [];
-    const visto = lerVisto();
-    let vistoMudou = false, voltou = false;
+    const visto = lerVisto(), mv = lerMetaVista();
+    let vistoMudou = false, voltou = false, mvMudou = false, metaVoltou = false;
     for (const l of linhas) {
       const k = `${l.tipo}:${l.id}`;
       if (!App.registros.TIPOS.includes(l.tipo) || !App.registros.idValido(l.tipo, l.id) || !ms(l.atualizado_em)) { console.warn('Registro inválido ignorado', l.tipo); continue; }
@@ -109,12 +137,22 @@
       if (vistos) vistos.add(k);
       const loc = mapa.get(k), lap = m.lapides[k];
       if (l.tipo === 'vault') {
-        if (ms(t) < (visto[l.id] || 0)) { // versão mais velha que a já vista: não vale; a daqui (se houver) sobe de novo
+        if (ms(t) < vistoDe(visto, l.id)) { // versão mais velha que a já vista: não vale; a daqui (se houver) sobe de novo
           voltou = true;
           if (loc) pend.add(k);
           continue;
         }
         if (subirVisto(visto, l.id, t)) vistoMudou = true;
+      }
+      if (l.tipo === 'vaultmeta') {
+        const salt = dados ? dados.salt : null, recusa = metaRecusada(mv, t, salt);
+        if (recusa) {
+          metaVoltou = true;
+          if (recusa === 'velha' && loc) pend.add(k);
+          continue;
+        }
+        verMeta(mv, t, salt);
+        mvMudou = true;
       }
       const local = loc ? ms(loc.t) : lap ? ms(lap) : -1;
       if (ms(t) > local) {
@@ -131,7 +169,9 @@
     m.pendentes = [...pend];
     gravarMeta(m);
     if (vistoMudou) gravarVisto(visto);
+    if (mvMudou) gravarMetaVista(mv);
     if (voltou) avisarVolta();
+    if (metaVoltou) avisarMeta();
     if (!aplicar.length) return false;
     aplicar.sort((a, b) => App.registros.TIPOS.indexOf(a.tipo) - App.registros.TIPOS.indexOf(b.tipo));
     App.registros.aplicar(aplicar);
@@ -212,11 +252,12 @@
     App.salvarAgora();
     const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [], carimbos = [];
     const volta = new Map(voltaram.map(l => [`${l.tipo}:${l.id}`, l]));
-    const visto = lerVisto();
-    let vistoMudou = false;
+    const visto = lerVisto(), mv = lerMetaVista();
+    let vistoMudou = false, mvMudou = false;
     for (const l of lote) {
       const atual = mapa.get(l.k), v = volta.get(l.k);
       if (v && l.tipo === 'vault' && subirVisto(visto, l.id, v.atualizado_em)) vistoMudou = true;
+      if (v && l.tipo === 'vaultmeta') { verMeta(mv, v.atualizado_em, l.apagado ? null : l.dados.salt); mvMudou = true; }
       if (l.apagado) {
         if (!v) querPuxar = true;
         if (m.lapides[l.k] === l.atualizado_em) delete m.lapides[l.k];
@@ -233,6 +274,7 @@
     m.pendentes = [...pend];
     gravarMeta(m);
     if (vistoMudou) gravarVisto(visto);
+    if (mvMudou) gravarMetaVista(mv);
     return faltam;
   }
 

@@ -420,7 +420,7 @@
   };
   // Vault (js/vault.js): aqui só o formato do que está em claro. Tudo é recusado, nunca consertado: salt, iv e ct em base64 com tamanho exato ou limitado,
   // iter dentro da faixa. iter abaixo do mínimo é recusado para um registro adulterado não enfraquecer a próxima cifragem. Campo fora da lista não passa.
-  const VAULT_ITER_MIN = 600000, VAULT_ITER_MAX = 10000000, VAULT_CT_MAX = 220000; // VAULT_CT_MAX em caracteres: cabe no limite de registro de sync.js
+  const VAULT_ITER_MIN = 600000, VAULT_ITER_MAX = 2000000, VAULT_CT_MAX = 220000; // VAULT_CT_MAX em caracteres: cabe no limite de registro de sync.js
   const b64Bytes = s => (typeof s === 'string' && s.length > 0 && s.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(s)
     ? s.length / 4 * 3 - (s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0) : -1);
   const instante = v => { const n = typeof v === 'string' ? ms(v) : 0; return n ? new Date(n).toISOString() : null; };

@@ -370,6 +370,7 @@ Object.assign(App.I18N.en, {
   'A troca foi feita, mas a cópia de segurança não coube no navegador': 'The change was made, but the backup copy did not fit in the browser',
   'Cópia restaurada': 'Copy restored',
   'O servidor devolveu uma versão mais antiga de uma nota do Vault. Ela foi ignorada e a sua versão será reenviada.': 'The server returned an older version of a Vault note. It was ignored and your version will be sent again.',
+  'O servidor devolveu uma versão antiga do Vault, com uma senha já trocada ou mais velha que a vista aqui. Ela foi ignorada neste aparelho.': 'The server returned an old version of the Vault, with a passphrase that was already changed or older than the one seen here. It was ignored on this device.',
 
   'Hora': 'Time',
   'Onde fica': 'Where it goes',
