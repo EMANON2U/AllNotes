@@ -374,7 +374,7 @@
           ${painel('dados', () => grupo(T('Dados'), `${dadosBotoes()}<input type="file" accept="application/json,.json" hidden data-aj-arquivo>`,
               T(App.contaAtiva ? 'Seus dados ficam neste navegador e sincronizam com a sua conta. Restaurar um backup substitui tudo, em todos os seus aparelhos.' : 'Tudo fica salvo neste navegador. Exporte um arquivo para guardar ou levar para outro lugar.')) + `<p class="aviso" role="status" data-aj-msg></p>`)}
           ${painel('vault', () => grupo(T('Vault'), linha(T('Travar depois de'), `<select class="aj-select" data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${m === 0 ? T('Imediatamente') : T('{n} min', { n: m })}</option>`).join('')}</select>`),
-              `${T('O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.')} ${T('Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.')}`))}
+              `${T('O Vault trava sozinho depois deste tempo sem uso da tela do Vault. Fora dela, trava em até 1 minuto. Sair e recarregar a página travam na hora.')} ${T('Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.')}`))}
           ${painel('gcal', '<section class="aj-grupo aj-livre" data-aj-gcal></section>')}
           ${painel('legal', () => grupo(T('Legal'),
               `<a class="aj-linha aj-link" href="termos.html" target="_blank" rel="noopener noreferrer"><span class="aj-rotulo">${T('Termos de Uso')}</span><span class="aj-ext" aria-hidden="true"></span></a>

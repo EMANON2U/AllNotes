@@ -778,7 +778,7 @@
   const UNICOS = ['categorias', 'prefs', 'painel', 'perfil'];
   // Valores deste aparelho: não sobem nem contam como mudança.
   // lembreteDisparadoEm e lembreteAdiadoAte: o aviso de lembrete (e o adiamento dele) é deste aparelho. Se contasse como edição, um aparelho com a cópia velha subiria por cima de outro que editou ou apagou o item.
-  const SO_APARELHO = { janela: ['visao'], item: ['lembreteDisparadoEm', 'lembreteAdiadoAte'], prefs: ['visao', 'avisosPerguntado'] };
+  const SO_APARELHO = { janela: ['visao'], item: ['lembreteDisparadoEm', 'lembreteAdiadoAte'], prefs: ['visao', 'avisosPerguntado', 'vaultMinutos'] };
   let rastreando = false, importando = false, foto = new Map();
 
   const paraEnvio = (tipo, dados) => {
@@ -928,6 +928,7 @@
         const fora = SO_APARELHO[r.tipo] || [];
         if (unico) {
           fora.forEach(k => { if (e[r.tipo] && k in e[r.tipo]) novo[k] = e[r.tipo][k]; });
+          if (r.tipo === 'prefs' && !(e.prefs && 'vaultMinutos' in e.prefs)) delete novo.vaultMinutos;
           e[r.tipo] = novo;
           e.selos[r.tipo] = r.t;
           continue;

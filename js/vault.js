@@ -83,7 +83,8 @@
     'Vault apagado.': 'Vault deleted.',
     'O banco ainda não aceita o Vault: as notas seguem neste navegador, mas não sincronizam. O dono do site precisa rodar de novo supabase/schema.sql (veja SEGURANCA.md) e recarregar a página.': 'The database does not accept the Vault yet: notes stay in this browser but do not sync. The site owner must run supabase/schema.sql again (see SEGURANCA.md) and reload the page.',
     'As notas do Vault entram no arquivo exportado só como texto cifrado: sem a senha, ninguém as lê.': 'Vault notes go into the exported file only as ciphertext: without the passphrase nobody can read them.',
-    'O Vault trava sozinho depois deste tempo sem uso. Sair e recarregar a página travam na hora.': 'The Vault locks by itself after this much time without use. Signing out and reloading the page lock it at once.',
+    'O Vault trava sozinho depois deste tempo sem uso da tela do Vault. Fora dela, trava em até 1 minuto. Sair e recarregar a página travam na hora.': 'The Vault locks by itself after this much time without using the Vault screen. Away from it, it locks within 1 minute. Signing out and reloading the page lock it at once.',
+    'Vault travado em outra aba.': 'Vault locked in another tab.',
     'Travar depois de': 'Lock after',
     '{n} min': '{n} min',
     'O Vault daqui também será trocado pelo do arquivo, e a senha dele passa a valer.': 'The Vault here will also be replaced by the one in the file, and its passphrase becomes the valid one.',
@@ -102,13 +103,13 @@
     'O Vault travou antes de salvar. Nada foi alterado.': 'The Vault locked before saving. Nothing was changed.'
   });
 
-  const ITER = 600000, MIN_SENHA = 12, MAX_NOTA = 160000; // MAX_NOTA em bytes: cifrada em base64 ainda cabe em VAULT_CT_MAX (core.js)
+  const ITER = 600000, MIN_SENHA = 12, MAX_NOTA = 160000, FORA_MAX = 60000; // MAX_NOTA em bytes: cifrada em base64 ainda cabe em VAULT_CT_MAX (core.js)
   const MINUTOS = [0, 1, 5, 15, 30], MINUTOS_PADRAO = 5, ESPERA_MAX = 60; // 0 = Imediatamente: trava ao sair da tela, da aba ou da janela
   const TEXTO_VERIFICADOR = 'allnotes-vault-ok', CTX_VERIFICADOR = 'allnotes-vault:verificador';
   const ctxNota = id => `allnotes-vault:${id}`;
 
   // ---------- Só na memória ----------
-  let chave = null, saltAtual = null, iterAtual = null, geracao = 0; // geracao muda a cada travada: quem esperava um await desiste
+  let chave = null, saltAtual = null, iterAtual = null, verifAtual = null, fora = false, geracao = 0; // geracao muda a cada travada: quem esperava um await desiste
   const cache = new Map(); // id -> { iv, ct, titulo, texto }, { iv, ct, erro: true } ou { iv, ct, antiga: true } (salva com outra senha)
   const folhas = new Map(); // dialog -> { id, titulo0, texto0, ler } da nota aberta; {} para a folha de trocar senha
   let raiz = null, busca = '', apagando = 0, apagandoNota = null, senhaAntigaPara = null, ocupado = false, seqLista = 0, sigLista = null, avisouRecusa = false; // apagando: 0 fechado, 1 palavra (e senha), 2 confirmação final
@@ -153,7 +154,8 @@
 
   // ---------- Travar e tempo sem uso ----------
   const minutos = () => { const m = App.estado.prefs.vaultMinutos; return MINUTOS.includes(m) ? m : MINUTOS_PADRAO; };
-  const limite = () => limiteTeste || minutos() * 60000;
+  const limite = () => { const l = limiteTeste || minutos() * 60000; return fora ? Math.min(l, FORA_MAX) : l; };
+  const naTela = () => !!(App.rota && App.rota.visao === 'vault');
   const imediato = () => !limiteTeste && minutos() === 0; // sem timer: trava por evento (rota, aba escondida, janela sem foco)
   function armar() {
     clearTimeout(timerTrava);
@@ -162,7 +164,7 @@
     if (falta <= 0) { travar('tempo'); return; }
     timerTrava = setTimeout(armar, Math.min(falta, 1000));
   }
-  const usou = () => { if (chave) ultimoUso = Date.now(); };
+  const usou = () => { if (chave && naTela()) ultimoUso = Date.now(); };
   ['pointerdown', 'pointermove', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, usou, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', () => { // timer de aba escondida atrasa, e o aparelho pode ter dormido
     document.documentElement.classList.toggle('vault-oculto', document.hidden);
@@ -172,6 +174,15 @@
   // Outra janela do navegador ganhou o foco. Foco que só mudou de lugar dentro da página (diálogo, iframe) deixa document.hasFocus() verdadeiro.
   window.addEventListener('blur', () => setTimeout(() => { if (chave && imediato() && !document.hasFocus()) travar('imediato'); }, 0));
   window.addEventListener('pagehide', () => travar());
+  const AVISA_ABAS = ['pessoa', 'tempo', 'imediato'];
+  const canal = 'BroadcastChannel' in window ? new BroadcastChannel('allnotes-vault') : null;
+  if (canal) {
+    canal.addEventListener('message', ev => {
+      const m = ev.data && ev.data.motivo;
+      if (!chave || !AVISA_ABAS.includes(m)) return;
+      if (m === 'pessoa' || document.hidden || !document.hasFocus()) travar('remoto');
+    });
+  }
 
   // Folhas de nota com alteração ainda não salva: o que seria perdido ao travar.
   function rascunhos() {
@@ -215,13 +226,15 @@
     }
     folhas.clear();
   }
-  // motivo: 'tempo' (inatividade), 'imediato' ou 'mudou' (Vault trocado em outro aparelho) salvam a nota aberta e alterada antes de zerar; os outros não.
+  // motivo: 'tempo' (inatividade), 'imediato', 'mudou' (Vault trocado em outro aparelho) ou 'remoto' (travado em outra aba) salvam a nota aberta e alterada antes de zerar; os outros não.
   function travar(motivo) {
     const estava = !!chave;
-    const guardar = estava && ['tempo', 'imediato', 'mudou'].includes(motivo) ? { lista: rascunhos(), k: chave, salt: saltAtual, iter: iterAtual } : null;
+    const guardar = estava && ['tempo', 'imediato', 'mudou', 'remoto'].includes(motivo) ? { lista: rascunhos(), k: chave, salt: saltAtual, iter: iterAtual } : null;
     chave = null;
     saltAtual = null;
     iterAtual = null;
+    verifAtual = null;
+    fora = false;
     geracao++;
     cache.clear();
     busca = '';
@@ -232,12 +245,16 @@
     fecharFolhas();
     desenhar();
     if (guardar && guardar.lista.length) salvarRascunhos(guardar, motivo);
+    if (estava && canal && AVISA_ABAS.includes(motivo)) canal.postMessage({ motivo });
     if (estava && motivo === 'tempo') App.toast(App.t('Vault travado por inatividade.'));
+    else if (estava && motivo === 'remoto') App.toast(App.t('Vault travado em outra aba.'));
   }
-  function abrirCom(k, salt, iter) {
+  function abrirCom(k, salt, iter, verificador) {
     chave = k;
     saltAtual = salt;
     iterAtual = iter;
+    verifAtual = verificador.ct;
+    fora = !naTela();
     tentativas = 0;
     esperaAte = 0;
     ultimoUso = Date.now();
@@ -467,7 +484,7 @@
       try {
         const salt = paraB64(aleatorio(16)), k = await derivar(senha, salt, ITER), verificador = await cifrar(k, TEXTO_VERIFICADOR, CTX_VERIFICADOR);
         if (App.estado.vault) { desenhar(); return; } // chegou um Vault enquanto derivava
-        abrirCom(k, salt, ITER);
+        abrirCom(k, salt, ITER, verificador);
         App.estado.vault = { salt, iter: ITER, verificador, atualizadoEm: App.u.agora(), entradas: [] };
         App.salvar();
         App.salvarAgora();
@@ -488,9 +505,10 @@
         if (!(await confere(k, meta.verificador))) k = null;
       } catch (err) { k = null; }
       form.elements.senha.value = '';
-      if (!App.estado.vault || App.estado.vault.salt !== meta.salt) { desenhar(); return; } // o Vault mudou enquanto derivava
+      const vAtual = App.estado.vault;
+      if (!vAtual || vAtual.salt !== meta.salt || vAtual.iter !== meta.iter || !vAtual.verificador || vAtual.verificador.ct !== meta.verificador.ct) { desenhar(); return; } // o Vault mudou enquanto derivava
       if (!k) { msgEm(form, App.t('Não foi possível destravar. Tente de novo em {n} s.', { n: errou() })); return; }
-      abrirCom(k, meta.salt, meta.iter);
+      abrirCom(k, meta.salt, meta.iter, meta.verificador);
       desenhar();
     });
   }
@@ -570,7 +588,7 @@
   // ---------- Folha da nota ----------
   const naMemoria = () => { // chave ainda vale para o Vault que está no estado
     const v = App.estado.vault;
-    return !!(chave && v && v.salt === saltAtual);
+    return !!(chave && v && v.salt === saltAtual && v.iter === iterAtual && v.verificador && v.verificador.ct === verifAtual);
   };
   async function salvarNota(id, nota) {
     const g = geracao, k = chave;
@@ -654,7 +672,7 @@
     if (g !== geracao) return 'travado';
     if (JSON.stringify(App.estado.vault) !== foto) return 'mudou';
     cache.clear();
-    abrirCom(kNova, salt, ITER);
+    abrirCom(kNova, salt, ITER, verificador);
     App.estado.vault = { salt, iter: ITER, verificador, atualizadoEm: agora, entradas };
     App.salvar();
     App.salvarAgora();
@@ -740,7 +758,7 @@
       const b = ev.target.closest('[data-vault]');
       if (!b) return;
       const a = b.dataset.vault, id = b.dataset.id;
-      if (a === 'travar') travar();
+      if (a === 'travar') travar('pessoa');
       else if (a === 'nova' && chave) abrirFolhaNota(null);
       else if (a === 'nota-abrir' && chave) abrirFolhaNota(id);
       else if (a === 'trocar' && chave) abrirFolhaTroca();
@@ -776,12 +794,26 @@
     }
   });
   App.on('rota', ({ rota }) => { // texto aberto só existe na tela do Vault
-    if (rota.visao === 'vault') return;
+    if (rota.visao === 'vault') {
+      if (chave && fora) { fora = false; ultimoUso = Date.now(); armar(); }
+      return;
+    }
     if (chave && imediato()) travar('imediato');
     else {
       const guardar = chave ? { lista: rascunhos(), k: chave, salt: saltAtual, iter: iterAtual } : null;
       fecharFolhas();
       if (guardar && guardar.lista.length) salvarRascunhos(guardar);
+      if (chave && !fora) {
+        fora = true;
+        seqLista++;
+        cache.clear();
+        sigLista = null;
+        busca = '';
+        apagandoNota = null;
+        senhaAntigaPara = null;
+        ultimoUso = Date.now();
+        armar();
+      }
     }
     raiz = null;
   });
@@ -802,5 +834,6 @@
   });
 
   // _inatividadeTeste: só para .alethe/extra-vault.mjs encurtar o tempo sem uso (ms; 0 volta ao valor de Ajustes). Não dá acesso a chave nem a texto.
-  App.vault = { MINUTOS, minutos, disponivel, aberto: () => !!chave, travar: () => travar(), _inatividadeTeste(ms) { limiteTeste = ms; if (chave) { ultimoUso = Date.now(); armar(); } } };
+  App.vault = { MINUTOS, minutos, disponivel, aberto: () => !!chave, travar: () => travar(), _inatividadeTeste(ms) { limiteTeste = ms; if (chave) { ultimoUso = Date.now(); armar(); } },
+    _faltaTeste: () => (chave && !imediato() ? Math.max(0, ultimoUso + limite() - Date.now()) : null) };
 })();
