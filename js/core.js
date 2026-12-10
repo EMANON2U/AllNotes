@@ -19,8 +19,8 @@
   };
   App.t = (texto, vars) => {
     const dic = App.I18N[App.idioma()];
-    const base = (dic && dic[texto]) || texto;
-    return vars ? base.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : base;
+    const base = (dic && typeof texto === 'string' && Object.hasOwn(dic, texto) && typeof dic[texto] === 'string' && dic[texto]) || texto;
+    return vars ? String(base).replace(/\{(\w+)\}/g, (m, k) => (Object.hasOwn(vars, k) ? vars[k] : m)) : base;
   };
 
   // ---------- Ícones ----------
