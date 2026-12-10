@@ -2,8 +2,7 @@
 @font-face { font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('../fonts/Geist-Variable.woff2') format('woff2'); }
 :root {
   --fonte-base: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --bg: #f8f6f2; --malha: none;
-  --vidro-g: .5;
+  --bg: #f8f6f2;
   --card: #fdfcfa; --card2: rgba(29, 27, 24, .05); --card-hover: #f4f1eb; --card-forte: #fdfcfa; --card-solido: #fdfcfa; --chip: #fdfcfa;
   --fg: #1d1b18; --fg2: #57524a; --fg3: #756f66; --linha: rgba(29, 27, 24, .09); --contorno: #8a847a;
   --tinta: #1d1b18; --tinta-hover: #3a3731; --sobre-tinta: #ffffff;
@@ -15,20 +14,16 @@
   --pastel-blue: #e4ebf2; --pastel-orange: #f3eadf; --pastel-yellow: #f1ecd9; --pastel-gray: #ebe9e4;
   --blue: #5b7fa3; --indigo: #6c76a0; --purple: #8a6f9c; --pink: #b5707f; --red: #b5605a; --orange: #b9804a;
   --yellow: #a38a3d; --green: #5f8f6f; --teal: #4f8f8c; --gray: #8a8a85; --graphite: #55534e;
-  --furta: var(--acento); --sobre-furta: var(--sobre-acento); --furta-suave: var(--acento-suave); --sombra-furta: none;
+  --furta: var(--acento); --sobre-furta: var(--sobre-acento);
   --anel-foco: 0 0 0 2px var(--bg), 0 0 0 4px var(--acento);
-  --heroi-fg2: var(--fg2); --heroi-acento: var(--acento-texto); --heroi-brilho: transparent;
   --raio-xs: 6px; --raio-s: 10px; --raio-m: 14px; --raio-l: 20px;
   --raio: var(--raio-m); --raio-in: var(--raio-s);
   --sombra-s: 0 1px 2px rgba(29, 27, 24, .05);
   --sombra-m: 0 8px 24px rgba(29, 27, 24, .08);
   --sombra-l: 0 16px 48px rgba(29, 27, 24, .14);
-  --sombra: var(--sombra-s);
   --sombra-botao: none;
-  --vidro: #fdfcfa; --vidro-suave: #f4f1eb; --vidro-solido: #fdfcfa;
   --vidro-borda: var(--linha); --vidro-brilho: 0 0 0 0 transparent;
-  --vidro-blur: none; --vidro-blur-leve: none;
-  --vidro-escuro: #1d1b18; --vidro-escuro-solido: #1d1b18; --sobre-vidro-escuro: #ffffff;
+  --vidro-escuro: #1d1b18; --sobre-vidro-escuro: #ffffff;
   --vidro-escuro-borda: transparent; --vidro-escuro-brilho: 0 0 0 0 transparent;
   --menu: #fdfcfa; --folha: #f8f6f2; --folha-topo: #f8f6f2; --folha-veu: rgba(29, 27, 24, .36);
   --chave-off: rgba(29, 27, 24, .22); --chave-botao: #ffffff;
@@ -39,11 +34,10 @@
   --t-xs: 12px; --t-s: 13px; --t-m: 14px; --t-l: 15px; --t-xl: 17px; --t-2xl: 20px; --t-3xl: 24px; --t-4xl: clamp(26px, 2.4vw, 28px);
   --lh-text: 1.5;
   --trk-texto: 0; --trk-titulo: -.01em; --trk-display: -.02em;
-  --ap-claro: #ffffff; --ap-escuro: #141413;
   color-scheme: light;
 }
 :root[data-tema="escuro"] {
-  --bg: #141413; --malha: none;
+  --bg: #141413;
   --card: #1a1a18; --card2: rgba(236, 236, 234, .06); --card-hover: #232321; --card-forte: #232321; --card-solido: #1a1a18; --chip: #232321;
   --fg: #ececea; --fg2: #a3a29d; --fg3: #8a8984; --linha: rgba(236, 236, 234, .08); --contorno: #6f6e69;
   --tinta: #ececea; --tinta-hover: #ffffff; --sobre-tinta: #141413;
@@ -56,17 +50,14 @@
   --blue: #8aa9c9; --indigo: #9aa0c4; --purple: #b198c2; --pink: #d49aa6; --red: #d38b85; --orange: #d6a574;
   --yellow: #c8b266; --green: #8bb89a; --teal: #7fb5b1; --gray: #a3a29d; --graphite: #8a8984;
   --anel-foco: 0 0 0 2px var(--bg), 0 0 0 4px var(--acento);
-  --heroi-fg2: var(--fg2); --heroi-acento: var(--acento-texto); --heroi-brilho: transparent;
   --sombra-s: none;
   --sombra-m: 0 8px 24px rgba(0, 0, 0, .4);
   --sombra-l: 0 16px 48px rgba(0, 0, 0, .55);
-  --vidro: #1a1a18; --vidro-suave: #232321; --vidro-solido: #1a1a18;
   --vidro-borda: var(--linha);
   --mix-cat: 16%;
-  --vidro-escuro: #2c2c29; --vidro-escuro-solido: #2c2c29;
+  --vidro-escuro: #2c2c29;
   --menu: #232321; --folha: #141413; --folha-topo: #141413; --folha-veu: rgba(0, 0, 0, .56);
   --chave-off: rgba(236, 236, 234, .24);
-  --ap-claro: #ffffff; --ap-escuro: #141413;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -220,11 +211,8 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .vazio .vazio-tit { color: var(--fg); font-size: var(--t-l); font-weight: 500; }
 .vazio .vazio-txt { color: var(--fg2); }
 .em-breve { max-width: 420px; margin: 72px auto; padding: 48px 32px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.em-breve h1 { margin: 6px 0 0; font-size: var(--t-3xl); letter-spacing: var(--trk-titulo); }
 .em-breve p { margin: 0 0 8px; color: var(--fg2); }
 
-.adicionar { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 6px 4px; color: var(--acento-texto); font-weight: 500; }
-.adicionar svg { width: 18px; height: 18px; }
 .toast {
   position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 16px); opacity: 0; visibility: hidden; z-index: 90;
   display: flex; align-items: center; gap: 14px; background: var(--vidro-escuro); color: var(--sobre-vidro-escuro); font-size: var(--t-m); font-weight: 500;
@@ -292,7 +280,6 @@ ul.linhas { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 .quando { flex: none; font-size: var(--t-xs); line-height: 18px; color: var(--fg2); font-variant-numeric: tabular-nums; }
 .quando.atrasada { color: var(--erro); }
 .quando.hoje { color: var(--acento-texto); font-weight: 500; }
-.quando-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .prazo-tag { flex: none; padding: 0 7px; border-radius: var(--raio-xs); background: var(--card2); color: var(--fg2); font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .prazo-tag.vencido { color: var(--erro); font-weight: 500; }
 .detalhes { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
@@ -319,8 +306,6 @@ ul.linhas { list-style: none; margin: 0; padding: 0; overflow: hidden; }
 @media (hover: hover) and (pointer: fine) {
   .cartao-projeto:hover { transform: translateY(-2px); box-shadow: var(--vidro-brilho), var(--sombra-m); }
 }
-.miniatura { position: relative; height: 132px; border-radius: var(--raio-in); display: grid; place-items: center; }
-.etiqueta { position: absolute; top: 10px; left: 10px; background: var(--chip); color: var(--fg); font-size: 12px; font-weight: 500; padding: 4px 11px; border-radius: var(--raio-xs); }
 .chip { width: 44px; height: 44px; border-radius: 14px; background: var(--chip); color: var(--fg); display: grid; place-items: center; box-shadow: var(--sombra-s); }
 .chip svg { width: 22px; height: 22px; }
 .info { display: flex; flex-direction: column; gap: 4px; padding: 12px 10px 8px; }
@@ -422,7 +407,6 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 .x { border: 0; background: none; color: var(--fg3); padding: 4px; border-radius: 6px; display: grid; place-items: center; }
 @media (hover: hover) { .x:hover { color: var(--erro); } }
 .x svg { width: 14px; height: 14px; }
-.grupo .adicionar { width: 100%; padding: 12px 16px; border-top: 1px solid var(--linha); }
 .mais-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; border: 0; background: none; padding: 4px 16px; font-weight: 500; color: var(--acento-texto); }
 .mais-btn svg { width: 18px; height: 18px; transition: transform var(--dur) var(--ease); }
 .mais-det.abre .mais-btn svg { transform: rotate(180deg); }
@@ -498,7 +482,6 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .alterna a { height: 40px; padding: 0 14px; }
   .alterna.so-icone a { width: 44px; }
   .filtros-linha { overscroll-behavior-x: contain; }
-  .adicionar { min-height: 44px; }
 
   /* Lista */
   .visao-lista .principal { padding-bottom: 24px; }
@@ -526,7 +509,6 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 
   /* Projetos */
   .grade-projetos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 14px; }
-  .miniatura { height: 112px; }
   .cartao-projeto.novo { min-height: 96px; scroll-margin-bottom: calc(var(--abas-h) + 96px); } /* nunca fica sob a barra de abas nem o FAB */
   .grade-projetos { padding-bottom: 8px; }
 
@@ -571,7 +553,6 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .cor-sv { height: 168px; }
   .cor-h { height: 44px; }
   .mais-btn { min-height: 44px; }
-  .grupo .adicionar { min-height: 52px; }
 }
 /* Celular: barra de abas estilo iOS (substitui o .rail, que segue montado e escondido), topo compacto, FAB e toast acima da barra */
 @media (max-width: 720px) {
