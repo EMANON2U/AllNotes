@@ -116,7 +116,7 @@
   async function enviarLink(email) {
     let error = null;
     try {
-      ({ error } = await cliente.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split('#')[0], shouldCreateUser: true } }));
+      ({ error } = await cliente.auth.signInWithOtp({ email, options: { emailRedirectTo: location.href.split('#')[0], shouldCreateUser: false } }));
     } catch (err) { error = err; }
     if (!error) return null;
     const codigo = error.code || '';
