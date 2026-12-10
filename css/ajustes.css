@@ -110,7 +110,7 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 2px 8px; border-rad
 .seletor-ic-atual .ic-prev svg { width: 22px; height: 22px; }
 .seletor-ic-nome { display: flex; flex-direction: column; min-width: 0; }
 .seletor-ic-nome small { font-size: var(--t-xs); color: var(--fg2); }
-.seletor-ic-nome b { font-weight: 600; overflow-wrap: anywhere; }
+.seletor-ic-nome b { font-weight: 500; overflow-wrap: anywhere; }
 .seletor-ic-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; font-size: 14px; }
 .seletor-ic-emoji { display: flex; align-items: center; gap: 8px; }
 .seletor-ic-linha input[type=text] { width: 80px; height: 40px; padding: 0 10px; border-radius: var(--raio-s); border: 1px solid var(--linha); background: var(--card2); font-size: 18px; text-align: center; }

@@ -5,11 +5,11 @@
 
 .gs-resumo { padding-bottom: var(--esp-6); border-bottom: 1px solid var(--linha); margin-bottom: var(--esp-6); }
 .gs-tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
-.gs-t { min-width: 0; padding: 0 var(--esp-5); border-left: 1px solid var(--linha); }
+.gs-t { min-width: 0; padding: 0 var(--esp-4); border-left: 1px solid var(--linha); }
 .gs-t:first-child { padding-left: 0; border-left: 0; }
 .gs-t dd { margin: 0; }
 .gs-rotulo { color: var(--fg2); font-size: var(--t-s); line-height: 20px; font-weight: 400; }
-.gs-n { margin-top: var(--esp-2) !important; font-size: 32px; line-height: 36px; font-weight: 500; letter-spacing: var(--trk-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-n { margin-top: var(--esp-2) !important; font-size: clamp(22px, 2.4vw, 32px); line-height: 36px; font-weight: 500; letter-spacing: var(--trk-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gs-n.nulo, .gs-val.nulo { color: var(--fg3); }
 .gs-s { margin-top: var(--esp-1) !important; color: var(--fg3); font-size: var(--t-xs); line-height: 16px; font-variant-numeric: tabular-nums; }
 .gs-prog { height: 6px; margin-top: var(--esp-5); border-radius: 3px; background: var(--linha); overflow: hidden; }
@@ -17,7 +17,7 @@
 .gs-leg { display: flex; justify-content: space-between; gap: var(--esp-2) var(--esp-4); margin: var(--esp-2) 0 0; color: var(--fg2); font-size: var(--t-s); line-height: 20px; font-variant-numeric: tabular-nums; }
 
 .gs-corpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-6); align-items: start; }
-@media (min-width: 1024px) { .gs-corpo { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: var(--esp-6) 64px; } }
+@media (min-width: 1280px) { .gs-corpo { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: var(--esp-6) 64px; } }
 .gs-bloco { min-width: 0; }
 .gs-bloco > h2 { margin-bottom: var(--esp-3); line-height: 32px; }
 .gs-tabela-cab h2 { line-height: 32px; }
@@ -75,7 +75,7 @@
 @media (max-width: 1023px) {
   .gs-cols, .gs-linha { grid-template-columns: minmax(0, 1fr) 128px 96px 148px; }
 }
-@media (max-width: 720px) {
+@media (max-width: 1023px) {
   .visao-gastos .cabeca { margin-bottom: var(--esp-5); }
   .gs-resumo { padding-bottom: var(--esp-5); margin-bottom: var(--esp-5); }
   .gs-tot { grid-template-columns: minmax(0, 1fr); }
