@@ -1594,7 +1594,13 @@
 
   function rotear() {
     const r = resolver(location.hash);
-    if (!r) { history.replaceState(null, '', '#/inicio'); return rotear(); }
+    if (!r) {
+      const janela = /^#\/?janela\//.test(location.hash);
+      history.replaceState(null, '', '#/inicio');
+      rotear();
+      if (janela) App.toast(App.t('Janela não encontrada'));
+      return;
+    }
     const el = document.getElementById('view');
     if (r.corrigir) history.replaceState(null, '', r.hash);
     App.rota = r;

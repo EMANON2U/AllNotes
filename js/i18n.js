@@ -436,5 +436,5 @@ Object.assign(App.I18N.en, {
 
 // Celular: barra de abas, folha "Mais", erros de página e de seção
 Object.assign(App.I18N.en, {
-  'Mais': 'More', 'Recarregar': 'Reload', 'Esta seção falhou: {msg}': 'This section failed: {msg}'
+  'Mais': 'More', 'Recarregar': 'Reload', 'Esta seção falhou: {msg}': 'This section failed: {msg}', 'Janela não encontrada': 'Window not found'
 });
