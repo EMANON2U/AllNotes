@@ -1,34 +1,26 @@
-/* Pop-up de lembrete: <dialog> modal com cartão de vidro. Cores só por tokens de base.css. */
 dialog.lembrete {
   border: 0; padding: 0; background: transparent; color: var(--fg); overflow: visible;
   width: min(360px, calc(100vw - 32px)); max-width: none; max-height: none;
 }
-dialog.lembrete::backdrop {
-  background: var(--folha-veu);
-
-}
+dialog.lembrete::backdrop { background: var(--folha-veu); }
 .lembrete-card {
-  display: flex; flex-direction: column; gap: 6px; padding: 20px;
-  background: var(--folha);
-  border: 1px solid var(--vidro-borda); border-radius: var(--raio-l); box-shadow: var(--vidro-brilho), var(--sombra-l);
+  position: relative; display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-5);
+  background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio-l); box-shadow: var(--sombra-l);
 }
-dialog.lembrete[open] .lembrete-card { animation: lembrete-pula .36s cubic-bezier(.34, 1.56, .64, 1) both; }
-@keyframes lembrete-pula {
-  from { opacity: 0; transform: scale(.86) translateY(8px); }
+dialog.lembrete[open] .lembrete-card { animation: lembrete-entra var(--dur-folha) var(--ease) both; }
+@keyframes lembrete-entra {
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-.lembrete-card { position: relative; }
-.lembrete-fechar { position: absolute; top: 4px; right: 8px; min-height: 44px; padding: 0 12px; color: var(--acento-texto); font-size: 15px; }
-.lembrete-etq { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--fg2); }
-.lembrete-titulo { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
-.lembrete-quando { margin: 0; color: var(--acento-texto); font-weight: 600; font-variant-numeric: tabular-nums; }
-.lembrete-mais { margin: 0; font-size: 12px; color: var(--fg2); }
-.lembrete-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-.lembrete-acoes .botao { min-width: 0; padding: 0 12px; }
-.lembrete-acoes .lembrete-primario {
-  grid-column: 1 / -1; background: var(--furta) border-box; border-color: transparent; color: var(--sobre-furta);
-}
-@media (hover: hover) { .lembrete-acoes .lembrete-primario:hover { background: var(--furta) border-box; opacity: .9; } }
+.lembrete-fechar { position: absolute; top: var(--esp-1); right: var(--esp-2); min-height: 44px; padding: 0 var(--esp-3); color: var(--acento-texto); font-size: var(--t-l); }
+.lembrete-etq { margin: 0; font-size: var(--t-s); line-height: 20px; color: var(--fg3); }
+.lembrete-titulo { margin: 0; font-size: var(--t-2xl); line-height: 28px; font-weight: 500; overflow-wrap: anywhere; text-wrap: balance; }
+.lembrete-quando { margin: 0; color: var(--acento-texto); font-weight: 500; font-variant-numeric: tabular-nums; }
+.lembrete-mais { margin: 0; font-size: var(--t-xs); color: var(--fg3); }
+.lembrete-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); margin-top: var(--esp-4); }
+.lembrete-acoes .botao { min-width: 0; padding: 0 var(--esp-3); }
+.lembrete-acoes .lembrete-primario { grid-column: 1 / -1; background: var(--acento); border-color: transparent; color: var(--sobre-acento); }
+@media (hover: hover) { .lembrete-acoes .lembrete-primario:hover { background: var(--acento); opacity: .9; } }
 .lembrete-acoes .botao:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   dialog.lembrete[open] .lembrete-card { animation: none; }

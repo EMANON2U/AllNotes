@@ -1,24 +1,22 @@
-/* Travas do workspace: botão de cadeado e menu pequeno (Início e Kanban). */
 .travas-box { position: relative; display: inline-flex; }
-.travas-btn.on { color: var(--acento-texto); border-color: var(--acento); background: var(--acento-suave); }
+.travas-btn.on { color: var(--acento-texto); border-color: transparent; background: var(--acento-suave); }
 .travas-btn[aria-expanded="true"] { color: var(--fg); background: var(--card-hover); }
 .travas-menu {
-  position: absolute; z-index: 45; top: calc(100% + 8px); right: 0; width: min(300px, calc(100vw - 32px)); padding: 6px;
-  display: flex; flex-direction: column; background: var(--menu); border: 1px solid var(--vidro-borda); border-radius: var(--raio-m);
-
-  box-shadow: var(--vidro-brilho), var(--sombra-m);
+  position: absolute; z-index: 45; top: calc(100% + var(--esp-2)); right: 0; width: min(300px, calc(100vw - 32px)); padding: var(--esp-2);
+  display: flex; flex-direction: column; background: var(--menu); border: 1px solid var(--linha); border-radius: var(--raio-m); box-shadow: var(--sombra-m);
 }
-.travas-cab { margin: 0; padding: 6px 10px 4px; font-size: 12.5px; font-weight: 500; color: var(--fg2); overflow-wrap: anywhere; }
+.travas-cab { margin: 0; padding: var(--esp-2) var(--esp-3); font-size: var(--t-s); line-height: 20px; color: var(--fg3); overflow-wrap: anywhere; }
 .travas-i {
-  display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-align: left;
+  display: flex; align-items: flex-start; gap: var(--esp-3); width: 100%; padding: var(--esp-2) var(--esp-3); border: 0; border-radius: var(--raio-xs); background: none; color: var(--fg); text-align: left;
 }
-.travas-i:hover, .travas-i:focus-visible { background: var(--acento-suave); }
-.travas-i .ck { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border: 1.5px solid var(--contorno); border-radius: 6px; color: var(--sobre-acento); }
+@media (hover: hover) { .travas-i:hover { background: var(--card-hover); } }
+.travas-i:focus-visible { background: var(--card-hover); }
+.travas-i .ck { flex: none; width: 20px; height: 20px; margin-top: 1px; display: grid; place-items: center; border: 1.5px solid var(--contorno); border-radius: var(--raio-xs); color: var(--sobre-acento); }
 .travas-i.on .ck { background: var(--acento); border-color: var(--acento); }
 .travas-i .ck svg { width: 14px; height: 14px; }
 .travas-i span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.travas-i b { font-weight: 600; font-size: 14.5px; }
-.travas-i small { font-size: 12.5px; color: var(--fg2); }
+.travas-i b { font-weight: 500; font-size: var(--t-l); line-height: 22px; }
+.travas-i small { font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
 @media (max-width: 720px) {
   .travas-i { min-height: 52px; }
   .travas-menu { width: min(300px, calc(100vw - 48px)); }

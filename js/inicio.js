@@ -1,7 +1,7 @@
 /* Visão Início: dashboard personalizável (data e hora, semana, estatísticas, projetos em andamento). */
 (function () {
   'use strict';
-  const { esc, icone, hoje, iso, parse, cv, pastel, pl, T, movel, reduzMovimento: reduzido, pesoPrioridade: peso } = App.u;
+  const { esc, icone, hoje, iso, parse, pl, T, movel, reduzMovimento: reduzido, pesoPrioridade: peso } = App.u;
 
   // Grade fina: COLS colunas fluidas × linhas de LINHA px. Posição e tamanho dos widgets em unidades da grade.
   const COLS = 48;
@@ -67,7 +67,7 @@
   let atual = null, relogio = null;
   let editando = false, menuAberto = false, subTipos = false, focoMenu = false;
   let semanaOff = 0, diaSel = null;
-  let novoId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '';
+  let novoId = null, recemId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '';
   let fotoIdx = 0, fotoTick = 0, fotoAviso = '', fotoOcupada = false;
   // Personalizar trabalha num rascunho em memória: nada do layout é gravado nem sincronizado antes de Concluir; sair de outro jeito descarta.
   let rascunho = null, instantaneo = '';
@@ -80,12 +80,11 @@
   const fmtData = v => App.u.fmtData(v);
   const diaTxt = dia => `${cap(fmt(dia, { weekday: 'long' }))}, ${fmtData(dia)}`;
   const dataTxt = d => diaTxt(iso(d));
-  const nomeDono = () => String((App.estado.perfil && App.estado.perfil.nome) || '').trim();
-  const saudacao = d => {
-    const s = App.t(d.getHours() < 12 ? 'Bom dia' : d.getHours() < 18 ? 'Boa tarde' : 'Boa noite');
-    const n = nomeDono();
-    return n ? `${s}, ${n}` : s;
+  const tituloData = d => {
+    const sem = cap(d.toLocaleDateString(App.u.locale, { weekday: 'long' }).replace(/-feira$/, ''));
+    return `${sem}, ${d.toLocaleDateString(App.u.locale, { day: 'numeric', month: 'long' })}`;
   };
+  const VISTO = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3L14.5 7"/></svg>';
 
   // ---------- Layout persistido ----------
   // widget = { id, tipo, x, y, w, h } em unidades da grade (x: coluna 0–47, y: linha de 8px).
@@ -311,12 +310,11 @@
   }
 
   function linhaItem(i, h) {
-    const cat = i.categoria && App.u.tem(App.estado.categorias, i.categoria) ? App.estado.categorias[i.categoria] : null;
     const atras = !i.feito && i.data && i.data < h;
     const quando = atras ? `<span class="q atrasada">${T('Atrasada · {data}', { data: fmtData(i.data) })}</span>`
       : i.lembrete && !i.feito ? `<span class="q">${esc(App.u.fmtHora(i.lembrete))}</span>` : '';
-    return `<li class="ini-row ${i.feito ? 'feita' : ''}" data-id="${esc(i.id)}" style="--c:${cv(cat && cat.cor)}">
-      <button type="button" class="ini-check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${icone('check')}</button>
+    return `<li class="ini-row ${i.feito ? 'feita' : ''}${i.feito && i.id === recemId ? ' recem' : ''}" data-id="${esc(i.id)}">
+      <button type="button" class="ini-check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}">${VISTO}</button>
       <button type="button" class="ini-row-t" data-acao="abrir" data-foco="r:${esc(i.id)}" aria-label="${T('Abrir')}: ${esc(i.titulo)}">
         <span class="t">${i.prioridade === 'alta' && !i.feito ? '<span class="bang" aria-hidden="true">!!! </span>' : ''}${esc(i.titulo)}</span>${quando}
       </button></li>`;
@@ -328,6 +326,8 @@
     const doDia = dia => {
       const l = d.itens.filter(i => i.data === dia);
       if (dia === d.h) l.push(...d.atrasadas);
+      const rec = recemId && d.itens.find(i => i.id === recemId);
+      if (dia === d.h && rec && rec.feito && !l.includes(rec)) l.push(rec);
       return l;
     };
     const tira = dias7.map(dia => {
@@ -356,13 +356,12 @@
     return {
       acoes: '',
       corpo: `<div class="ini-est">
-        <div class="ini-grande" role="img" aria-label="${T('{feitas} de {total} concluídas', { feitas: d.feitas, total: d.total })}"><strong>${d.feitas}</strong><span>/${d.total}</span></div>
-        <p class="ini-rot">${T('tarefas concluídas')}</p>
+        <p class="ini-rot" role="img" aria-label="${T('{feitas} de {total} concluídas', { feitas: d.feitas, total: d.total })}"><span class="ini-num">${d.feitas}</span> / ${d.total} ${T('tarefas concluídas')}</p>
         <span class="barra" style="--c:var(--acento)" aria-hidden="true"><b style="width:${pct}%"></b></span>
-        <div class="ini-tiles">
-          <div class="ini-tile atr"><strong>${d.atrasadas.length}</strong><span>${T('Atrasadas')}</span></div>
-          <div class="ini-tile hj"><strong>${d.hojeP.length}</strong><span>${T('Para hoje')}</span></div>
-        </div></div>`
+        <dl class="ini-tiles">
+          <div class="ini-tile atr"><dt>${T('Atrasadas')}</dt><dd>${d.atrasadas.length}</dd></div>
+          <div class="ini-tile hj"><dt>${T('Para hoje')}</dt><dd>${d.hojeP.length}</dd></div>
+        </dl></div>`
     };
   }
 
@@ -373,9 +372,9 @@
     const cards = ps.map(p => {
       const pr = App.projetos.progresso(p);
       return `<button type="button" class="ini-proj" data-acao="projeto" data-id="${esc(p.id)}" data-foco="p:${esc(p.id)}" aria-label="${T('Abrir projeto {nome}, {estado}', { nome: p.nome, estado: pr.total ? App.t('{pct}% concluído', { pct: pr.pct }) : App.t('sem etapas') })}">
-        <span class="miniatura" style="background:${pastel(p.cor)}"><span class="etiqueta">${pr.total ? pr.pct + '%' : T('Sem etapas')}</span><span class="chip">${icone('projetos')}</span></span>
-        <span class="info"><span class="nome">${esc(p.nome)}</span>
-          <span class="progresso"><span class="barra"><b style="width:${pr.pct}%"></b></span><span>${pr.total ? pr.feitas + '/' + pr.total : '—'}</span></span></span>
+        <span class="nome">${esc(p.nome)}</span>
+        <span class="info">${pr.total ? pr.pct + '%' : T('Sem etapas')}</span>
+        <span class="barra" aria-hidden="true"><b style="width:${pr.pct}%"></b></span>
       </button>`;
     }).join('');
     return {
@@ -460,7 +459,7 @@
     let txt = n ? App.t('Você tem {x} para hoje', { x: `<strong>${pl(n, 'tarefa', 'tarefas')}</strong>` }) : App.t('Nenhuma tarefa para hoje');
     if (a) txt += ' ' + App.t('e {x}', { x: `<strong>${a} ${App.t(a === 1 ? 'atrasada' : 'atrasadas')}</strong>` });
     const itemMenu = (acao, ic, nome, desc, extra = '') =>
-      `<button type="button" role="menuitem" class="ini-menu-i" data-acao="${acao}"${extra}><span class="chip">${icone(ic)}</span><span><b>${T(nome)}</b><small>${T(desc)}</small></span></button>`;
+      `<button type="button" role="menuitem" class="ini-menu-i" data-acao="${acao}"${extra}>${icone(ic)}<span><b>${T(nome)}</b><small>${T(desc)}</small></span></button>`;
     const travado = App.travas.layout();
     let menu = '';
     if (menuAberto) {
@@ -469,9 +468,8 @@
         : `<div class="ini-menu" id="ini-menu" role="menu" aria-label="${T('Opções do painel')}">${travado ? itemMenu('editar', 'cadeado', 'Personalizar', 'Destrave o layout no cadeado para personalizar', ' disabled aria-disabled="true"') : itemMenu('editar', 'ajustes', editando ? 'Concluir' : 'Personalizar', editando ? 'Terminar a edição do painel' : 'Mover, redimensionar e remover widgets')}${itemMenu('menu-add', 'plus', 'Adicionar widget', 'Escolher um novo widget')}</div>`;
     }
     return `<section class="ini-hero ${menuAberto ? 'menu-aberto' : ''}" aria-labelledby="ini-saud">
-      <span class="ini-deco" aria-hidden="true"></span>
       <div class="ini-hero-txt">
-        <h1 class="ini-saud" id="ini-saud"><span data-saudacao>${esc(saudacao(new Date()))}</span>!</h1>
+        <h1 class="ini-saud" id="ini-saud" data-titulo>${esc(tituloData(new Date()))}</h1>
         <p class="ini-resumo">${txt}.</p>
       </div>
       <div class="ini-add">
@@ -506,6 +504,7 @@
     if (foco) { const alvo = conteudo.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus({ preventScroll: true }); }
     if (menuAberto && focoMenu) { const i = conteudo.querySelector('.ini-menu-i:not(:disabled)'); if (i) i.focus(); }
     focoMenu = false;
+    recemId = null;
 
     const novo = novoId && conteudo.querySelector('.ini-w.entra');
     novoId = null;
@@ -923,7 +922,7 @@
       case 'semana': semanaOff += Number(el.dataset.d); diaSel = null; return desenhar();
       case 'semana-hoje': semanaOff = 0; diaSel = null; return desenhar();
       case 'dia': diaSel = el.dataset.dia; return desenhar();
-      case 'toggle': return item && App.itens.concluir(item.id, !item.feito);
+      case 'toggle': if (item) recemId = item.feito ? null : item.id; return item && App.itens.concluir(item.id, !item.feito);
       case 'abrir': return item && App.abrirItem(item);
       case 'projeto': { const pr = App.estado.projetos.find(x => x.id === el.dataset.id); return pr && App.abrirProjeto(pr); }
       case 'remover': return w && editando && remover(w.dataset.id);
@@ -980,7 +979,7 @@
     const agora = new Date();
     atual.conteudo.querySelectorAll('[data-relogio="hora"]').forEach(e => { e.textContent = horaTxt(agora); });
     atual.conteudo.querySelectorAll('[data-relogio="data"]').forEach(e => { e.textContent = dataTxt(agora); });
-    atual.conteudo.querySelectorAll('[data-saudacao]').forEach(e => { e.textContent = saudacao(agora); });
+    atual.conteudo.querySelectorAll('[data-titulo]').forEach(e => { e.textContent = tituloData(agora); });
     if (++fotoTick % 6 === 0) { // a cada 6 s, uma foto some e outra aparece (a transição é do CSS)
       const fotos = atual.conteudo.querySelectorAll('.ini-fotos > img');
       const n = App.fotos.lista().length;
