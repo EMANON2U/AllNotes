@@ -73,7 +73,7 @@ item = { id, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcateg
          noLista, noKanban /*bool; onde o item aparece, nunca os dois false*/, prioridade: 'alta'|'media'|'baixa'|'nenhuma' /*padrão; valor desconhecido vira 'nenhuma'*/,
          valorMin, valorMax, valorPago /*number|null; só vale com pago=true, o formulário salva null com Pago desligado*/, pago: false /*única verdade de "pago"*/,
          feito, coluna, ordem /*posição na coluna do kanban*/, ordemLista /*ordem manual de "Sem data" na lista*/, projetoId /*id|null*/,
-         recorrencia /*null|{ freq: 'diaria'|'semanal'|'mensal'|'anual', intervalo: 1 }*/,
+         recorrencia /*null|{ freq: 'diaria'|'semanal'|'mensal'|'anual', intervalo: inteiro de 1 a 999 (fora disso, a validação traz para a faixa) }*/,
          lembrete /*null|'HH:MM' no dia de data*/,
          subtarefas: [{ t, feito }], criadoEm, atualizadoEm, excluidoEm /*ISO|null*/ }
 

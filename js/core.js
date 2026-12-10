@@ -268,7 +268,7 @@
     repeticao(r) {
       if (!r || !u.tem(REPETE, r.freq)) return '';
       const [um, varios] = REPETE[r.freq];
-      const n = Math.max(1, Number(r.intervalo) || 1);
+      const n = Math.min(999, Math.max(1, parseInt(r.intervalo, 10) || 1));
       return n === 1 ? App.t(um) : App.t(varios, { n });
     }
   };
@@ -364,7 +364,7 @@
   };
   const GCAL_ID_OK = /^[A-Za-z0-9_-]{1,1024}$/; // id de evento do Google Calendar (js/gcal.js)
   const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
-  const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.max(1, parseInt(r.intervalo, 10) || 1) } : null;
+  const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.min(999, Math.max(1, parseInt(r.intervalo, 10) || 1)) } : null;
 
   function limparColecao(tipo, o) {
     if (typeof o.id === 'number') o.id = String(o.id);
