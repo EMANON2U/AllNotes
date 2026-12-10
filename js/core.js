@@ -1391,14 +1391,20 @@
     descarregar(); // a cópia leva o que ainda esperava o fim da microtarefa
     if (!chaveBackup) return true;
     const txt = JSON.stringify(App.estado);
+    let antiga = null;
     try {
       try { localStorage.setItem(chaveBackup, txt); } catch (cheio) {
+        antiga = localStorage.getItem(chaveBackup);
+        if (antiga === null) throw cheio;
         localStorage.removeItem(chaveBackup); // sem espaço para duas cópias: a antiga sai para a nova caber
         localStorage.setItem(chaveBackup, txt);
       }
-      localStorage.setItem(`${chaveBackup}:em`, JSON.stringify(u.agora()));
+      try { localStorage.setItem(`${chaveBackup}:em`, JSON.stringify(u.agora())); } catch (semData) { localStorage.removeItem(`${chaveBackup}:em`); }
       return true;
-    } catch (err) { return false; }
+    } catch (err) {
+      if (antiga !== null) { try { if (localStorage.getItem(chaveBackup) === null) localStorage.setItem(chaveBackup, antiga); } catch (e2) { App.avisarArmazenamento(); } }
+      return false;
+    }
   };
   App.backup = backup; // vault.js guarda o estado antes de apagar o Vault
   const trocarEstado = novo => {
