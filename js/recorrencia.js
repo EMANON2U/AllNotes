@@ -7,6 +7,7 @@
   EN['Lembrete: {titulo}'] = 'Reminder: {titulo}';
   EN['Lembrete perdido: {titulo}'] = 'Missed reminder: {titulo}';
   EN['Abrir'] = 'Open';
+  EN['Não foi possível calcular a próxima ocorrência.'] = 'Could not work out the next occurrence.';
   EN['Fechar'] = 'Close';
   EN['Ativar avisos'] = 'Enable alerts';
   EN['Ative os avisos para receber lembretes fora do site'] = 'Enable alerts to get reminders outside the site';
@@ -24,13 +25,31 @@
     return coerente ? dia : d.getDate();
   }
 
+  const INTERVALO_MAX = 999;
+  const intervaloDe = rec => Math.min(INTERVALO_MAX, Math.max(1, parseInt(rec.intervalo, 10) || 1));
+  const dataValida = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parse(s)) === s;
+
   function somar(data, freq, n, dia) {
     const d = parse(data || hoje());
-    if (freq === 'diaria') return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
-    if (freq === 'semanal') return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n));
-    const meses = freq === 'anual' ? 12 * n : n;
-    const alvo = new Date(d.getFullYear(), d.getMonth() + meses, 1);
-    return iso(new Date(alvo.getFullYear(), alvo.getMonth(), Math.min(dia || d.getDate(), ultimoDia(alvo.getFullYear(), alvo.getMonth()))));
+    let r;
+    if (freq === 'diaria') r = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+    else if (freq === 'semanal') r = iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n));
+    else {
+      const meses = freq === 'anual' ? 12 * n : n;
+      const alvo = new Date(d.getFullYear(), d.getMonth() + meses, 1);
+      r = iso(new Date(alvo.getFullYear(), alvo.getMonth(), Math.min(dia || d.getDate(), ultimoDia(alvo.getFullYear(), alvo.getMonth()))));
+    }
+    return dataValida(r) ? r : null;
+  }
+
+  function prazoDaProxima(item, dataNova) {
+    if (!item.prazo) return null;
+    if (!dataNova) return null;
+    if (!item.data) return item.prazo;
+    const folga = Math.round((parse(item.prazo) - parse(item.data)) / 864e5);
+    const base = parse(dataNova);
+    const r = iso(new Date(base.getFullYear(), base.getMonth(), base.getDate() + folga));
+    return dataValida(r) ? r : null;
   }
 
   function proxima(item) {
@@ -39,14 +58,18 @@
     if (!['diaria', 'semanal', 'mensal', 'anual'].includes(rec.freq)) return;
     processando.add(item.id);
     try {
-      const intervalo = Math.max(1, parseInt(rec.intervalo, 10) || 1);
+      const intervalo = intervaloDe(rec);
+      const dia = diaBase(item);
+      const dataNova = somar(item.data, rec.freq, intervalo, dia);
+      if (!dataNova) {
+        App.toast(App.t('Não foi possível calcular a próxima ocorrência.'));
+        return;
+      }
       const dados = JSON.parse(JSON.stringify(item));
       for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'gcalId']) delete dados[k];
-      const dia = diaBase(item);
-      // hora, lembrete, noLista e noKanban já vêm na cópia; o prazo anda o mesmo intervalo da data.
       Object.assign(dados, {
-        data: somar(item.data, rec.freq, intervalo, dia),
-        prazo: item.prazo ? somar(item.prazo, rec.freq, intervalo) : null,
+        data: dataNova,
+        prazo: prazoDaProxima(item, dataNova),
         recorrenciaDia: dia,
         feito: false, coluna: null, valorPago: null, pago: false,
         subtarefas: (item.subtarefas || []).map(s => ({ ...s, feito: false })),
@@ -73,8 +96,11 @@
       if (!IGNORA_USO.has(k) && JSON.stringify(prox[k]) !== JSON.stringify(item[k])) return true;
     }
     const rec = item.recorrenciaOrig;
-    if (rec && prox.data !== somar(item.data, rec.freq, Math.max(1, parseInt(rec.intervalo, 10) || 1), prox.recorrenciaDia)) return true;
-    if (rec && (prox.prazo || null) !== (item.prazo ? somar(item.prazo, rec.freq, Math.max(1, parseInt(rec.intervalo, 10) || 1)) : null)) return true;
+    if (rec) {
+      const dataEsperada = somar(item.data, rec.freq, intervaloDe(rec), prox.recorrenciaDia);
+      if (prox.data !== dataEsperada) return true;
+      if ((prox.prazo || null) !== prazoDaProxima(item, dataEsperada)) return true;
+    }
     const j = App.janela(prox.janelaId);
     const aberta = j && (j.colunas.find(c => !c.concluida) || j.colunas[0]);
     return !!(prox.coluna && aberta && prox.coluna !== aberta.id);
@@ -99,6 +125,9 @@
   // ---------- Lembretes ----------
   const DIA = 864e5, ADIAR_MS = 10 * 60000;
   const disparados = new Set(); // guarda em memória caso a gravação falhe
+  const emEspera = new Map();
+  const filaToast = [];
+  let timerToast = 0;
   const temNotificacao = () => typeof Notification !== 'undefined';
   const chave = it => `${it.data} ${it.lembrete}`;
   const modoDe = it => it.lembreteModo || App.estado.prefs.lembreteModo || 'popup';
@@ -137,9 +166,9 @@
       <p class="lembrete-quando" id="lembrete-quando"></p>
       <p class="lembrete-mais" data-l-mais hidden></p>
       <div class="lembrete-acoes">
-        <button type="button" class="botao lembrete-primario" data-l="concluir" autofocus></button>
+        <button type="button" class="botao lembrete-primario" data-l="concluir"></button>
         <button type="button" class="botao" data-l="adiar"></button>
-        <button type="button" class="botao" data-l="abrir"></button>
+        <button type="button" class="botao" data-l="abrir" autofocus></button>
         <button type="button" class="botao" data-l="dispensar"></button>
       </div></div>`;
     dlg.addEventListener('click', ev => { const b = ev.target.closest('[data-l]'); if (b) agir(b.dataset.l === 'fechar' ? 'dispensar' : b.dataset.l); });
@@ -153,6 +182,16 @@
     m.hidden = !fila.length;
     m.textContent = App.t('mais {n}', { n: fila.length });
   }
+
+  // Grava o campo direto, sem App.itens.atualizar: ele carimbaria a cópia com a hora de agora e, com a cópia velha,
+  // subiria por cima de uma edição ou exclusão feita em outro aparelho. O campo é só deste aparelho (SO_APARELHO em core.js).
+  function marcar(it) {
+    it.lembreteDisparadoEm = chave(it);
+    if (it.lembreteAdiadoAte) delete it.lembreteAdiadoAte;
+    App.salvar();
+  }
+
+  const aindaVale = (it, k) => !!it && !it.excluidoEm && !it.feito && !!it.lembrete && !!it.data && chave(it) === k;
 
   function mostrar(it) {
     montar();
@@ -169,8 +208,10 @@
     q('[data-l="abrir"]').textContent = App.t('Abrir');
     q('[data-l="dispensar"]').textContent = App.t('Dispensar');
     atualizarMais();
+    emEspera.delete(it.id);
+    marcar(it);
     dlg.showModal();
-    q('[data-l="concluir"]').focus();
+    q('[data-l="abrir"]').focus();
   }
 
   // Mostra o próximo da fila se nada segura. Devolve true se abriu um.
@@ -179,9 +220,10 @@
     if (!fila.length || bloqueado()) return false;
     while (fila.length) {
       const id = fila.shift();
+      const k = emEspera.get(id);
       const it = App.estado.itens.find(x => x.id === id);
       // Sumiu, foi concluído/excluído ou mudou de hora enquanto esperava: não avisa.
-      if (!it || it.excluidoEm || it.feito || !it.lembrete || !it.data || !disparados.has(it.id + '|' + chave(it))) continue;
+      if (!aindaVale(it, k)) { emEspera.delete(id); disparados.delete(id + '|' + k); continue; }
       mostrar(it);
       return true;
     }
@@ -228,9 +270,30 @@
     } catch (e) { /* sem notificação de sistema */ }
   }
 
+  function bombearToast() {
+    clearTimeout(timerToast);
+    timerToast = 0;
+    if (!filaToast.length || document.hidden) return;
+    const el = document.getElementById('toast');
+    if (el && el.classList.contains('on')) { timerToast = setTimeout(bombearToast, 600); return; }
+    const { id, k, perdido } = filaToast.shift();
+    const it = App.estado.itens.find(x => x.id === id);
+    emEspera.delete(id);
+    if (aindaVale(it, k)) {
+      marcar(it);
+      App.toast(App.t(perdido ? 'Lembrete perdido: {titulo}' : 'Lembrete: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } });
+    } else disparados.delete(id + '|' + k);
+    if (filaToast.length) timerToast = setTimeout(bombearToast, 600);
+  }
+
+  function enfileirarToast(it, perdido) {
+    filaToast.push({ id: it.id, k: chave(it), perdido });
+    bombearToast();
+  }
+
   function avisar(it) {
     if (modoDe(it) === 'sutil') {
-      App.toast(App.t('Lembrete: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } });
+      enfileirarToast(it, false);
       notificar(it);
       return;
     }
@@ -240,24 +303,24 @@
 
   // `t` = hora marcada (ou a do adiamento): mais de um dia de atraso vira "perdido", sem pop-up.
   function disparar(it, t, agora) {
+    emEspera.set(it.id, chave(it));
     if (agora - t <= DIA) avisar(it);
-    else App.toast(App.t('Lembrete perdido: {titulo}', { titulo: it.titulo }), { acao: { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) } }); // só uma vez: `disparados` e lembreteDisparadoEm impedem repetir
+    else enfileirarToast(it, true);
   }
 
   function verificar() {
     if (!App.estado) return;
     const agora = Date.now();
-    let pendente = false, marcou = false;
+    let pendente = false;
     for (const it of App.ativos(App.estado.itens).slice()) {
       if (!it.lembrete || !it.data || it.feito) continue;
       const k = chave(it);
+      if (emEspera.get(it.id) === k) continue;
       // Adiado: só vale enquanto a data/hora é a que já tinha disparado; a hora absoluta atravessa a meia-noite sem conta de dia.
       const adiado = it.lembreteAdiadoAte && it.lembreteDisparadoEm === k ? Date.parse(it.lembreteAdiadoAte) : NaN;
       if (!isNaN(adiado)) {
         if (adiado > agora) { pendente = true; continue; }
         disparados.add(it.id + '|' + k);
-        delete it.lembreteAdiadoAte;
-        marcou = true;
         disparar(it, adiado, agora);
         continue;
       }
@@ -266,14 +329,8 @@
       if (isNaN(t)) continue;
       if (t > agora) { pendente = true; continue; }
       disparados.add(it.id + '|' + k);
-      if (it.lembreteAdiadoAte) delete it.lembreteAdiadoAte;
       disparar(it, t, agora);
-      // Grava o campo direto, sem App.itens.atualizar: ele carimbaria a cópia com a hora de agora e, com a cópia velha,
-      // subiria por cima de uma edição ou exclusão feita em outro aparelho. O campo é só deste aparelho (SO_APARELHO em core.js).
-      it.lembreteDisparadoEm = k;
-      marcou = true;
     }
-    if (marcou) App.salvar();
     if (pendente) pedirPermissao();
   }
 
@@ -289,7 +346,7 @@
   }
 
   setInterval(verificar, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) verificar(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { verificar(); bombearToast(); } });
   // Pop-up em espera: tenta de novo quando a folha fecha (close não borbulha: captura) ou o foco sai do campo.
   document.addEventListener('close', () => setTimeout(tentar, 50), true);
   document.addEventListener('focusout', () => setTimeout(tentar, 250));
