@@ -290,13 +290,15 @@
   function ordenar(a, b) {
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
+    if ((a.hora || '') !== (b.hora || '')) return !a.hora ? 1 : !b.hora ? -1 : a.hora < b.hora ? -1 : 1;
     if (peso(a.prioridade) !== peso(b.prioridade)) return peso(a.prioridade) - peso(b.prioridade);
     return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
   function semanaDias(off) {
     const t = parse(hoje());
-    const seg = (t.getDay() + 6) % 7; // semana começa na segunda
+    const ini = App.idioma() === 'pt' ? 1 : 0;
+    const seg = (t.getDay() - ini + 7) % 7;
     return Array.from({ length: 7 }, (_, i) => iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() - seg + off * 7 + i)));
   }
 
@@ -1041,6 +1043,15 @@
     }
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+  let diaVisto = hoje();
+  const verificarDia = () => {
+    const h = hoje();
+    if (h === diaVisto) return;
+    diaVisto = h;
+    App.emit('dia', { dia: h });
+  };
+  setInterval(verificarDia, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verificarDia(); });
   // Girar o aparelho ou redimensionar a janela cruza os 720px: troca entre a grade do desktop e a do celular.
   matchMedia('(max-width: 720px)').addEventListener('change', () => { if (atual && atual.raiz.isConnected && !arrastando) desenhar(); });
   App.fotos.aoMudar(() => { if (atual && atual.raiz.isConnected) desenhar(); });
