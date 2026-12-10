@@ -85,6 +85,10 @@
   const sepData = ordem => ordem === 'ymd' ? '-' : '/';
   const ordensLocale = {};
   const PESO_PRIORIDADE = { alta: 0, media: 1, baixa: 2 };
+  let msId = 0, seqId = 0;
+  const sorteId = () => {
+    try { return crypto.getRandomValues(new Uint32Array(1))[0].toString(36).padStart(6, '0').slice(-6); } catch (err) { return Math.random().toString(36).slice(2, 8).padEnd(6, '0'); }
+  };
   const PASTEIS = { blue: 'blue', indigo: 'purple', purple: 'purple', green: 'green', teal: 'green', pink: 'pink', red: 'pink', orange: 'orange', yellow: 'yellow', gray: 'gray', graphite: 'gray' };
   const u = App.u = {
     pad,
@@ -232,7 +236,12 @@
     },
     cv: c => !c || typeof c !== 'string' || !COR_OK.test(c) ? 'var(--gray)' : /^(#|rgb|hsl|var\()/.test(c) ? c : `var(--${c})`,
     pastel: c => u.tem(PASTEIS, c) ? `var(--pastel-${PASTEIS[c]})` : `color-mix(in srgb, ${u.cv(c)} var(--mix-cat, 24%), var(--card-solido))`,
-    id: prefixo => (prefixo || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    id: prefixo => {
+      const t = Date.now();
+      seqId = t === msId ? seqId + 1 : 0;
+      msId = t;
+      return (prefixo || 'x') + t.toString(36) + seqId.toString(36) + sorteId();
+    },
     agora: () => new Date().toISOString(),
     icone: nome => (Object.prototype.hasOwnProperty.call(ICONES, nome) && ICONES[nome]) || ICONES.janela,
     // Cor livre: só #rgb ou #rrggbb entram; devolve '#rrggbb' minúsculo ou null. Tudo que vira estilo CSS passa por aqui.
@@ -1048,7 +1057,8 @@
         e.categorias[nome] = { cor: typeof categorias[nome] === 'string' && COR_OK.test(categorias[nome]) ? categorias[nome] : 'gray', subs: [] };
         criadas.push(nome);
       }
-      const ordemMax = new Map(), listaMax = new Map();
+      const ordemMax = new Map(), listaMax = new Map(), usados = new Set(e.itens.map(x => x.id));
+      const idLivre = () => { let id = u.id('t'); while (usados.has(id)) id = u.id('t'); usados.add(id); return id; };
       for (const x of e.itens) {
         const c = x.janelaId + '|' + x.coluna;
         ordemMax.set(c, Math.max(ordemMax.get(c) || 0, x.ordem || 0));
@@ -1056,7 +1066,7 @@
       }
       for (const dados of lista) {
         const j = App.janela(dados.janelaId) || App.janela('tarefas');
-        const it = { ...dados, id: u.id('t'), janelaId: j.id, titulo: String(dados.titulo || '').trim(), ordem: 0, ordemLista: 0, criadoEm: u.agora(), atualizadoEm: u.agora(), excluidoEm: null };
+        const it = { ...dados, id: idLivre(), janelaId: j.id, titulo: String(dados.titulo || '').trim(), ordem: 0, ordemLista: 0, criadoEm: u.agora(), atualizadoEm: u.agora(), excluidoEm: null };
         normalizarItem(it);
         const c = it.janelaId + '|' + it.coluna;
         it.ordem = (ordemMax.get(c) || 0) + 1; ordemMax.set(c, it.ordem);
