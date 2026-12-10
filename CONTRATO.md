@@ -119,7 +119,8 @@ projeto = { id, nome, descricao, coluna, ferramenta, local, link, cor, inicio, n
 
 ```js
 App.estado; App.salvar()                       // salvar emite 'mudou'
-App.on(evento, fn); App.emit(evento, dados)    // eventos: 'mudou', 'item:concluido' {item}, 'item:excluido' {item}, 'item:reaberto' {item}, 'rota' {rota}
+App.on(evento, fn); App.emit(evento, dados)    // eventos: 'mudou', 'item:concluido' {item}, 'item:excluido' {item}, 'item:reaberto' {item}, 'rota' {rota}, 'dia' {dia}
+// 'dia' { dia: 'YYYY-MM-DD' }: emitido por inicio.js quando App.u.hoje() muda (virada da meia-noite, conferida a cada segundo e ao voltar para a aba). Não grava nada; Lista, Calendário e Gastos ouvem para redesenhar "Hoje", "Atrasadas" e o dia marcado sem esperar o próximo 'mudou'
 App.u = { esc, iso, hoje, dias, rotuloData, brl, faixa, cv /*token→var(--x)*/, id(prefixo), agora, icone(nome) }
 // brl(n): 'R$ ' + valor arredondado a centavos, no locale ativo (inteiro sem casas, senão 2 casas: 'R$ 10,50'); null, undefined ou não numérico = ''.
 // faixa(min, max): um valor só quando iguais ou quando falta um dos dois; os dois vazios = ''. O mesmo formato do Gastos.
