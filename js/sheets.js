@@ -6,6 +6,8 @@
 
   // Folha genérica: Cancelar · título · Salvar. `titulo` e `salvar` chegam já traduzidos. aoSalvar(form) devolve false para manter aberta.
   App.folha = function (opc) {
+    const origem = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    const chaveOrigem = origem && origem.dataset ? origem.dataset.foco || null : null;
     const dlg = document.createElement('dialog');
     dlg.className = 'folha' + (opc.classe ? ' ' + opc.classe : '');
     const idTit = App.u.id('ft');
@@ -113,7 +115,16 @@
       if (vv) { vv.removeEventListener('resize', ajustarVV); vv.removeEventListener('scroll', ajustarVV); }
       if (opc.aoFechar) opc.aoFechar();
       dlg.remove();
+      devolverFoco();
     });
+    const devolverFoco = () => {
+      const a = document.activeElement;
+      if (a && a !== document.body && a.isConnected) return;
+      if (origem && origem.isConnected) { origem.focus(); return; }
+      if (!chaveOrigem) return;
+      const alvo = document.querySelector(`#view [data-foco="${CSS.escape(chaveOrigem)}"]`);
+      if (alvo) alvo.focus();
+    };
     (document.getElementById('folhas') || document.body).append(dlg);
     dlg.showModal();
     ajustarVV();
@@ -142,7 +153,13 @@
       ta.closest('label').hidden = prev;
     });
   }
-  const num = v => v === '' || v == null ? null : Number(v);
+  const num = v => (v === '' || v == null || !isFinite(Number(v)) ? null : Math.round(Number(v) * 100) / 100);
+  Object.assign(App.I18N.en, { 'Escreva um título.': 'Enter a title.', 'Escreva um nome.': 'Enter a name.', 'O máximo não pode ser menor que o mínimo.': 'The maximum cannot be lower than the minimum.' });
+  const exigirTexto = (campo, mensagem) => {
+    const validar = () => campo.setCustomValidity(campo.value.trim() ? '' : App.t(mensagem));
+    campo.addEventListener('input', validar);
+    validar();
+  };
   // Nomes das cores e dos ícones (os ids são internos; o texto visível é traduzido)
   const NOME_COR = { blue: 'Azul', indigo: 'Índigo', purple: 'Roxo', pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', yellow: 'Amarelo', green: 'Verde', teal: 'Verde-água', gray: 'Cinza' };
   const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio' };
@@ -454,7 +471,7 @@
         ${campo('Valor pago', `<input type="number" name="valorPago" min="0" step="any" placeholder="R$ 0" value="${v.valorPago ?? ''}"${v.pago ? '' : ' disabled'}>`)}</div>`)}
       ${det('repeticao', 'Repetição', `<div class="grupo">
         ${campo('Repetir', `<select name="freq">${opcoes([['', App.t('Não repete')], ['diaria', App.t('Diária')], ['semanal', App.t('Semanal')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
-        ${campo('A cada', `<input type="number" name="intervalo" min="1" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}
+        ${campo('A cada', `<input type="number" name="intervalo" min="1" max="999" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}
         ${campo('Horário', '<input type="time" name="horario">', `data-horario${rec ? '' : ' hidden'}`)}</div>`)}
       ${det('subtarefas', 'Subtarefas', `<div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'))}</div>`)}
         </div>
@@ -471,6 +488,14 @@
           if (f.categoria.value === '__nova') f.novaLista.focus();
         };
         subs();
+        exigirTexto(f.titulo, 'Escreva um título.');
+        const validarFaixa = () => {
+          const a = num(f.valorMin.value), b = num(f.valorMax.value);
+          f.valorMax.setCustomValidity(a != null && b != null && a > b ? App.t('O máximo não pode ser menor que o mínimo.') : '');
+        };
+        f.valorMin.addEventListener('input', validarFaixa);
+        f.valorMax.addEventListener('input', validarFaixa);
+        validarFaixa();
         ligarDatas(dlg);
         ligarPrevia(dlg);
         const mais = dlg.querySelector('.mais-det'), maisBtn = dlg.querySelector('[data-mais]');
@@ -553,6 +578,7 @@
         if (!item && !movel()) f.titulo.focus();
       },
       aoSalvar(f, dlg) {
+        if (!f.titulo.value.trim()) { f.titulo.focus(); return false; }
         if (!f.noLista.checked && !f.noKanban.checked) {
           dlg.querySelector('[data-onde-erro]').hidden = false;
           f.noLista.focus();
@@ -572,7 +598,7 @@
           categoria, subcategoria, projetoId: f.projetoId.value || null,
           valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value),
           valorPago: f.pago.checked ? num(f.valorPago.value) : null, pago: f.pago.checked,
-          recorrencia: freq ? { freq, intervalo: Math.max(1, parseInt(f.intervalo.value, 10) || 1) } : null,
+          recorrencia: freq ? { freq, intervalo: Math.min(999, Math.max(1, parseInt(f.intervalo.value, 10) || 1)) } : null,
           subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []).map(s => ({ t: s.t, feito: s.feito }))
         };
         if (item) App.itens.atualizar(item.id, patch);
@@ -607,6 +633,7 @@
     App.folha({
       titulo: App.t(projeto ? 'Editar projeto' : 'Novo projeto'), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
+        exigirTexto(f.nome, 'Escreva um nome.');
         ligarDatas(dlg);
         ligarPrevia(dlg);
         // A pasta entra num comando de terminal ("cd ...; claude --continue"): recusa o que fecha aspas ou encadeia comando.
@@ -618,6 +645,7 @@
         if (!projeto && !movel()) f.nome.focus();
       },
       aoSalvar(f) {
+        if (!f.nome.value.trim()) { f.nome.focus(); return false; }
         const patch = {
           nome: f.nome.value.trim(), descricao: f.descricao.value.trim(), coluna: f.coluna.value,
           ferramenta: f.ferramenta.value.trim(), inicio: lerData(f.inicio.value) || null,
@@ -660,6 +688,7 @@
     App.folha({
       titulo: App.t(janela ? 'Editar janela' : 'Nova janela'), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
+        exigirTexto(f.nome, 'Escreva um nome.');
         App.seletorIcone.ligar(dlg);
         App.corCampo.ligar(dlg);
         if (compacto) {
@@ -686,6 +715,7 @@
         if (!janela && !movel()) f.nome.focus();
       },
       aoSalvar(f) {
+        if (!f.nome.value.trim()) { f.nome.focus(); return false; }
         const cor = App.corCampo.ler(f);
         if (cor === false) return false;
         const patch = {
