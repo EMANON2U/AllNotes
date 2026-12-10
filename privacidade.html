@@ -80,7 +80,7 @@
   <li><strong>Supabase</strong>: banco de dados, armazenamento privado das fotos e login (autenticação por e-mail). Região da infraestrutura (AWS): América do Sul, São Paulo.</li>
   <li><strong>Cloudflare</strong> (Cloudflare, Inc., Estados Unidos): hospedagem e entrega das páginas do app e do endereço notes.emanon.com.br. Ao abrir o app, a Cloudflare pode registrar dados técnicos de acesso, como o IP.</li>
   <li><strong>Resend</strong> (Resend, Inc., Estados Unidos; envio pela região de São Paulo): envio do e-mail com o link de acesso. Recebe seu e-mail e o conteúdo da mensagem.</li>
-  <li><strong>Google</strong> (Google LLC, Estados Unidos), apenas se você escolher "Entrar com Google" ou ligar o Google Calendar. No login, o Google informa ao Supabase seu nome e e-mail. Com o Calendar ligado, o app cria e usa um calendário próprio na sua conta Google, com as tarefas que você escolher mostrar.</li>
+  <li><strong>Google</strong> (Google LLC, Estados Unidos), apenas se você escolher "Entrar com Google" ou ligar o Google Calendar. No login, o Google informa ao Supabase seu nome e e-mail. O Calendar é uma ligação separada, que você faz em Ajustes: com ele ligado, o app cria e usa um calendário próprio na sua conta Google e envia as tarefas com data (título, data, hora e notas).</li>
   <li><strong>YouTube</strong> (endereço youtube-nocookie.com) e <strong>Vimeo</strong> (player.vimeo.com), apenas se você colar um link de vídeo numa nota e clicar para reproduzir. Antes do clique, o app não faz nenhuma conexão com esses sites e não mostra miniatura. Depois do clique, o seu navegador se conecta ao provedor, que pode receber dados técnicos como o IP, conforme a política de privacidade dele. Nesse caso o provedor age por conta própria, não como nosso operador.</li>
 </ul>
 <p>Também podemos compartilhar dados com <strong>autoridades públicas</strong>, quando houver obrigação legal ou ordem judicial. Esses fornecedores têm suas próprias políticas de privacidade, que valem para o tratamento que eles fazem como controladores independentes de seus registros técnicos.</p>
@@ -90,7 +90,7 @@
 
 <h2 id="pt-retencao">6. Por quanto tempo guardamos</h2>
 <ul>
-  <li><strong>Conta e conteúdo:</strong> enquanto sua conta existir. Itens que você manda para a Lixeira do app ficam lá até você apagá-los ou até o app limpá-los automaticamente (30 dias).</li>
+  <li><strong>Conta e conteúdo:</strong> enquanto sua conta existir. Itens que você manda para a Lixeira do app ficam lá até você apagá-los ou até o app limpá-los (após 30 dias, na próxima vez que você abrir o app). Cada exclusão deixa no servidor um registro mínimo (identificador e data, sem o conteúdo) para sincronizar seus aparelhos.</li>
   <li><strong>Fotos:</strong> até você removê-las no widget ou excluir a conta. Ao excluir a conta, o app apaga suas fotos antes de apagar a conta.</li>
   <li><strong>Após excluir a conta:</strong> apagamos sua conta e seu conteúdo do banco de dados. Cópias de segurança (backups) mantidas pelos provedores saem do ciclo deles no prazo do provedor: definido pelo provedor, que não controlamos.</li>
   <li><strong>Registros técnicos (IP, data e hora):</strong> pelo prazo dos provedores, ou pelo prazo que a lei exigir, se houver. Prazo atual: o do próprio provedor, sem guarda adicional por nós.</li>
@@ -196,7 +196,7 @@
   <li><strong>Supabase</strong>: database, private photo storage and sign-in (e-mail authentication). Infrastructure region (AWS): South America, São Paulo.</li>
   <li><strong>Cloudflare</strong> (Cloudflare, Inc., United States): hosting and delivery of the app's pages and of the notes.emanon.com.br address. When you open the app, Cloudflare may log technical access data, such as your IP.</li>
   <li><strong>Resend</strong> (Resend, Inc., United States; sending from the São Paulo region): sending the sign-in link e-mail. It receives your e-mail and the message content.</li>
-  <li><strong>Google</strong> (Google LLC, United States), only if you choose "Sign in with Google" or turn on Google Calendar. At sign-in, Google tells Supabase your name and e-mail. With Calendar on, the app creates and uses its own calendar in your Google account, with the tasks you choose to show.</li>
+  <li><strong>Google</strong> (Google LLC, United States), only if you choose "Sign in with Google" or turn on Google Calendar. At sign-in, Google tells Supabase your name and e-mail. Calendar is a separate connection that you make in Settings: when on, the app creates and uses its own calendar in your Google account and sends tasks that have a date (title, date, time and notes).</li>
   <li><strong>YouTube</strong> (youtube-nocookie.com address) and <strong>Vimeo</strong> (player.vimeo.com), only if you paste a video link in a note and click to play it. Before the click, the app makes no connection to those sites and shows no thumbnail. After the click, your browser connects to the provider, which may receive technical data such as your IP, under its own privacy policy. In that case the provider acts on its own, not as our processor.</li>
 </ul>
 <p>We may also share data with <strong>public authorities</strong> when required by law or court order. These providers have their own privacy policies, which apply to what they do as independent controllers of their technical logs.</p>
@@ -206,7 +206,7 @@
 
 <h2 id="en-retention">6. How long we keep data</h2>
 <ul>
-  <li><strong>Account and content:</strong> while your account exists. Items you send to the app's Trash stay there until you delete them or the app clears them automatically (30 days).</li>
+  <li><strong>Account and content:</strong> while your account exists. Items you send to the app's Trash stay there until you delete them or the app clears them (after 30 days, the next time you open the app). Each deletion leaves a minimal record on the server (identifier and date, without the content) to keep your devices in sync.</li>
   <li><strong>Photos:</strong> until you remove them in the widget or delete your account. When you delete your account, the app deletes your photos before deleting the account.</li>
   <li><strong>After you delete your account:</strong> we delete your account and content from the database. Backups kept by the providers leave their cycle within the provider's period: defined by the provider, which we do not control.</li>
   <li><strong>Technical logs (IP, date and time):</strong> for the providers' retention period, or as the law requires, if applicable. Current period: the provider's own period, with no extra retention by us.</li>
