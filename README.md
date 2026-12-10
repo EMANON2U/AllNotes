@@ -97,13 +97,12 @@ LEGAL-PENDENCIAS.md   O que falta preencher nos termos e na privacidade
 
 ## Estado do projeto
 
-O app está funcional e em fase de revisão antes de abrir ao público. Ainda faltam:
+Beta fechado, só por convite, publicado em `notes.emanon.com.br` (Cloudflare Pages). Esquema e testes de RLS passaram no Supabase de São Paulo, o cadastro está fechado e termos e privacidade estão preenchidos. Ainda faltam:
 
-- rodar o esquema e os testes de RLS no projeto Supabase real;
-- CAPTCHA no login e e-mail de envio próprio;
-- preencher e revisar com advogado `termos.html` e `privacidade.html` (hoje são rascunho);
-- corrigir os itens abertos da última auditoria;
-- fluxo de convite: cadastro fechado, só entra quem foi convidado.
+- SMTP próprio com SPF e DKIM, antes de convidar o grupo inteiro;
+- revisão de `termos.html` e `privacidade.html` por advogado;
+- CAPTCHA no login (opcional enquanto o cadastro é fechado);
+- testes em dois aparelhos com o site publicado.
 
 ## Segurança
 
