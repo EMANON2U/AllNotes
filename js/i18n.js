@@ -82,6 +82,7 @@ Object.assign(App.I18N.en, {
 
   'Conta': 'Account',
   'Entrar': 'Sign in',
+  'no AllNotes': 'to AllNotes',
   'E-mail': 'Email',
   'voce@exemplo.com': 'you@example.com',
   'Enviamos um link de acesso para o seu e-mail. Sem senha.': 'We send a sign-in link to your email. No password.',

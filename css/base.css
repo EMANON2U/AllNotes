@@ -16,10 +16,11 @@
   --furta: var(--acento); --sobre-furta: var(--sobre-acento);
   --cip-fundo: #10221c; --cip-fg: #edf2ef; --cip-fg2: #b3c6bd; --cip-fg3: #93aa9f; --cip-contorno: #6f8a7f;
   --cip-linha: rgba(237, 242, 239, .12); --cip-campo: rgba(237, 242, 239, .06); --cip-campo-hover: rgba(237, 242, 239, .1);
-  --cip-traco: #a9d6c4; --cip-arco: #2d5a4c; --cip-erro: #f4a29c; --cip-papel: #f2eee5; --cip-tinta: #1d1b18; --cip-tinta2: #57524a;
+  --cip-traco: #a9d6c4; --cip-erro: #f4a29c; --cip-folha: #0a1713; --cip-cartao: rgba(237, 242, 239, .045); --cip-apagado: #7d978c; --cip-claro-hover: #ffffff;
   --cip-acento: #8cc7b1; --cip-sobre-acento: #0f1a16; --cip-acento-suave: rgba(140, 199, 177, .16); --cip-selecao: rgba(140, 199, 177, .3);
-  --cip-sombra: 0 16px 40px rgba(0, 0, 0, .28);
-  --dur-cena: .52s; --dur-abrir: .9s;
+  --cip-luz-1: #14291f; --cip-luz-2: #193328; --cip-luz-3: #1f3e31; --cip-luz-4: #28503f;
+  --cip-sombra-folha: 0 -16px 40px rgba(0, 0, 0, .32); --cip-raio-folha: 28px; --cip-pilula: 52px; --cip-arte-min: 232px;
+  --cip-t-titulo: clamp(32px, 1.5vw + 26px, 48px);
   --anel-foco: 0 0 0 2px var(--bg), 0 0 0 4px var(--acento);
   --raio-xs: 6px; --raio-s: 10px; --raio-m: 14px; --raio-l: 20px;
   --raio: var(--raio-m); --raio-in: var(--raio-s);
