@@ -1,9 +1,7 @@
-/* Monta rail, navbar, busca, tema e idioma ao vivo; inicia o roteador. Carrega por último. */
 (function () {
   'use strict';
   const { esc, icone, hoje, T } = App.u;
 
-  // ---------- Rail ----------
   const rail = document.getElementById('rail');
   let assinatura = '';
 
@@ -19,8 +17,6 @@
     if (r.params && r.params.janelaId) return 'j:' + r.params.janelaId;
     return r.visao;
   }
-  // ---------- Barra de abas (celular, até 720px) ----------
-  // Início, Calendário, as 2 primeiras janelas e "Mais". O .rail continua montado (escondido por CSS no celular).
   const abas = document.getElementById('abas');
   let assinaturaAbas = '';
   const itemAba = (chave, href, nome, ico) => `<a class="aba" href="${esc(href)}" data-chave="${esc(chave)}" aria-label="${esc(nome)}">${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
@@ -65,7 +61,6 @@
     });
   }
   abas.addEventListener('click', e => { if (e.target.closest('[data-aba-mais]')) abrirMais(); });
-  // Barra e FAB somem enquanto um campo tem foco (teclado aberto). Usa classe porque :has() com focus não cobre todos os navegadores.
   const campoTexto = el => !!el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select');
   const marcarTeclado = () => document.body.classList.toggle('teclado-aberto', campoTexto(document.activeElement));
   document.addEventListener('focusin', marcarTeclado);
@@ -75,7 +70,7 @@
     const janelas = App.janelas();
     montarAbas(janelas);
     const sig = JSON.stringify([App.idioma(), ...janelas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
-    if (sig !== assinatura) { // só reconstrói quando a lista de janelas (ou o idioma) muda
+    if (sig !== assinatura) {
       assinatura = sig;
       rail.innerHTML = `
         <div class="rail-topo"><a class="rail-marca" href="#/inicio"><span class="marca" aria-hidden="true">${icone('marca')}</span><span>${esc(App.t('AllNotes'))}</span></a></div>
@@ -108,7 +103,6 @@
   App.on('mudou', montarRail);
   App.on('rota', montarRail);
 
-  // ---------- Navbar ----------
   const busca = document.getElementById('busca');
   const buscaBox = document.getElementById('buscaBox');
   const escopoSel = document.getElementById('buscaEscopo');
@@ -129,7 +123,6 @@
     busca.placeholder = rotulo;
     busca.setAttribute('aria-label', rotulo);
   }
-  // Se o escopo escolhido não é a janela aberta, vai até ele mantendo App.busca e o texto do campo.
   function irParaEscopo() {
     const j = App.janela(escopo);
     const jr = janelaDaRota();
@@ -145,7 +138,7 @@
       if (App.busca && irParaEscopo()) return;
       App.emit('mudou');
     };
-    if (!busca.value.trim()) aplicar(); // limpar o campo vale na hora
+    if (!busca.value.trim()) aplicar();
     else timerBusca = setTimeout(aplicar, 120);
   });
   escopoSel.addEventListener('change', () => {
@@ -158,7 +151,6 @@
   atualizarEscopo(true);
   document.getElementById('btnBusca').addEventListener('click', () => { buscaBox.classList.add('aberta'); busca.focus(); });
   busca.addEventListener('blur', () => { if (!busca.value) buscaBox.classList.remove('aberta'); });
-  // Celular: "Cancelar" limpa a busca e recolhe o campo
   document.getElementById('buscaCancelar').addEventListener('click', () => {
     clearTimeout(timerBusca);
     const tinha = !!busca.value || !!App.busca;
@@ -168,7 +160,6 @@
     busca.blur();
     if (tinha) App.emit('mudou');
   });
-  // Botão flutuante, o único "novo" do app: aparece em toda rota e segue a área
   const fab = document.getElementById('btnFab');
   document.getElementById('icoFab').innerHTML = icone('plus');
   function atualizarFab() {
@@ -178,8 +169,8 @@
     fab.title = rotulo;
     const rn = document.getElementById('railNovaRot'); if (rn) rn.textContent = rotulo;
     const rb = document.querySelector('.rail-nova'); if (rb) rb.hidden = !App.rota || App.rota.visao === 'vault';
-    fab.hidden = !App.rota || App.rota.visao === 'vault'; // no Vault o "+" criaria uma tarefa comum, sem cifra, onde a pessoa espera uma nota protegida
-    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario'].includes(App.rota.visao)); // CSS esconde só no celular
+    fab.hidden = !App.rota || App.rota.visao === 'vault';
+    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario'].includes(App.rota.visao));
   }
   fab.addEventListener('click', () => {
     const j = janelaDaRota();
@@ -193,13 +184,10 @@
   document.getElementById('icoBusca').innerHTML = icone('search');
   document.getElementById('logo').innerHTML = icone('marca');
 
-  // ---------- Tema ----------
-  // window.aplicarTema vem do <head> de index.html, que já aplicou o tema salvo antes da primeira pintura.
-  // Com conta o <head> não sabe qual chave ler: guarda só o tema, para a próxima abertura não piscar.
-  const lembrarTema = t => { if (App.contaAtiva && App.registros.chave()) try { localStorage.setItem('organizador-tema', t); } catch (err) { /* ok */ } };
-  let temaAplicado = App.contaAtiva ? null : App.estado.prefs.tema; // com conta, o tema do usuário entra no primeiro 'mudou'
+  const lembrarTema = t => { if (App.contaAtiva && App.registros.chave()) try { localStorage.setItem('organizador-tema', t); } catch (err) {} };
+  let temaAplicado = App.contaAtiva ? null : App.estado.prefs.tema;
   if (!App.contaAtiva) window.aplicarTema(temaAplicado);
-  App.on('mudou', () => { // Ajustes, importação de arquivo e sincronização
+  App.on('mudou', () => {
     if (App.estado.prefs.tema !== temaAplicado) window.aplicarTema(temaAplicado = App.estado.prefs.tema);
     lembrarTema(temaAplicado);
   });
@@ -207,10 +195,7 @@
     if (App.estado.prefs.tema === 'auto') window.aplicarTema('auto');
   });
 
-  // A página Ajustes mora em js/ajustes.js (carrega antes deste arquivo).
 
-  // ---------- Idioma e região ao vivo ----------
-  // Textos fixos do index.html e <html lang>; roda no início e a cada troca de idioma.
   function textosFixos() {
     document.documentElement.lang = App.idioma() === 'pt' ? 'pt-BR' : 'en';
     rail.setAttribute('aria-label', App.t('Janelas'));
@@ -224,15 +209,12 @@
     document.getElementById('marcaNome').textContent = App.t('AllNotes');
     atualizarFab();
   }
-  // Idioma, formato de data ou relógio mudou (Ajustes ou importação): atualiza rail, navbar e a visão atual, sem recarregar.
   const assinaturaRegiao = () => { const p = App.estado.prefs; return [p.idioma, p.formatoData, p.formatoHora].join('|'); };
   let regiaoAplicada = assinaturaRegiao();
   function aplicarRegiao() {
     textosFixos();
     montarRail();
     atualizarEscopo(false);
-    // Redesenha a visão (re-roteia) e a migalha/título do documento; antes do roteador, não há o que redesenhar.
-    // Endereço já trocado e a rota ainda não processada: o hashchange desenha a tela nova; reusar App.rota voltaria à página anterior.
     if (App.rota && location.hash === App.rota.hash) App.ir(App.rota.hash);
   }
   App.on('mudou', () => {
@@ -243,6 +225,6 @@
   });
   textosFixos();
 
-  if (App.contaAtiva) App.conta.iniciar().catch(err => console.error(err)); // o roteador liga depois da sessão aberta
+  if (App.contaAtiva) App.conta.iniciar().catch(err => console.error(err));
   else App.iniciarRoteador();
 })();

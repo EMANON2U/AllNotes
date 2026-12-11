@@ -1,28 +1,22 @@
-/* Sincronização por usuário com o Supabase. Só carrega com js/config.js preenchido (ver js/conta.js).
-   Primeiro local: o app lê e grava em localStorage; a nuvem acompanha em segundo plano.
-   Puxar: linhas com recebido_em (relógio do servidor) a partir do cursor; por registro, o atualizado_em mais novo vence.
-   Enviar: fila de chaves 'tipo:id' e lápides que sobrevive a recarregar; o gatilho do banco recusa versão mais velha e corrige data no futuro. */
 (function () {
   'use strict';
   const DEBOUNCE = 2000, INTERVALO = 3 * 60 * 1000, ESPERA_BASE = 2000, ESPERA_MAX = 5 * 60 * 1000;
-  const PAGINA = 500, LOTE = 200, LOTE_BYTES = 1500000, LIMITE_REGISTRO = 230000, TROCADOS_MAX = 50; // o banco mede dados::text, um pouco maior que o JSON
-  const FOLGA_CURSOR = 2 * 60 * 1000; // relê um pouco para trás: transação de outro aparelho pode terminar depois de começar
+  const PAGINA = 500, LOTE = 200, LOTE_BYTES = 1500000, LIMITE_REGISTRO = 230000, TROCADOS_MAX = 50;
+  const FOLGA_CURSOR = 2 * 60 * 1000;
   const CHAVE_PERGUNTA = 'organizador-v3-migracao', CHAVE_ANON_BACKUP = 'organizador-v3-anonimo-backup';
 
   let cliente = null, uid = null, ativo = false, preparado = false;
   let situacao = 'sincronizando', emCurso = null, querPuxar = false, querEnviar = false, falhas = 0, algoRecusado = false;
   let timerEnvio = null, timerRetry = null, timerPull = null, redesenhoPendente = false, ponteiroAtivo = false, metaMem = null;
-  let metaSujo = false, cotaExcedida = false, conflito = false; // metaSujo: a última gravação da meta falhou e o disco guarda uma versão velha
-  const tentativas = new Map(); // chave -> quantas vezes esta rodada tentou reconciliar uma linha que o banco não devolveu
+  let metaSujo = false, cotaExcedida = false, conflito = false;
+  const tentativas = new Map();
   const MAX_TENTATIVAS = 3;
 
-  // ---------- Metadados locais (por usuário) ----------
   const chaveMeta = () => `${App.registros.chave()}:sync`;
   const metaVazia = () => ({ pendentes: [], lapides: {}, rejeitados: {}, cursor: null, completo: false });
   function lerMeta() {
     let m = null;
-    // Depois de uma gravação que falhou o disco tem uma fila velha: vale a memória até uma gravação dar certo.
-    if (!(metaSujo && metaMem)) { try { m = JSON.parse(localStorage.getItem(chaveMeta())); } catch (err) { /* cai na memória */ } }
+    if (!(metaSujo && metaMem)) { try { m = JSON.parse(localStorage.getItem(chaveMeta())); } catch (err) {} }
     if (!m || typeof m !== 'object') m = metaMem;
     return { ...metaVazia(), ...(m || {}) };
   }
@@ -31,12 +25,11 @@
     try {
       localStorage.setItem(chaveMeta(), JSON.stringify(m));
       metaSujo = false;
-    } catch (err) { // a fila fica só na memória: avisa, e o status deixa de dizer "Sincronizado"
+    } catch (err) {
       metaSujo = true;
       if (!silencioso) App.avisarArmazenamento();
     }
   }
-  // O estado não coube em disco, mas a meta (menor) pode ter avançado: ao recarregar viria o estado velho com o cursor novo, e o que falta nunca mais seria puxado.
   function recuarCursor() {
     const m = lerMeta();
     if (!m.completo && !m.cursor) return;
@@ -44,18 +37,15 @@
     m.cursor = null;
     gravarMeta(m, true);
   }
-  // ---------- Marca de versão do Vault (contra servidor que devolve uma versão velha de nota) ----------
-  // Por conta, neste navegador: a maior atualizado_em que o SERVIDOR já mostrou para cada nota ({ id: ms }). Só valores vindos dele (puxar e
-  // resposta do envio), nunca a data do relógio local, para um relógio adiantado não criar marca que o servidor depois "volta atrás" ao corrigir.
   const chaveVisto = () => `${App.registros.chave()}:vault-visto`;
   function lerVisto() {
     let o = null;
-    try { o = JSON.parse(localStorage.getItem(chaveVisto())); } catch (err) { /* sem marca */ }
+    try { o = JSON.parse(localStorage.getItem(chaveVisto())); } catch (err) {}
     const r = Object.create(null);
     if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (Number.isFinite(v)) r[k] = v;
     return r;
   }
-  function gravarVisto(o) { try { localStorage.setItem(chaveVisto(), JSON.stringify(o)); } catch (err) { /* sem espaço: a marca fica para a próxima */ } }
+  function gravarVisto(o) { try { localStorage.setItem(chaveVisto(), JSON.stringify(o)); } catch (err) {} }
   const vistoDe = (o, id) => (Object.hasOwn(o, id) ? o[id] : 0);
   const subirVisto = (o, id, t) => { const n = App.u.ms(t); if (n > vistoDe(o, id)) { o[id] = n; return true; } return false; };
   const chaveMetaVista = () => `${App.registros.chave()}:vault-meta-visto`;
@@ -90,9 +80,8 @@
     App.toast(App.t('O servidor devolveu uma versão mais antiga de uma nota do Vault. Ela foi ignorada e a sua versão será reenviada.'), { ms: 12000 });
   }
   const partir = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; };
-  const ms = s => App.u.ms(s); // App.u vem de core.js, que carrega depois deste arquivo: só dentro de função
+  const ms = s => App.u.ms(s);
 
-  // ---------- Situação ----------
   function definir(s) {
     if (s === situacao) return;
     situacao = s;
@@ -101,16 +90,15 @@
   const falha = (error, status) => Object.assign(new Error(error.message || 'erro'), { code: error.code, status });
   const ehRede = e => navigator.onLine === false || e.status === 0 || e.name === 'TypeError' || /failed to fetch|networkerror|load failed|network request failed/i.test(e.message || '');
   const ehSessao = e => e.status === 401 || e.status === 403 || e.code === 'PGRST301' || e.code === 'PGRST303' || e.code === '42501' || e.code === '23503';
-  const ehDado = e => /^2[23]/.test(String(e.code || '')) && e.code !== '23503'; // 22xxx e 23xxx: o problema é a linha, não a conexão
-  const ehCota = e => e.code === '23514' && /cota_excedida/i.test(e.message || ''); // gatilho registros_cota em supabase/schema.sql
-  const ehTipoRecusado = e => e.code === '23514' && /registros_tipo_valido/i.test(e.message || ''); // banco ainda sem os tipos do Vault: falta rodar schema.sql de novo
+  const ehDado = e => /^2[23]/.test(String(e.code || '')) && e.code !== '23503';
+  const ehCota = e => e.code === '23514' && /cota_excedida/i.test(e.message || '');
+  const ehTipoRecusado = e => e.code === '23514' && /registros_tipo_valido/i.test(e.message || '');
   function marcarCota(v) {
     if (v === cotaExcedida) return;
     cotaExcedida = v;
     App.emit('sync:cota', v);
   }
 
-  // ---------- Redesenho sem atrapalhar ----------
   const digitando = () => {
     const a = document.activeElement;
     return !!a && a.id !== 'busca' && a.matches('input, textarea, select, [contenteditable="true"]');
@@ -122,9 +110,8 @@
   }
   const talvezRedesenhar = () => { if (redesenhoPendente) setTimeout(() => { if (redesenhoPendente) redesenhar(); }, 50); };
 
-  // ---------- Puxar ----------
   function mesclar(linhas, vistos) {
-    App.salvarAgora(); // o rastreio anota pendências na meta: precisa vir antes de lerMeta
+    App.salvarAgora();
     const mapa = App.registros.mapa(), m = lerMeta(), pend = new Set(m.pendentes), aplicar = [];
     const visto = lerVisto(), mv = lerMetaVista();
     let vistoMudou = false, voltou = false, mvMudou = false, metaVoltou = false;
@@ -137,7 +124,7 @@
       if (vistos) vistos.add(k);
       const loc = mapa.get(k), lap = m.lapides[k];
       if (l.tipo === 'vault') {
-        if (ms(t) < vistoDe(visto, l.id)) { // versão mais velha que a já vista: não vale; a daqui (se houver) sobe de novo
+        if (ms(t) < vistoDe(visto, l.id)) {
           voltou = true;
           if (loc) pend.add(k);
           continue;
@@ -161,7 +148,7 @@
         delete m.rejeitados[k];
         pend.delete(k);
       } else if (ms(t) < local) {
-        pend.add(k); // o daqui é mais novo: sobe
+        pend.add(k);
       } else if (lap && l.apagado) {
         delete m.lapides[k];
       }
@@ -185,8 +172,6 @@
     let desde = !completo && inicio.cursor ? new Date(ms(inicio.cursor) - FOLGA_CURSOR).toISOString() : null;
     let cursor = inicio.cursor;
     const vistos = completo ? new Set() : null;
-    // Todas as páginas antes de aplicar: janelas e categorias só vêm antes dos itens dentro de uma página.
-    // Aplicar página a página levaria um item para Tarefas se a janela dele chegasse numa página mais adiante, e a troca seria gravada.
     const acumulado = new Map();
     for (;;) {
       let q = cliente.from('registros').select('tipo,id,dados,atualizado_em,apagado,recebido_em').eq('user_id', uid)
@@ -195,22 +180,22 @@
       const { data, error, status } = await q;
       if (error) throw falha(error, status);
       if (data.length) {
-        data.forEach(l => acumulado.set(`${l.tipo}:${l.id}`, l)); // a linha repetida pela releitura do cursor vale uma vez, a mais nova
+        data.forEach(l => acumulado.set(`${l.tipo}:${l.id}`, l));
         cursor = data[data.length - 1].recebido_em;
       }
-      if (data.length < PAGINA || cursor === desde) break; // cursor parado: mais de uma página no mesmo instante, o próximo ciclo avança
+      if (data.length < PAGINA || cursor === desde) break;
       desde = cursor;
     }
     const alterou = acumulado.size ? mesclar([...acumulado.values()], vistos) : false;
     const m = lerMeta();
-    if (App.registros.gravacaoFalhou()) { // o que foi puxado não coube em disco: avançar o cursor faria o que falta nunca mais ser puxado
+    if (App.registros.gravacaoFalhou()) {
       m.completo = false;
       m.cursor = null;
       gravarMeta(m, true);
       if (alterou) redesenhar();
       return;
     }
-    if (completo) { // primeira vez neste navegador: o que só existe aqui também sobe
+    if (completo) {
       const pend = new Set(m.pendentes);
       for (const [k, r] of App.registros.mapa()) if (!vistos.has(k) && r.t !== App.registros.NUNCA) pend.add(k);
       m.pendentes = [...pend];
@@ -221,7 +206,6 @@
     if (alterou) redesenhar();
   }
 
-  // ---------- Enviar ----------
   function montarLinhas() {
     App.salvarAgora();
     const m = lerMeta(), mapa = App.registros.mapa(), linhas = [], pend = new Set(m.pendentes);
@@ -246,8 +230,6 @@
     return linhas.sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo));
   }
 
-  // Marca o que subiu. Linha que voltou com data menor: o banco corrigiu relógio adiantado.
-  // Lápide que não voltou: o banco tem versão mais nova, ela chega no pull. Registro que não voltou: devolve a chave para resolverFaltantes, e ele continua na fila até lá.
   function confirmar(lote, voltaram) {
     App.salvarAgora();
     const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [], carimbos = [];
@@ -264,7 +246,7 @@
         pend.delete(l.k);
         continue;
       }
-      if (!atual || atual.t !== l.atualizado_em) continue; // mudou enquanto subia: continua na fila
+      if (!atual || atual.t !== l.atualizado_em) continue;
       if (!v) { faltam.push(l.k); continue; }
       pend.delete(l.k);
       delete m.rejeitados[l.k];
@@ -278,16 +260,12 @@
     return faltam;
   }
 
-  // Comparação de conteúdo sem depender da ordem das chaves (o banco guarda jsonb, que reordena) nem da data de edição.
   const canon = v => (Array.isArray(v) ? `[${v.map(canon).join(',')}]`
     : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`
       : JSON.stringify(v));
   const conteudo = (tipo, dados) => { const { atualizadoEm, ...resto } = App.registros.paraEnvio(tipo, dados); return canon(resto); };
   const iguais = (r, s) => { const dados = App.registros.validar(s.tipo, s.dados); return !!dados && conteudo(r.tipo, r.dados) === conteudo(s.tipo, dados); };
 
-  // O banco não devolveu a linha: ele já tinha uma versão com data maior (outro aparelho, ou relógio daqui atrasado) e ignorou a nossa.
-  // O cursor não garante trazê-la, então lê por id. Mesmo conteúdo, ou apagada lá: vale a do banco. Conteúdo diferente: a edição digitada aqui
-  // ganha uma data acima da do banco e sobe de novo, para o texto digitado não se perder. Limite de tentativas por rodada evita laço com outro aparelho editando junto.
   async function resolverFaltantes(chaves) {
     const porTipo = new Map();
     for (const k of chaves) {
@@ -309,7 +287,7 @@
     const carimbos = [];
     for (const k of chaves) {
       const s = achadas.get(k), r = mapa.get(k);
-      if (!s || !r) continue; // sem linha no banco, ou apagado aqui no meio do caminho: segue na fila / a lápide cuida
+      if (!s || !r) continue;
       if (s.apagado || iguais(r, s)) { doBanco.push(s); continue; }
       const n = (tentativas.get(k) || 0) + 1;
       tentativas.set(k, n);
@@ -332,7 +310,7 @@
     }
     const e = falha(error, status);
     if (!ehDado(e)) throw e;
-    if (lote.length > 1) { // uma linha ruim não pode travar a fila: separa até achar qual
+    if (lote.length > 1) {
       const meio = Math.ceil(lote.length / 2);
       await enviarLote(lote.slice(0, meio));
       await enviarLote(lote.slice(meio));
@@ -340,8 +318,8 @@
     }
     const m = lerMeta();
     m.rejeitados[lote[0].k] = lote[0].atualizado_em;
-    if (ehCota(e)) { m.cota = true; m.cotaEm = Date.now(); } // o dado continua aqui; só não sobe até haver espaço
-    if (ehTipoRecusado(e)) m.tipoRecusado = true; // idem: tenta de novo ao abrir o app (ver iniciar)
+    if (ehCota(e)) { m.cota = true; m.cotaEm = Date.now(); }
+    if (ehTipoRecusado(e)) m.tipoRecusado = true;
     gravarMeta(m);
     if (m.cota) marcarCota(true);
     if (m.tipoRecusado) App.emit('sync:vaultRecusado');
@@ -360,11 +338,10 @@
     if (lote.length) await enviarLote(lote);
     const m = lerMeta();
     algoRecusado = Object.keys(m.rejeitados).length > 0;
-    if (m.cota && !algoRecusado) { delete m.cota; delete m.cotaEm; gravarMeta(m); } // coube tudo de novo
+    if (m.cota && !algoRecusado) { delete m.cota; delete m.cotaEm; gravarMeta(m); }
     marcarCota(!!m.cota);
   }
 
-  // ---------- Ciclo ----------
   async function rodar() {
     clearTimeout(timerRetry);
     if (navigator.onLine === false) { definir('offline'); return false; }
@@ -380,7 +357,7 @@
         await enviar();
       }
       falhas = 0;
-      definir(algoRecusado || conflito || metaSujo || App.registros.gravacaoFalhou() ? 'erro' : 'sincronizado'); // nada de "Sincronizado" com a fila ou o estado fora do disco
+      definir(algoRecusado || conflito || metaSujo || App.registros.gravacaoFalhou() ? 'erro' : 'sincronizado');
       return true;
     } catch (err) {
       if (!ativo) return false;
@@ -407,7 +384,6 @@
     timerEnvio = setTimeout(() => pedir(false), DEBOUNCE);
   }
 
-  // ---------- Ligações (uma vez por página) ----------
   function preparar() {
     if (preparado) return;
     preparado = true;
@@ -415,21 +391,17 @@
       const m = lerMeta(), pend = new Set(m.pendentes);
       mudados.forEach(k => { pend.add(k); delete m.lapides[k]; delete m.rejeitados[k]; });
       apagados.forEach(({ k, t }) => { m.lapides[k] = t; pend.delete(k); delete m.rejeitados[k]; });
-      // Limite da conta atingido e a pessoa apagou algo: tenta de novo o que foi recusado (no máximo uma vez por minuto).
       if (m.cota && apagados.length && Date.now() - (m.cotaEm || 0) > 60000) m.rejeitados = {};
       m.pendentes = [...pend];
       gravarMeta(m);
       agendarEnvio();
     });
-    // Outra aba gravou: este estado ficou velho. Relê antes de qualquer gravação nova, para uma aba não pisar na outra.
     window.addEventListener('storage', ev => {
       const chave = App.registros.chave();
       if (!chave || ev.storageArea !== localStorage) return;
-      if (ev.key === null || (ev.key === chave && ev.newValue === null)) { location.reload(); return; } // Sair em outra aba
+      if (ev.key === null || (ev.key === chave && ev.newValue === null)) { location.reload(); return; }
       if (ev.key === chave && App.registros.recarregar()) redesenhar();
     });
-    // Aba que ficou parada ou oculta pode ter perdido eventos 'storage': ao voltar, relê o estado se o disco mudou.
-    // focus e visibilitychange chegam juntos: os dois no mesmo segundo viram um pull só.
     let ultimaVolta = 0;
     const aoVoltar = () => {
       if (App.registros.recarregar()) redesenhar();
@@ -442,7 +414,7 @@
     window.addEventListener('offline', () => definir('offline'));
     document.addEventListener('visibilitychange', () => { if (document.hidden && temPendencias()) pedir(false); else if (!document.hidden) aoVoltar(); });
     App.on('armazenamento:falhou', recuarCursor);
-    if (App.registros.gravacaoFalhou()) recuarCursor(); // falhou antes de este ouvinte existir (abrir() grava ao entrar)
+    if (App.registros.gravacaoFalhou()) recuarCursor();
     document.addEventListener('focusout', talvezRedesenhar);
     window.addEventListener('pointerdown', () => { ponteiroAtivo = true; }, true);
     const solto = () => { ponteiroAtivo = false; talvezRedesenhar(); };
@@ -455,8 +427,6 @@
     return m.pendentes.length > 0 || Object.keys(m.lapides).length > 0;
   }
 
-  // ---------- Dados de antes do login ----------
-  // Uma vez por navegador. Sim: uma cópia fica guardada e a chave anônima sai, para outra pessoa neste navegador não levar os mesmos dados. Não: fica tudo como está.
   function anonimoPendente() {
     try { if (localStorage.getItem(CHAVE_PERGUNTA)) return null; } catch (err) { return null; }
     return App.registros.anonimo();
@@ -468,21 +438,20 @@
         localStorage.setItem(CHAVE_ANON_BACKUP, JSON.stringify(anon.bruto));
         localStorage.removeItem('organizador-v3');
       }
-    } catch (err) { /* sem armazenamento: a chave anônima fica; nada se perde */ }
+    } catch (err) {}
     if (sim) App.registros.trazer(anon);
   }
 
   App.sync = {
     preparar,
-    // Só depois que o servidor confirmou a sessão. Devolve quando o primeiro ciclo terminar (com sucesso ou não).
     iniciar(sb, id) {
       preparar();
       cliente = sb;
       uid = id;
       ativo = true;
-      marcarCota(!!lerMeta().cota); // recusa por limite de antes de recarregar: avisa de novo
+      marcarCota(!!lerMeta().cota);
       const meta = lerMeta();
-      if (meta.tipoRecusado) { // o dono pode ter rodado schema.sql de novo: o que foi recusado por tipo tenta subir outra vez
+      if (meta.tipoRecusado) {
         for (const k of Object.keys(meta.rejeitados)) if (k.startsWith('vault')) delete meta.rejeitados[k];
         delete meta.tipoRecusado;
         gravarMeta(meta);
@@ -502,7 +471,7 @@
     vaultRecusado: () => !!lerMeta().tipoRecusado,
     jaSincronizou: () => lerMeta().completo,
     enviarAgora: () => pedir(false),
-    puxarAgora: () => pedir(true), // true quando o ciclo terminou bem
+    puxarAgora: () => pedir(true),
     temPendencias,
     situacao: () => situacao,
     definir,

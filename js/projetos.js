@@ -1,11 +1,10 @@
-/* Visão grade de projetos + folha de detalhe. */
 (function () {
   'use strict';
   const { esc, icone, cv, pastel, pl, T } = App.u;
   const fmt = s => App.u.fmtData(s);
   Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Crie o primeiro projeto para acompanhar as etapas.': 'Create your first project to track its steps.' });
   let atual = null;
-  const filtros = Object.create(null); // coluna escolhida por janela ('' = todos)
+  const filtros = Object.create(null);
 
   function cartao(p, j) {
     const col = j.colunas.find(c => c.id === p.coluna);
@@ -63,7 +62,6 @@
     App.u.focarChave(raiz, foco);
   }
 
-  // ---------- Detalhe ----------
   function detalhe(id) {
     let dlg;
     let focarEtapa = false;
@@ -76,10 +74,9 @@
       const et = p.etapas || [];
       const pr = App.projetos.progresso(p);
       const lig = App.projetos.ligadas(p);
-      // Etapa em digitação: o texto, o foco e a seleção sobrevivem a um redesenho de fora (sincronização, lembrete).
       const campo0 = dlg.corpo.querySelector('#novaEtapa');
       const digitado = campo0 ? { valor: campo0.value, ini: campo0.selectionStart, fim: campo0.selectionEnd, focado: document.activeElement === campo0 } : null;
-      const localOk = !!p.local && !App.u.localInvalido(p.local); // dado antigo ou da nuvem com aspas, ; | & etc.: não vira comando
+      const localOk = !!p.local && !App.u.localInvalido(p.local);
       const cmd = localOk ? `cd "${p.local}"; claude --continue` : '';
       dlg.corpo.style.setProperty('--c', cv(p.cor));
       dlg.corpo.innerHTML = `
@@ -122,12 +119,12 @@
           <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
         </div>`;
       const campo = dlg.corpo.querySelector('#novaEtapa');
-      if (focarEtapa) { focarEtapa = false; campo.focus(); } // acabou de adicionar uma etapa: campo limpo, pronto para a próxima
+      if (focarEtapa) { focarEtapa = false; campo.focus(); }
       else if (digitado) {
         campo.value = digitado.valor;
         if (digitado.focado) {
           campo.focus();
-          try { campo.setSelectionRange(digitado.ini, digitado.fim); } catch (err) { /* sem seleção */ }
+          try { campo.setSelectionRange(digitado.ini, digitado.fim); } catch (err) {}
         }
       }
     };
@@ -136,7 +133,7 @@
       titulo: App.t('Projeto'), salvar: null, html: '', classe: 'folha-edicao',
       aoFechar: () => off(),
       aoMontar(d) {
-        dlg = d; // aoMontar roda antes de App.folha devolver
+        dlg = d;
         d.corpo.addEventListener('click', ev => {
           const p = pega();
           const b = ev.target.closest('button');

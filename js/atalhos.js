@@ -1,4 +1,3 @@
-/* Atalhos de teclado: Esc, N, /, 1 a 9, K e ?. Nada dispara enquanto se digita, com a folha aberta ou com Ctrl, Alt ou Cmd. */
 (function () {
   'use strict';
   const { esc, T } = App.u;
@@ -10,7 +9,6 @@
     'Alternar entre Lista e Kanban': 'Toggle between List and Kanban', 'Mostrar a lista de atalhos': 'Show the shortcut list', 'Fechar': 'Close'
   });
 
-  // [tecla, descrição]; a mesma lista aparece em Ajustes > Atalhos
   const LISTA = [
     ['Esc', 'Fecha o que estiver aberto (menu, folha ou pop-up)'],
     ['N', 'Nova tarefa (ou novo projeto, numa janela de projetos)'],
@@ -46,8 +44,8 @@
     if (ev.defaultPrevented || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === 'Escape') {
       if (App.menu && App.menu.aberto()) { ev.preventDefault(); App.menu.fechar(); return; }
-      if (digitando(ev.target) || document.querySelector('dialog[open]')) return; // folhas e pop-ups fecham sozinhos com Esc
-      const aberto = document.querySelector('[aria-haspopup][aria-expanded="true"]'); // menu da coluna, travas, ordem...
+      if (digitando(ev.target) || document.querySelector('dialog[open]')) return;
+      const aberto = document.querySelector('[aria-haspopup][aria-expanded="true"]');
       if (aberto) { ev.preventDefault(); aberto.click(); }
       return;
     }

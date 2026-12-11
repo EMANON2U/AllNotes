@@ -1,5 +1,3 @@
-// Dados fictícios de exemplo (formato global v2). Para usar dados reais, crie dados.local.js
-// com os mesmos globais: ele é carregado depois e sobrescreve este arquivo.
 (function () {
   const pad = n => String(n).padStart(2, '0');
   const em = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };

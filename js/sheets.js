@@ -1,10 +1,8 @@
-/* Folhas (modais) estilo iOS: item, projeto, janela. */
 (function () {
   'use strict';
   const { esc, icone, cv, hoje, T, alfa } = App.u;
   const movel = App.u.movel;
 
-  // Folha genérica: Cancelar · título · Salvar. `titulo` e `salvar` chegam já traduzidos. aoSalvar(form) devolve false para manter aberta.
   App.folha = function (opc) {
     const origem = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     const chaveOrigem = origem && origem.dataset ? origem.dataset.foco || null : null;
@@ -23,7 +21,6 @@
     </form>`;
     const form = dlg.querySelector('form');
     dlg.corpo = dlg.querySelector('.folha-corpo');
-    // Só 'Cancelar' descarta direto; Esc e clique no fundo pedem confirmação se houve alteração.
     let sujo = false;
     dlg.marcarSujo = () => { sujo = true; };
     form.addEventListener('input', dlg.marcarSujo);
@@ -32,7 +29,7 @@
       if (!sujo) { dlg.close(); return; }
       dlg.style.removeProperty('--arrasto');
       let box = dlg.querySelector('.folha-confirma');
-      if (box) { // segundo Esc: volta a editar (a folha só fecha por Descartar)
+      if (box) {
         box.remove();
         const campo = dlg.querySelector('.folha-corpo input:not([type=hidden]):not([type=radio]):not([type=checkbox]), .folha-corpo textarea, .folha-corpo select');
         if (campo) campo.focus({ preventScroll: true });
@@ -52,17 +49,16 @@
     };
     dlg.addEventListener('cancel', e => {
       e.preventDefault();
-      if (Date.now() - App.corCampo.escEm < 200) return; // o Esc já fechou o popover de cor
-      if (App.corCampo.aberto()) { App.corCampo.fechar(true); return; } // um Esc fecha uma coisa só
+      if (Date.now() - App.corCampo.escEm < 200) return;
+      if (App.corCampo.aberto()) { App.corCampo.fechar(true); return; }
       tentarFechar();
     });
     dlg.addEventListener('click', e => { if (e.target.closest('[data-fechar]')) dlg.close(); });
-    // Tocar fora: pointerdown (a folha compacta deixa fundo para tocar). O mousedown de compatibilidade que vem depois é ignorado.
     let fora = 0;
     dlg.addEventListener('pointerdown', e => {
       if (e.target !== dlg) return;
       fora = Date.now();
-      if (e.pointerType === 'touch') { // o toque que fecha não pode virar clique no que estava atrás
+      if (e.pointerType === 'touch') {
         const engolir = ev => { ev.preventDefault(); ev.stopPropagation(); };
         document.addEventListener('click', engolir, true);
         setTimeout(() => document.removeEventListener('click', engolir, true), 450);
@@ -70,7 +66,6 @@
       tentarFechar();
     });
     dlg.addEventListener('mousedown', e => { if (e.target === dlg && Date.now() - fora > 600) tentarFechar(); });
-    // Celular: arrastar o grabber ou o topo para baixo fecha; solto antes do limite, volta. Dirty form: volta e pede confirmação.
     let arr = null;
     dlg.addEventListener('pointerdown', e => {
       if (!movel() || e.button > 0 || !e.target.closest('.folha-grab, .folha-topo') || e.target.closest('button, a, input, select, textarea')) return;
@@ -97,7 +92,6 @@
     };
     dlg.addEventListener('pointerup', soltar);
     dlg.addEventListener('pointercancel', soltar);
-    // Teclado do iOS: a folha sobe com o visualViewport e a altura máxima acompanha a área visível.
     const vv = window.visualViewport;
     const ajustarVV = () => {
       if (!movel() || !vv) { dlg.style.removeProperty('--vv-h'); dlg.style.removeProperty('--teclado'); return; }
@@ -129,7 +123,6 @@
     dlg.showModal();
     ajustarVV();
     if (opc.aoMontar) opc.aoMontar(dlg, form);
-    // Celular: nenhuma folha abre com campo focado (o teclado cobriria a folha)
     if (movel()) { const a = document.activeElement; if (a && dlg.contains(a) && a.matches('input, textarea, select')) a.blur(); }
     return dlg;
   };
@@ -137,7 +130,6 @@
   const opcoes = (lista, sel) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
   const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${T(rotulo)}</span>${ctl}</label>`;
   const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}">${esc(v || '')}</textarea></label>`;
-  // Campo de notas em Markdown: o textarea continua sendo o editor; Prévia mostra App.md.html do que está digitado.
   Object.assign(App.I18N.en, { 'Prévia': 'Preview', 'Nada para mostrar.': 'Nothing to show.' });
   const areaNotas = (nome, ph, v) => `<div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>${area(nome, ph, v)}<div class="notas md md-previa" data-md-previa hidden></div>`;
   function ligarPrevia(dlg) {
@@ -160,11 +152,9 @@
     campo.addEventListener('input', validar);
     validar();
   };
-  // Nomes das cores e dos ícones (os ids são internos; o texto visível é traduzido)
   const NOME_COR = { blue: 'Azul', indigo: 'Índigo', purple: 'Roxo', pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', yellow: 'Amarelo', green: 'Verde', teal: 'Verde-água', gray: 'Cinza' };
   const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio' };
 
-  // Datas: texto na ordem da preferência (dd/mm/aaaa, mm/dd/yyyy, yyyy-mm-dd) com máscara + botão que abre o calendário nativo (input date escondido).
   const fmtData = s => !s ? '' : App.u.fmtData(s);
   const lerData = t => App.u.lerData(t);
   const ICONE_CAL = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>';
@@ -190,13 +180,8 @@
     nat.addEventListener('change', () => { txt.value = fmtData(nat.value); validar(); });
     validar();
   });
-  // Cor atual fora da paleta (importada, ou de outra versão) aparece como mais uma opção: salvar sem mexer não a troca por azul.
   const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${(sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES).map(c =>
     `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}</div>`;
-  // Cor livre sem digitar hexadecimal: a paleta ganha um último swatch "Mais cores" que abre o popover de cor do app (sem diálogo do sistema).
-  // O valor fica num <input type=hidden> (atributos extras vão nele); o popover o preenche e dispara input + change.
-  // A cor escolhida aparece no swatch como selecionada e vale mais que a paleta; o valor passa por App.u.hex antes de ser usado.
-  // `maisSwatch` também serve ao Ajustes > Aparência (rotulo = nome acessível do botão).
   Object.assign(App.I18N.en, { 'Mais cores': 'More colors', 'Saturação e brilho': 'Saturation and brightness', 'Matiz': 'Hue',
     'Cores recentes': 'Recent colors', 'Aplicar': 'Apply', 'Escolher cor': 'Pick color', 'Cor atual': 'Current color' });
   const maisSwatch = (hex, base, attrs = '', rotulo = '') => {
@@ -204,7 +189,6 @@
     return `<span class="sw-mais${h ? ' on' : ''}" style="--c:${h || base}" title="${T('Mais cores')}"><button type="button" class="sw-mais-btn" aria-haspopup="dialog" aria-label="${rotulo ? esc(rotulo) : T('Mais cores')}"></button><input type="hidden" value="${h || base}" ${attrs}></span>`;
   };
 
-  // ---------- Popover de cor ----------
   const hexParaHsv = hex => {
     const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
@@ -218,7 +202,7 @@
   };
   const CHAVE_RECENTES = 'organizador-cores-recentes';
   const lerRecentes = () => { try { const l = JSON.parse(localStorage.getItem(CHAVE_RECENTES) || '[]'); return Array.isArray(l) ? l.map(App.u.hex).filter(Boolean).slice(0, 8) : []; } catch (err) { return []; } };
-  const lembrarCor = h => { try { localStorage.setItem(CHAVE_RECENTES, JSON.stringify([h, ...lerRecentes().filter(x => x.toLowerCase() !== h.toLowerCase())].slice(0, 8))); } catch (err) { /* sem armazenamento: só não lembra */ } };
+  const lembrarCor = h => { try { localStorage.setItem(CHAVE_RECENTES, JSON.stringify([h, ...lerRecentes().filter(x => x.toLowerCase() !== h.toLowerCase())].slice(0, 8))); } catch (err) {} };
   let pop = null;
   const fecharPop = (devolverFoco = true) => {
     if (!pop) return;
@@ -229,9 +213,7 @@
     el.remove();
     if (devolverFoco && ancora.isConnected) ancora.focus({ preventScroll: true });
   };
-  // Cor inicial do "Mais cores": o --blue do tema atual (base.css), em #rrggbb.
   const azulDoTema = () => App.u.hex(getComputedStyle(document.documentElement).getPropertyValue('--blue'));
-  // Abre o popover junto de `ancora`. aoAplicar(hex) só roda em Aplicar/Enter. Dentro de uma folha modal o popover mora na própria folha (o resto da página fica inerte).
   function abrirPop(ancora, inicial, aoAplicar) {
     fecharPop(false);
     const base = App.u.hex(inicial) || azulDoTema();
@@ -299,18 +281,16 @@
     window.addEventListener('resize', redim);
     pop = { el, ancora, fora, redim };
     pintar();
-    // Posição: abaixo da âncora, ou acima se não couber; sempre dentro da janela (celular: encosta nas margens). Corrige o deslocamento se o dono tiver transform.
     const m = 8, vw = document.documentElement.clientWidth, vh = window.innerHeight;
     const a = ancora.getBoundingClientRect(), w = el.offsetWidth, hh = el.offsetHeight;
     let x = Math.max(m, Math.min(a.left + a.width / 2 - w / 2, vw - w - m));
     let y = a.bottom + 8 + hh <= vh - m ? a.bottom + 8 : a.top - 8 - hh >= m ? a.top - 8 - hh : Math.max(m, vh - hh - m);
-    if (movel()) { x = Math.max(m, (vw - w) / 2); y = Math.max(m, (vh - hh) / 2); } // celular: centrado na tela; tocar fora fecha (pointerdown acima)
+    if (movel()) { x = Math.max(m, (vw - w) / 2); y = Math.max(m, (vh - hh) / 2); }
     el.style.left = x + 'px'; el.style.top = y + 'px';
     const r = el.getBoundingClientRect();
     el.style.left = x - (r.left - x) + 'px'; el.style.top = y - (r.top - y) + 'px';
     area.focus({ preventScroll: true });
   }
-  // Clique no botão de qualquer "Mais cores": abre o popover e devolve a cor ao <input type=hidden> do mesmo swatch.
   document.addEventListener('click', ev => {
     const btn = ev.target instanceof Element && ev.target.closest('.sw-mais-btn');
     if (!btn) return;
@@ -327,7 +307,7 @@
     aberto: () => !!pop,
     escEm: 0,
     html: sel => {
-      const h = App.u.hex(sel); // cor livre atual: selecionada no "Mais cores", não vira mais um swatch da paleta
+      const h = App.u.hex(sel);
       const pal = !h && sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES;
       return `<div class="swatches seletor-cor" role="radiogroup" aria-label="${T('Cor')}">${pal.map(c =>
         `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${!h && c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}${maisSwatch(h, azulDoTema(), 'name="cor-livre"')}<input type="hidden" name="cor-hex" value="${h || ''}"></div>`;
@@ -346,7 +326,6 @@
       });
       raiz.addEventListener('change', ev => { if (ev.target.name === 'cor') { oculto.value = ''; rotulo.classList.remove('on'); } });
     },
-    // Cor escolhida: a livre (hex validado), senão a da paleta. false = hex inválido.
     ler(f) {
       const oculto = f.querySelector('input[name=cor-hex]');
       if (oculto && oculto.value) return App.u.hex(oculto.value) || false;
@@ -354,8 +333,6 @@
     }
   };
   const linhas = (txt) => String(txt || '').split('\n').map(s => s.trim()).filter(Boolean);
-  // Subtarefas e etapas: cada linha nova herda o estado da linha antiga de mesmo texto (cada antiga vale uma vez, então linhas iguais
-  // não compartilham estado); texto editado no lugar herda o da linha antiga da mesma posição, se ninguém a reivindicou.
   const comEstado = (novas, antigas) => {
     const textos = linhas(novas), usada = new Set();
     const casada = textos.map(t => {
@@ -370,7 +347,6 @@
     });
   };
 
-  // ---------- Item ----------
   App.abrirItem = function (item, opc = {}) {
     const e = App.estado;
     const v = item || {};
@@ -410,7 +386,6 @@
       <p class="ghead">${T(nome)}</p>
       <button type="button" class="det-x" data-det-rm="${id}" aria-label="${T('Remover {nome}', { nome: App.t(nome) })}" title="${T('Remover')}">${icone('x')}</button>
       ${interno}</div>`;
-    // Campos que já têm valor (ou vieram preenchidos) aparecem sozinhos.
     const colAberta = (App.janela(jId).colunas.find(c => !c.concluida) || {}).id;
     const iniciais = new Set([
       (v.notas) && 'notas', v.lembrete && 'lembrete', v.prazo && 'prazo', (v.prioridade && v.prioridade !== 'nenhuma') && 'prioridade',
@@ -504,7 +479,6 @@
           maisTxt.textContent = App.t(abre ? 'Menos detalhes' : 'Mais detalhes');
         };
         maisBtn.addEventListener('click', () => abrirMais(!mais.classList.contains('abre')));
-        // Campos extras escolhidos pelos chips; os não mostrados mantêm o valor atual ao salvar.
         const mostrar = (id, on, focar) => {
           const bloco = dlg.querySelector(`[data-det="${id}"]`), chip = dlg.querySelector(`[data-chip="${id}"]`);
           bloco.hidden = !on;
@@ -512,7 +486,6 @@
           if (on && focar) { const c = bloco.querySelector('input:not([type=hidden]):not([hidden]), select, textarea'); if (c) c.focus(); }
         };
         iniciais.forEach(id => mostrar(id, true, false));
-        // Onde fica: Status só existe com Kanban ligado. O chip guarda a escolha, para o campo voltar se o Kanban voltar.
         const chipStatus = dlg.querySelector('[data-chip="coluna"]'), blocoStatus = dlg.querySelector('[data-det="coluna"]'), ondeErro = dlg.querySelector('[data-onde-erro]');
         const aplicarOnde = () => {
           chipStatus.hidden = !f.noKanban.checked;
@@ -522,7 +495,6 @@
         aplicarOnde();
         f.noLista.addEventListener('change', aplicarOnde);
         f.noKanban.addEventListener('change', () => {
-          // Tarefa que estava fora do quadro entra na primeira coluna aberta, como em "Enviar ao Kanban".
           if (f.noKanban.checked && item && !item.noKanban && !item.feito) {
             const aberta = App.janela(f.janelaId ? f.janelaId.value : jId).colunas.find(c => !c.concluida);
             if (aberta) f.coluna.value = aberta.id;
@@ -541,15 +513,12 @@
           lugar.textContent = App.t(item.noLista ? 'Tirar da Lista' : 'Enviar à Lista');
           aplicarOnde();
         });
-        // Campo inválido escondido: mostra o campo para o navegador exibir o aviso.
         f.addEventListener('invalid', e => {
           const bloco = e.target.closest && e.target.closest('[data-det]');
           if (bloco && bloco.hidden) mostrar(bloco.dataset.det, true, false);
         }, true);
         f.categoria.addEventListener('change', subs);
-        // Só `pago` diz se foi pago: o valor pago só pode ser digitado com Pago ligado (desligado, é salvo como vazio).
         f.pago.addEventListener('change', () => { f.valorPago.disabled = !f.pago.checked; });
-        // Com repetição, Hora, Horário e Lembrete são o mesmo valor. Desligar a repetição devolve o que estava antes.
         let antes = null;
         const aoRepetir = () => {
           const repete = !!f.freq.value;
@@ -605,7 +574,6 @@
     });
   };
 
-  // ---------- Projeto ----------
   App.abrirProjeto = function (projeto) {
     const p = projeto || {};
     const jp = App.janela('projetos');
@@ -634,7 +602,6 @@
         exigirTexto(f.nome, 'Escreva um nome.');
         ligarDatas(dlg);
         ligarPrevia(dlg);
-        // A pasta entra num comando de terminal ("cd ...; claude --continue"): recusa o que fecha aspas ou encadeia comando.
         const validarLocal = () => f.local.setCustomValidity(App.u.localInvalido(f.local.value) ? App.t('A pasta só pode ter letras, números, espaço e \\ / : . _ - ( ).') : '');
         f.local.addEventListener('input', validarLocal);
         validarLocal();
@@ -657,13 +624,10 @@
     });
   };
 
-  // ---------- Janela ----------
-  // Colunas não se editam aqui: o próprio Kanban renomeia, move, cria e remove colunas. Janela nova nasce com as colunas padrão.
   App.abrirJanela = function (janela) {
     const j = janela || { nome: '', icone: 'janela', cor: 'blue', kanbanAtivo: true };
     const fixa = janela && (janela.id === 'tarefas' || janela.id === 'projetos');
     const nomeExib = janela ? App.u.nomeJanela(janela) : '';
-    // Celular: formulário curto. Nome e Kanban à vista; Ícone e Cor são linhas que expandem (padrão .mais-det).
     const compacto = movel();
     const linhaExp = (id, rotulo, prev, corpo) => `<div class="mais-det exp-linha" data-exp="${id}">
         <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="exp-${id}">
@@ -724,7 +688,7 @@
         };
         if (janela) {
           App.janelas.atualizar(janela.id, patch);
-          const r = App.rota; // Kanban desligado enquanto se está nele: volta para a Lista (ou grade)
+          const r = App.rota;
           if (!patch.kanbanAtivo && r && r.visao === 'kanban' && r.params.janelaId === janela.id) App.ir('#/janela/' + encodeURIComponent(janela.id));
         } else App.ir('/janela/' + encodeURIComponent(App.janelas.criar(patch).id));
       }

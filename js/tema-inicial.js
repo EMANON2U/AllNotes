@@ -1,5 +1,3 @@
-// Aplica o tema antes da primeira pintura. js/app.js reusa window.aplicarTema (App ainda não existe aqui).
-// As cores de theme-color repetem --bg de css/base.css nos dois temas.
 (function () {
   if (/\.pages\.dev$/.test(location.hostname)) {
     location.replace('https://notes.emanon.com.br' + location.pathname + location.search + location.hash);
@@ -7,8 +5,8 @@
   }
   if (window.top !== window.self) {
     document.documentElement.style.display = 'none';
-    try { window.top.location = window.self.location; } catch (err) { /* o navegador pode recusar navegar o topo */ }
-    try { window.stop(); } catch (err) { /* sem parar: o documento já está oculto */ }
+    try { window.top.location = window.self.location; } catch (err) {}
+    try { window.stop(); } catch (err) {}
     return;
   }
   window.aplicarTema = function (tema) {
@@ -17,8 +15,7 @@
     document.querySelector('meta[name="theme-color"]').setAttribute('content', escuro ? '#141413' : '#f8f6f2');
     document.querySelector('meta[name="color-scheme"]').setAttribute('content', escuro ? 'dark' : 'light');
   };
-  // Com conta os dados ficam em chave por usuário e a sessão ainda não foi lida: js/app.js guarda só o tema em 'organizador-tema'.
   var tema;
-  try { tema = localStorage.getItem('organizador-tema') || JSON.parse(localStorage.getItem('organizador-v3')).prefs.tema; } catch (err) { /* sem dados: segue o sistema */ }
+  try { tema = localStorage.getItem('organizador-tema') || JSON.parse(localStorage.getItem('organizador-v3')).prefs.tema; } catch (err) {}
   window.aplicarTema(tema);
 })();

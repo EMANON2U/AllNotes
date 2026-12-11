@@ -1,4 +1,3 @@
-/* Visão gastos: previsto, pago e falta pagar dos itens com valor. */
 (function () {
   'use strict';
   const { esc, icone, cv, norm, rotuloData, brl, faixa } = App.u;
@@ -18,14 +17,10 @@
   let filtro = 'todos';
 
   const temGasto = i => i.valorMin != null || i.valorMax != null || i.valorPago != null || !!i.pago;
-  const auto = i => i.valorMax ?? i.valorMin; // valor assumido ao marcar como pago
-  // Faixa prevista do item ou null se não tem valor previsto (ausente não vira zero).
+  const auto = i => i.valorMax ?? i.valorMin;
   const previsto = i => (i.valorMin == null && i.valorMax == null) ? null : { min: i.valorMin ?? i.valorMax, max: i.valorMax ?? i.valorMin };
-  // Quanto já foi pago: só `pago` decide. Item pago conta o valorPago, ou o valor assumido se não há valor. Item não pago conta 0 (null),
-  // mesmo com um valorPago guardado de antes: o valor fica no dado, mas não vira "pago".
   const pagoDe = i => (i.pago ? (i.valorPago ?? auto(i) ?? null) : null);
   const pagoFaixa = p => (p == null ? null : { min: p, max: p });
-  // Quanto falta: item pago não deve nada; senão previsto menos o já pago. null sem previsto.
   function falta(i) {
     if (i.pago) return previsto(i) || pagoDe(i) != null ? { min: 0, max: 0 } : null;
     const p = previsto(i);
@@ -177,7 +172,6 @@
     const i = App.estado.itens.find(x => x.id === id);
     if (!i) return;
     if (i.pago) {
-      // desfaz também o valor que o "Marcar como pago" preencheu sozinho
       const patch = { pago: false };
       if (i.valorPago != null && i.valorPago === auto(i)) patch.valorPago = null;
       App.itens.atualizar(id, patch);

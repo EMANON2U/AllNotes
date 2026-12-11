@@ -1,16 +1,15 @@
-/* Visão kanban de qualquer janela: colunas editáveis, arrastar por ponteiro e teclado. Rota: #/janela/<id>/kanban */
 (function () {
   'use strict';
   const { esc, icone, cv, norm, dias, T, reduzMovimento, alfa } = App.u;
   const lembrar = v => App.lembrarVisao(v);
-  const nomeCol = (j, c) => App.u.nomeColuna(j, c); // nome da coluna para exibir (embutidos traduzidos)
+  const nomeCol = (j, c) => App.u.nomeColuna(j, c);
 
   const MAIS = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>';
   const ALCA = icone('alca');
   const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3 6-6.5"/></svg>';
   const BANDEIRA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V3.5M5 4h9l-2 3.2 2 3.3H5"/></svg>';
   const PALETA =['blue', 'purple', 'pink', 'orange', 'yellow', 'teal', 'indigo', 'red'];
-  const MARGEM = 8; // margin-bottom de .kb-cartao e .kb-fantasma em kanban.css
+  const MARGEM = 8;
 
   Object.assign(App.I18N.en, {
     'Kanban': 'Kanban', 'Lista': 'List', 'Grade': 'Grid', 'Visão': 'View', 'Quadro': 'Board',
@@ -30,11 +29,9 @@
   let atual = null;
   const ui = id => estados[id] || (estados[id] = { menu: null, renomeando: null, remover: null, destino: null, focoApos: null, rolarPara: null });
 
-  // ---------- Dados ----------
   const ehProjetos = j => j.tipo === 'projetos';
   const cartoesDa = j => ehProjetos(j) ? App.ativos(App.estado.projetos) : App.ativos(App.estado.itens).filter(i => i.janelaId === j.id && i.noKanban);
   const nomeDe = (j, x) => (ehProjetos(j) ? x.nome : x.titulo) || '';
-  // cartão cuja coluna não existe mais aparece na primeira
   const colDe = (j, x) => j.colunas.some(c => c.id === x.coluna) ? x.coluna : j.colunas[0].id;
   const ordenados = (j, lista) => lista.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || alfa(nomeDe(j, a), nomeDe(j, b)));
   const textoBusca = (j, x) => ehProjetos(j) ? [x.nome, x.descricao, x.ferramenta, x.notas]
@@ -45,14 +42,12 @@
     return ordenados(j, cartoesDa(j).filter(x => colDe(j, x) === colId && casa(j, x, q)));
   };
 
-  // Executa gravações em lote: nenhum redesenho no meio (quem chama redesenha no fim).
   function escrever(fn) {
     const ctx = atual, antes = ctx.reordenando;
     ctx.reordenando = true;
     try { fn(); } finally { ctx.reordenando = antes; }
   }
 
-  // Grava a nova ordem de colunas (cada grupo = [ids na ordem final, colId]), mexendo só no que mudou, com uma persistência só.
   function renumerar(j, ...grupos) {
     const lote = ehProjetos(j) ? App.projetos.atualizarLote : App.itens.atualizarLote;
     const porId = new Map((ehProjetos(j) ? App.estado.projetos : App.estado.itens).map(y => [y.id, y]));
@@ -66,8 +61,6 @@
     if (patches.length) lote(patches);
   }
 
-  // Coloca o cartão na coluna `destino`. `vis` = ids visíveis do destino sem ele, `idx` = posição entre os visíveis.
-  // Os cartões escondidos pela busca mantêm seu lugar relativo.
   function colocar(j, id, destino, vis, idx) {
     const todos = cartoesDa(j);
     const x = todos.find(i => i.id === id);
@@ -95,13 +88,11 @@
     return App.t('{titulo} movido para {coluna}, posição {pos} de {total}', { titulo: x ? nomeDe(j, x) : '', coluna: c ? nomeCol(j, c) : '', pos: idx + 1, total });
   };
 
-  // ---------- Colunas ----------
   const salvarColunas = (j, colunas) => App.janelas.atualizar(j.id, { colunas });
 
   function criarColuna(j) {
     const col = { id: App.u.id('col'), nome: App.t('Nova coluna'), cor: PALETA[j.colunas.length % PALETA.length], concluida: false };
     const arr = j.colunas.slice();
-    // fica antes da coluna de concluídas, se ela for a última
     if (arr.length && arr[arr.length - 1].concluida) arr.splice(arr.length - 1, 0, col);
     else arr.push(col);
     const st = ui(j.id);
@@ -119,7 +110,6 @@
     anunciar(App.t('Coluna {nome} movida: posição {pos} de {total}', { nome: nomeCol(j, arr[m]), pos: m + 1, total: arr.length }));
   }
 
-  // A última coluna "concluída" não sai: sem ela, mover os cartões reabriria as tarefas feitas (e apagaria a próxima ocorrência de uma repetição).
   const ultimaConcluida = (j, c) => c.concluida && j.colunas.filter(k => k.concluida).length === 1;
 
   function devolverColuna(janelaId, coluna, posicao) {
@@ -130,7 +120,6 @@
     salvarColunas(j, arr);
   }
 
-  // Cartões da coluna vão para `destino` (no fim) antes de ela sair; nada se perde.
   function removerColuna(j, id, destino) {
     if (j.colunas.length < 2) return;
     if (j.colunas.some(c => c.id === id && ultimaConcluida(j, c))) return;
@@ -156,7 +145,6 @@
     salvarColunas(j, j.colunas.map(c => c.id === id ? { ...c, nome } : c));
   }
 
-  // ---------- Desenho ----------
   function cartao(j, x, recem) {
     const e = App.estado;
     const comum = `class="kb-cartao${x.feito ? ' feita' : ''}${recem ? ' recem' : ''}" role="button" tabindex="0" data-id="${esc(x.id)}" data-foco="k:${esc(x.id)}" aria-describedby="kb-dica"`;
@@ -267,7 +255,6 @@
     const topos = {};
     conteudo.querySelectorAll('.kb-lista').forEach(l => { topos[l.dataset.col] = l.scrollTop; });
     const foco = App.u.chaveFoco(conteudo);
-    // Nome de coluna em edição: o texto digitado, o foco e a seleção sobrevivem a um redesenho de fora (sincronização, lembrete).
     const campo0 = conteudo.querySelector('.kb-renome');
     const digitado = campo0 ? { col: campo0.dataset.col, valor: campo0.value, ini: campo0.selectionStart, fim: campo0.selectionEnd, focado: document.activeElement === campo0 } : null;
 
@@ -315,7 +302,7 @@
         campo.value = digitado.valor;
         if (digitado.focado) {
           campo.focus({ preventScroll: true });
-          try { campo.setSelectionRange(digitado.ini, digitado.fim); } catch (err) { /* sem seleção */ }
+          try { campo.setSelectionRange(digitado.ini, digitado.fim); } catch (err) {}
         }
       } else if (campo) { campo.focus({ preventScroll: true }); campo.select(); }
     } else {
@@ -329,7 +316,6 @@
     ctx.mostrarFoco = false;
   }
 
-  // ---------- Teclado: Alt + setas ----------
   function moverTeclado(card, tecla) {
     if (App.travas.cards()) return;
     const ctx = atual, j = App.janela(ctx.janelaId), id = card.dataset.id;
@@ -357,9 +343,6 @@
     anunciar(textoMovido(j, id, destino, idx, ids.length + 1));
   }
 
-  // ---------- Arrastar (mouse, caneta e toque) ----------
-  // O cartão vira fixed e segue o ponteiro; no lugar dele fica um marcador suave. Os outros deslizam (FLIP) para abrir espaço.
-  // Nada é gravado até soltar.
   function iniciarArraste(ev) {
     const ctx = atual, card = ev.target.closest('.kb-cartao');
     if (!card || App.travas.cards() || ctx.arraste || ctx.pendente || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
@@ -380,7 +363,6 @@
       lista.classList.add('tem-fantasma');
     };
 
-    // Escolhe a coluna pela posição horizontal e o índice pela vertical; move o marcador se mudou.
     const alvo = () => {
       let col = null, melhor = Infinity;
       quadro.querySelectorAll('.kb-col').forEach(c => {
@@ -395,7 +377,7 @@
       const outros = [...lista.querySelectorAll(':scope > .kb-cartao')].filter(c => c !== card);
       let k = 0;
       outros.forEach(c => {
-        let topo = c.offsetTop; // layout natural, sem os transforms da animação
+        let topo = c.offsetTop;
         if (nela && (fant.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING)) topo -= fant.offsetHeight + MARGEM;
         if (topo + c.offsetHeight / 2 < ly) k++;
       });
@@ -415,7 +397,7 @@
         const dy = t0 - c.getBoundingClientRect().top;
         if (Math.abs(dy) > .5) { c.style.transition = 'none'; c.style.transform = `translateY(${dy}px)`; }
       });
-      void quadro.offsetWidth; // fixa o ponto de partida antes de animar até a posição natural
+      void quadro.offsetWidth;
       antes.forEach((t0, c) => { c.style.transition = ''; c.style.transform = ''; });
     };
 
@@ -424,7 +406,6 @@
       alvo();
     };
 
-    // Rolagem automática perto das bordas: horizontal no quadro, vertical na coluna sob o ponteiro.
     const tick = () => {
       const Z = 64, vel = p => Math.round(4 + Math.min(1, p / Z) * 16);
       const q = quadro.getBoundingClientRect();
@@ -440,7 +421,7 @@
 
     const ativar = () => {
       if (!ctx.pendente || d.ativo) return;
-      if (!card.isConnected) { desligar(); return; } // a tela foi refeita durante o toque longo: este cartão já não existe
+      if (!card.isConnected) { desligar(); return; }
       d.ativo = true;
       const r = d.r = card.getBoundingClientRect();
       d.offX = d.x - r.left;
@@ -457,8 +438,8 @@
       card.classList.add('arrastando');
       quadro.classList.add('kb-em-arraste');
       ctx.arraste = d;
-      try { card.setPointerCapture(d.pid); } catch (err) { /* sem captura */ }
-      try { if (toque && navigator.vibrate) navigator.vibrate(8); } catch (err) { /* sem vibração */ }
+      try { card.setPointerCapture(d.pid); } catch (err) {}
+      try { if (toque && navigator.vibrate) navigator.vibrate(8); } catch (err) {}
       if (window.getSelection) window.getSelection().removeAllRanges();
       seguir();
       d.raf = requestAnimationFrame(tick);
@@ -493,7 +474,6 @@
       });
       escrever(() => colocar(j, d.id, col, vis, idx));
       const moveu = col !== d.col0 || idx !== d.idx0;
-      // Solta: o cartão desliza até o marcador e só então a tela é refeita.
       const fr = d.fantasma.getBoundingClientRect();
       card.classList.add('solta');
       card.style.transform = `translate(${fr.left - d.r.left}px, ${fr.top - d.r.top}px)`;
@@ -515,7 +495,7 @@
       d.y = e.clientY;
       if (d.ativo) return seguir();
       const dist = Math.hypot(d.x - d.x0, d.y - d.y0);
-      if (toque) { if (dist > 8) desligar(); } // o dedo andou antes do toque longo: é rolagem
+      if (toque) { if (dist > 8) desligar(); }
       else if (dist > 5) ativar();
     }
     function soltou(e) {
@@ -542,9 +522,6 @@
     if (toque) d.timer = setTimeout(ativar, 260);
   }
 
-  // ---------- Arrastar coluna (mouse, caneta e toque) ----------
-  // Mesma sensação do cartão: a coluna vira fixed e segue o ponteiro, um marcador guarda o lugar e as vizinhas deslizam (FLIP).
-  // Pega-se pelo cabeçalho (fora dos botões e do campo de nome). Nada é gravado até soltar.
   function iniciarArrasteColuna(ev) {
     const ctx = atual, topo = ev.target.closest('.kb-col-topo');
     if (!topo || App.travas.layout() || ctx.arraste || ctx.pendente || !ev.isPrimary || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
@@ -554,7 +531,7 @@
     const toque = ev.pointerType === 'touch', reduz = reduzMovimento();
     const d = { col, id: col.dataset.col, pid: ev.pointerId, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, timer: 0, raf: 0, ativo: false, fantasma: null };
     ctx.pendente = true;
-    let outros = []; // as colunas que ficam, com o centro que teriam sem a arrastada
+    let outros = [];
 
     const proximo = el => {
       let n = el.nextElementSibling;
@@ -562,7 +539,6 @@
       return n;
     };
 
-    // Escolhe o lugar pela posição horizontal do ponteiro; move o marcador se mudou.
     const alvo = () => {
       const q = quadro.getBoundingClientRect(), fant = d.fantasma;
       const px = d.x - q.left - quadro.clientLeft + quadro.scrollLeft;
@@ -577,7 +553,7 @@
         const dx = x0 - c.getBoundingClientRect().left;
         if (Math.abs(dx) > .5) { c.style.transition = 'none'; c.style.transform = `translateX(${dx}px)`; }
       });
-      void quadro.offsetWidth; // fixa o ponto de partida antes de animar até a posição natural
+      void quadro.offsetWidth;
       antes.forEach((x0, c) => { c.style.transition = ''; c.style.transform = ''; });
     };
 
@@ -586,7 +562,6 @@
       alvo();
     };
 
-    // Rolagem automática do quadro perto das bordas.
     const tick = () => {
       const Z = 64, vel = p => Math.round(4 + Math.min(1, p / Z) * 16);
       const q = quadro.getBoundingClientRect();
@@ -617,8 +592,8 @@
       col.classList.add('arrastando');
       quadro.classList.add('kb-em-arraste', 'kb-em-arraste-col');
       ctx.arraste = d;
-      try { col.setPointerCapture(d.pid); } catch (err) { /* sem captura */ }
-      try { if (toque && navigator.vibrate) navigator.vibrate(8); } catch (err) { /* sem vibração */ }
+      try { col.setPointerCapture(d.pid); } catch (err) {}
+      try { if (toque && navigator.vibrate) navigator.vibrate(8); } catch (err) {}
       if (window.getSelection) window.getSelection().removeAllRanges();
       seguir();
       d.raf = requestAnimationFrame(tick);
@@ -648,7 +623,6 @@
       const novo = ordem.map(id => j.colunas.find(c => c.id === id)).filter(Boolean);
       const moveu = novo.length === j.colunas.length && ordem.some((id, n) => id !== j.colunas[n].id);
       if (moveu) escrever(() => salvarColunas(j, novo));
-      // Solta: a coluna desliza até o marcador e só então a tela é refeita.
       const fr = d.fantasma.getBoundingClientRect();
       col.classList.add('solta');
       col.style.transform = `translate(${fr.left - d.r.left}px, ${fr.top - d.r.top}px)`;
@@ -671,7 +645,7 @@
       d.y = e.clientY;
       if (d.ativo) return seguir();
       const dist = Math.hypot(d.x - d.x0, d.y - d.y0);
-      if (toque) { if (dist > 8) desligar(); } // o dedo andou antes do toque longo: é rolagem
+      if (toque) { if (dist > 8) desligar(); }
       else if (dist > 5) ativar();
     }
     function soltou(e) {
@@ -698,13 +672,12 @@
     if (toque) d.timer = setTimeout(ativar, 260);
   }
 
-  // ---------- Eventos ----------
   function clicar(ev) {
     const ctx = atual, j = App.janela(ctx.janelaId);
     if (!j) return;
     const vis = ev.target.closest('[data-visao]');
     if (vis) return lembrar(vis.dataset.visao);
-    if (ctx.semClique) return; // o clique que sobra de um arraste não abre o cartão
+    if (ctx.semClique) return;
     const st = ui(j.id);
     const el = ev.target.closest('[data-acao]');
     if (el) {
@@ -762,7 +735,7 @@
       }
       return;
     }
-    if (t.classList && t.classList.contains('kb-alca')) { // alça da coluna: setas esquerda e direita movem a coluna
+    if (t.classList && t.classList.contains('kb-alca')) {
       if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
         ev.preventDefault();
         const j = App.janela(ctx.janelaId), id = t.closest('.kb-col').dataset.col;
@@ -789,7 +762,6 @@
     }
   }
 
-  // Renomear: Enter ou perder o foco salva; Escape descarta. Nome vazio mantém o anterior.
   function fecharRenome(input, salvar) {
     const ctx = atual, j = App.janela(ctx.janelaId), st = ui(ctx.janelaId), id = input.dataset.col;
     if (!j || st.renomeando !== id) return;
@@ -823,7 +795,6 @@
       raiz.addEventListener('focusout', ev => { if (ev.target.classList && ev.target.classList.contains('kb-renome')) fecharRenome(ev.target, true); });
       raiz.addEventListener('change', ev => { if (ev.target.matches('[data-dest]')) ui(ctx.janelaId).destino = ev.target.value; });
       raiz.addEventListener('contextmenu', ev => { if ((ctx.pendente || ctx.arraste) && ev.target.closest('.kb-cartao, .kb-col-topo')) ev.preventDefault(); });
-      // depois do toque longo, o dedo arrasta o cartão em vez de rolar a página
       raiz.addEventListener('touchmove', ev => { if (ctx.arraste && ev.cancelable) ev.preventDefault(); }, { passive: false });
       desenhar();
     }

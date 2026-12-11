@@ -1,6 +1,3 @@
-/* Markdown das notas: App.md.html(texto, { videos }) devolve HTML seguro.
-   Regra de segurança: o texto inteiro é escapado ANTES de qualquer formatação; HTML cru nunca passa.
-   Links só http, https e mailto. Linha só com link do YouTube ou Vimeo vira cartão neutro; o player só é criado no clique. */
 (function () {
   'use strict';
 
@@ -13,11 +10,9 @@
 
   const { esc, T } = App.u;
 
-  // Marcadores internos: tirados da entrada para o usuário não forjar um.
   const A = '\u0001', B = '\u0002';
   const RE_MARCA = new RegExp(`${A}(\\d+)${B}`, 'g');
 
-  // Ids validados com regex estrita (o texto já está escapado, então '&' aparece como '&amp;').
   const VIDEOS = [
     { prov: 'youtube', re: /^https?:\/\/(?:www\.|m\.)?youtube\.com\/watch\?v=([A-Za-z0-9_-]{11})$/ },
     { prov: 'youtube', re: /^https?:\/\/(?:www\.)?youtu\.be\/([A-Za-z0-9_-]{11})(?:\?si=[A-Za-z0-9_-]{1,32})?$/ },
@@ -31,12 +26,9 @@
   };
   const ID_OK = { youtube: /^[A-Za-z0-9_-]{11}$/, vimeo: /^\d{1,12}$/ };
 
-  const urlOk = u => /^(?:https?:\/\/|mailto:)[^\s\u0001\u0002]+$/i.test(u); // sem marcador interno: ele viraria HTML dentro do href
+  const urlOk = u => /^(?:https?:\/\/|mailto:)[^\s\u0001\u0002]+$/i.test(u);
   const ancora = (u, rotulo) => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${rotulo}</a>`;
 
-  // ---------- Inline (entrada já escapada) ----------
-  // Linha enorme (colada, importada): as expressões de formatação e de título crescem com o quadrado do tamanho e travam a aba.
-  // Acima do limite a linha sai como texto já escapado, sem formatação nenhuma.
   const LINHA_LONGA = 20000;
   function inline(t) {
     if (t.length > LINHA_LONGA) return t;
@@ -61,7 +53,6 @@
     return s;
   }
 
-  // ---------- Vídeo ----------
   function achaVideo(linha) {
     let u = linha.trim();
     const md = u.match(/^\[[^\]\n]*\]\(((?:&amp;|[^\s)&])+)\)$/);
@@ -82,7 +73,6 @@
       + `<a class="md-video-link" href="${v.url}" target="_blank" rel="noopener noreferrer nofollow">${v.url}</a></div>`;
   }
 
-  // ---------- Blocos (entrada já escapada) ----------
   const RE_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
   const RE_FENCE = /^\s*(```|~~~)/;
   const RE_HR = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
@@ -97,7 +87,7 @@
     while (i < linhas.length) {
       const l = linhas[i];
       if (!l.trim()) { fechaPar(); i++; continue; }
-      if (l.length > LINHA_LONGA) { par.push(l); i++; continue; } // sem teste de título, lista ou citação: ver LINHA_LONGA
+      if (l.length > LINHA_LONGA) { par.push(l); i++; continue; }
       if (RE_FENCE.test(l)) {
         fechaPar();
         const marca = l.trim().slice(0, 3);
@@ -155,7 +145,6 @@
     return blocos(t.split('\n'), videos, 0);
   }
 
-  // Clique no cartão: só agora o iframe (e a conexão com o provedor) aparece.
   document.addEventListener('click', ev => {
     const btn = ev.target.closest && ev.target.closest('.md-video-btn');
     if (!btn) return;

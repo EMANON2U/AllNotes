@@ -1,8 +1,4 @@
-/* Dicionário inglês: a frase em português é a chave (ver App.t em core.js). Carrega logo depois de core.js.
-   Já ficam nos módulos que os usam (não repetir aqui): kanban.js (colunas, cartões, visões), inicio.js (widgets),
-   projetos.js (tarefas ligadas), recorrencia.js (lembretes) e app.js (tema). */
 Object.assign(App.I18N.en, {
-  // ----- App e janelas embutidas -----
   'AllNotes': 'AllNotes',
   'Início': 'Home',
   'Tarefas': 'Tasks',
@@ -17,7 +13,6 @@ Object.assign(App.I18N.en, {
   'Buscar em': 'Search in',
   'Buscar em {nome}': 'Search in {nome}',
 
-  // ----- Colunas embutidas -----
   'A fazer': 'To do',
   'Fazendo': 'Doing',
   'Feito': 'Done',
@@ -26,7 +21,6 @@ Object.assign(App.I18N.en, {
   'Pausado': 'Paused',
   'Concluído': 'Completed',
 
-  // ----- Plurais (App.u.pl) -----
   'item': 'item', 'itens': 'items',
   'projeto': 'project', 'projetos': 'projects',
   'janela': 'window', 'janelas': 'windows',
@@ -38,7 +32,6 @@ Object.assign(App.I18N.en, {
   'tarefa pendente': 'pending task', 'tarefas pendentes': 'pending tasks',
   'atrasada': 'overdue', 'atrasadas': 'overdue',
 
-  // ----- Datas, repetição -----
   'Hoje': 'Today',
   'Amanhã': 'Tomorrow',
   'Ontem': 'Yesterday',
@@ -53,7 +46,6 @@ Object.assign(App.I18N.en, {
   'Repete anualmente': 'Repeats yearly',
   'Repete a cada {n} anos': 'Repeats every {n} years',
 
-  // ----- Toasts e mensagens gerais -----
   'Item excluído': 'Item deleted',
   'Tarefa excluída': 'Task deleted',
   'Projeto excluído': 'Project deleted',
@@ -67,7 +59,6 @@ Object.assign(App.I18N.en, {
   'Exemplo restaurado': 'Sample data restored',
   'Importado': 'Imported',
 
-  // ----- Ajustes -----
   'Perfil': 'Profile',
   'Seu nome': 'Your name',
   'Idioma e região': 'Language and region',
@@ -89,7 +80,6 @@ Object.assign(App.I18N.en, {
 
   'Seus dados ficam neste navegador e sincronizam com a sua conta. Restaurar um backup substitui tudo, em todos os seus aparelhos.': 'Your data stays in this browser and syncs with your account. Restoring a backup replaces everything, on all your devices.',
 
-  // ----- Conta e login -----
   'Conta': 'Account',
   'Entrar': 'Sign in',
   'E-mail': 'Email',
@@ -138,7 +128,6 @@ Object.assign(App.I18N.en, {
   'Excluindo…': 'Deleting…',
   'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.': 'Could not delete right now. Nothing was deleted. Try again in a moment.',
 
-  // ----- Folhas (item, projeto, janela) -----
   'OK': 'OK',
   'Salvar': 'Save',
   'Descartar alterações?': 'Discard changes?',
@@ -203,7 +192,6 @@ Object.assign(App.I18N.en, {
   'Excluir janela': 'Delete window',
   'Editar janela': 'Edit window',
 
-  // ----- Lista -----
   'Atrasadas': 'Overdue',
   'Próximos 7 dias': 'Next 7 days',
   'Mais tarde': 'Later',
@@ -242,7 +230,6 @@ Object.assign(App.I18N.en, {
   'Nada por aqui. Use o + para criar uma tarefa.': 'Nothing here. Use + to create a task.',
   'Filtros': 'Filters',
 
-  // ----- Projetos -----
   '{n} em andamento': '{n} in progress',
   'Sem etapas': 'No steps',
   'Todos': 'All',
@@ -257,7 +244,6 @@ Object.assign(App.I18N.en, {
   'Remover etapa': 'Remove step',
   'Adicionar etapa': 'Add step',
 
-  // ----- Início -----
   'Data e hora': 'Date and time',
   'Relógio e data de hoje': 'Clock and today’s date',
   'Semana': 'Week',
@@ -293,7 +279,6 @@ Object.assign(App.I18N.en, {
   'Adicionar widget': 'Add widget',
   'Escolher um novo widget': 'Choose a new widget',
 
-  // ----- Gastos -----
   'A pagar': 'To pay',
   'Pagos': 'Paid',
   'Sem categoria': 'No category',
@@ -311,7 +296,6 @@ Object.assign(App.I18N.en, {
   '{n} itens com valor': '{n} items with an amount',
   'Acompanhe o previsto e o pago': 'Track what is expected and what is paid',
 
-  // ----- Lixeira -----
   'Tarefas e itens': 'Tasks and items',
   'Sem nome': 'Unnamed',
   'Excluído em {data}': 'Deleted on {data}',
@@ -332,7 +316,6 @@ Object.assign(App.I18N.en, {
   'Projeto restaurado': 'Project restored',
   'Janela restaurada': 'Window restored',
 
-  // ----- Segurança e perda de dados: cota, importação, termos, erros -----
   'Sem espaço no navegador: as últimas alterações podem não ficar salvas aqui. Exporte seus dados e libere espaço.': 'Browser storage is full: your latest changes may not be saved here. Export your data and free up space.',
   'Os dados salvos neste navegador não puderam ser lidos. O original foi mantido e uma cópia ficou em “organizador-v3-corrompido”. Nada será gravado por cima até você importar um arquivo.': 'The data saved in this browser could not be read. The original was kept and a copy was saved as “organizador-v3-corrompido”. Nothing will be written over it until you import a file.',
   'Os dados mudaram. Confira as novas contagens e confirme de novo.': 'The data changed. Check the new counts and confirm again.',
@@ -388,7 +371,6 @@ Object.assign(App.I18N.en, {
   'Só no Kanban': 'Kanban only',
   'Na Lista e no Kanban': 'List and Kanban',
   'Horário padrão': 'Default time',
-  // ----- Lembretes (pop-up) -----
   'Tarefas e lembretes': 'Tasks and reminders',
   'Aviso de lembrete': 'Reminder alert',
   'Tipo de aviso': 'Alert type',
@@ -399,7 +381,6 @@ Object.assign(App.I18N.en, {
   'Adiado por 10 min': 'Snoozed for 10 min',
   'Dispensar': 'Dismiss',
   'mais {n}': '{n} more',
-  // ----- Importar de outro app -----
   'Importar de outro app': 'Import from another app',
   'Restaurar backup': 'Restore backup',
   'Escolha um arquivo (CSV, TSV, JSON ou texto) ou cole o texto. As tarefas só são adicionadas: nada é trocado nem apagado.': 'Choose a file (CSV, TSV, JSON or text) or paste the text. Tasks are only added: nothing is replaced or deleted.',
@@ -421,7 +402,6 @@ Object.assign(App.I18N.en, {
   'Importação desfeita': 'Import undone'
 });
 
-// Calendário e Google Calendar (js/calendario.js, js/gcal.js)
 Object.assign(App.I18N.en, {
   'Abrir {dia}': 'Open {dia}', 'Calendário': 'Calendar', 'Mês anterior': 'Previous month', 'Próximo mês': 'Next month', 'Nenhuma tarefa neste dia.': 'No tasks on this day.',
   'tarefas': 'tasks', 'Nova tarefa': 'New task', 'Nova tarefa neste dia': 'New task on this day',
@@ -434,7 +414,6 @@ Object.assign(App.I18N.en, {
   'Eventos que já estão no Google continuam lá. Notas do Vault nunca são enviadas.': 'Events already in Google stay there. Vault notes are never sent.'
 });
 
-// Celular: barra de abas, folha "Mais", erros de página e de seção
 Object.assign(App.I18N.en, {
   'Mais': 'More', 'Recarregar': 'Reload', 'Esta seção falhou: {msg}': 'This section failed: {msg}', 'Janela não encontrada': 'Window not found'
 });

@@ -1,24 +1,20 @@
-/* Visão Início: dashboard personalizável (data e hora, semana, estatísticas, projetos em andamento). */
 (function () {
   'use strict';
   const { esc, icone, hoje, iso, parse, pl, T, movel, reduzMovimento: reduzido, pesoPrioridade: peso } = App.u;
 
-  // Grade fina: COLS colunas fluidas × linhas de LINHA px. Posição e tamanho dos widgets em unidades da grade.
   const COLS = 48;
   const LINHA = 8;
-  const IMA = 10;   // px: distância em que as bordas se atraem
-  const MAXH = 240; // altura máxima, em linhas
-  const LEGADO = { P: 4, M: 8, G: 12 }; // tamanhos antigos = colunas de uma grade de 12
+  const IMA = 10;
+  const MAXH = 240;
+  const LEGADO = { P: 4, M: 8, G: 12 };
 
-  // tam = tamanho antigo padrão (só para migrar); w/h = tamanho de um widget novo; min = menor tamanho em que o conteúdo ainda serve
   const TIPOS = {
     relogio: { nome: 'Data e hora', desc: 'Relógio e data de hoje', icone: 'clock', tam: 'P', w: 16, h: 24, min: { w: 12, h: 18 } },
     semana: { nome: 'Semana', desc: 'Tarefas dos 7 dias', icone: 'cal', tam: 'M', w: 32, h: 56, min: { w: 22, h: 24 } },
     estatisticas: { nome: 'Estatísticas', desc: 'Concluídas, atrasadas e para hoje', icone: 'tarefas', tam: 'P', w: 16, h: 40, min: { w: 12, h: 24 } },
     projetos: { nome: 'Projetos em andamento', desc: 'Cartões com progresso', icone: 'projetos', tam: 'M', w: 32, h: 38, min: { w: 14, h: 20 } },
-    fotos: { nome: 'Fotos', desc: 'Álbum com troca suave', icone: 'estrela', tam: 'P', w: 16, h: 32, min: { w: 12, h: 16 }, opcional: true } // opcional: fora do painel padrão
+    fotos: { nome: 'Fotos', desc: 'Álbum com troca suave', icone: 'estrela', tam: 'P', w: 16, h: 32, min: { w: 12, h: 16 }, opcional: true }
   };
-  // tipo e tamanho vêm de dado salvo ou importado: só vale chave própria ('toString' e afins herdam de Object.prototype).
   const tipoDe = t => (typeof t === 'string' && Object.hasOwn(TIPOS, t) ? TIPOS[t] : null);
   const legado = t => (typeof t === 'string' && Object.hasOwn(LEGADO, t) ? LEGADO[t] : undefined);
   const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -63,13 +59,11 @@
   const SETA_D = sv('<path d="m8 5 5 5-5 5"/>');
   const ALCA = icone('alca');
 
-  // ---------- Estado da visão (só memória; o layout fica em App.estado.painel) ----------
   let atual = null, relogio = null;
   let editando = false, menuAberto = false, subTipos = false, focoMenu = false;
   let semanaOff = 0, diaSel = null;
   let novoId = null, recemId = null, arrastando = null, aviso = '', focoPend = null, diaRender = '';
   let fotoIdx = 0, fotoTick = 0, fotoAviso = '', fotoOcupada = false;
-  // Personalizar trabalha num rascunho em memória: nada do layout é gravado nem sincronizado antes de Concluir; sair de outro jeito descarta.
   let rascunho = null, instantaneo = '';
   const assinaturaLayout = p => JSON.stringify([p.widgets, p.cel || null]);
 
@@ -86,14 +80,11 @@
   };
   const VISTO = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3L14.5 7"/></svg>';
 
-  // ---------- Layout persistido ----------
-  // widget = { id, tipo, x, y, w, h } em unidades da grade (x: coluna 0–47, y: linha de 8px).
   const bate = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
   const porPosicao = (a, b) => a.y - b.y || a.x - b.x;
   const clonar = ws => ws.map(w => ({ ...w }));
   const geomValida = w => [w.x, w.y, w.w, w.h].every(Number.isFinite);
 
-  // Mantém o widget dentro da grade e no mínimo do tipo.
   function ajustar(w) {
     const m = TIPOS[w.tipo].min;
     w.w = clamp(Math.round(w.w), m.w, COLS);
@@ -102,7 +93,6 @@
     w.y = Math.max(0, Math.round(w.y));
   }
 
-  // Resolve colisões em ws (muda x/y dos objetos). `fixo` não se move. Quem colide desce; com `subir`, os demais também sobem até encostar.
   function resolver(ws, fixo, subir) {
     const postos = fixo ? [fixo] : [];
     ws.filter(w => w !== fixo).sort(porPosicao).forEach(w => {
@@ -113,8 +103,6 @@
     });
   }
 
-  // Sem buracos: cada widget sobe e vai para a esquerda até encostar em outro (ou na borda). Só muda x/y, nunca w/h: o tamanho
-  // que a pessoa escolheu não é desfeito. Idempotente: repetir não muda nada. Muda x/y dos objetos de ws.
   function fechar(ws) {
     const livre = (w, x, y) => !ws.some(o => o !== w && bate({ x, y, w: w.w, h: w.h }, o));
     for (let mexeu = true, volta = 0; mexeu && volta < 400; volta++) {
@@ -126,8 +114,6 @@
     }
   }
 
-  // Espaço `livre` ({x,y,w,h}) que um widget deixou (encolheu ou saiu): quem encostava na borda direita dele, nas mesmas linhas,
-  // cresce para a esquerda até o próximo obstáculo. Sem vizinho à direita nada cresce. `sem` (o widget que encolheu) não é preenchido.
   function preencher(ws, livre, sem) {
     const borda = livre.x + livre.w;
     ws.forEach(o => {
@@ -137,7 +123,6 @@
     });
   }
 
-  // Primeiro lugar livre (linha a linha, da esquerda para a direita) para um widget de tamanho w.w × w.h.
   function achar(w, ws) {
     for (let y = 0; ; y++) {
       for (let x = 0; x <= COLS - w.w; x++) {
@@ -146,15 +131,12 @@
     }
   }
 
-  // Layout antigo (P/M/G em grade de 12 colunas, fluxo denso) → posições novas com o mesmo arranjo.
-  // Cada faixa tem a altura do maior widget dela, como a grade antiga esticava os cartões.
-  // `enxuto` (só o painel padrão, nunca um layout salvo): Data e hora e Semana nascem ~25% mais baixos, sem passar do mínimo do tipo.
   const ENXUTOS = ['relogio', 'semana'];
   const altPadrao = (tipo, enxuto) => enxuto && ENXUTOS.includes(tipo) ? Math.max(TIPOS[tipo].min.h, Math.round(TIPOS[tipo].h * 0.75)) : TIPOS[tipo].h;
   function migrarLegado(ws, enxuto) {
     const ocup = [];
     const pos = ws.map(w => {
-      const span = Math.max(legado(w.tamanho) || LEGADO[TIPOS[w.tipo].tam], Math.ceil(TIPOS[w.tipo].min.w / 4)); // nunca abaixo do mínimo do tipo
+      const span = Math.max(legado(w.tamanho) || LEGADO[TIPOS[w.tipo].tam], Math.ceil(TIPOS[w.tipo].min.w / 4));
       for (let r = 0; ; r++) {
         const linha = ocup[r] || (ocup[r] = Array(12).fill(false));
         for (let c = 0; c + span <= 12; c++) {
@@ -180,12 +162,8 @@
     return ws;
   };
 
-  // Widget que esta versão não desenha: tem tipo (texto) que não está em TIPOS, vindo de uma versão mais nova. Fica no dado como está.
   const desconhecido = w => !!w && typeof w === 'object' && typeof w.tipo === 'string' && !tipoDe(w.tipo);
 
-  // Lê o layout salvo e devolve uma cópia normalizada, só com os widgets conhecidos. NÃO mexe em estado.painel: desenhar o Início não
-  // pode regravar o layout (isso carimbaria uma edição nova e apagaria o que outro aparelho acrescentou). Quem muda o layout chama gravar(p).
-  // Só recai no padrão se não houver layout aproveitável.
   function painel() {
     if (editando && rascunho) return { ...rascunho, widgets: clonar(rascunho.widgets) };
     const e = App.estado;
@@ -195,7 +173,7 @@
     if (!bruto || (!validos.length && bruto.length && !bruto.some(desconhecido))) p.widgets = padrao();
     else p.widgets = clonar(validos);
     const vistos = new Set(bruto ? bruto.filter(desconhecido).map(w => w.id) : []);
-    p.widgets.forEach(w => { // id repetido ou ausente ganha um derivado do tipo (estável entre desenhos; o gravado muda só ao gravar)
+    p.widgets.forEach(w => {
       if (typeof w.id !== 'string' || !w.id || vistos.has(w.id)) {
         let id = w.tipo;
         for (let n = 2; vistos.has(id); n++) id = `${w.tipo}-${n}`;
@@ -221,17 +199,14 @@
     return p;
   }
 
-  // Grava o layout `p` (de painel(), já alterado) em estado.painel, com os widgets desconhecidos de volta no fim.
   function gravar(p) {
-    if (editando) { rascunho = { ...p, widgets: clonar(p.widgets) }; desenhar(); return; } // editando: só o rascunho muda
+    if (editando) { rascunho = { ...p, widgets: clonar(p.widgets) }; desenhar(); return; }
     const e = App.estado;
     const antigos = e.painel && Array.isArray(e.painel.widgets) ? e.painel.widgets : [];
     e.painel = { ...p, widgets: [...p.widgets, ...antigos.filter(desconhecido)] };
     App.salvar();
   }
 
-  // ---------- Celular: ordem e tamanho próprios (painel.cel); o conjunto de widgets é o mesmo do desktop ----------
-  // Sem cel, deriva do desktop: ordem por posição, largura >= 32 colunas = cheio. Semana e Projetos só cabem cheios.
   const SO_CHEIO = ['semana', 'projetos'];
   function celDe(p) {
     const base = p.widgets.slice().sort(porPosicao);
@@ -247,7 +222,6 @@
     });
     return { ordem, tam };
   }
-  // Muda ordem/tamanho no painel (no rascunho, se editando). fn recebe { ordem, tam } completos.
   function editarCel(fn, aviso1) {
     const p = painel();
     const c = celDe(p);
@@ -275,7 +249,6 @@
     tamanhoDe: id => { const p = painel(); const w = p.widgets.find(x => x.id === id); return w ? { tam: celDe(p).tam[id], fixo: SO_CHEIO.includes(w.tipo) } : null; }
   };
 
-  // ---------- Dados ----------
   function dados() {
     const h = hoje();
     const itens = App.ativos(App.estado.itens);
@@ -302,7 +275,6 @@
     return Array.from({ length: 7 }, (_, i) => iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() - seg + off * 7 + i)));
   }
 
-  // ---------- Widgets ----------
   function wRelogio() {
     const agora = new Date();
     return {
@@ -385,7 +357,6 @@
     };
   }
 
-  // Álbum: as fotos ficam empilhadas e a troca é só a opacidade (tick avança a foto "on"). Controles só no modo Personalizar.
   function wFotos() {
     const F = App.fotos;
     F.carregar();
@@ -414,12 +385,11 @@
     const r = RENDER[w.tipo](d);
     const nomeT = App.t(t.nome);
     const nome = esc(nomeT);
-    // Fora do modo Personalizar o widget não leva controle nenhum (alça, remover, bordas): nada aparece ao passar o mouse.
     const cabeca = `<header class="ini-w-cab"><h2 id="ini-t-${esc(w.id)}">${nome}</h2><div class="ini-w-acoes">${r.acoes}</div></header>
       <div class="ini-w-corpo">${r.corpo}</div>`;
     const abre = `<section class="ini-w t-${w.tipo} ${w.id === novoId ? 'entra' : ''}" data-id="${esc(w.id)}"${tamCel ? ` data-tam="${tamCel}"` : ''} style="--gx:${w.x};--gy:${w.y};--gw:${w.w};--gh:${w.h}" aria-labelledby="ini-t-${esc(w.id)}">`;
     if (!editando) return `${abre}\n      ${cabeca}\n    </section>`;
-    if (tamCel) { // celular: alça de 44px (toque longo), [Meio|Cheio] e remover
+    if (tamCel) {
       const fixo = SO_CHEIO.includes(w.tipo);
       const seg = fixo ? '' : `<div class="ini-tam" role="group" aria-label="${T('Tamanho')}">${['meio', 'cheio'].map(v =>
         `<button type="button" data-acao="tam" data-tam="${v}" data-foco="t:${esc(w.id)}:${v}" aria-pressed="${tamCel === v}">${T(v === 'meio' ? 'Meio' : 'Cheio')}</button>`).join('')}</div>`;
@@ -455,7 +425,6 @@
     </section>`;
   }
 
-  // ---------- Página ----------
   function hero(d) {
     const n = d.hojeP.length, a = d.atrasadas.length;
     let txt = n ? App.t('Você tem {x} para hoje', { x: `<strong>${pl(n, 'tarefa', 'tarefas')}</strong>` }) : App.t('Nenhuma tarefa para hoje');
@@ -485,7 +454,7 @@
   function desenhar() {
     if (!atual || arrastando) return;
     const { raiz, conteudo, status } = atual;
-    if (editando && App.travas.layout()) { editando = false; rascunho = null; } // travar o layout encerra a edição (também vindo de outro aparelho) e descarta o rascunho
+    if (editando && App.travas.layout()) { editando = false; rascunho = null; }
     const foco = focoPend || App.u.chaveFoco(conteudo);
     focoPend = null;
     const antes = new Map();
@@ -495,7 +464,7 @@
     diaRender = d.h;
     const linhas = p.widgets.reduce((m, w) => Math.max(m, w.y + w.h), 0);
     raiz.classList.toggle('editando', editando);
-    const cel = movel() ? celDe(p) : null; // celular: ordem e tamanho próprios
+    const cel = movel() ? celDe(p) : null;
     const lista = cel ? cel.ordem.map(id => p.widgets.find(w => w.id === id)).filter(Boolean) : p.widgets;
     conteudo.innerHTML = `${hero(d)}
       ${lista.length ? `<div class="ini-grade" role="group" style="--linhas:${linhas}" aria-label="${esc(App.t('Widgets do painel'))}">${lista.map(w => widget(w, d, cel && cel.tam[w.id])).join('')}</div>`
@@ -511,7 +480,6 @@
     novoId = null;
     if (novo) novo.scrollIntoView({ block: 'nearest', behavior: reduzido() ? 'auto' : 'smooth' });
     if (!reduzido()) {
-      // lê todas as posições novas antes de escrever qualquer transform: um layout só
       const mudancas = [];
       conteudo.querySelectorAll('.ini-w').forEach(w => {
         const r0 = antes.get(w.dataset.id);
@@ -524,7 +492,6 @@
     if (aviso) { const m = aviso; aviso = ''; status.textContent = ''; setTimeout(() => { status.textContent = m; }, 50); }
   }
 
-  // Anima um elemento de (dx, dy) de volta à posição natural.
   function deslizar(el, dx, dy) {
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
     el.style.transition = 'none';
@@ -535,13 +502,12 @@
     el.addEventListener('transitionend', () => { el.style.transition = ''; }, { once: true });
   }
 
-  // ---------- Ações de layout ----------
   function adicionar(tipo) {
     if (!tipoDe(tipo)) return;
     const p = painel();
     const w = { id: App.u.id('w'), tipo, x: 0, y: 0, w: TIPOS[tipo].w, h: TIPOS[tipo].h };
     achar(w, p.widgets);
-    const cel = movel() ? celDe(p) : null; // celular: o widget novo entra no fim da ordem
+    const cel = movel() ? celDe(p) : null;
     p.widgets.push(w);
     p.widgets.sort(porPosicao);
     if (cel) { cel.ordem.push(w.id); cel.tam[w.id] = SO_CHEIO.includes(tipo) || TIPOS[tipo].w >= 32 ? 'cheio' : 'meio'; p.cel = cel; }
@@ -552,7 +518,6 @@
     gravar(p);
   }
 
-  // Celular: "Adicionar widget" abre uma folha compacta com os tipos.
   function folhaAdicionar() {
     const dlg = App.folha({
       titulo: App.t('Adicionar widget'), salvar: null, classe: 'folha-mais',
@@ -575,12 +540,12 @@
       const w = p.widgets.find(x => x.id === id);
       if (!w) return;
       p.widgets = p.widgets.filter(x => x.id !== id);
-      if (p.cel) { // some do desktop e do celular: o conjunto é um só
+      if (p.cel) {
         const c = celDe({ ...p, widgets: p.widgets });
         p.cel = { ordem: c.ordem, tam: c.tam };
       }
-      preencher(p.widgets, w, null); // quem estava à direita cresce para o vazio
-      fechar(p.widgets); // os de baixo sobem
+      preencher(p.widgets, w, null);
+      fechar(p.widgets);
       p.widgets.sort(porPosicao);
       aviso = App.t('Widget {nome} removido', { nome: App.t(TIPOS[w.tipo].nome) });
       focoPend = 'mais';
@@ -591,7 +556,6 @@
     setTimeout(fim, 220);
   }
 
-  // Grava o layout `copia` (já resolvido) em estado.painel; se nada mudou, só redesenha (desfaz o arrasto visual).
   function confirmar(copia, mov, foco, modo) {
     const p = painel();
     let mudou = false;
@@ -610,9 +574,6 @@
     gravar(p);
   }
 
-  // Aplica `rect` a um widget: empurra os que colidem para baixo e fecha os buracos na vertical. Ao encolher a largura, o vizinho
-  // da direita cresce para o espaço liberado; sozinho na linha, o widget mantém a largura escolhida.
-  // `troca` = [widget, patch]: um vizinho que muda de lugar junto (troca de posição pelo teclado).
   function alterar(id, rect, foco, modo, troca) {
     const copia = clonar(painel().widgets);
     const mov = copia.find(w => w.id === id);
@@ -626,8 +587,6 @@
     confirmar(copia, mov, foco, modo);
   }
 
-  // Teclado: setas movem/redimensionam um passo (Shift = 4). Como o painel não tem buracos, o passo que cai em cima de um vizinho
-  // troca os dois de lugar; um passo para o vazio é desfeito pelo fechamento dos buracos.
   function moverTeclado(id, dx, dy) {
     const p = painel();
     const w = p.widgets.find(x => x.id === id);
@@ -647,7 +606,6 @@
     alterar(id, eu, `h:${id}`, 'mover', [viz.id, outro]);
   }
 
-  // A borda que o teclado mexe segue a seta: seta para fora cresce, seta para dentro encolhe.
   function redimTeclado(id, borda, dx, dy) {
     const w = painel().widgets.find(x => x.id === id);
     if (!w) return;
@@ -661,9 +619,6 @@
     alterar(id, r, `r:${id}:${borda}`, 'redim');
   }
 
-  // ---------- Mover e redimensionar (mouse e toque) ----------
-  // Encaixa uma coordenada bruta (unidades, fracionária): atrai para a borda de outro widget a até `lim` unidades; senão, arredonda.
-  // `desloc` = posição das minhas bordas relativas à coordenada (ex.: [0, largura]).
   function encaixar(bruto, desloc, alvos, lim) {
     let melhor = null;
     desloc.forEach(d => alvos.forEach(t => {
@@ -678,10 +633,9 @@
     el.style.setProperty('--gw', w.w); el.style.setProperty('--gh', w.h);
   };
 
-  // Linhas finas de acento nas bordas que coincidem com as de outros widgets (ou na largura/altura igual, ao redimensionar).
   function desenharGuias(a, r, outros) {
     const g = a.gap / 2, linhas = [];
-    const lados = (menos, mais) => [...(a.borda.includes(menos) ? [0] : []), ...(a.borda.includes(mais) ? [1] : [])]; // 0 = borda esquerda/de cima
+    const lados = (menos, mais) => [...(a.borda.includes(menos) ? [0] : []), ...(a.borda.includes(mais) ? [1] : [])];
     const xs = a.modo === 'mover' ? [0, 1] : lados('w', 'e');
     const ys = a.modo === 'mover' ? [0, 1] : lados('n', 's');
     const ex = [r.x, r.x + r.w], ey = [r.y, r.y + r.h];
@@ -695,9 +649,8 @@
     a.guias.innerHTML = linhas.join('');
   }
 
-  // Do ponteiro ao retângulo encaixado; empurra os outros (sem compactar) e atualiza a pré-visualização.
   function previa(a) {
-    const px = a.x - a.gl - a.ox, py = a.y - (a.gt - window.scrollY) - a.oy; // borda de referência, em px, relativa à grade (posição da grade lida no início do gesto)
+    const px = a.x - a.gl - a.ox, py = a.y - (a.gt - window.scrollY) - a.oy;
     const outros = a.base.filter(w => w.id !== a.id);
     const alvosX = outros.flatMap(o => [o.x, o.x + o.w]);
     const alvosY = outros.flatMap(o => [o.y, o.y + o.h]);
@@ -709,7 +662,7 @@
       r.x = clamp(encaixar(px / a.cw, [0, r.w], alvosX, limX), 0, COLS - r.w);
       r.y = clamp(encaixar(py / LINHA, [0, r.h], alvosY, limY), 0, topo);
     } else {
-      const dir0 = a.eu.x + a.eu.w, base0 = a.eu.y + a.eu.h; // bordas que não se mexem quando o lado oposto é o arrastado
+      const dir0 = a.eu.x + a.eu.w, base0 = a.eu.y + a.eu.h;
       if (a.borda.includes('e')) {
         const dir = encaixar(px / a.cw, [0], alvosX.concat(outros.map(o => r.x + o.w)), limX);
         r.w = clamp(dir - r.x, m.w, COLS - r.x);
@@ -748,11 +701,10 @@
     if (!a) return;
     const dy = a.y < 70 ? -14 : a.y > window.innerHeight - 70 ? 14 : 0;
     if (dy) { const y0 = window.scrollY; window.scrollBy(0, dy); if (window.scrollY !== y0 && a.moveu) a.sujo = true; }
-    if (a.sujo) { a.sujo = false; previa(a); } // a pré-visualização roda uma vez por quadro, não a cada pointermove
+    if (a.sujo) { a.sujo = false; previa(a); }
     a.raf = requestAnimationFrame(rolar);
   }
 
-  // modo 'mover' (alça) ou 'redim' (um dos 8 lados: 'n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'). A pré-visualização mexe só no DOM; o estado muda ao soltar.
   function iniciarGesto(ev, ctl, modo, borda) {
     if (arrastando || ev.button > 0 || movel() || !editando || App.travas.layout()) return;
     const el = ctl.closest('.ini-w');
@@ -764,9 +716,8 @@
     ev.preventDefault();
     const gr = grade.getBoundingClientRect();
     const cw = grade.clientWidth / COLS;
-    const gap = Math.max(0, 2 * (el.getBoundingClientRect().left - gr.left - eu.x * cw)); // folga entre cartões
+    const gap = Math.max(0, 2 * (el.getBoundingClientRect().left - gr.left - eu.x * cw));
     const gx = ev.clientX - gr.left, gy = ev.clientY - gr.top;
-    // borda de referência do ponteiro: no 'mover' o canto de cima à esquerda; no 'redim' a própria borda arrastada (o outro eixo não conta)
     const refX = modo === 'mover' || borda.includes('w') ? eu.x : eu.x + eu.w, refY = modo === 'mover' || borda.includes('n') ? eu.y : eu.y + eu.h;
     const a = arrastando = {
       modo, borda, el, ctl, grade, id: eu.id, base, eu: { ...eu }, cw, gap, prev: base, alvo: eu, raf: 0, fim: false, moveu: false, sujo: false,
@@ -785,7 +736,7 @@
       escrever(a.fantasma, eu);
       grade.append(a.fantasma);
     }
-    try { ctl.setPointerCapture(ev.pointerId); } catch (err) { /* sem captura */ }
+    try { ctl.setPointerCapture(ev.pointerId); } catch (err) {}
     el.classList.add(modo === 'mover' ? 'arrastando' : 'redimensionando');
     atual.raiz.classList.add('arrastando-ativo');
     atual.raiz.style.cursor = modo === 'mover' ? 'grabbing' : getComputedStyle(ctl).cursor;
@@ -795,7 +746,7 @@
       if (a.fim) return;
       a.fim = true;
       cancelAnimationFrame(a.raf);
-      if (!cancelar && a.sujo) { a.sujo = false; previa(a); } // o último movimento ainda não passou por um quadro
+      if (!cancelar && a.sujo) { a.sujo = false; previa(a); }
       ctl.removeEventListener('pointermove', mover);
       ctl.removeEventListener('pointerup', soltar);
       ctl.removeEventListener('pointercancel', cancelado);
@@ -806,12 +757,12 @@
       atual.raiz.style.cursor = '';
       arrastando = null;
       const foco = modo === 'mover' ? `h:${a.id}` : `r:${a.id}:${borda}`;
-      if (cancelar || !a.moveu) { focoPend = foco; return desenhar(); } // Esc, cancelamento ou clique sem arrastar
+      if (cancelar || !a.moveu) { focoPend = foco; return desenhar(); }
       const copia = clonar(a.base);
       const mov = copia.find(w => w.id === a.id);
       Object.assign(mov, { x: a.alvo.x, y: a.alvo.y, w: a.alvo.w, h: a.alvo.h });
       if (modo === 'redim' && mov.x + mov.w < a.eu.x + a.eu.w) preencher(copia, a.eu, mov);
-      resolver(copia, mov, true); // ao soltar, empurra quem colide e fecha os buracos na vertical
+      resolver(copia, mov, true);
       fechar(copia);
       confirmar(copia, mov, foco, modo);
     };
@@ -824,8 +775,6 @@
     a.raf = requestAnimationFrame(rolar);
   }
 
-  // Celular: reordenar pela alça. Toque longo (~250 ms) arma o arrasto; o widget segue o dedo, os outros abrem espaço (a posição do
-  // widget na grade é o espaço-fantasma) e a página rola perto das bordas. Ao soltar grava a nova ordem no rascunho.
   function arrastarCel(ev, alca) {
     if (arrastando || ev.button > 0 || !editando || !movel()) return;
     const el = alca.closest('.ini-w');
@@ -850,7 +799,7 @@
     const armar = () => {
       a.ativo = true;
       arrastando = a;
-      try { alca.setPointerCapture(a.pid); } catch (err) { /* sem captura */ }
+      try { alca.setPointerCapture(a.pid); } catch (err) {}
       const r = el.getBoundingClientRect();
       gx = a.x - r.left; gy = a.y - r.top;
       el.classList.add('arrastando');
@@ -887,7 +836,6 @@
     const soltar = e => { if (e.pointerId === a.pid) encerrar(false); };
     const cancelado = e => { if (e.pointerId === a.pid) encerrar(true); };
     const tecla = e => { if (e.key === 'Escape') encerrar(true); };
-    // Na janela, não na alça: mover o widget no DOM durante o arrasto solta a captura do ponteiro, e o "soltar" não chegaria à alça.
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', soltar);
     window.addEventListener('pointercancel', cancelado);
@@ -895,7 +843,6 @@
     timer = setTimeout(armar, 250);
   }
 
-  // ---------- Eventos ----------
   function clicar(ev) {
     const el = ev.target.closest('[data-acao]');
     if (!el || !atual.raiz.contains(el)) return;
@@ -907,10 +854,10 @@
       case 'editar': {
         if (App.travas.layout()) return;
         if (!editando) { const p = painel(); rascunho = { ...p, widgets: clonar(p.widgets) }; instantaneo = assinaturaLayout(rascunho); editando = true; }
-        else { // Concluir: único caminho que grava
+        else {
           const r = rascunho;
           editando = false; rascunho = null;
-          if (r && assinaturaLayout(r) !== instantaneo) gravar(r); // widgets do desktop e ordem/tamanho do celular (cel)
+          if (r && assinaturaLayout(r) !== instantaneo) gravar(r);
         }
         menuAberto = false; subTipos = false; focoPend = 'mais'; return desenhar();
       }
@@ -975,13 +922,13 @@
   }
 
   function tick() {
-    if (!atual || !atual.raiz.isConnected) { clearInterval(relogio); relogio = null; App.fotos.liberar(); return; } // URLs de blob saem junto com a visão
+    if (!atual || !atual.raiz.isConnected) { clearInterval(relogio); relogio = null; App.fotos.liberar(); return; }
     if (hoje() !== diaRender) return desenhar();
     const agora = new Date();
     atual.conteudo.querySelectorAll('[data-relogio="hora"]').forEach(e => { e.textContent = horaTxt(agora); });
     atual.conteudo.querySelectorAll('[data-relogio="data"]').forEach(e => { e.textContent = dataTxt(agora); });
     atual.conteudo.querySelectorAll('[data-titulo]').forEach(e => { e.textContent = tituloData(agora); });
-    if (++fotoTick % 6 === 0) { // a cada 6 s, uma foto some e outra aparece (a transição é do CSS)
+    if (++fotoTick % 6 === 0) {
       const fotos = atual.conteudo.querySelectorAll('.ini-fotos > img');
       const n = App.fotos.lista().length;
       if (n > 1) {
@@ -991,7 +938,6 @@
     }
   }
 
-  // Esc em qualquer ponto da página: fecha o menu do painel; sem menu, encerra a edição e descarta o rascunho. Uma coisa por Esc.
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || ev.defaultPrevented || ev.isComposing || arrastando || !atual || !atual.raiz.isConnected) return;
     if (!(menuAberto || editando) || (App.menu && App.menu.aberto()) || document.querySelector('dialog[open], .cor-pop')) return;
@@ -1005,7 +951,7 @@
 
   document.addEventListener('click', ev => {
     if (!menuAberto || !atual || !atual.raiz.isConnected) return;
-    if (ev.composedPath().some(n => n.classList && (n.classList.contains('ini-mais') || n.classList.contains('ini-menu')))) return; // o cadeado, no mesmo canto, fecha este menu
+    if (ev.composedPath().some(n => n.classList && (n.classList.contains('ini-mais') || n.classList.contains('ini-menu')))) return;
     menuAberto = false; subTipos = false;
     desenhar();
   });
@@ -1051,7 +997,6 @@
   };
   setInterval(verificarDia, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) verificarDia(); });
-  // Girar o aparelho ou redimensionar a janela cruza os 720px: troca entre a grade do desktop e a do celular.
   matchMedia('(max-width: 720px)').addEventListener('change', () => { if (atual && atual.raiz.isConnected && !arrastando) desenhar(); });
   App.fotos.aoMudar(() => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();

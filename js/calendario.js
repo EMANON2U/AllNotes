@@ -1,22 +1,21 @@
-/* Visão Calendário (#/calendario): grade do mês com as tarefas ativas que têm data, de todas as janelas. */
 (function () {
   'use strict';
   const { esc, iso, hoje, icone, T, movel } = App.u;
   Object.assign(App.I18N.en, { 'Ver mais {n}': '{n} more', 'feita': 'done', 'Nenhuma tarefa com data neste mês.': 'No dated tasks this month.' });
-  const MAX_CHIPS = 3; // tarefas visíveis por dia no desktop; o resto vira "+N"
+  const MAX_CHIPS = 3;
 
-  let mes = null;   // 1º dia do mês mostrado
-  let foco = null;  // dia (YYYY-MM-DD) que recebe o teclado
-  let sel = null;   // dia aberto na lista abaixo da grade
-  let atual = null; // { raiz }
+  let mes = null;
+  let foco = null;
+  let sel = null;
+  let atual = null;
   let chipTab = null;
 
   const primeiroDoMes = d => new Date(d.getFullYear(), d.getMonth(), 1);
-  const comecoSemana = () => (App.idioma() === 'pt' ? 1 : 0); // segunda no português, domingo no inglês
+  const comecoSemana = () => (App.idioma() === 'pt' ? 1 : 0);
   const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
   const chevron = dir => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'M12 5l-5 5 5 5' : 'M8 5l5 5-5 5'}"/></svg>`;
 
-  let porDia = new Map(); // data -> tarefas ordenadas, montado uma vez por desenho
+  let porDia = new Map();
   function agruparPorDia() {
     const m = new Map();
     for (const it of App.ativos(App.estado.itens)) {
@@ -94,7 +93,6 @@
     }
   }
 
-  // Celular: a agenda do dia está sempre aberta; num mês novo abre no hoje (se estiver nele) ou no dia 1.
   function diaInicial() {
     const h = hoje();
     return h.slice(0, 7) === iso(mes).slice(0, 7) ? h : iso(mes);
@@ -120,7 +118,6 @@
     if (c) c.focus();
   }
 
-  // Celular: deslizar na grade para os lados troca o mês (esquerda = próximo).
   function ligarDeslize(raiz) {
     let ini = null;
     raiz.addEventListener('touchstart', ev => {
@@ -204,7 +201,6 @@
       desenhar();
     }
   });
-  // Esc fecha o que estiver aberto: só a lista do dia, se nada mais (menu, folha) está por cima. Um só ouvinte para todas as renderizações.
   document.addEventListener('keydown', ev => {
     if (!atual || !atual.raiz.isConnected) return;
     if (ev.key !== 'Escape' || !sel || ev.defaultPrevented || document.querySelector('dialog[open], .menu-app')) return;

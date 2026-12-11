@@ -1,27 +1,23 @@
-/* Importar tarefas de outros apps (CSV/TSV, Todoist, TickTick, Trello, Google Tasks, texto). Só adiciona; o arquivo é dado não confiável: só leitura, sem eval. */
 (function () {
   'use strict';
   const { esc, T } = App.u;
 
   const MAX_BYTES = 5 * 1024 * 1024, MAX_TAREFAS = 5000, MAX_TITULO = 300, MAX_NOTAS = 10000, MAX_CATEGORIA = 100;
-  const PROIBIDAS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'].map(k => k.toLowerCase())); // comparadas em minúsculas
+  const PROIBIDAS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'].map(k => k.toLowerCase()));
   const NOME_FORMATO = { csv: 'CSV', tsv: 'TSV', todoist: 'Todoist (CSV)', ticktick: 'TickTick (CSV)', trello: 'Trello (JSON)', google: 'Google Tasks (JSON)', texto: 'Texto simples' };
 
-  // ---------- Limpeza de valores ----------
   const norm = s => App.u.norm(s).replace(/[_\-\s]+/g, ' ').trim();
   const str = v => typeof v === 'string' ? v : '';
   const limpaTitulo = v => str(v).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_TITULO);
   const limpaNotas = v => str(v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, MAX_NOTAS);
   const limpaCategoria = v => { const c = limpaTitulo(v).slice(0, MAX_CATEGORIA); return PROIBIDAS.has(c.toLowerCase()) ? '' : c; };
 
-  // ---------- Datas: só YYYY-MM-DD que existe no calendário, senão null ----------
   function dataOk(a, m, d) {
     a = +a; m = +m; d = +d;
     if (a < 1970 || a > 2200 || m < 1 || m > 12 || d < 1 || d > 31) return null;
     const s = `${a}-${App.u.pad(m)}-${App.u.pad(d)}`;
     return App.u.iso(App.u.parse(s)) === s ? s : null;
   }
-  // modo 'dia': usa a data escrita (Google guarda meia-noite UTC para "o dia"); senão, hora com fuso vira o dia local.
   function lerData(valor, modo) {
     const s = str(valor).trim();
     if (!s || s.length > 40) return null;
@@ -36,20 +32,18 @@
     }
     m = /^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})(?:[ T]+\d{1,2}:\d{2}.*)?$/.exec(s);
     if (!m) return null;
-    return App.u.ordemData() === 'mdy' ? dataOk(m[3], m[1], m[2]) : dataOk(m[3], m[2], m[1]); // dd/mm/aaaa, salvo com formato mm/dd ativo
+    return App.u.ordemData() === 'mdy' ? dataOk(m[3], m[1], m[2]) : dataOk(m[3], m[2], m[1]);
   }
 
-  // ---------- Prioridade e feito ----------
   const PRIO = new Map([['alta', 'alta'], ['alto', 'alta'], ['high', 'alta'], ['urgente', 'alta'], ['urgent', 'alta'], ['critical', 'alta'], ['critica', 'alta'], ['p1', 'alta'],
     ['media', 'media'], ['medio', 'media'], ['medium', 'media'], ['normal', 'media'], ['p2', 'media'],
     ['baixa', 'baixa'], ['baixo', 'baixa'], ['low', 'baixa'], ['p3', 'baixa']]);
   const prioDe = v => PRIO.get(norm(v)) || 'nenhuma';
-  const PRIO_TODOIST = new Map([['4', 'alta'], ['3', 'media'], ['2', 'baixa']]);   // 1 = nenhuma
-  const PRIO_TICKTICK = new Map([['5', 'alta'], ['3', 'media'], ['1', 'baixa']]);  // 0 = nenhuma
+  const PRIO_TODOIST = new Map([['4', 'alta'], ['3', 'media'], ['2', 'baixa']]);
+  const PRIO_TICKTICK = new Map([['5', 'alta'], ['3', 'media'], ['1', 'baixa']]);
   const VERDADE = new Set(['true', '1', 'yes', 'y', 'sim', 's', 'x', 'done', 'completed', 'complete', 'concluido', 'concluida', 'feito', 'feita', 'closed', 'resolved']);
   const feitoDe = v => VERDADE.has(norm(v));
 
-  // ---------- Saída ----------
   function tarefa(titulo, o = {}) {
     const t = limpaTitulo(titulo);
     if (!t) return null;
@@ -61,7 +55,6 @@
     else r.tarefas.push(t);
   }
 
-  // ---------- CSV (RFC 4180: aspas duplas, "" escapa, quebra de linha dentro de aspas) ----------
   function lerCsv(texto, sep, maxLinhas) {
     const linhas = [], n = texto.length;
     let linha = [], cel = '', aspas = false, i = 0;
@@ -97,7 +90,6 @@
   };
   const coluna = (h, nomes) => { for (const a of nomes) { const i = h.indexOf(a); if (i >= 0) return i; } return -1; };
 
-  // Cabeçalho = primeira linha (entre as 40 primeiras) com a coluna de título mais outra coluna conhecida (ou Todoist/TickTick): linhas de metadados antes dele são puladas.
   function acharCabecalho(texto, sep) {
     const linhas = lerCsv(texto.slice(0, 40000), sep, 40);
     for (let i = 0; i < linhas.length; i++) {
@@ -146,7 +138,6 @@
     return sep === '\t' ? 'tsv' : 'csv';
   }
 
-  // ---------- JSON: Trello e Google Tasks ----------
   function lerJson(o, r) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
     if (Array.isArray(o.cards)) {
@@ -174,7 +165,6 @@
     return null;
   }
 
-  // ---------- Texto: uma tarefa por linha, "- ", "* ", "[ ]" e "[x]" no começo saem ----------
   function lerTexto(texto, r) {
     for (const linha of texto.split(/\r\n|\n|\r/)) {
       if (!linha.trim()) continue;
@@ -184,7 +174,6 @@
     return 'texto';
   }
 
-  // Parser puro. `formato` null = não reconhecido. Extras: `cortadas` (passou de 5000), `grande` (passou de 5 MB).
   function ler(texto, nomeArquivo) {
     const nada = extra => ({ formato: null, tarefas: [], ignoradas: 0, ...extra });
     if (typeof texto !== 'string') return nada();
@@ -209,7 +198,6 @@
     return { formato, tarefas: r.tarefas, ignoradas: r.ignoradas, cortadas: r.cortadas };
   }
 
-  // ---------- Aplicar: valida cada item, cria categorias novas e grava tudo de uma vez ----------
   function aplicar(res, lista, kanban) {
     const e = App.estado;
     const existentes = new Map(Object.keys(e.categorias).map(n => [norm(n), n]));
@@ -242,7 +230,6 @@
     return vistas.size;
   }
 
-  // ---------- Folha ----------
   function abrir() {
     const dest = App.estado.prefs.destinoNovo;
     let res = null, lista = dest !== 'kanban', kanban = dest !== 'lista', seq = 0, timer = 0;
@@ -316,9 +303,9 @@
           const c = ev.target.closest('[data-imp-lugar]');
           if (c) {
             if (c.dataset.impLugar === 'lista') lista = c.checked; else kanban = c.checked;
-            if (!lista && !kanban) { c.checked = true; if (c.dataset.impLugar === 'lista') lista = true; else kanban = true; } // ao menos um
+            if (!lista && !kanban) { c.checked = true; if (c.dataset.impLugar === 'lista') lista = true; else kanban = true; }
           }
-          ev.stopPropagation(); // texto colado não conta como alteração a descartar
+          ev.stopPropagation();
         });
         corpo.addEventListener('input', ev => ev.stopPropagation());
         texto.focus();

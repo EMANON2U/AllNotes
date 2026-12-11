@@ -1,7 +1,3 @@
-/* Vault: notas privadas cifradas no navegador. O servidor e o localStorage só veem id, datas, iv e texto cifrado (base64).
-   Web Crypto: PBKDF2-SHA-256 (600 mil iterações, salt de 16 bytes) deriva uma chave AES-GCM 256 não extraível; cada cifragem usa iv novo de 12 bytes.
-   O id da nota entra como dado autenticado: texto cifrado trocado de uma nota para outra não abre.
-   Chave, senha e texto aberto só ficam na memória deste arquivo, nunca em App.estado, armazenamento, URL, log ou fila. Formato validado em core.js. */
 (function () {
   'use strict';
   const { esc, icone, T } = App.u;
@@ -103,19 +99,17 @@
     'Parâmetro incomum: este Vault pede {n} iterações, mais que o padrão de {p}. Se você não mudou isso, os dados podem ter sido alterados. Destravar pode demorar.': 'Unusual parameter: this Vault asks for {n} iterations, more than the default of {p}. If you did not change this, the data may have been tampered with. Unlocking may take a while.'
   });
 
-  const ITER = 600000, MIN_SENHA = 12, MAX_NOTA = 160000, FORA_MAX = 60000, PASSO = 256; // MAX_NOTA em bytes: cifrada em base64 ainda cabe em VAULT_CT_MAX (core.js)
-  const MINUTOS = [0, 1, 5, 15, 30], MINUTOS_PADRAO = 5, ESPERA_MAX = 60; // 0 = Imediatamente: trava ao sair da tela, da aba ou da janela
+  const ITER = 600000, MIN_SENHA = 12, MAX_NOTA = 160000, FORA_MAX = 60000, PASSO = 256;
+  const MINUTOS = [0, 1, 5, 15, 30], MINUTOS_PADRAO = 5, ESPERA_MAX = 60;
   const TEXTO_VERIFICADOR = 'allnotes-vault-ok', CTX_VERIFICADOR = 'allnotes-vault:verificador';
   const ctxNota = id => `allnotes-vault:${id}`;
 
-  // ---------- Só na memória ----------
-  let chave = null, saltAtual = null, iterAtual = null, verifAtual = null, fora = false, geracao = 0; // geracao muda a cada travada: quem esperava um await desiste
-  const cache = new Map(); // id -> { iv, ct, titulo, texto }, { iv, ct, erro: true } ou { iv, ct, antiga: true } (salva com outra senha)
-  const folhas = new Map(); // dialog -> { id, titulo0, texto0, ler } da nota aberta; {} para a folha de trocar senha
-  let raiz = null, busca = '', apagando = 0, apagandoNota = null, senhaAntigaPara = null, ocupado = false, seqLista = 0, sigLista = null, avisouRecusa = false; // apagando: 0 fechado, 1 palavra (e senha), 2 confirmação final
+  let chave = null, saltAtual = null, iterAtual = null, verifAtual = null, fora = false, geracao = 0;
+  const cache = new Map();
+  const folhas = new Map();
+  let raiz = null, busca = '', apagando = 0, apagandoNota = null, senhaAntigaPara = null, ocupado = false, seqLista = 0, sigLista = null, avisouRecusa = false;
   let tentativas = 0, esperaAte = 0, ultimoUso = 0, timerTrava = null, limiteTeste = 0;
 
-  // ---------- Criptografia ----------
   const enc = new TextEncoder();
   const paraB64 = buf => {
     const b = new Uint8Array(buf);
@@ -154,14 +148,12 @@
     if (!o || typeof o.t !== 'string' || typeof o.c !== 'string') throw new Error('formato');
     return { titulo: o.t, texto: o.c };
   }
-  // Nota cifrada com salt/iter diferentes dos da meta (senha trocada depois): só a senha antiga a abre. Sem salt próprio vale o da meta.
   const daAntiga = (n, v) => !!(n.salt && (n.salt !== v.salt || n.iter !== v.iter));
 
-  // ---------- Travar e tempo sem uso ----------
   const minutos = () => { const m = App.estado.prefs.vaultMinutos; return MINUTOS.includes(m) ? m : MINUTOS_PADRAO; };
   const limite = () => { const l = limiteTeste || minutos() * 60000; return fora ? Math.min(l, FORA_MAX) : l; };
   const naTela = () => !!(App.rota && App.rota.visao === 'vault');
-  const imediato = () => !limiteTeste && minutos() === 0; // sem timer: trava por evento (rota, aba escondida, janela sem foco)
+  const imediato = () => !limiteTeste && minutos() === 0;
   function armar() {
     clearTimeout(timerTrava);
     if (!chave || imediato()) return;
@@ -171,12 +163,11 @@
   }
   const usou = () => { if (chave && naTela()) ultimoUso = Date.now(); };
   ['pointerdown', 'pointermove', 'keydown', 'input', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, usou, { capture: true, passive: true }));
-  document.addEventListener('visibilitychange', () => { // timer de aba escondida atrasa, e o aparelho pode ter dormido
+  document.addEventListener('visibilitychange', () => {
     document.documentElement.classList.toggle('vault-oculto', document.hidden);
     if (!chave) return;
     if (document.hidden && imediato()) travar('imediato'); else armar();
   });
-  // Outra janela do navegador ganhou o foco. Foco que só mudou de lugar dentro da página (diálogo, iframe) deixa document.hasFocus() verdadeiro.
   window.addEventListener('blur', () => setTimeout(() => { if (chave && imediato() && !document.hasFocus()) travar('imediato'); }, 0));
   window.addEventListener('pagehide', () => travar());
   const AVISA_ABAS = ['pessoa', 'tempo', 'imediato'];
@@ -189,7 +180,6 @@
     });
   }
 
-  // Folhas de nota com alteração ainda não salva: o que seria perdido ao travar.
   function rascunhos() {
     const lista = [];
     for (const [d, f] of folhas) {
@@ -200,7 +190,6 @@
     }
     return lista;
   }
-  // Cifra os rascunhos com a chave capturada antes de zerar a memória e grava. Se a nota existe com outra chave (outro aparelho a recifrou), o rascunho vira nota nova: nada é sobrescrito.
   async function salvarRascunhos({ lista, k, salt, iter }, motivo) {
     let salvas = 0;
     for (const r of lista) {
@@ -217,21 +206,20 @@
         if (atual) Object.assign(atual, { iv, ct, salt, iter, atualizadoEm: agora });
         else v.entradas.push({ id, iv, ct, salt, iter, criadoEm: agora, atualizadoEm: agora, excluidoEm: null });
         salvas++;
-      } catch (err) { /* conta como não salva */ }
+      } catch (err) {}
     }
-    if (salvas) { App.salvar(); App.salvarAgora(); } // ao travar a tela o texto cifrado tem de estar em disco
+    if (salvas) { App.salvar(); App.salvarAgora(); }
     App.toast(App.t(salvas !== lista.length ? 'Não foi possível salvar a nota aberta antes de travar.' : motivo === 'mudou' ? 'O Vault mudou em outro lugar. A nota aberta foi guardada antes de travar.' : 'A nota aberta foi salva antes de travar.'));
   }
 
   function fecharFolhas() {
     for (const d of folhas.keys()) {
-      d.innerHTML = ''; // apaga o texto antes de o evento 'close' chegar
-      try { d.close(); } catch (err) { /* já fechada */ }
+      d.innerHTML = '';
+      try { d.close(); } catch (err) {}
       d.remove();
     }
     folhas.clear();
   }
-  // motivo: 'tempo' (inatividade), 'imediato', 'mudou' (Vault trocado em outro aparelho) ou 'remoto' (travado em outra aba) salvam a nota aberta e alterada antes de zerar; os outros não.
   function travar(motivo) {
     const estava = !!chave;
     const guardar = estava && ['tempo', 'imediato', 'mudou', 'remoto'].includes(motivo) ? { lista: rascunhos(), k: chave, salt: saltAtual, iter: iterAtual } : null;
@@ -266,7 +254,6 @@
     armar();
   }
 
-  // Espera crescente entre tentativas erradas, só na memória: 1, 2, 4… até 60 s.
   const espera = () => Math.max(0, Math.ceil((esperaAte - Date.now()) / 1000));
   function errou() {
     tentativas++;
@@ -275,9 +262,7 @@
     return s;
   }
 
-  // ---------- Tela ----------
   const modo = () => (!disponivel() ? 'sem-cripto' : !App.estado.vault ? 'criar' : chave ? 'aberto' : 'travado');
-  // "aaaaaaaaaa", "abababababab", "1231231231": poucos símbolos distintos ou um bloco curto repetido. Quem tem salt e verificador do servidor ataca isso primeiro.
   const senhaRepetitiva = s => new Set(s).size < 4 || /^(.+?)\1+$/su.test(s);
   function avaliarSenha(s) {
     const n = [...s].length, lista = App.senhasComuns;
@@ -346,7 +331,6 @@
     return `<p class="vault-estado" data-estado="${m}" role="status">${icone('cadeado')}<span>${txt}</span></p>`;
   };
   const cabeca = (subtitulo, ctl = '') => `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Vault')}</h1><p class="subtitulo">${T(subtitulo)}</p>${estadoVault(raiz && raiz.dataset.modo)}</div>${ctl ? `<div class="cabeca-ctl">${ctl}</div>` : ''}</div>`;
-  // Apagar o Vault em duas confirmações: 1) a palavra (e a senha, com o Vault aberto); 2) o mesmo bloco de confirmação de apagar uma nota.
   function blocoApagar() {
     if (!apagando) return `<div class="ajustes-acoes"><button type="button" class="botao perigo" data-vault="apagar">${T('Apagar Vault')}</button></div>`;
     const aberto = !!chave;
@@ -410,7 +394,7 @@
           <p class="subtitulo">${T('Cifrados: título e conteúdo de cada nota. Visíveis sem a senha: datas, quantidade e tamanho aproximado das notas, e quando a senha foi trocada. Exportações e backups levam só o texto cifrado. A proteção depende da força da senha e vale contra quem lê o banco, não contra quem altera o app publicado.')}</p>
           <div class="ajustes-acoes"><button type="button" class="botao" data-vault="trocar">${T('Trocar senha')}</button></div></section>
         ${secaoApagar()}`;
-      sigLista = null; // <ul> novo e vazio: tem de desenhar
+      sigLista = null;
       atualizarLista();
       return;
     }
@@ -418,7 +402,6 @@
     if (campo) campo.focus({ preventScroll: true });
   }
 
-  // Decifra só o que mudou desde a última vez. Nota que não abre fica na lista como ilegível: nunca derruba a tela nem some.
   async function atualizarLista() {
     const seq = ++seqLista, g = geracao, k = chave, v = App.estado.vault;
     if (!k || !v) return;
@@ -426,7 +409,7 @@
     for (const n of ativas) {
       const c = cache.get(n.id);
       if (c && c.iv === n.iv && c.ct === n.ct) continue;
-      if (daAntiga(n, v)) { cache.set(n.id, { iv: n.iv, ct: n.ct, antiga: true }); continue; } // não tenta a chave atual e não reescreve nada
+      if (daAntiga(n, v)) { cache.set(n.id, { iv: n.iv, ct: n.ct, antiga: true }); continue; }
       let nota;
       try { nota = await abrirNota(k, n); } catch (err) { nota = { erro: true }; }
       if (g !== geracao || seq !== seqLista) return;
@@ -434,7 +417,6 @@
     }
     const vivas = new Set(ativas.map(n => n.id));
     for (const id of cache.keys()) if (!vivas.has(id)) cache.delete(id);
-    // Todo 'mudou' (pull, lembrete, Google Calendar) passa por aqui: sem mudança nas notas, na busca ou nos avisos, não recria a lista (e não tira o foco de Apagar/Cancelar).
     if (assinatura(ativas) === sigLista) return;
     desenharLista();
   }
@@ -448,7 +430,6 @@
       .filter(({ n }) => !q || (!n.erro && !n.antiga && App.u.norm(`${n.titulo}\n${n.texto}`).includes(q)))
       .sort((a, b) => Date.parse(b.e.atualizadoEm) - Date.parse(a.e.atualizadoEm));
     if (!notas.length) { ul.innerHTML = `<li class="vazio">${T(q ? 'Nada encontrado.' : 'Nenhuma nota ainda.')}</li>`; return; }
-    // A senha antiga em digitação sobrevive a um redesenho (sincronização, busca).
     const campoAntigo = ul.querySelector('input[name="antiga"]'), digitado = campoAntigo ? campoAntigo.value : '', tinhaFoco = !!campoAntigo && document.activeElement === campoAntigo;
     ul.innerHTML = notas.map(({ e, n }) => {
       const id = esc(e.id), quando = esc(App.u.fmtData(App.u.iso(new Date(e.atualizadoEm))));
@@ -471,9 +452,7 @@
     if (novo && tinhaFoco) novo.focus({ preventScroll: true });
   }
 
-  // ---------- Formulários da tela ----------
   const msgEm = (el, texto) => { const m = el && el.querySelector('[data-vault-msg]'); if (m) m.textContent = texto; };
-  // Roda fn com o botão de enviar parado; PBKDF2 demora de propósito.
   async function ocupar(form, fn) {
     if (ocupado) return;
     ocupado = true;
@@ -490,12 +469,11 @@
     if (!forca.ok) return msgEm(form, erroSenha(forca));
     if (senha !== form.elements.confirma.value) return msgEm(form, App.t('As senhas não são iguais.'));
     if (!form.elements.ciente.checked) return msgEm(form, App.t('Marque a caixa para confirmar que entendeu.'));
-    // Dois aparelhos criando cada um o seu: um verificador venceria o outro e as notas do perdedor nunca mais abririam.
     if (App.sync && !App.sync.jaSincronizou()) return msgEm(form, App.t('Aguarde a primeira sincronização: este Vault pode já existir em outro aparelho.'));
     return ocupar(form, async () => {
       try {
         const salt = paraB64(aleatorio(16)), k = await derivar(senha, salt, ITER), verificador = await cifrar(k, TEXTO_VERIFICADOR, CTX_VERIFICADOR);
-        if (App.estado.vault) { desenhar(); return; } // chegou um Vault enquanto derivava
+        if (App.estado.vault) { desenhar(); return; }
         abrirCom(k, salt, ITER, verificador);
         App.estado.vault = { salt, iter: ITER, verificador, atualizadoEm: App.u.agora(), entradas: [] };
         App.salvar();
@@ -518,7 +496,7 @@
       } catch (err) { k = null; }
       form.elements.senha.value = '';
       const vAtual = App.estado.vault;
-      if (!vAtual || vAtual.salt !== meta.salt || vAtual.iter !== meta.iter || !vAtual.verificador || vAtual.verificador.ct !== meta.verificador.ct) { desenhar(); return; } // o Vault mudou enquanto derivava
+      if (!vAtual || vAtual.salt !== meta.salt || vAtual.iter !== meta.iter || !vAtual.verificador || vAtual.verificador.ct !== meta.verificador.ct) { desenhar(); return; }
       if (!k) { msgEm(form, App.t('Não foi possível destravar. Tente de novo em {n} s.', { n: errou() })); return; }
       abrirCom(k, meta.salt, meta.iter, meta.verificador);
       desenhar();
@@ -531,7 +509,6 @@
     const c = box && box.querySelector('input[name="palavra"], [data-vault="apagar-sim"]');
     if (c) c.focus();
   };
-  // Passo 1: a palavra e, com o Vault aberto, a senha (verificada aqui, sem tocar no estado). O passo 2 é o clique em apagar-sim.
   async function aoApagarVault(form) {
     if (form.elements.palavra.value.trim() !== App.t('APAGAR')) return msgEm(form, App.t('Digite a palavra exatamente como aparece.'));
     if (!chave) { apagando = 2; redesenharApagar(); return undefined; }
@@ -542,7 +519,7 @@
       let ok = false;
       try { ok = await confere(await derivar(senha, v.salt, v.iter), v.verificador); } catch (err) { ok = false; }
       form.elements.senha.value = '';
-      if (g !== geracao || App.estado.vault !== v) return; // travou ou o Vault mudou enquanto derivava
+      if (g !== geracao || App.estado.vault !== v) return;
       if (!ok) { msgEm(form, App.t('Senha atual incorreta ou indisponível. Tente de novo em {n} s.', { n: errou() })); return; }
       apagando = 2;
       redesenharApagar();
@@ -550,9 +527,9 @@
   }
   function apagarVault() {
     const box = raiz && raiz.querySelector('[data-vault-apagar]');
-    if (!App.backup()) return msgEm(box, App.t('Não foi possível guardar a cópia de segurança. Nada foi apagado.')); // a cópia é o que permite voltar atrás
+    if (!App.backup()) return msgEm(box, App.t('Não foi possível guardar a cópia de segurança. Nada foi apagado.'));
     apagando = 0;
-    App.estado.vault = null; // o rastreio de core.js transforma meta e notas em lápides
+    App.estado.vault = null;
     travar();
     App.salvar();
     App.salvarAgora();
@@ -560,7 +537,6 @@
     return undefined;
   }
 
-  // Nota salva com a chave de antes de uma troca de senha: a senha antiga abre todas as notas do mesmo salt e iter, e cada uma é recifrada com a chave atual.
   async function aoSenhaAntiga(form) {
     const id = form.dataset.id, senha = form.elements.antiga.value, s = espera();
     if (s) return msgEm(form, App.t('Aguarde {n} s para tentar de novo.', { n: s }));
@@ -586,7 +562,7 @@
       let feitas = 0;
       for (const r of refeitas) {
         const atual = App.estado.vault.entradas.find(x => x.id === r.id);
-        if (!atual || atual.iv !== r.iv0 || atual.ct !== r.ct0) continue; // mudou enquanto a senha era derivada
+        if (!atual || atual.iv !== r.iv0 || atual.ct !== r.ct0) continue;
         Object.assign(atual, { iv: r.iv, ct: r.ct, salt: salAtual, iter: iterNova, atualizadoEm: agora });
         cache.set(r.id, { iv: r.iv, ct: r.ct, titulo: r.claro.titulo, texto: r.claro.texto });
         feitas++;
@@ -597,8 +573,7 @@
     });
   }
 
-  // ---------- Folha da nota ----------
-  const naMemoria = () => { // chave ainda vale para o Vault que está no estado
+  const naMemoria = () => {
     const v = App.estado.vault;
     return !!(chave && v && v.salt === saltAtual && v.iter === iterAtual && v.verificador && v.verificador.ct === verifAtual);
   };
@@ -609,7 +584,6 @@
     const { iv, ct } = await fecharNota(k, novoId, nota);
     if (g !== geracao || !naMemoria()) return 'travado';
     const v = App.estado.vault, agora = App.u.agora(), atual = v.entradas.find(x => x.id === novoId);
-    // salt e iter vão em cada nota: se a senha for trocada em outro aparelho, esta nota continua achando a chave que a cifrou.
     if (atual) Object.assign(atual, { iv, ct, salt: saltAtual, iter: iterAtual, atualizadoEm: agora });
     else v.entradas.push({ id: novoId, iv, ct, salt: saltAtual, iter: iterAtual, criadoEm: agora, atualizadoEm: agora, excluidoEm: null });
     cache.set(novoId, { iv, ct, ...nota });
@@ -638,7 +612,6 @@
           if (!b) return;
           const prev = b.dataset.md === 'previa';
           troca.querySelectorAll('[data-md]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-          // videos: false: nada no Vault cria conexão com terceiros, nem cartão de vídeo.
           box.innerHTML = !prev ? '' : ta.value.trim() ? App.md.html(ta.value, { videos: false }) : `<p class="md-previa-vazio">${T('Nada para mostrar.')}</p>`;
           box.hidden = !prev;
           ta.closest('label').hidden = prev;
@@ -666,8 +639,6 @@
     });
   }
 
-  // ---------- Trocar senha ----------
-  // Decifra tudo com a senha digitada, cifra tudo com a nova e só então troca o estado, numa atribuição só. Qualquer falha antes disso não muda nada.
   async function trocarSenha(atual, nova) {
     const g = geracao, antes = App.estado.vault, foto = JSON.stringify(antes);
     const kAtual = await derivar(atual, antes.salt, antes.iter);
@@ -675,7 +646,6 @@
     const salt = paraB64(aleatorio(16)), kNova = await derivar(nova, salt, ITER), agora = App.u.agora();
     const verificador = await cifrar(kNova, TEXTO_VERIFICADOR, CTX_VERIFICADOR), entradas = [];
     for (const n of antes.entradas) {
-      // Nota de uma senha ainda mais antiga (ou ilegível): continua como está, sem tocar. Ela nunca bloqueia a troca nem é apagada.
       if (daAntiga(n, antes)) { entradas.push({ ...n }); continue; }
       let claro;
       try { claro = await abrirNota(kAtual, n); } catch (err) { entradas.push(n.salt ? { ...n } : { ...n, salt: antes.salt, iter: antes.iter, atualizadoEm: agora }); continue; }
@@ -744,7 +714,6 @@
     });
   }
 
-  // ---------- Ligações ----------
   const focarNaLista = (sel, id) => {
     const ul = raiz && raiz.querySelector('[data-vault-lista]');
     const b = ul && [...ul.querySelectorAll(sel)].find(x => !id || x.dataset.id === id);
@@ -782,7 +751,7 @@
       else if (a === 'antiga-nao') { const era = senhaAntigaPara; senhaAntigaPara = null; desenharLista(); focarNaLista('[data-vault="antiga-abrir"]', era); }
       else if (a === 'nota-apagar') { apagandoNota = id; desenharLista(); focarNaLista('[data-vault="nota-apagar-sim"]'); }
       else if (a === 'nota-apagar-nao') { const era = apagandoNota; apagandoNota = null; desenharLista(); focarNaLista('[data-vault="nota-apagar"]', era); }
-      else if (a === 'nota-apagar-sim' && naMemoria()) { // sem Lixeira: a Lixeira não consegue ler a nota. A lápide vem do rastreio de core.js
+      else if (a === 'nota-apagar-sim' && naMemoria()) {
         App.estado.vault.entradas = App.estado.vault.entradas.filter(x => x.id !== id);
         cache.delete(id);
         apagandoNota = null;
@@ -806,7 +775,7 @@
       desenhar();
     }
   });
-  App.on('rota', ({ rota }) => { // texto aberto só existe na tela do Vault
+  App.on('rota', ({ rota }) => {
     if (rota.visao === 'vault') {
       if (chave && fora) { fora = false; ultimoUso = Date.now(); armar(); }
       return;
@@ -831,9 +800,9 @@
     raiz = null;
   });
   App.on('mudou', () => {
-    if (chave && !naMemoria()) { travar('mudou'); return; } // Vault trocado por importação, outra aba ou outro aparelho: esta chave não serve mais
-    if (chave && imediato() && !(raiz && raiz.isConnected)) { travar('imediato'); return; } // a opção virou Imediatamente com o Vault aberto fora da tela dele
-    if (chave) armar(); // a opção de tempo pode ter mudado
+    if (chave && !naMemoria()) { travar('mudou'); return; }
+    if (chave && imediato() && !(raiz && raiz.isConnected)) { travar('imediato'); return; }
+    if (chave) armar();
     if (!raiz || !raiz.isConnected) return;
     if (raiz.dataset.modo !== modo()) desenhar();
     else if (chave) atualizarLista();
@@ -846,7 +815,6 @@
     App.toast(App.t('O banco ainda não aceita o Vault: as notas seguem neste navegador, mas não sincronizam. O dono do site precisa rodar de novo supabase/schema.sql (veja SEGURANCA.md) e recarregar a página.'), { ms: 12000 });
   });
 
-  // _inatividadeTeste: só para .alethe/extra-vault.mjs encurtar o tempo sem uso (ms; 0 volta ao valor de Ajustes). Não dá acesso a chave nem a texto.
   App.vault = { MINUTOS, minutos, aberto: () => !!chave, travar: () => travar(), _inatividadeTeste(ms) { limiteTeste = ms; if (chave) { ultimoUso = Date.now(); armar(); } },
     _faltaTeste: () => (chave && !imediato() ? Math.max(0, ultimoUso + limite() - Date.now()) : null) };
 })();

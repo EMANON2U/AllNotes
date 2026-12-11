@@ -1,6 +1,3 @@
-/* Travas do workspace por área: "Travar layout" e "Travar cards" (estado.prefs.travas[escopo], sincronizadas), botão de cadeado e menu pequeno.
-   Escopo = 'inicio' ou o id da janela (a Lista e o Kanban de uma janela dividem o escopo dela). Sem escopo explícito, vale o da rota atual.
-   Início e Kanban pedem o botão a App.travas.html() e consultam App.travas.layout() / cards(). */
 (function () {
   'use strict';
   const { esc, icone, T } = App.u;
@@ -22,7 +19,6 @@
   const CHAVES = ['layout', 'cards'];
   let aberto = false;
 
-  // Escopo da rota atual: 'inicio', o id da janela, ou null em páginas sem travas (Ajustes, Gastos, Lixeira, Vault).
   function escopoAtual() {
     const r = App.rota;
     if (!r) return null;
@@ -32,14 +28,12 @@
   const janelaDe = esc_ => (esc_ && esc_ !== 'inicio' ? App.janela(esc_) : null);
   const nomeDe = escopo => (escopo === 'inicio' ? App.t('Início') : janelaDe(escopo) ? App.u.nomeJanela(janelaDe(escopo)) : '');
 
-  // Só chave própria de prefs.travas vale ('toString', '__proto__' etc. herdam de Object.prototype).
   const registro = escopo => {
     const t = App.estado && App.estado.prefs && App.estado.prefs.travas;
     return t && typeof t === 'object' && App.u.tem(t, escopo) ? t[escopo] : null;
   };
   const ler = (k, escopo = escopoAtual()) => { const r = registro(escopo); return !!r && App.u.tem(r, k) && r[k] === true; };
 
-  // Travas que fazem sentido na área: o Início só tem layout (nada nele usa cards); janela sem Kanban não tem colunas para travar.
   function aplicaveis(escopo = escopoAtual()) {
     if (escopo === 'inicio') return ['layout'];
     const j = janelaDe(escopo);
@@ -62,7 +56,6 @@
   }).join('')}</div>`;
   };
 
-  // Botão de cadeado (fechado se alguma trava da área está ligada) e, se aberto, o menu. Sempre dentro de um contêiner .travas-box.
   function html() {
     const on = aplicaveis().some(k => ler(k));
     return `<span class="travas-box">
@@ -70,7 +63,6 @@
     </span>`;
   }
 
-  // Abre ou fecha o menu no próprio DOM (sem redesenhar a visão, que perderia o modo de edição e o foco).
   function alternar(box, abrir, focar) {
     aberto = abrir;
     const btn = box.querySelector('.travas-btn');
@@ -83,7 +75,6 @@
     } else if (focar) btn.focus();
   }
 
-  // Liga ou desliga uma trava de uma área. O mapa inteiro passa por App.u.travasLimpas: escopo inválido não entra e área sem trava some.
   function definir(k, valor, escopo = escopoAtual()) {
     if (!CHAVES.includes(k) || typeof escopo !== 'string') return;
     if (!App.estado.prefs) App.estado.prefs = {};
@@ -94,19 +85,18 @@
     reg[k] = !!valor;
     Object.defineProperty(mapa, escopo, { value: reg, enumerable: true, writable: true, configurable: true });
     App.estado.prefs.travas = App.u.travasLimpas(mapa);
-    App.salvar(); // as visões redesenham ao ouvir 'mudou'
+    App.salvar();
     const alvo = document.querySelector(`.travas-i[data-travas="${k}"]`);
     if (alvo) alvo.focus();
   }
 
-  // Áreas para o Ajustes: o Início e cada janela viva, com as travas que fazem sentido nelas.
   function escopos() {
     const js = App.estado.janelas.filter(j => !j.excluidoEm).slice().sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
     return [{ id: 'inicio', nome: nomeDe('inicio'), aplica: aplicaveis('inicio') }]
       .concat(js.map(j => ({ id: j.id, nome: App.u.nomeJanela(j), aplica: aplicaveis(j.id) })));
   }
 
-  App.on('rota', () => { aberto = false; }); // o menu não passa para a página nova
+  App.on('rota', () => { aberto = false; });
 
   document.addEventListener('click', ev => {
     const el = ev.target.closest && ev.target.closest('[data-travas]');

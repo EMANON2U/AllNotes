@@ -1,8 +1,3 @@
-/* Fotos do widget do Início: no máximo 4 por conta (ou por navegador, sem conta).
-   Antes de guardar, tudo passa pelo navegador: só JPEG/PNG/WebP (confere o cabeçalho do arquivo e recusa acima de 50 megapixels
-   lendo largura e altura do cabeçalho, sem decodificar), decodifica com createImageBitmap,
-   reduz a 1600 px no lado maior e regrava como JPEG por canvas (isso apaga metadados como a localização). Nunca SVG.
-   Com conta: bucket privado 'fotos' do Supabase, pasta '<uid>/'. Sem conta: IndexedDB do navegador. */
 (function () {
   'use strict';
 
@@ -20,10 +15,10 @@
 
   const MAX = 4;
   const LADO = 1600;
-  const LIMITE = 2 * 1024 * 1024;     // bytes, depois de reduzida
-  const ENTRADA_MAX = 30 * 1024 * 1024; // bytes: recusa arquivos absurdos antes de decodificar
-  const CABECALHO = 1024 * 1024;        // bytes lidos para achar a largura e a altura (o quadro do JPEG pode vir depois de um EXIF grande)
-  const PIXELS_MAX = 50e6;              // recusa antes de decodificar: uma foto assim gasta centenas de MB de memória
+  const LIMITE = 2 * 1024 * 1024;
+  const ENTRADA_MAX = 30 * 1024 * 1024;
+  const CABECALHO = 1024 * 1024;
+  const PIXELS_MAX = 50e6;
   const BUCKET = 'fotos';
   const MIMES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -41,7 +36,6 @@
   const erro = codigo => Object.assign(new Error(codigo), { codigo });
   const mensagem = e => App.t(MSG[e && e.codigo] || MSG.rede, { n: MAX });
 
-  // ---------- Processamento (sempre no navegador) ----------
   function assinatura(b) {
     const eq = (o, bytes) => bytes.every((x, i) => b[o + i] === x);
     if (eq(0, [0xFF, 0xD8, 0xFF])) return 'image/jpeg';
@@ -50,7 +44,6 @@
     return null;
   }
 
-  // Largura e altura lidas do cabeçalho, sem decodificar. null = formato ou cabeçalho que não sei ler.
   function dimensoes(b, tipo) {
     const u16 = o => (b[o] << 8) | b[o + 1], u32 = o => ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0;
     const l16 = o => b[o] | (b[o + 1] << 8), l24 = o => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16);
@@ -64,11 +57,11 @@
       while (o + 4 <= b.length) {
         if (b[o] !== 0xFF) return null;
         const m = b[o + 1];
-        if (m === 0xFF) { o++; continue; }                       // preenchimento
-        if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { o += 2; continue; } // marcadores sem corpo
-        if (m === 0xD9 || m === 0xDA) return null;               // fim ou dados da imagem sem achar o quadro
+        if (m === 0xFF) { o++; continue; }
+        if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { o += 2; continue; }
+        if (m === 0xD9 || m === 0xDA) return null;
         const n = u16(o + 2);
-        if (m === 0xC0 || m === 0xC1 || m === 0xC2) return o + 9 <= b.length ? { w: u16(o + 7), h: u16(o + 5) } : null; // SOF0/1/2
+        if (m === 0xC0 || m === 0xC1 || m === 0xC2) return o + 9 <= b.length ? { w: u16(o + 7), h: u16(o + 5) } : null;
         if (n < 2) return null;
         o += 2 + n;
       }
@@ -102,7 +95,7 @@
       cv.width = Math.max(1, Math.round(bmp.width * k));
       cv.height = Math.max(1, Math.round(bmp.height * k));
       const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#fff'; // JPEG não tem transparência
+      ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
       for (const q of [0.85, 0.7, 0.55]) {
@@ -116,13 +109,11 @@
     }
   }
 
-  // ---------- Onde guardar ----------
   const sessao = () => (App.contaAtiva && App.conta && typeof App.conta.sessao === 'function' ? App.conta.sessao() : null);
   const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const semBucket = e => !!e && (/bucket not found|not found/i.test(e.message || '') || String(e.statusCode || e.status) === '404');
   const classificar = e => erro(semBucket(e) ? 'sem-bucket' : 'rede');
 
-  // IndexedDB (sem conta)
   function abrirBanco() {
     return new Promise((ok, falha) => {
       if (!window.indexedDB) return falha(erro('armazenamento'));
@@ -151,7 +142,6 @@
     async remover(id) { await idb('readwrite', s => s.delete(id)); }
   };
 
-  // Supabase Storage (com conta)
   const remoto = {
     async listar(s) {
       const bk = s.cliente.storage.from(BUCKET);
@@ -184,10 +174,9 @@
     }
   };
 
-  // ---------- Cache (URLs de blob vivem aqui e são revogadas ao sair) ----------
   let itens = [], carregado = false, falhou = null, emCurso = null, dono = null;
   const ouvintes = [];
-  const avisar = () => ouvintes.forEach(fn => { try { fn(); } catch (err) { /* ouvinte não derruba o resto */ } });
+  const avisar = () => ouvintes.forEach(fn => { try { fn(); } catch (err) {} });
   const chaveAtual = () => { const s = sessao(); return s ? s.uid : 'local'; };
 
   function liberar() {
@@ -218,7 +207,6 @@
     return emCurso;
   }
 
-  // Uma adição por vez: duas em paralelo leriam a mesma contagem e passariam juntas do limite.
   let fila = Promise.resolve();
   function adicionar(arquivo) {
     const vez = fila.then(() => adicionarUma(arquivo));
@@ -246,7 +234,6 @@
     avisar();
   }
 
-  // Exclusão de conta: apaga as fotos da pasta da pessoa antes de apagar a conta. Sem bucket não há o que apagar.
   async function removerTodasDaConta(cliente, uid) {
     const bk = cliente.storage.from(BUCKET);
     const r = await bk.list(uid, { limit: 100 });

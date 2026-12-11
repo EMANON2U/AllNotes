@@ -14,7 +14,7 @@ Regras para quem for mexer neste projeto, pessoa ou agente de IA. Leia só o que
 
 - Sem build, sem framework, sem ES modules. Scripts clássicos, tudo em `window.App`.
 - Idioma da interface e do código: português. Todo texto visível passa por `App.t('...')`, com a tradução em `App.I18N.en`.
-- Não escrever comentários dentro do código.
+- Não escrever comentários dentro do código. O porquê que o código não mostra vai para a seção "Por que o código é assim" do `CONTRATO.md`. Única exceção: a linha de aviso no topo de `js/config.js`, o arquivo que o dono do site edita.
 - Nenhum valor de cor, espaço, raio ou tempo solto: usar os tokens de `css/base.css`.
 - Nada de emoji na interface. Ícones são SVG de uma família só.
 - Todo dado vindo do usuário é escapado com `App.u.esc` antes de entrar no HTML.

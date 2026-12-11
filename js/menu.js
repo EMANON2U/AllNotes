@@ -1,5 +1,3 @@
-/* Menu de botão direito (e toque longo no celular) do próprio app: tarefa, cartão, coluna, projeto, widget e área vazia.
-   Só oferece ações que já existem no contexto. Em campo de texto e em texto selecionado vale o menu do navegador. */
 (function () {
   'use strict';
   const { esc } = App.u;
@@ -11,7 +9,7 @@
     'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
   });
 
-  const LONGO = 550; // ms do toque longo
+  const LONGO = 550;
   let caixa = null, volta = null, veu = null;
 
   const estaAberto = () => !!(caixa && caixa.isConnected);
@@ -31,7 +29,6 @@
   function foraDoMenu(ev) { if (!caixa || !caixa.contains(ev.target)) fechar(false); }
   function aoRolar(ev) { if (!caixa || !ev || !ev.target || !(ev.target.nodeType === 1 && caixa.contains(ev.target))) fechar(false); }
 
-  // itens: [{ rotulo, fn, perigo, desabilitado } | 'sep']
   function abrir(x, y, itens, origem) {
     fechar(false);
     itens = itens.filter(Boolean);
@@ -44,7 +41,7 @@
     caixa.innerHTML = itens.map((it, i) => it === 'sep' ? '<div class="menu-app-sep" role="separator"></div>'
       : it.cab ? `<div class="menu-app-cab" role="presentation">${esc(it.cab)}</div>`
       : `<button type="button" role="menuitem" class="menu-app-i${it.perigo ? ' perigo' : ''}" data-i="${i}"${it.desabilitado ? ' disabled aria-disabled="true"' : ''}><span>${esc(it.rotulo)}${it.desc ? `<small>${esc(it.desc)}</small>` : ""}</span></button>`).join('');
-    if (App.u.movel()) { // celular: folha de ações no rodapé, com véu; o toque no véu fecha (foraDoMenu)
+    if (App.u.movel()) {
       veu = document.createElement('div');
       veu.className = 'menu-app-veu';
       veu.setAttribute('aria-hidden', 'true');
@@ -62,7 +59,7 @@
       if (!b || b.disabled) return;
       const fn = itens[Number(b.dataset.i)].fn;
       fechar(false);
-      setTimeout(fn, 0); // depois do clique terminar: os "clicar fora" dos outros menus não podem ver este clique
+      setTimeout(fn, 0);
     });
     caixa.addEventListener('keydown', ev => {
       const lista = botoes(), i = lista.indexOf(document.activeElement);
@@ -87,7 +84,6 @@
   }
   App.menu = { abrir, fechar: () => fechar(true), aberto: estaAberto };
 
-  // ---------- Contextos ----------
   const janelaAtual = () => App.rota && App.rota.params && App.rota.params.janela;
   const visaoAtual = () => App.rota && App.rota.visao;
   const clicar = (raiz, seletor) => { const b = raiz && raiz.querySelector(seletor); if (b && !b.disabled) b.click(); };
@@ -114,7 +110,6 @@
   const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: tx('Mantém widgets e colunas no lugar.'), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
   const travaCards = () => ({ rotulo: tx(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: tx('Mantém cards e tarefas no lugar.'), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
 
-  // Personalizar do Início: abre o menu do painel e clica em Editar. `pre` restringe os seletores quando a raiz é o documento.
   const abrirEdicao = (raiz, pre = '') => { clicar(raiz, `${pre}[data-acao="menu"]`); clicar(raiz, `${pre}[data-acao="editar"]`); };
   function acoesColuna(col) {
     return [
@@ -126,7 +121,7 @@
   function acoesWidget(w) {
     const raiz = w.closest('.visao-inicio') || document;
     const editando = !!w.querySelector('.ini-rm');
-    const cel = editando && w.querySelector('.ini-cel-bar') && App.inicioCel ? App.inicioCel : null; // celular: ordem e tamanho próprios
+    const cel = editando && w.querySelector('.ini-cel-bar') && App.inicioCel ? App.inicioCel : null;
     const tamanho = cel && cel.tamanhoDe(w.dataset.id);
     const irmaos = cel ? [...w.parentElement.querySelectorAll(':scope > .ini-w')] : [];
     const i = irmaos.indexOf(w);
@@ -148,7 +143,6 @@
     const edita = v === 'inicio' && !App.travas.layout() ? { rotulo: tx('Personalizar'), fn: () => abrirEdicao(document, '.visao-inicio ') } : null;
     return [novo, alterna, edita, trava, excluirJanela(j)];
   }
-  // Janelas fixas (tarefas, projetos) nunca oferecem exclusão.
   const excluivel = j => !!j && j.id !== 'tarefas' && j.id !== 'projetos';
   const excluirJanela = j => excluivel(j) ? { rotulo: tx('Excluir janela'), perigo: true, fn: () => App.janelas.excluir(j.id) } : null;
   function acoesRail(a) {
@@ -168,7 +162,6 @@
     if ((el = alvo.closest('.ini-w'))) return acoesWidget(el);
     return null;
   }
-  // Qualquer ponto da página abre o menu: sem ação específica, valem as gerais da página (e, no mínimo, ir ao Início e Ajustes).
   const temAcao = l => !!l && l.some(x => x && x !== 'sep');
   function acoesGerais() {
     const l = acoesVazio();
@@ -185,7 +178,6 @@
 
   const contextoOuGeral = alvo => { const e = contexto(alvo); return temAcao(e) ? e : acoesGerais(); };
 
-  // Campo de texto e texto selecionado ficam com o menu do navegador.
   function nativo(alvo) {
     if (alvo.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], .menu-app, dialog[open], #view a[href]')) return true;
     const s = window.getSelection && window.getSelection();
@@ -196,15 +188,14 @@
   document.addEventListener('contextmenu', ev => {
     if (!(ev.target instanceof Element)) return;
     if (caixa && caixa.contains(ev.target)) { ev.preventDefault(); return; }
-    if (Date.now() < ignorarNativo) { ev.preventDefault(); return; } // veio do mesmo toque longo que já abriu o menu
+    if (Date.now() < ignorarNativo) { ev.preventDefault(); return; }
     if (nativo(ev.target)) return;
     const itens = comCabecalho(contextoOuGeral(ev.target));
     let x = ev.clientX, y = ev.clientY;
-    if (!x && !y) { const r = ev.target.getBoundingClientRect(); x = r.left + 16; y = r.top + 16; } // teclado (tecla de menu ou Shift+F10)
+    if (!x && !y) { const r = ev.target.getBoundingClientRect(); x = r.left + 16; y = r.top + 16; }
     if (abrir(x, y, itens, ev.target.closest('[tabindex], button, a') || null)) ev.preventDefault();
   });
 
-  // Toque longo (celular): mesmo menu, no ponto do dedo. Mexer mais de 10 px é rolagem e cancela.
   let toque = null;
   const cancelarToque = () => { if (toque) { clearTimeout(toque.t); toque = null; } };
   document.addEventListener('pointerdown', ev => {
@@ -217,7 +208,7 @@
       if (!abrir(x, y, itens, alvo.closest('[tabindex], button, a') || null)) return;
       ignorarNativo = Date.now() + 800;
       const calar = e => { e.preventDefault(); e.stopPropagation(); };
-      document.addEventListener('click', calar, { capture: true, once: true }); // o dedo que levanta não aciona o que estava embaixo
+      document.addEventListener('click', calar, { capture: true, once: true });
       setTimeout(() => document.removeEventListener('click', calar, true), 800);
     }, LONGO) };
   }, true);

@@ -1,4 +1,3 @@
-/* Ajustes: página com menu de seções, aparência livre, categorias, seletor de ícone e cor livre. Carrega antes de app.js. */
 (function () {
   'use strict';
   const { esc, icone, hoje, T } = App.u;
@@ -12,7 +11,6 @@
     'Seções de Ajustes': 'Settings sections', 'Workspace': 'Workspace',
     'Atalhos': 'Shortcuts', 'Legal': 'Legal',
     'Sem conta: seus dados ficam só neste navegador.': 'No account: your data stays only in this browser.',
-    // Aparência
     'Tema': 'Theme',
     'Cantos': 'Corners', 'Densidade': 'Density', 'Compacta': 'Compact', 'Ampla': 'Roomy', 'Padrão': 'Default',
     'Fonte': 'Font', 'Padrão (Geist)': 'Default (Geist)', 'Serifada': 'Serif', 'Monoespaçada': 'Monospace', 'Arredondada': 'Rounded', 'Humanista': 'Humanist',
@@ -32,7 +30,6 @@
     'Isto troca tudo o que há aqui pelos dados de exemplo. O estado de agora fica guardado em “Restaurar cópia”.': 'This replaces everything here with the sample data. The current state is kept under “Restore copy”.',
     'Dados de exemplo': 'Sample data', 'Substitui seus dados pelos de exemplo. A cópia anterior fica guardada.': 'Replaces your data with the sample data. The previous copy is kept.',
     'As tarefas não são apagadas.': 'The tasks are not deleted.',
-    // Categorias
     'Crie, renomeie, mude a cor e o ícone, reordene ou exclua. Vale para todas as janelas.': 'Create, rename, change color and icon, reorder or delete. Applies to every window.',
     'Editar categoria': 'Edit category',
     'Subir': 'Move up', 'Descer': 'Move down', 'Excluir categoria': 'Delete category',
@@ -45,17 +42,14 @@
     'Redefinir categorias': 'Reset categories', 'Voltar às categorias padrão?': 'Go back to the default categories?',
     '{n} categoria será removida.': '{n} category will be removed.', '{n} categorias serão removidas.': '{n} categories will be removed.',
     'Categorias redefinidas': 'Categories reset',
-    // Seletor de ícone e cor
     'Ícone da biblioteca': 'Library icon', 'Emoji': 'Emoji', 'Imagem PNG ou JPEG': 'PNG or JPEG image', 'Sem ícone próprio': 'No custom icon',
     'Emoji inválido.': 'Invalid emoji.', 'Só imagens PNG ou JPEG.': 'Only PNG or JPEG images.', 'A imagem é grande demais.': 'The image is too large.',
     'Não foi possível ler a imagem.': 'Could not read the image.',
     'Lista': 'List',
     'Carro': 'Car', 'Pessoas': 'People', 'Saúde': 'Health', 'Chip': 'Chip', 'Etiqueta': 'Tag', 'Sino': 'Bell', 'Marcador': 'Marker', 'Sol': 'Sun', 'Dinheiro': 'Money',
-    // Workspace, Atalhos, Legal
     'Travas do workspace': 'Workspace locks', 'Atalhos de teclado': 'Keyboard shortcuts',
     'Os atalhos não funcionam enquanto você digita num campo.': 'Shortcuts do not work while you are typing in a field.',
     'Abre em outra aba.': 'Opens in another tab.',
-    // Formulário de janela
     'Habilitar Kanban': 'Enable Kanban',
     'Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.': 'When off, the window loses its Kanban and the List/Kanban switch. Nothing is deleted.'
   });
@@ -97,21 +91,20 @@
   aplicarAparencia();
   App.on('mudou', aplicarAparencia);
 
-  // ---------- Seletor de ícone (categorias e janelas): biblioteca, emoji ou imagem PNG/JPEG reduzida; nunca SVG ----------
   const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio',
     carro: 'Carro', pessoas: 'Pessoas', saude: 'Saúde', chip: 'Chip', tag: 'Etiqueta', sino: 'Sino', pin: 'Marcador', sol: 'Sol', gastos: 'Dinheiro' };
   const nomeIcone = n => App.t(App.u.tem(NOME_ICONE, n) ? NOME_ICONE[n] : n);
   const personalizado = v => typeof v === 'string' && (v.startsWith('emoji:') || v.startsWith('img:'));
   const nomeAtual = v => (!v ? App.t('Sem ícone') : v.startsWith('emoji:') ? App.t('Emoji') : v.startsWith('img:') ? App.t('Imagem') : nomeIcone(v));
   Object.assign(App.I18N.en, { 'Ícone atual': 'Current icon', 'Enviar imagem': 'Upload image', 'Remover ícone': 'Remove icon', 'Sem ícone': 'No icon', 'Imagem': 'Image' });
-  const LADOS_IMG = [128, 96, 64, 48]; // máximo 128 x 128; se a data URL não couber no limite do registro, tenta menor
+  const LADOS_IMG = [128, 96, 64, 48];
 
   async function reduzirImagem(arquivo) {
     if (arquivo.type !== 'image/png' && arquivo.type !== 'image/jpeg') throw new Error('tipo');
     if (arquivo.size > 8 * 1024 * 1024) throw new Error('grande');
     const b = new Uint8Array(await arquivo.slice(0, 4).arrayBuffer());
     const png = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47, jpg = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-    if (!(png || jpg) || png !== (arquivo.type === 'image/png')) throw new Error('tipo'); // SVG ou outro arquivo disfarçado não passa
+    if (!(png || jpg) || png !== (arquivo.type === 'image/png')) throw new Error('tipo');
     const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('leitura')); r.readAsDataURL(arquivo); });
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('leitura')); i.src = url; });
     if (!img.naturalWidth || !img.naturalHeight) throw new Error('leitura');
@@ -128,7 +121,6 @@
   }
 
   App.seletorIcone = {
-    // valor: nome da biblioteca, 'emoji:…', 'img:data:…' ou ''. padrao: o valor de "Sem ícone próprio".
     html(valor, padrao = 'janela') {
       const lib = App.ICONES_JANELA;
       const emoji = typeof valor === 'string' && valor.startsWith('emoji:') && App.u.iconeOk(valor) ? valor.slice(6) : '';
@@ -188,9 +180,8 @@
     }
   };
 
-  // ---------- Categorias ----------
-  let confirmandoCat = null; // nome da categoria à espera da confirmação de excluir
-  let confirmandoPadrao = false; // confirmação de "Redefinir categorias"
+  let confirmandoCat = null;
+  let confirmandoPadrao = false;
   function abrirCategoria(nome) {
     const cat = nome !== null && App.estado.categorias[nome];
     const cor = cat ? cat.cor : App.CORES[Object.keys(App.estado.categorias).length % App.CORES.length];
@@ -203,7 +194,7 @@
         App.corCampo.ligar(dlg);
         App.seletorIcone.ligar(dlg);
         f.nome.addEventListener('input', () => f.nome.setCustomValidity(''));
-        if (!cat && !App.u.movel()) f.nome.focus(); // sem teclado automático no celular
+        if (!cat && !App.u.movel()) f.nome.focus();
       },
       aoSalvar(f) {
         const novo = f.nome.value.trim();
@@ -257,7 +248,6 @@
         <button type="button" class="botao" data-cat-acao="padrao-nao">${T('Cancelar')}</button></div></div>`;
   }
 
-  // ---------- Página ----------
   const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
   const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
   const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
@@ -266,12 +256,11 @@
   const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', atalhos: 'teclado',
     idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc' };
   let secao = 'conta';
-  let secaoAberta = false; // celular: false = lista de seções, true = a seção escolhida
+  let secaoAberta = false;
   let confirmando = false;
-  let importacao = null; // { pronto, origem: 'arquivo' | 'copia', em }: importação validada, à espera da confirmação com as contagens
+  let importacao = null;
   const LIMITE_IMPORTACAO = 25 * 1024 * 1024;
   const EXEMPLO_DATA = '2026-12-25';
-  // Idioma e região: [pref, rótulo do campo, opções [valor, texto]]. Os nomes dos idiomas ficam na própria língua.
   const camposRegiao = () => {
     const u = App.u, auto = App.t('Automático');
     return [
@@ -282,7 +271,6 @@
         ['24', `${App.t('24 horas')} (${u.fmtHora('14:30', { forma: '24' })})`], ['12', `${App.t('12 horas')} (${u.fmtHora('14:30', { forma: '12' })})`]]]
     ];
   };
-  // Tela de confirmação antes de trocar os dados (arquivo ou cópia guardada): mostra o que sai, o que fica e o que entra.
   function blocoImportacao() {
     if (!importacao) return '';
     const { pronto, origem, em } = importacao, r = pronto.resumo, copia = origem === 'copia';
@@ -482,7 +470,7 @@
           App.toast(App.t('Arquivo exportado'));
         } else if (a === 'importar-outro') App.importador.abrir();
         else if (a === 'importar') raiz.querySelector('[data-aj-arquivo]').click();
-        else if (a === 'restaurar-copia') { // a cópia passa pela mesma validação e pela mesma confirmação de um arquivo
+        else if (a === 'restaurar-copia') {
           const c = App.copiaAnterior(), p = c && App.prepararImportacao(c.dados);
           if (!p || !p.ok) { msg(App.t('Não há cópia guardada para restaurar.')); return; }
           importacao = { pronto: p, origem: 'copia', em: c.em };
@@ -492,8 +480,8 @@
         else if (a === 'importar-sim') {
           const { pronto, origem } = importacao || {};
           if (!pronto) return;
-          const r = App.aplicarImportacao(pronto); // troca o estado e redesenha a rota: esta tela é refeita
-          if (!r.ok) { // os dados mudaram desde que as contagens foram mostradas: mostra as novas e pede a confirmação de novo
+          const r = App.aplicarImportacao(pronto);
+          if (!r.ok) {
             redesenhar();
             App.toast(App.t('Os dados mudaram. Confira as novas contagens e confirme de novo.'));
             return;
@@ -505,7 +493,6 @@
         else if (a === 'sim') { confirmando = false; App.restaurarExemplo(); App.toast(App.t('Exemplo restaurado')); }
       });
 
-      // Aparência: aplica na hora (input) e grava com um pequeno atraso; ao soltar (change) grava já.
       raiz.addEventListener('input', ev => {
         const t = ev.target;
         const p = App.estado.prefs;
@@ -559,13 +546,13 @@
           App.salvar();
           return;
         }
-        if (t.matches('[data-aj-pref]')) { // idioma, formato de data, relógio: aplica na hora (ver aplicarRegiao em app.js)
+        if (t.matches('[data-aj-pref]')) {
           const pref = t.dataset.ajPref;
           const campo = camposRegiao().find(c => c[0] === pref);
           if (!campo || !campo[2].some(o => o[0] === t.value)) return;
           App.estado.prefs[pref] = t.value;
           App.salvar();
-          const novo = document.querySelector(`[data-aj-pref="${pref}"]`); // a tela foi refeita: devolve o foco
+          const novo = document.querySelector(`[data-aj-pref="${pref}"]`);
           if (novo) novo.focus();
           return;
         }
@@ -574,7 +561,7 @@
         if (!f) return;
         if (f.size > LIMITE_IMPORTACAO) { msg(App.t('Arquivo inválido.')); t.value = ''; return; }
         try {
-          const p = App.prepararImportacao(JSON.parse(await f.text())); // só valida e conta; trocar os dados exige confirmar
+          const p = App.prepararImportacao(JSON.parse(await f.text()));
           if (p.ok) {
             importacao = { pronto: p, origem: 'arquivo', em: null };
             redesenhar();

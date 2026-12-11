@@ -1,4 +1,3 @@
-/* Visão lixeira: itens, projetos e janelas excluídos. Some de vez após 30 dias. */
 (function () {
   'use strict';
   const { esc, icone, iso, fmtData } = App.u;
@@ -21,18 +20,16 @@
   ];
 
   let atual = null;
-  let lote = false; // true enquanto apaga/restaura em lote: 'mudou' não redesenha a cada passo
+  let lote = false;
 
   const idade = x => Date.now() - new Date(x.excluidoEm).getTime();
   const diasRestantes = x => Math.max(0, PRAZO_DIAS - Math.floor(idade(x) / DIA));
   const excluidos = lista => lista.filter(x => x.excluidoEm).sort((a, b) => b.excluidoEm.localeCompare(a.excluidoEm));
 
-  // Apaga de vez vários de uma vez ({ tipo, id }): uma gravação por etapa, não por registro.
   function apagarLote(alvos) {
     const ids = { item: new Set(), projeto: new Set(), janela: new Set() };
     for (const v of alvos) ids[v.tipo].add(v.id);
     if (ids.projeto.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.projeto.has(i.projetoId)).map(i => ({ id: i.id, patch: { projetoId: null } })));
-    // itens excluídos da janela saem junto; os ativos (criados em outro aparelho depois da exclusão) vão para 'tarefas'
     if (ids.janela.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.janela.has(i.janelaId) && !i.excluidoEm).map(i => ({ id: i.id, patch: { janelaId: 'tarefas', coluna: null } })));
     App.estado.itens = App.estado.itens.filter(i => !ids.item.has(i.id) && !ids.janela.has(i.janelaId));
     App.estado.projetos = App.estado.projetos.filter(p => !ids.projeto.has(p.id));
@@ -61,7 +58,6 @@
   }
   const relogioPlausivel = () => Date.now() - maiorCarimbo() <= RELOGIO_FOLGA_DIAS * DIA;
 
-  // Apaga de vez o que passou de 30 dias. Retorna quantos foram removidos.
   function purgar() {
     const velhos = [];
     for (const g of GRUPOS) for (const x of g.lista()) if (x.excluidoEm && idade(x) > PRAZO_DIAS * DIA) velhos.push({ tipo: g.tipo, id: x.id });
@@ -188,9 +184,7 @@
   });
   App.on('mudou', () => { if (!lote && atual && atual.raiz.isConnected) desenhar(); });
 
-  // Com conta, o estado só chega depois do primeiro pull: js/conta.js chama isto de novo em executarPosPull.
   App.lixeira = { purgar };
 
-  // Limpeza ao abrir o app (core.js já carregou e App.estado existe).
   purgar();
 })();

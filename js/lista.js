@@ -1,4 +1,3 @@
-/* Visão lista de uma janela de itens (tarefas e janelas custom). */
 (function () {
   'use strict';
   const { esc, icone, dias, hoje, iso, faixa, cv, norm, pl, T, reduzMovimento, alfa, pesoPrioridade: peso } = App.u;
@@ -22,8 +21,6 @@
     { id: 'semdata', nome: 'Sem data', f: i => !i.feito && !i.data },
     { id: 'feitas', nome: 'Concluídas', f: i => i.feito }
   ];
-  // Migalhas "<Janela> / <Visão>": o nome da janela sobe exatamente um nível, para a rota-pai `pai` (hash usado como está).
-  // Sem `pai` (visão raiz da janela) o nome é texto simples. `nomeVisao` é uma chave de App.t.
   App.migalhas = function (j, nomeVisao, pai) {
     const nome = esc(App.u.nomeJanela(j));
     return `<nav class="migalhas" aria-label="${T('Você está em')}">${pai ? `<a href="${esc(pai)}">${nome}</a>` : `<span>${nome}</span>`}<span class="sep" aria-hidden="true">/</span><span aria-current="page">${T(nomeVisao)}</span></nav>`;
@@ -34,7 +31,6 @@
   let atual = null;
   const ui = id => estados[id] || (estados[id] = { filtro: 'todas', cat: null, sub: null, abertas: new Set(), menuSd: false });
 
-  // Valores de data/hora são ISO: mais recente primeiro. Empates caem na ordem manual.
   const ORDENS_SD = [
     { id: 'manual', nome: 'Manual', cmp: () => 0 },
     { id: 'az', nome: 'A–Z', cmp: (a, b) => alfa(a.titulo, b.titulo) },
@@ -57,7 +53,6 @@
     </span></span>`;
   }
 
-  // Dados do formulário de novo item para uma janela (usado pelo botão flutuante do app).
   App.opcNovo = janelaId => {
     const st = ui(janelaId);
     return { janelaId, data: st.filtro === 'hoje' ? hoje() : null, categoria: st.cat, subcategoria: st.sub };
@@ -76,7 +71,7 @@
   function ordenar(a, b) {
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
     if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
-    if (!a.data && !b.data && !a.feito && a.ordemLista !== b.ordemLista) return a.ordemLista - b.ordemLista; // "Sem data": ordem manual
+    if (!a.data && !b.data && !a.feito && a.ordemLista !== b.ordemLista) return a.ordemLista - b.ordemLista;
     if ((a.hora || '') !== (b.hora || '')) return !a.hora ? 1 : !b.hora ? -1 : a.hora < b.hora ? -1 : 1;
     if (peso(a.prioridade) !== peso(b.prioridade)) return peso(a.prioridade) - peso(b.prioridade);
     return a.titulo.localeCompare(b.titulo, App.u.locale);
@@ -179,7 +174,7 @@
     for (let [nome, its] of grupos) {
       if (!its.length) continue;
       const semData = nome === 'Sem data';
-      const ordenavel = semData && ordemSd(j).id === 'manual' && !App.travas.cards(); // "Travar cards" tira alça e arraste
+      const ordenavel = semData && ordemSd(j).id === 'manual' && !App.travas.cards();
       if (semData) its = ordenarSd(its, j);
       let acoes = '';
       if (semData) acoes = menuOrdem(st, j);
@@ -234,7 +229,6 @@
         ${painelListas(todos, st)}
       </div>`;
     App.u.focarChave(raiz, foco);
-    // Menu de ordem: ao abrir, foco na opção ativa; ao fechar por escolha/Escape, foco volta ao botão.
     if (st.focarMenu) { st.focarMenu = false; const o = raiz.querySelector('[role=menuitemradio][aria-checked=true]'); if (o) o.focus(); }
     else if (st.focarBtn) { st.focarBtn = false; const b = raiz.querySelector('[data-foco="o:btn"]'); if (b) b.focus(); }
   }
@@ -260,9 +254,6 @@
 
   const feitasVisiveis = () => (atual.feitas || []).filter(i => i.feito && !i.excluidoEm);
 
-  // Renumera o grupo "Sem data" inteiro da janela (ids = os visíveis, na nova ordem); um único redesenho no fim.
-  // Busca, filtro ou lista escolhida escondem parte do grupo: os escondidos mantêm o lugar relativo e os visíveis ocupam, na nova ordem,
-  // as posições que eles tinham. Sem isso, os números dos escondidos ficariam repetidos.
   function reordenar(ids) {
     const grupo = App.ativos(App.estado.itens).filter(i => i.janelaId === atual.janelaId && !i.feito && !i.data)
       .map((it, n) => ({ it, n })).sort((a, b) => ((a.it.ordemLista || 0) - (b.it.ordemLista || 0)) || (a.n - b.n)).map(p => p.it);
@@ -299,8 +290,6 @@
     anunciar(App.t('{titulo} movido: posição {pos} de {total}', { titulo: it ? it.titulo : '', pos: n + 1, total: itens.length }));
   }
 
-  // Arrastar pela alça (mouse e toque). Nada muda de lugar no DOM durante o arraste: a linha segue o ponteiro,
-  // as outras deslizam (transform, estilo FLIP) para abrir espaço e um marcador suave mostra onde ela vai cair.
   function iniciarArraste(ev) {
     const alca = ev.target.closest('[data-alca]');
     const li = alca && alca.closest('.tarefa');
@@ -321,12 +310,11 @@
     fantasma.setAttribute('aria-hidden', 'true');
     fantasma.style.height = rects[d].height + 'px';
     ul.append(fantasma);
-    try { alca.setPointerCapture(ev.pointerId); } catch (err) { /* sem captura */ }
+    try { alca.setPointerCapture(ev.pointerId); } catch (err) {}
     ul.classList.add('ord-ativo');
     li.classList.add('arrastando');
     let k = d;
     const tops = [];
-    // Posição final de cada linha para a ordem atual (a arrastada no índice k).
     const posicionar = () => {
       const ordem = itens.filter(x => x !== li);
       ordem.splice(k, 0, li);
@@ -362,7 +350,6 @@
         if (ctx.redesenhar && atual === ctx && ctx.raiz.isConnected) { ctx.redesenhar = false; desenhar(); }
       };
       if (reduz) return terminar();
-      // Solta: a linha desliza até a posição final; as outras já estão nas delas.
       li.classList.add('ord-solta');
       li.style.transform = `translateY(${tops[d] - rects[d].top}px)`;
       fantasma.style.opacity = '0';
@@ -407,7 +394,7 @@
     if (acao === 'apagar-sim') {
       st.confirmaApagar = false;
       const ids = feitasVisiveis().map(i => i.id);
-      atual.reordenando = true; // um único redesenho no fim
+      atual.reordenando = true;
       try { ids.forEach(id => App.itens.excluir(id, { silencioso: true })); } finally { atual.reordenando = false; }
       desenhar();
       if (ids.length) App.toast(App.t(ids.length === 1 ? '1 concluída apagada' : '{n} concluídas apagadas', { n: ids.length }),
