@@ -12,6 +12,7 @@ Contraste citado abaixo é a razão calculada pela fórmula WCAG 2.x sobre o fun
 - **Mundo.** Papel e tinta, luz de mesa à noite. Define o tom dos neutros e o acento.
 - **Momentos.** Poucos lugares onde a tela ganha riqueza: a data grande do Início, o gráfico principal de Gastos e o marco de concluir uma tarefa. O resto fica quieto.
 - **Assinatura.** O círculo de concluir: ao marcar, o traço do visto se desenha em 180 ms. É o único detalhe próprio do produto e só aparece onde há tarefa.
+- **Login, a exceção.** A tela de entrar é a porta de um app só por convite e é a única com personalidade própria: fundo verde-cipreste escuro nos dois temas, um cartão de nota cujo texto vira cifra e tranca num cadeado de traço fino, que abre devagar quando a pessoa foca o formulário. Na tela, só a marca, "Beta por convite" e o formulário (com uma linha de ajuda sob o e-mail). O app por dentro não muda. Cores em `--cip-*` (`css/base.css`), todas AA sobre o verde.
 - **Teste do template.** Trocando o nome por outro app de tarefas, a tela ainda serviria? Se sim, empurrar mais a direção no texto, no momento e na assinatura.
 
 ## 2. Cores
