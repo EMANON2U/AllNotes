@@ -65,7 +65,7 @@
     porDia = agruparPorDia();
     const ativo = document.activeElement;
     const tinhaFoco = raiz.contains(ativo);
-    const focoAnterior = tinhaFoco && ativo.dataset ? ativo.dataset.foco : null;
+    const focoAnterior = App.u.chaveFoco(raiz);
     const ini = comecoSemana();
     const fmt = new Intl.DateTimeFormat(App.u.locale, { weekday: 'short' });
     const nomes = Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 7 + (ini + i) % 7)).replace(/\.$/, ''));

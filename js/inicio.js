@@ -486,8 +486,7 @@
     if (!atual || arrastando) return;
     const { raiz, conteudo, status } = atual;
     if (editando && App.travas.layout()) { editando = false; rascunho = null; } // travar o layout encerra a edição (também vindo de outro aparelho) e descarta o rascunho
-    const ativo = document.activeElement;
-    const foco = focoPend || (ativo && conteudo.contains(ativo) ? ativo.dataset.foco : null);
+    const foco = focoPend || App.u.chaveFoco(conteudo);
     focoPend = null;
     const antes = new Map();
     conteudo.querySelectorAll('.ini-w').forEach(w => antes.set(w.dataset.id, w.getBoundingClientRect()));
@@ -503,7 +502,7 @@
         : `<p class="ini-vazio-geral cartao">${esc(App.t('Nenhum widget no painel. Use “Adicionar widget” para começar.'))}</p>`}
       ${cel && editando ? `<button type="button" class="ini-concluir" data-acao="editar" data-foco="concluir">${T('Concluir')}</button>` : ''}`;
 
-    if (foco) { const alvo = conteudo.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus({ preventScroll: true }); }
+    App.u.focarChave(conteudo, foco, { preventScroll: true });
     if (menuAberto && focoMenu) { const i = conteudo.querySelector('.ini-menu-i:not(:disabled)'); if (i) i.focus(); }
     focoMenu = false;
     recemId = null;

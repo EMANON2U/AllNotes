@@ -176,7 +176,8 @@ App.u.tem(obj, chave)                          // Object.hasOwn para valor guard
 App.u.localInvalido(texto)                     // pasta de projeto só com letras, dígitos, espaço e \ / : . _ - ( ): aspas retas ou curvas, crase, $, ;, |, & e quebras nunca viram comando
 App.u.T(texto, vars)                           // App.t já escapado para HTML; único helper, os módulos fazem `const { T } = App.u`
 App.u.ms / pad / agendaOk / gcalIdOk           // data ISO -> ms (0 se inválida); número com 2 dígitos; id de agenda do Google ('' se inválido ou 'primary'); id de evento do Google válido?
-App.u.reduzMovimento() / movel() / alfa(a, b) / pesoPrioridade(p)   // prefers-reduced-motion; celular = largura ≤ 720px (igual aos @media do CSS); ordem alfabética no locale; peso 0..3 da prioridade
+App.u.reduzMovimento() / movel() / alfa(a, b) / pesoPrioridade(p)   // prefers-reduced-motion; celular = largura ≤ 720px (igual aos @media do CSS; o JS testa o celular só por ela, exceto o ouvinte de troca em inicio.js, que precisa da MediaQueryList); ordem alfabética no locale; peso 0..3 da prioridade
+App.u.chaveFoco(raiz) / focarChave(raiz, chave, opc)   // chave data-foco do elemento focado dentro de raiz (ou null); depois de refazer o HTML, devolve o foco ao elemento com a mesma chave e o retorna (null se sumiu). Toda visão que redesenha usa os dois
 App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários itens, com uma persistência e um 'mudou'; App.projetos.atualizarLote idem
 // Eventos: 'registros:mudaram' { mudados: [chave], apagados: [{ k, t }] }, 'sync:situacao' 'sincronizado'|'sincronizando'|'offline'|'erro',
 //          'sync:cota' boolean (limite da conta atingido), 'sync:vaultRecusado' (banco sem os tipos do Vault), 'armazenamento:falhou'

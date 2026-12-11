@@ -204,7 +204,7 @@
       } else corpo = `<div class="vazio"><p class="vazio-tit">${T('Crie a primeira tarefa para ver o seu dia aqui.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Nova tarefa')}</button></div>`;
     }
 
-    const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+    const foco = App.u.chaveFoco(raiz);
     const titulo = st.cat ? (st.sub || st.cat) : App.u.nomeJanela(j);
     raiz.style.setProperty('--c', cv(st.cat ? App.u.tem(e.categorias, st.cat) && e.categorias[st.cat].cor : j.cor));
     raiz.innerHTML = `
@@ -233,7 +233,7 @@
         <div class="principal">${corpo}</div>
         ${painelListas(todos, st)}
       </div>`;
-    if (foco) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+    App.u.focarChave(raiz, foco);
     // Menu de ordem: ao abrir, foco na opção ativa; ao fechar por escolha/Escape, foco volta ao botão.
     if (st.focarMenu) { st.focarMenu = false; const o = raiz.querySelector('[role=menuitemradio][aria-checked=true]'); if (o) o.focus(); }
     else if (st.focarBtn) { st.focarBtn = false; const b = raiz.querySelector('[data-foco="o:btn"]'); if (b) b.focus(); }

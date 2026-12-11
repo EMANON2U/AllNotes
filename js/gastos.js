@@ -1,15 +1,8 @@
 /* Visão gastos: previsto, pago e falta pagar dos itens com valor. */
 (function () {
   'use strict';
-  const { esc, icone, cv, norm, rotuloData } = App.u;
+  const { esc, icone, cv, norm, rotuloData, brl, faixa } = App.u;
   const t = App.t;
-  const numero = n => { const r = Math.round(Number(n) * 100) / 100; return r.toLocaleString(App.u.locale, { minimumFractionDigits: Number.isInteger(r) ? 0 : 2, maximumFractionDigits: 2 }); };
-  const brl = n => 'R$ ' + numero(n);
-  const faixa = (min, max) => {
-    if (min == null) min = max;
-    if (max == null) max = min;
-    return min === max ? brl(min) : `${brl(min)} – ${numero(max)}`;
-  };
   Object.assign(App.I18N.en, {
     'Resumo': 'Summary', 'Pago do previsto': 'Paid of the expected total', '{n}% do previsto pago': '{n}% of the expected total paid',
     '{a} de {b} itens pagos': '{a} of {b} items paid'
@@ -155,7 +148,7 @@
         </div>`;
     }
 
-    const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+    const foco = App.u.chaveFoco(raiz);
     raiz.innerHTML = `
       <div class="cabeca">
         <div class="cabeca-txt">
@@ -166,9 +159,7 @@
       ${corpo}`;
     const viz = atual.vizinhos;
     atual.vizinhos = null;
-    const alvo = foco && raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`);
-    if (alvo) alvo.focus();
-    else if (foco && viz) {
+    if (!App.u.focarChave(raiz, foco) && foco && viz) {
       const vivo = [...viz.depois, ...viz.antes].find(x => raiz.querySelector(`.gs-linha[data-id="${CSS.escape(x)}"]`));
       const prox = vivo ? raiz.querySelector(`[data-foco="b:${CSS.escape(vivo)}"]`) : raiz.querySelector(`[data-foco="p:${filtro}"]`);
       if (prox) prox.focus();

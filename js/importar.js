@@ -18,8 +18,8 @@
   function dataOk(a, m, d) {
     a = +a; m = +m; d = +d;
     if (a < 1970 || a > 2200 || m < 1 || m > 12 || d < 1 || d > 31) return null;
-    const dt = new Date(a, m - 1, d);
-    return dt.getFullYear() === a && dt.getMonth() === m - 1 && dt.getDate() === d ? App.u.iso(dt) : null;
+    const s = `${a}-${App.u.pad(m)}-${App.u.pad(d)}`;
+    return App.u.iso(App.u.parse(s)) === s ? s : null;
   }
   // modo 'dia': usa a data escrita (Google guarda meia-noite UTC para "o dia"); senão, hora com fuso vira o dia local.
   function lerData(valor, modo) {

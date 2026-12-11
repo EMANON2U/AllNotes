@@ -133,7 +133,7 @@
           <ul class="lx-lista">${g.itens.map(x => linha(g, x, st)).join('')}</ul></section>`).join('')
       : `<div class="lx-vazio"><p class="lx-vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p>${esc(t('Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.', { n: PRAZO_DIAS }))}</p></div>`;
 
-    const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+    const foco = App.u.chaveFoco(raiz);
     raiz.innerHTML = `
       <div class="cabeca">
         <div class="cabeca-txt">
@@ -143,12 +143,11 @@
         <div class="cabeca-ctl">${esvaziar}</div>
       </div>
       ${barra}${corpo}`;
-    if (foco) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+    App.u.focarChave(raiz, foco);
   }
 
   function focar(chave) {
-    const alvo = chave && atual.raiz.querySelector(`[data-foco="${CSS.escape(chave)}"]`);
-    if (alvo) alvo.focus();
+    App.u.focarChave(atual.raiz, chave);
   }
 
   function clicar(ev) {

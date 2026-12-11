@@ -203,7 +203,7 @@
         App.corCampo.ligar(dlg);
         App.seletorIcone.ligar(dlg);
         f.nome.addEventListener('input', () => f.nome.setCustomValidity(''));
-        if (!cat && !matchMedia('(max-width: 720px)').matches) f.nome.focus(); // sem teclado automático no celular
+        if (!cat && !App.u.movel()) f.nome.focus(); // sem teclado automático no celular
       },
       aoSalvar(f) {
         const novo = f.nome.value.trim();

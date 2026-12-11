@@ -209,6 +209,8 @@
     // o dado salvo não muda e nomes dados pelo usuário ficam como estão.
     // Valor guardado que serve de chave de tabela: só vale chave própria do objeto ('toString', '__proto__' etc. não).
     tem: (obj, k) => typeof k === 'string' && Object.hasOwn(obj, k),
+    chaveFoco: raiz => { const a = document.activeElement; return a && raiz.contains(a) ? a.dataset.foco : null; },
+    focarChave: (raiz, chave, opc) => { const a = chave ? raiz.querySelector(`[data-foco="${CSS.escape(chave)}"]`) : null; if (a) a.focus(opc); return a; },
     travasLimpas: v => travasLimpas(v),
     nomeJanela: j => { const f = fixaDe(j.id); return f && j.nome === f.nome ? App.t(j.nome) : j.nome; },
     nomeColuna: (j, c) => u.tem(NOMES_COLUNAS, j.id) && u.tem(NOMES_COLUNAS[j.id], c.id) && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,

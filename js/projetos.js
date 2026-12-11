@@ -32,7 +32,7 @@
     const lista = buscados.filter(p => !fil || p.coluna === fil)
       .sort((a, b) => ordem(a.coluna) - ordem(b.coluna) || (b.atualizadoEm || '').localeCompare(a.atualizadoEm || ''));
     const emAndamento = App.projetos.andamento().length;
-    const foco = document.activeElement && raiz.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+    const foco = App.u.chaveFoco(raiz);
     raiz.innerHTML = `
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
@@ -60,7 +60,7 @@
         <button type="button" class="cartao-projeto novo" data-acao="novo">${icone('plus')}<span>${T('Novo projeto')}</span></button>
       </div>` : `<div class="vazio"><p class="vazio-tit">${T('Crie o primeiro projeto para acompanhar as etapas.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Novo projeto')}</button></div>`}
       ${!lista.length && todos.length ? `<div class="vazio"><p class="vazio-tit">${T('Nenhum projeto nesta seleção.')}</p></div>` : ''}`;
-    if (foco != null) { const alvo = raiz.querySelector(`[data-foco="${CSS.escape(foco)}"]`); if (alvo) alvo.focus(); }
+    App.u.focarChave(raiz, foco);
   }
 
   // ---------- Detalhe ----------

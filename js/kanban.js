@@ -266,7 +266,7 @@
     const esq = quadro0 ? quadro0.scrollLeft : 0;
     const topos = {};
     conteudo.querySelectorAll('.kb-lista').forEach(l => { topos[l.dataset.col] = l.scrollTop; });
-    const foco = document.activeElement && conteudo.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
+    const foco = App.u.chaveFoco(conteudo);
     // Nome de coluna em edição: o texto digitado, o foco e a seleção sobrevivem a um redesenho de fora (sincronização, lembrete).
     const campo0 = conteudo.querySelector('.kb-renome');
     const digitado = campo0 ? { col: campo0.dataset.col, valor: campo0.value, ini: campo0.selectionStart, fim: campo0.selectionEnd, focado: document.activeElement === campo0 } : null;

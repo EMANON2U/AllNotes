@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { esc, icone, cv, hoje, T, alfa } = App.u;
-  const movel = () => matchMedia('(max-width: 720px)').matches;
+  const movel = App.u.movel;
 
   // Folha genérica: Cancelar · título · Salvar. `titulo` e `salvar` chegam já traduzidos. aoSalvar(form) devolve false para manter aberta.
   App.folha = function (opc) {
