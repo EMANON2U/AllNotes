@@ -14,7 +14,7 @@
 .meta > span + span::before { content: "·"; }
 .acoes { display: flex; flex-wrap: wrap; }
 .grade-projetos { display: grid; }
-@media (max-width: 720px) { .grade-projetos { padding-bottom: 8px; } }
+@media (max-width: 720px) { .grade-projetos { padding-bottom: var(--esp-2); } }
 .cartao-projeto { display: flex; flex-direction: column; min-width: 0; }
 .progresso { display: flex; align-items: center; font-variant-numeric: tabular-nums; }
 .progresso .barra { grid-column: auto; flex: 1; --c: var(--acento); }
@@ -75,7 +75,7 @@
 
 .visao-lista ul.linhas { list-style: none; margin: 0 -16px; padding: 0; overflow: visible; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .visao-lista .tarefa {
-  position: relative; display: flex; align-items: flex-start; min-height: 52px; padding: 0 16px; border-radius: var(--raio-s);
+  position: relative; display: flex; align-items: flex-start; min-height: 52px; padding: 0 var(--esp-4); border-radius: var(--raio-s);
   transition: background-color var(--dur-hover) var(--ease);
 }
 .visao-lista .tarefa::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--linha); pointer-events: none; transition: opacity var(--dur-hover) var(--ease); }

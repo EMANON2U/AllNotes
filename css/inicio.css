@@ -51,7 +51,7 @@
   transition: height var(--dur) var(--ease);
 }
 @media (min-width: 1024px) { .ini-grade { --gap: var(--esp-5); } }
-.ini-vazio-geral { margin: 0; padding: 48px 16px; text-align: center; color: var(--fg2); }
+.ini-vazio-geral { margin: 0; padding: 48px var(--esp-4); text-align: center; color: var(--fg2); }
 .ini-w {
   position: absolute; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-4); padding: var(--esp-5);
   left: calc(var(--gx) / 48 * 100% + var(--gap) / 2); top: calc(var(--gy) * 8px + var(--gap) / 2);
@@ -67,7 +67,7 @@
 .ini-w.saindo { opacity: 0; transform: scale(.98); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); pointer-events: none; }
 .ini-w.arrastando { z-index: 30; transition: none; opacity: .97; box-shadow: 0 0 0 1px var(--acento), var(--sombra-m); }
 .ini-w.redimensionando { z-index: 30; transition: opacity var(--dur) var(--ease); box-shadow: 0 0 0 1px var(--acento), var(--sombra-m); }
-.ini-w-cab { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.ini-w-cab { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); }
 .ini-w-cab h2 { margin: 0; font-size: var(--t-xl); line-height: 24px; font-weight: 500; letter-spacing: var(--trk-texto); }
 .ini-w-acoes { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--t-m); min-width: 0; }
 /* o corpo rola por dentro quando o conteúdo não cabe; o respiro evita cortar o anel de foco */
@@ -89,7 +89,7 @@
 
 /* controles do widget: flutuam no canto; só existem no modo Personalizar (o JS não os desenha fora dele) */
 .ini-ctl {
-  position: absolute; z-index: 8; top: -14px; right: 12px; display: flex; align-items: center; gap: 8px; padding: 4px;
+  position: absolute; z-index: 8; top: -14px; right: 12px; display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-1);
   border-radius: 999px; border: 1px solid var(--linha);
   background: var(--menu); box-shadow: var(--sombra-m);
 }
@@ -208,7 +208,7 @@
   .ini-row-t { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
 }
 @container ini (max-width: 16rem) {
-  .ini-w-acoes { gap: 4px; }
+  .ini-w-acoes { gap: var(--esp-1); }
   .ini-dia .s { display: none; }
   .ini-tira { gap: 0; }
 }
