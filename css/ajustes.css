@@ -42,7 +42,7 @@ label.aj-linha { cursor: pointer; }
   background: var(--card2); color: var(--fg); font-size: var(--t-m); text-align: right; outline: 0;
   transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
-.aj-select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 32px; text-align-last: right; background-image: linear-gradient(45deg, transparent 50%, var(--fg2) 50%), linear-gradient(135deg, var(--fg2) 50%, transparent 50%); background-position: right 17px center, right 12px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.aj-select { appearance: none; -webkit-appearance: none; cursor: pointer; width: 176px; padding-right: 32px; text-align-last: right; background-image: linear-gradient(45deg, transparent 50%, var(--fg2) 50%), linear-gradient(135deg, var(--fg2) 50%, transparent 50%); background-position: right 17px center, right 12px center; background-size: 5px 5px; background-repeat: no-repeat; }
 .aj-texto { min-width: 200px; }
 .aj-texto.aj-hora { min-width: 120px; }
 .aj-select:focus-visible, .aj-texto:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
@@ -97,7 +97,6 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 2px 8px; border-rad
 .aj-cat-acoes .botao-icone { width: 36px; height: 36px; border-color: transparent; background: none; }
 @media (hover: hover) { .aj-cat-acoes .botao-icone:hover { background: var(--card-hover); } }
 .aj-cat-acoes .botao-icone[disabled] { opacity: .35; cursor: default; }
-.aj-cat-acoes .botao-icone.perigo { color: var(--erro); }
 .aj-cat-confirma { border-top: 1px solid var(--linha); margin: 0; }
 .ajustes > .aj-paineis .aj-grupo > .ct-confirma { margin-top: var(--esp-4); }
 
@@ -156,6 +155,5 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 2px 8px; border-rad
 @media (hover: hover) { .ajustes .botao:hover { background: var(--card-hover); } }
 .ajustes .botao.perigo { color: var(--erro); }
 @media (max-width: 720px) { .ajustes .botao { height: 44px; } }
-.aj-select { width: 176px; }
 .aj-cat-acoes .botao-icone.perigo { color: var(--fg2); }
 @media (hover: hover) { .aj-cat-acoes .botao-icone.perigo:hover { color: var(--erro); } }

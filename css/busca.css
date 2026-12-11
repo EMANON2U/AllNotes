@@ -1,9 +1,8 @@
 .busca-escopo {
   flex: none; max-width: 112px; height: 28px; padding: 0 var(--esp-2); border: 0; border-left: 1px solid var(--linha); border-radius: 0; outline: 0;
-  font: inherit; font-size: var(--t-s); color: var(--fg2); background: none; cursor: pointer; text-overflow: ellipsis;
+  font: inherit; font-size: var(--t-s); color: var(--fg2); background: none; cursor: pointer; text-overflow: ellipsis; order: 2;
 }
 .busca input { order: 1; }
-.busca-escopo { order: 2; }
 .busca-escopo option { background: var(--card-solido); color: var(--fg); }
 @media (hover: hover) { .busca-escopo:hover { color: var(--fg); } }
 .busca-escopo:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }

@@ -74,8 +74,6 @@
 
 @media (max-width: 1023px) {
   .gs-cols, .gs-linha { grid-template-columns: minmax(0, 1fr) 128px 96px 148px; }
-}
-@media (max-width: 1023px) {
   .visao-gastos .cabeca { margin-bottom: var(--esp-5); }
   .gs-resumo { padding-bottom: var(--esp-5); margin-bottom: var(--esp-5); }
   .gs-tot { grid-template-columns: minmax(0, 1fr); }
