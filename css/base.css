@@ -14,6 +14,12 @@
   --blue: #5b7fa3; --indigo: #6c76a0; --purple: #8a6f9c; --pink: #b5707f; --red: #b5605a; --orange: #b9804a;
   --yellow: #a38a3d; --green: #5f8f6f; --teal: #4f8f8c; --gray: #8a8a85; --graphite: #55534e;
   --furta: var(--acento); --sobre-furta: var(--sobre-acento);
+  --cip-fundo: #10221c; --cip-fg: #edf2ef; --cip-fg2: #b3c6bd; --cip-fg3: #93aa9f; --cip-contorno: #6f8a7f;
+  --cip-linha: rgba(237, 242, 239, .12); --cip-campo: rgba(237, 242, 239, .06); --cip-campo-hover: rgba(237, 242, 239, .1);
+  --cip-traco: #a9d6c4; --cip-arco: #2d5a4c; --cip-erro: #f4a29c; --cip-papel: #f2eee5; --cip-tinta: #1d1b18; --cip-tinta2: #57524a;
+  --cip-acento: #8cc7b1; --cip-sobre-acento: #0f1a16; --cip-acento-suave: rgba(140, 199, 177, .16); --cip-selecao: rgba(140, 199, 177, .3);
+  --cip-sombra: 0 16px 40px rgba(0, 0, 0, .28);
+  --dur-cena: .52s; --dur-abrir: .9s;
   --anel-foco: 0 0 0 2px var(--bg), 0 0 0 4px var(--acento);
   --raio-xs: 6px; --raio-s: 10px; --raio-m: 14px; --raio-l: 20px;
   --raio: var(--raio-m); --raio-in: var(--raio-s);

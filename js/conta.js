@@ -31,8 +31,95 @@
     try { return JSON.parse(atob(k.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role'; } catch (err) { return false; }
   }
 
-  function tela(html) {
+  const CIFRA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  const glifo = () => CIFRA[Math.floor(Math.random() * CIFRA.length)];
+  const CADEADO = `<svg class="ct-cadeado" viewBox="0 0 64 80" focusable="false">
+    <path class="ct-arco" pathLength="1" d="M21 40V25a11 11 0 0 1 22 0v15"/>
+    <path class="ct-cad-fundo" d="M17 36h30a7 7 0 0 1 7 7v22a7 7 0 0 1-7 7H17a7 7 0 0 1-7-7V43a7 7 0 0 1 7-7z"/>
+    <path pathLength="1" d="M17 36h30a7 7 0 0 1 7 7v22a7 7 0 0 1-7 7H17a7 7 0 0 1-7-7V43a7 7 0 0 1 7-7z"/>
+    <path pathLength="1" d="M32 47.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7M32 54.5v6"/></svg>`;
+  let cena = null, corAntes = null;
+
+  function pararCena() {
+    if (cena) cena.parar();
+    cena = null;
+  }
+
+  function corDaBarra(cipreste) {
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (!m) return;
+    if (cipreste) {
+      if (corAntes === null) corAntes = m.getAttribute('content');
+      m.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--cip-fundo').trim() || corAntes);
+    } else if (corAntes !== null) {
+      m.setAttribute('content', corAntes);
+      corAntes = null;
+    }
+  }
+
+  function htmlCena(estado) {
+    const hoje = new Intl.DateTimeFormat(App.u.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
+    const titulo = hoje.charAt(0).toLocaleUpperCase(App.u.locale) + hoje.slice(1);
+    const itens = ['Pagar a conta de luz até sexta', 'Ligar para a contadora às 15h', 'Senha do Wi-Fi da casa da praia'];
+    return `<div class="ct-cena" data-cena="${estado === 'aberto' ? 'aberto' : 'legivel'}"${estado === 'aberto' ? '' : ' data-entrada'} aria-hidden="true">
+      <div class="ct-nota"><p class="ct-nota-tit"><span data-cifra>${App.u.esc(titulo)}</span></p>
+        <ul class="ct-nota-lista">${itens.map(x => `<li><span data-cifra>${T(x)}</span></li>`).join('')}</ul>${CADEADO}</div></div>`;
+  }
+
+  function ligarCena(t) {
+    const el = t.querySelector('.ct-cena');
+    if (!el) return;
+    const spans = [...el.querySelectorAll('[data-cifra]')];
+    const claro = spans.map(s => Array.from(s.textContent));
+    const cifrado = claro.map(cs => cs.map((_, j) => (j < Math.ceil(cs.length * .8) ? glifo() : '')));
+    const reduz = App.u.reduzMovimento();
+    let raf = 0, timers = [], atual = claro.map(cs => cs.slice());
+    const mostrar = () => spans.forEach((s, i) => { s.textContent = atual[i].join(''); });
+    const escrever = alvo => { atual = alvo.map(cs => cs.slice()); mostrar(); };
+    const animar = (alvo, dur, fim) => {
+      cancelAnimationFrame(raf);
+      const de = atual.map(cs => cs.slice());
+      const planos = alvo.map(cs => cs.map((_, j) => {
+        const ini = (j / Math.max(1, cs.length)) * dur * .55 + Math.random() * dur * .3;
+        return [ini, ini + dur * .15];
+      }));
+      const t0 = performance.now();
+      let ultimo = -Infinity;
+      const passo = agora => {
+        const dt = agora - t0;
+        if (dt >= dur) { escrever(alvo); if (fim) fim(); return; }
+        if (agora - ultimo >= 45) {
+          ultimo = agora;
+          atual = alvo.map((cs, i) => cs.map((c, j) => {
+            const [ini, fimC] = planos[i][j], antes = de[i][j];
+            if (antes === c || dt >= fimC) return c;
+            return dt < ini ? antes : glifo();
+          }));
+          mostrar();
+        }
+        raf = requestAnimationFrame(passo);
+      };
+      raf = requestAnimationFrame(passo);
+    };
+    const parar = () => { cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; };
+    const abrir = () => {
+      if (el.dataset.cena === 'aberto') return;
+      parar();
+      el.dataset.cena = 'aberto';
+      if (reduz) escrever(claro);
+      else timers.push(setTimeout(() => animar(claro, 900), 250));
+    };
+    if (el.dataset.cena === 'legivel') {
+      if (reduz) { el.removeAttribute('data-entrada'); escrever(cifrado); el.dataset.cena = 'trancado'; }
+      else timers.push(setTimeout(() => { el.dataset.cena = 'cifrando'; animar(cifrado, 1000, () => { el.dataset.cena = 'trancado'; }); }, 700));
+    }
+    cena = { parar, abrir };
+  }
+
+  function tela(html, opc) {
     clearInterval(timerReenvio);
+    pararCena();
+    const comCena = !!(opc && opc.cena);
     let t = document.getElementById('contaTela');
     if (!t) {
       t = document.createElement('div');
@@ -41,9 +128,14 @@
       document.body.append(t);
     }
     document.body.classList.add('ct-bloqueado');
-    t.innerHTML = `<main class="ct-cartao">
-      <div class="ct-marca"><span class="ct-logo" aria-hidden="true"></span><span>${T('AllNotes')}</span></div>
-      ${html}</main>`;
+    t.classList.toggle('ct-cipreste', comCena);
+    corDaBarra(comCena);
+    const marca = `<div class="ct-marca"><span class="ct-logo" aria-hidden="true"></span><span>${T('AllNotes')}</span></div>`;
+    t.innerHTML = comCena
+      ? `<main class="ct-cartao ct-login"><div class="ct-topo">${marca}<span class="ct-beta">${T('Beta por convite')}</span></div>
+        ${htmlCena(opc.cena)}<div class="ct-lado">${html}</div></main>`
+      : `<main class="ct-cartao">${marca}${html}</main>`;
+    if (comCena) ligarCena(t);
     return t;
   }
   const telaErro = texto => { tela(`<h1>${T('Não foi possível abrir')}</h1><p class="ct-texto" role="alert">${T(texto)}</p>`); };
@@ -51,6 +143,8 @@
 
   function fecharTela() {
     clearInterval(timerReenvio);
+    pararCena();
+    corDaBarra(false);
     const t = document.getElementById('contaTela');
     if (t) t.remove();
     document.body.classList.remove('ct-bloqueado');
@@ -63,19 +157,20 @@
       .replace('{privacidade}', link('privacidade.html', 'Política de Privacidade'));
   }
 
-  function mostrarLogin(aviso) {
+  function mostrarLogin(aviso, aberto) {
     const t = tela(`<h1>${T('Entrar')}</h1>
-      <p class="ct-texto">${T('O acesso é só por convite. Use o e-mail que recebeu o convite: enviamos um link para ele, sem senha.')}</p>
       <form class="ct-form" novalidate>
         <label class="ct-campo">${T('E-mail')}
-          <input type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${T('voce@exemplo.com')}"></label>
+          <input type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${T('voce@exemplo.com')}" aria-describedby="ctDica"></label>
+        <p class="ct-dica" id="ctDica">${T('Use o e-mail do convite. Enviamos um link de acesso, sem senha.')}</p>
         <label class="ct-aceite"><input type="checkbox" name="aceite" required><span>${textoAceite()}</span></label>
         <p class="ct-msg" role="alert" data-msg>${aviso ? T(aviso) : ''}</p>
         <button type="submit" class="ct-primario">${T('Enviar link de acesso')}</button>
         ${App.CONFIG.entrarComGoogle === true ? `<button type="button" class="ct-google" data-google>${T('Entrar com Google')}</button>` : ''}
-      </form>`);
+      </form>`, { cena: aberto ? 'aberto' : 'entrada' });
     const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
-    f.email.focus();
+    f.addEventListener('focusin', () => { if (cena) cena.abrir(); });
+    if (aberto) f.email.focus();
     if (t.querySelector('[data-google]')) t.querySelector('[data-google]').addEventListener('click', async () => {
       if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
       gravar(CHAVE_ACEITE, JSON.stringify({ em: new Date().toISOString(), versao: VERSAO_TERMOS }));
@@ -122,7 +217,7 @@
         <button type="button" class="botao" data-reenviar disabled></button>
         <button type="button" class="link" data-outro>${T('Usar outro e-mail')}</button>
       </div>
-      <p class="ct-msg" role="alert" data-msg></p>`);
+      <p class="ct-msg" role="alert" data-msg></p>`, { cena: 'aberto' });
     t.querySelector('h1').focus();
     const b = t.querySelector('[data-reenviar]'), msg = t.querySelector('[data-msg]');
     let resta = ESPERA_REENVIO;
@@ -141,7 +236,7 @@
       msg.textContent = falha ? App.t(falha) : App.t('Link reenviado.');
       contar();
     });
-    t.querySelector('[data-outro]').addEventListener('click', () => mostrarLogin());
+    t.querySelector('[data-outro]').addEventListener('click', () => mostrarLogin(null, true));
   }
 
   function lerRetorno() {

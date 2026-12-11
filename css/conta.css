@@ -11,6 +11,49 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .ct-cartao h1 { margin: 0 0 var(--esp-2); font-size: var(--t-4xl); line-height: 32px; font-weight: 500; letter-spacing: var(--trk-titulo); text-wrap: balance; outline: 0; }
 .ct-texto { margin: 0; color: var(--fg2); font-size: var(--t-l); line-height: 22px; overflow-wrap: anywhere; }
 .ct-carregando { text-align: center; }
+
+.ct-tela.ct-cipreste {
+  --bg: var(--cip-fundo); --fg: var(--cip-fg); --fg2: var(--cip-fg2); --fg3: var(--cip-fg3);
+  --linha: var(--cip-linha); --contorno: var(--cip-contorno);
+  --card: var(--cip-campo); --card2: var(--cip-campo); --card-hover: var(--cip-campo-hover);
+  --acento: var(--cip-acento); --acento-texto: var(--cip-acento); --sobre-acento: var(--cip-sobre-acento); --acento-suave: var(--cip-acento-suave);
+  --erro: var(--cip-erro); --selecao: var(--cip-selecao);
+  --anel-foco: 0 0 0 2px var(--cip-fundo), 0 0 0 4px var(--cip-acento);
+  background: var(--cip-fundo); color: var(--cip-fg); color-scheme: dark;
+}
+.ct-cipreste ::selection { background: var(--cip-selecao); }
+.ct-cipreste .ct-campo input:focus-visible { box-shadow: var(--anel-foco); }
+.ct-login {
+  max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); grid-template-areas: "cena topo" "cena lado";
+  column-gap: 96px; align-items: start; align-content: center;
+}
+.ct-topo { grid-area: topo; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin-bottom: 48px; }
+.ct-login .ct-marca { margin: 0; }
+.ct-beta { padding: var(--esp-1) var(--esp-2); border: 1px solid var(--cip-contorno); border-radius: var(--raio-xs); color: var(--fg2); font-size: var(--t-xs); line-height: 16px; white-space: nowrap; }
+.ct-lado { grid-area: lado; min-width: 0; }
+.ct-dica { margin: calc(var(--esp-2) * -1) 0 0; color: var(--fg2); font-size: var(--t-s); line-height: 20px; text-wrap: pretty; }
+
+.ct-cena { --cad-h: 152px; grid-area: cena; align-self: center; justify-self: center; width: 100%; max-width: 420px; padding-bottom: calc(var(--cad-h) * .55); }
+.ct-nota {
+  position: relative; padding: var(--esp-6) var(--esp-6) calc(var(--cad-h) * .45 + var(--esp-5)); border-radius: var(--raio-m); background: var(--cip-papel); color: var(--cip-tinta); box-shadow: var(--cip-sombra);
+  transition: color var(--dur-cena) var(--ease);
+}
+.ct-cena[data-entrada] .ct-nota { animation: ct-entra var(--dur-folha) var(--ease) both; }
+@keyframes ct-entra { from { opacity: 0; transform: translateY(8px); } }
+.ct-nota-tit { margin: 0 0 var(--esp-4); font-size: var(--t-2xl); line-height: 28px; font-weight: 500; letter-spacing: var(--trk-titulo); }
+.ct-nota-lista { display: grid; gap: var(--esp-2); margin: 0; padding: 0; list-style: none; font-size: var(--t-l); line-height: 24px; }
+.ct-nota-lista li { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; }
+.ct-nota-lista li::before { content: ""; flex: none; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; opacity: .55; }
+.ct-nota [data-cifra] { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ct-cena:is([data-cena="cifrando"], [data-cena="trancado"]) .ct-nota { color: var(--cip-tinta2); }
+
+.ct-cadeado { position: absolute; left: 50%; top: calc(100% - var(--cad-h) * .45); width: calc(var(--cad-h) * .8); height: var(--cad-h); overflow: visible; transform: translateX(-50%); }
+.ct-cadeado path { fill: none; stroke: var(--cip-traco); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--dur-cena) var(--ease); }
+.ct-cadeado .ct-cad-fundo { fill: var(--cip-fundo); stroke: none; opacity: 0; transition: opacity var(--dur-cena) var(--ease); }
+.ct-cadeado .ct-arco { stroke: var(--cip-arco); transform: translateY(-9px); transition: stroke-dashoffset var(--dur-cena) var(--ease), transform var(--dur-abrir) var(--ease); }
+.ct-cena:is([data-cena="trancado"], [data-cena="aberto"]) .ct-cadeado path { stroke-dashoffset: 0; }
+.ct-cena:is([data-cena="trancado"], [data-cena="aberto"]) .ct-cadeado .ct-cad-fundo { opacity: 1; }
+.ct-cena[data-cena="trancado"] .ct-cadeado .ct-arco { transform: none; transition: stroke-dashoffset var(--dur-cena) var(--ease), transform var(--dur) var(--ease) var(--dur-cena); }
 .ct-form { display: flex; flex-direction: column; gap: var(--esp-4); margin-top: var(--esp-5); }
 .ct-campo { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-m); font-weight: 500; }
 .ct-campo input {
@@ -58,6 +101,12 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 
 @media (max-width: 720px) {
   .ct-marca { margin-bottom: var(--esp-6); }
+  .ct-login { max-width: 400px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "topo" "cena" "lado"; }
+  .ct-topo { margin-bottom: var(--esp-5); }
+  .ct-cena { --cad-h: 88px; max-width: none; margin-bottom: var(--esp-4); }
+  .ct-nota { padding: var(--esp-5) var(--esp-5) calc(var(--cad-h) * .45 + var(--esp-3)); }
+  .ct-nota-tit { margin-bottom: var(--esp-3); font-size: var(--t-xl); line-height: 24px; }
+  .ct-nota-lista { gap: var(--esp-1); font-size: var(--t-m); line-height: 20px; }
   .ct-primario, .ct-google { width: 100%; }
   .ct-acoes .ct-primario { width: auto; flex: 1; }
 }

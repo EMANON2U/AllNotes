@@ -15,7 +15,6 @@
     'Cantos': 'Corners', 'Densidade': 'Density', 'Compacta': 'Compact', 'Ampla': 'Roomy', 'Padrão': 'Default',
     'Fonte': 'Font', 'Padrão (Geist)': 'Default (Geist)', 'Serifada': 'Serif', 'Monoespaçada': 'Monospace', 'Arredondada': 'Rounded', 'Humanista': 'Humanist',
     'Restaurar padrão': 'Restore defaults', 'Aparência restaurada': 'Appearance restored',
-    'O acesso é só por convite. Use o e-mail que recebeu o convite: enviamos um link para ele, sem senha.': 'Access is by invitation only. Use the email that received the invitation: we send a link to it, no password.',
     'Digite um e-mail válido, como nome@exemplo.com.': 'Type a valid email, like name@example.com.',
     'Sincronização': 'Sync', 'Baixa um arquivo com tudo, inclusive o Vault cifrado.': 'Downloads a file with everything, including the encrypted Vault.',
     'Seus dados continuam na conta.': 'Your data stays in the account.', 'Apaga a conta e todos os dados dela, em todos os aparelhos.': 'Deletes the account and all its data, on every device.',
