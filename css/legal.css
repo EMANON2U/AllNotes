@@ -1,5 +1,4 @@
 @font-face { font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('../fonts/Geist-Variable.woff2') format('woff2'); }
-/* Páginas legais (privacidade.html, termos.html): CSS simples e independente do app. Claro e escuro por prefers-color-scheme. */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {

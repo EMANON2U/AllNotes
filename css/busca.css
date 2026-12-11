@@ -7,7 +7,6 @@
 @media (hover: hover) { .busca-escopo:hover { color: var(--fg); } }
 .busca-escopo:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
 
-/* Celular: a busca aberta toma a navbar inteira, no lugar da marca, e o texto tem 16px para o iOS não dar zoom */
 @media (max-width: 720px) {
   .busca-escopo { font-size: 16px; }
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .marca-nav { display: none; }

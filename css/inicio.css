@@ -1,4 +1,3 @@
-/* Início: data em destaque e widgets em cartões de linha fina. */
 .visao-inicio { width: 100%; max-width: none; font-family: inherit; }
 .visao-inicio.arrastando-ativo { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 
@@ -42,9 +41,6 @@
 .ini-menu-i b { font-weight: 500; font-size: var(--t-l); line-height: 22px; }
 .ini-menu-i small { font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
 
-/* ---------- Grade e widget ---------- */
-/* Grade fina: 48 colunas fluidas × linhas de 8px. Cada widget guarda x, y, w, h em unidades (--gx, --gy, --gw, --gh).
-   A folga entre cartões (--gap) sai de dentro de cada célula; a grade a compensa com margem negativa. */
 .ini-grade {
   --gap: var(--esp-4); --linhas: 0;
   position: relative; height: calc(var(--linhas) * 8px); margin: calc(var(--gap) / -2);
@@ -70,10 +66,8 @@
 .ini-w-cab { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); }
 .ini-w-cab h2 { margin: 0; font-size: var(--t-xl); line-height: 24px; font-weight: 500; letter-spacing: var(--trk-texto); }
 .ini-w-acoes { display: flex; align-items: center; gap: var(--esp-2); font-size: var(--t-m); min-width: 0; }
-/* o corpo rola por dentro quando o conteúdo não cabe; o respiro evita cortar o anel de foco */
 .ini-w-corpo { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; min-height: 0; flex: 1; overflow: auto; padding: 3px; margin: -3px; overscroll-behavior: contain; scrollbar-width: thin; }
 
-/* alinhamento: espaço de destino ao mover e linhas-guia de acento ao encaixar */
 .ini-fantasma {
   position: absolute; z-index: 1; pointer-events: none; box-sizing: border-box;
   left: calc(var(--gx) / 48 * 100% + var(--gap) / 2); top: calc(var(--gy) * 8px + var(--gap) / 2);
@@ -87,7 +81,6 @@
 .ini-guia.h { height: 1px; }
 .ini-vazio { margin: 0; padding: var(--esp-5) 0; text-align: center; color: var(--fg2); }
 
-/* controles do widget: flutuam no canto; só existem no modo Personalizar (o JS não os desenha fora dele) */
 .ini-ctl {
   position: absolute; z-index: 8; top: -14px; right: 12px; display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-1);
   border-radius: 999px; border: 1px solid var(--linha);
@@ -102,7 +95,6 @@
 .ini-alca svg { width: 20px; height: 20px; }
 .ini-rm svg { width: 16px; height: 16px; }
 
-/* alças de redimensionar: 4 bordas e 4 cantos; só existem no modo Personalizar */
 .ini-redim {
   position: absolute; z-index: 7; padding: 0; border: 0; background: none; touch-action: none;
 }
@@ -132,12 +124,10 @@
 .ini-redim:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; border-radius: 8px; }
 .visao-inicio.arrastando-ativo .ini-redim, .visao-inicio.arrastando-ativo .ini-alca { cursor: inherit; }
 
-/* ---------- Data e hora ---------- */
 .ini-relogio { display: flex; flex-direction: column; justify-content: center; gap: var(--esp-2); height: 100%; }
 .ini-hora { font-size: clamp(28px, min(14cqi, 24cqh), 40px); line-height: 1.1; font-weight: 400; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ini-data { color: var(--fg3); font-size: clamp(12px, 4.4cqi, 14px); }
 
-/* ---------- Semana ---------- */
 .ini-faixa { font-size: var(--t-s); color: var(--fg3); font-variant-numeric: tabular-nums; }
 .ini-w-acoes .botao-icone { width: 32px; height: 32px; border-color: transparent; background: none; }
 @media (hover: hover) { .ini-w-acoes .botao-icone:hover { background: var(--card-hover); } }
@@ -178,7 +168,6 @@
 .ini-row.feita .t { color: var(--fg3); text-decoration: line-through; text-decoration-color: var(--contorno); }
 .ini-row .bang { color: var(--erro); font-weight: 500; }
 
-/* ---------- Estatísticas ---------- */
 .ini-est { display: flex; flex-direction: column; gap: var(--esp-3); }
 .ini-rot { margin: 0; font-size: var(--t-xl); line-height: 24px; color: var(--fg2); font-variant-numeric: tabular-nums; }
 .ini-rot .ini-num { color: var(--fg); font-weight: 500; }
@@ -190,7 +179,6 @@
 .ini-tile dd { margin: 0; font-size: var(--t-xl); font-weight: 500; font-variant-numeric: tabular-nums; }
 .ini-tile.atr dd { color: var(--erro); }
 
-/* ---------- Projetos em andamento ---------- */
 .ini-projs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); column-gap: var(--esp-5); }
 .ini-proj {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--esp-2) var(--esp-3); min-width: 0; min-height: 44px; padding: var(--esp-3) 0;
@@ -202,7 +190,6 @@
 .ini-proj .barra b { background: var(--acento); }
 @media (hover: hover) { .ini-proj:hover .nome { color: var(--acento-texto); } }
 
-/* container queries dos widgets */
 @container ini (max-width: 22rem) {
   .ini-faixa { display: none; }
   .ini-row-t { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
@@ -212,7 +199,6 @@
   .ini-dia .s { display: none; }
   .ini-tira { gap: 0; }
 }
-/* alturas: medidas na área de conteúdo do cartão (sem o respiro); abaixo disso o resto rola por dentro */
 @container ini (max-height: 18rem) {
   .ini-dia { padding: var(--esp-1) 0; }
   .ini-dia .c, .ini-dia-tit { display: none; }
@@ -230,7 +216,6 @@
   .ini-data { display: none; }
 }
 
-/* ---------- Animações ---------- */
 @keyframes ini-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes ini-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes ini-visto { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -239,7 +224,6 @@
   .visao-inicio *, .visao-inicio *::before, .visao-inicio *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---------- Celular (< 720px): ignora x/y e empilha em largura total, na ordem; o layout salvo não muda ---------- */
 @media (max-width: 720px) {
   .ini-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-3); height: auto; margin: 0; transition: none; }
   .ini-w[data-tam="cheio"] { grid-column: 1 / -1; }

@@ -1,4 +1,3 @@
-/* Notas em Markdown (App.md.html) e prévia do formulário. Cores só por tokens. */
 .notas.md, .md { white-space: normal; overflow-wrap: anywhere; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
@@ -27,14 +26,12 @@
 .md-video-btn svg { width: 26px; height: 26px; margin-left: 2px; }
 .md-video-link { display: block; margin-top: var(--esp-1); font-size: var(--t-xs); color: var(--fg2); overflow-wrap: anywhere; }
 
-/* Troca Editar / Prévia no formulário */
 .md-troca { display: flex; gap: 6px; padding: var(--esp-2) var(--esp-4) 0; }
 .md-troca .pilula { min-height: 36px; padding: 0 var(--esp-3); font-size: var(--t-s); border-radius: var(--raio-xs); }
 .md-troca .pilula.on { background: var(--card2); color: var(--fg); border-color: var(--contorno); font-weight: 500; }
 .md-previa { padding: var(--esp-3) var(--esp-4); min-height: 80px; }
 .md-previa-vazio { color: var(--fg2); margin: 0; }
 
-/* Widget de fotos */
 .ini-fotos { position: relative; flex: 1; min-height: 0; border-radius: var(--raio-m); overflow: hidden; background: var(--card2); }
 .ini-fotos img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s var(--ease); }
 .ini-fotos img.on { opacity: 1; }

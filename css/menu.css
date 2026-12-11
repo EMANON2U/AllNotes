@@ -1,4 +1,3 @@
-/* Menu de botão direito / toque longo (js/menu.js) e janela de atalhos (js/atalhos.js) */
 .menu-app {
   position: fixed; z-index: 90; min-width: 200px; max-width: min(320px, calc(100vw - 16px)); padding: 6px; display: flex; flex-direction: column; gap: 2px;
   border-radius: var(--raio-m); background: var(--menu); border: 1px solid var(--vidro-borda); box-shadow: var(--vidro-brilho), var(--sombra-l);
@@ -18,13 +17,11 @@
 .menu-app-sep { height: 1px; margin: var(--esp-1) 6px; background: var(--linha); }
 @media (pointer: coarse) { .menu-app-i { min-height: 46px; font-size: var(--t-l); } }
 
-/* Toque longo não abre o menu de imagem/texto do sistema nos itens que têm menu próprio */
 .tarefa, .kb-cartao, .cartao-projeto, .ini-w, .kb-col, .ini-row { -webkit-touch-callout: none; }
 @media (hover: none) {
   .tarefa, .kb-cartao, .cartao-projeto, .ini-w, .kb-col, .ini-row, .cal-dia, .cal-tar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 }
 
-/* Celular: o menu vira folha de ações no rodapé (js/menu.js põe o véu e a classe) */
 .menu-app-veu { display: none; }
 @media (max-width: 720px) {
   .menu-app-veu { display: block; position: fixed; inset: 0; z-index: 89; background: var(--folha-veu); }
@@ -37,7 +34,6 @@
 @keyframes menu-sobe { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .menu-app.menu-app-baixo { animation: none; } }
 
-/* Lista de atalhos (?) */
 dialog.atalhos {
   width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--vidro-borda); border-radius: var(--raio-l);
   background: var(--folha); color: var(--fg); box-shadow: var(--vidro-brilho), var(--sombra-l);
