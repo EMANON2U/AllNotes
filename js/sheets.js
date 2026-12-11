@@ -587,7 +587,7 @@
         let categoria = f.categoria.value;
         if (categoria === '__nova') categoria = f.novaLista.value.trim();
         const subcategoria = f.subcategoria.value.trim();
-        if (categoria) App.categorias.garantir(categoria, subcategoria);
+        if (categoria) categoria = App.categorias.garantir(categoria, subcategoria) || categoria;
         const freq = f.freq.value;
         const patch = {
           titulo: f.titulo.value.trim(), notas: f.notas.value.trim(),
