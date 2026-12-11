@@ -90,6 +90,12 @@ js/*.js               Uma tela ou recurso por arquivo (kanban, vault, sync, gcal
 js/vendor/            supabase-js, versão fixa
 supabase/             Esquema do banco e testes de segurança em SQL
 dados.exemplo.js      Dados fictícios de demonstração
+assets/, favicon.svg  Ícones do app (PNG) e favicon
+fonts/                Geist (OFL), servida pelo próprio site
+scripts/publicar.sh   Monta dist/, a pasta publicada
+iniciar.bat           Servidor local em 127.0.0.1:8080
+docs/                 PRD, sistema de design, convites, e-mails e imagens
+docs/auditoria/       Auditorias de código (limpeza, bugs, segurança, Vault) e de telas
 CONTRATO.md           Contrato entre os módulos: dados, API e regras de tela
 SEGURANCA.md          Modelo de ameaças e checklist de publicação
 LEGAL-PENDENCIAS.md   O que falta preencher nos termos e na privacidade

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Regras para quem for mexer neste projeto, pessoa ou agente de IA. Leia só o que a tarefa pede: o `docs/PRD.md` para saber o que o produto é, o `docs/DESIGN_SYSTEM.md` antes de qualquer tela, o `CONTRATO.md` antes de mexer em dados ou na API `App`, e o `SEGURANCA.md` antes de mexer em login, sincronização ou Vault.
+Regras para quem for mexer neste projeto, pessoa ou agente de IA. Leia só o que a tarefa pede: o `docs/PRD.md` para saber o que o produto é, o `docs/DESIGN_SYSTEM.md` antes de qualquer tela, o `CONTRATO.md` antes de mexer em dados ou na API `App`, e o `SEGURANCA.md` antes de mexer em login, sincronização ou Vault. As auditorias de código e de telas, com o que já foi achado e o que ficou pendente, estão em `docs/auditoria/`.
 
 ## Como trabalhar
 
