@@ -258,7 +258,7 @@
   }
 
   App.fotos = {
-    MAX, processar, carregar, adicionar, remover, liberar, mensagem, removerTodasDaConta,
+    MAX, carregar, adicionar, remover, liberar, mensagem, removerTodasDaConta,
     lista: () => itens.slice(),
     carregado: () => carregado,
     falha: () => falhou,

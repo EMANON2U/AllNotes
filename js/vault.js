@@ -847,6 +847,6 @@
   });
 
   // _inatividadeTeste: só para .alethe/extra-vault.mjs encurtar o tempo sem uso (ms; 0 volta ao valor de Ajustes). Não dá acesso a chave nem a texto.
-  App.vault = { MINUTOS, minutos, disponivel, aberto: () => !!chave, travar: () => travar(), _inatividadeTeste(ms) { limiteTeste = ms; if (chave) { ultimoUso = Date.now(); armar(); } },
+  App.vault = { MINUTOS, minutos, aberto: () => !!chave, travar: () => travar(), _inatividadeTeste(ms) { limiteTeste = ms; if (chave) { ultimoUso = Date.now(); armar(); } },
     _faltaTeste: () => (chave && !imediato() ? Math.max(0, ultimoUso + limite() - Date.now()) : null) };
 })();

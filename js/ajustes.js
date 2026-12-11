@@ -94,7 +94,6 @@
     const fonte = FONTES.find(f => f[0] === p.apFonte);
     if (fonte && fonte[2]) def('--fonte', fonte[2]);
   }
-  App.aparencia = { aplicar: aplicarAparencia, avisos: () => [], chaves: CHAVES_AP, meta: () => {} };
   aplicarAparencia();
   App.on('mudou', aplicarAparencia);
 

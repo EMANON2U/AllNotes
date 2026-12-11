@@ -198,13 +198,13 @@
   // Com conta o <head> não sabe qual chave ler: guarda só o tema, para a próxima abertura não piscar.
   const lembrarTema = t => { if (App.contaAtiva && App.registros.chave()) try { localStorage.setItem('organizador-tema', t); } catch (err) { /* ok */ } };
   let temaAplicado = App.contaAtiva ? null : App.estado.prefs.tema; // com conta, o tema do usuário entra no primeiro 'mudou'
-  if (!App.contaAtiva) { window.aplicarTema(temaAplicado); App.aparencia.meta(); }
+  if (!App.contaAtiva) window.aplicarTema(temaAplicado);
   App.on('mudou', () => { // Ajustes, importação de arquivo e sincronização
-    if (App.estado.prefs.tema !== temaAplicado) { window.aplicarTema(temaAplicado = App.estado.prefs.tema); App.aparencia.meta(); }
+    if (App.estado.prefs.tema !== temaAplicado) window.aplicarTema(temaAplicado = App.estado.prefs.tema);
     lembrarTema(temaAplicado);
   });
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (App.estado.prefs.tema === 'auto') { window.aplicarTema('auto'); App.aparencia.meta(); }
+    if (App.estado.prefs.tema === 'auto') window.aplicarTema('auto');
   });
 
   // A página Ajustes mora em js/ajustes.js (carrega antes deste arquivo).

@@ -19,7 +19,7 @@
     ['K', 'Alternar entre Lista e Kanban'],
     ['?', 'Mostrar a lista de atalhos']
   ];
-  App.atalhos = { lista: () => LISTA.map(x => x.slice()), abrirAjuda };
+  App.atalhos = { lista: () => LISTA.map(x => x.slice()) };
 
   let ajuda = null;
   function abrirAjuda() {

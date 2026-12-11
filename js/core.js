@@ -44,7 +44,7 @@
     ext: svg('<path d="M11 3.5h5.5V9M16.5 3.5 9 11"/><path d="M14 12v3a1.5 1.5 0 0 1-1.5 1.5h-7.5A1.5 1.5 0 0 1 3.5 15V7.5A1.5 1.5 0 0 1 5 6h3"/>'),
     cal: svg('<rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 2.5v3.5M13 2.5v3.5"/>'),
     clock: svg('<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.6 1.8"/>'),
-    lista: LISTA_SVG, list: LISTA_SVG,
+    lista: LISTA_SVG,
     kanban: svg('<rect x="3" y="3.5" width="4.2" height="13" rx="1.3"/><rect x="8" y="3.5" width="4.2" height="8" rx="1.3"/><rect x="13" y="3.5" width="4" height="10.5" rx="1.3"/>'),
     grade: svg('<rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.6"/>'),
     estrela: svg('<path d="m10 3 2.1 4.4 4.8.6-3.5 3.3.9 4.8L10 13.8 5.7 16.1l.9-4.8L3.1 8l4.8-.6z"/>'),
@@ -1172,7 +1172,6 @@
       it.excluidoEm = u.agora();
       toque(it);
       App.salvar();
-      App.emit('item:excluido', { item: it });
       if (opc.silencioso) return; // quem exclui em lote mostra um toast só
       const j = App.janela(it.janelaId);
       App.toast(App.t(j && j.id !== 'tarefas' ? 'Item excluído' : 'Tarefa excluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });

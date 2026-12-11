@@ -323,8 +323,6 @@
     });
   });
   App.corCampo = {
-    swatches,
-    maisSwatch,
     fechar: fecharPop,
     aberto: () => !!pop,
     escEm: 0,

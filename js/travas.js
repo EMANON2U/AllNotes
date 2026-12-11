@@ -134,5 +134,5 @@
     itens[(i + (ev.key === 'ArrowDown' ? 1 : itens.length - 1)) % itens.length].focus();
   }, true);
 
-  App.travas = { layout: escopo => ler('layout', escopo), cards: escopo => ler('cards', escopo), html, definir, escopo: escopoAtual, escopos, aplicaveis, nome: nomeDe };
+  App.travas = { layout: escopo => ler('layout', escopo), cards: escopo => ler('cards', escopo), html, definir, escopo: escopoAtual, escopos, nome: nomeDe };
 })();

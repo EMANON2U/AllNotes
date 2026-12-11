@@ -307,5 +307,5 @@
     });
   }
 
-  App.gcal = { ativo, conectar, desconectar, pendentes: () => fila.length, montarAjustes };
+  App.gcal = { montarAjustes };
 })();
