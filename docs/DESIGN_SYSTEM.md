@@ -12,7 +12,7 @@ Contraste citado abaixo é a razão calculada pela fórmula WCAG 2.x sobre o fun
 - **Mundo.** Papel e tinta, luz de mesa à noite. Define o tom dos neutros e o acento.
 - **Momentos.** Poucos lugares onde a tela ganha riqueza: a data grande do Início, o gráfico principal de Gastos e o marco de concluir uma tarefa. O resto fica quieto.
 - **Assinatura.** O círculo de concluir: ao marcar, o traço do visto se desenha em 180 ms. É o único detalhe próprio do produto e só aparece onde há tarefa.
-- **Login, a exceção.** A tela de entrar é a porta de um app só por convite e é a única com personalidade própria: fundo verde-cipreste escuro nos dois temas, um cartão de nota cujo texto vira cifra e tranca num cadeado de traço fino, que abre devagar quando a pessoa foca o formulário. Na tela, só a marca, "Beta por convite" e o formulário (com uma linha de ajuda sob o e-mail). O app por dentro não muda. Cores em `--cip-*` (`css/base.css`), todas AA sobre o verde.
+- **Login, a exceção.** A tela de entrar é a porta de um app só por convite e é a única imersiva: fundo verde-cipreste escuro nos dois temas, com uma arte viva em canvas que ocupa a maior parte da tela. Uma nuvem de letras de cifra (alfabeto base64) e pixels se junta num cadeado cuja base é um cartão de nota com texto cifrado; focar o formulário abre o arco e decifra a nota letra a letra; o link enviado reorganiza o cartão num envelope. Perto do ponteiro, as partículas se afastam um pouco, a arte faz um parallax leve e as letras decifradas voltam a embaralhar por um instante. Atrás de tudo, uma luz em pontilhado ordenado (dither), sem gradiente liso. No computador o formulário fica numa coluna à direita, sobre o fundo; no celular a arte fica em cima e o formulário é uma folha escura de cantos de 28 que sobe de baixo. Título grande em dois tons ("Entrar" claro, "no AllNotes" apagado), campo e botões em pílula de 52 (principal claro, secundário escuro), aceite dos termos pequeno mas sempre visível e obrigatório, "Beta por convite" discreto no topo. A vida da arte dura 5 s depois de cada mudança ou toque e para sozinha; com movimento reduzido ela fica parada em cada estado. O app por dentro não muda. Cores em `--cip-*` (`css/base.css`), todas AA sobre o verde e sobre a folha.
 - **Teste do template.** Trocando o nome por outro app de tarefas, a tela ainda serviria? Se sim, empurrar mais a direção no texto, no momento e na assinatura.
 
 ## 2. Cores
@@ -90,7 +90,7 @@ Proibido: gradiente de matiz para matiz, texto em gradiente, brilho colorido, so
 - **Raios:** campo e botão 10, cartão 14, painel e folha 20, etiqueta 6. Raio interno = raio externo menos o espaço entre os dois, nunca menos de 4.
 - **Movimento:** uma curva só, `cubic-bezier(0.22, 1, 0.36, 1)`. Passar o mouse e pressionar 140 ms; menus 200 ms; entrada de folha 320 ms. Entrada sobe de 8 px. Pressionar encolhe a 0,98.
 - Animar só `color`, `background-color`, `border-color`, `opacity` e `transform`. Nunca largura, altura, margem ou desfoque grande.
-- Nada se move em laço. Sem `hover` que escale cartão. Ações repetidas (filtrar, trocar de aba) quase sem animação.
+- Nada se move em laço (a arte do login para sozinha 5 s depois de cada mudança). Sem `hover` que escale cartão. Ações repetidas (filtrar, trocar de aba) quase sem animação.
 - `prefers-reduced-motion: reduce` desliga tudo, e nada fica escondido por causa disso.
 
 ## 6. Ícones
