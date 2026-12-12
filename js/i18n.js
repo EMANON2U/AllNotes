@@ -423,3 +423,7 @@ Object.assign(App.I18N.en, {
 Object.assign(App.I18N.en, {
   'Mais': 'More', 'Recarregar': 'Reload', 'Esta seção falhou: {msg}': 'This section failed: {msg}', 'Janela não encontrada': 'Window not found'
 });
+
+Object.assign(App.I18N.en, {
+  'Fechar aviso': 'Close notice'
+});

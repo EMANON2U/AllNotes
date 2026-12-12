@@ -1408,25 +1408,103 @@
   };
   App.restaurarExemplo = () => { if (!COM_CONTA) trocarEstado(deV2(globais())); };
 
-  let toastTimer;
+  const toasts = [];
+  const TOAST_MAX = 3;
+  const caixaToast = () => document.getElementById('toast');
+  const abrirCaixa = subir => {
+    const el = caixaToast();
+    if (!el || typeof el.showPopover !== 'function') return;
+    try {
+      const aberta = el.matches(':popover-open');
+      if (aberta && !subir) return;
+      if (aberta) el.hidePopover();
+      el.showPopover();
+    } catch (err) {}
+  };
+  App.toastAcima = () => { if (toasts.length) abrirCaixa(true); };
+  const tirarToast = (t, ja) => {
+    const i = toasts.indexOf(t);
+    if (i < 0) return;
+    toasts.splice(i, 1);
+    clearTimeout(t.timer);
+    const fim = () => {
+      t.el.remove();
+      const el = caixaToast();
+      if (el && !toasts.length) el.classList.remove('on');
+    };
+    if (ja || u.reduzMovimento()) { fim(); return; }
+    t.el.classList.add('sai');
+    t.el.addEventListener('animationend', fim, { once: true });
+    setTimeout(fim, 400);
+  };
+  const armarToast = (t, ms) => { clearTimeout(t.timer); t.fim = Date.now() + ms; t.timer = setTimeout(() => tirarToast(t), ms); };
+  const pausarToast = t => { if (!t.timer) return; clearTimeout(t.timer); t.timer = 0; t.resta = Math.max(0, t.fim - Date.now()); };
+  const seguirToast = t => { if (t.timer || !toasts.includes(t) || t.el.matches(':hover, :focus-within')) return; armarToast(t, Math.max(t.resta, 2000)); };
+  const usarAcaoToast = t => { tirarToast(t, true); t.acao.fn(); };
   App.toast = (msg, opc = {}) => {
-    const el = document.getElementById('toast');
-    if (!el) return;
-    el.textContent = '';
-    const t = document.createElement('span');
-    t.textContent = msg;
-    el.append(t);
-    if (opc.acao) {
+    const caixa = caixaToast();
+    if (!caixa) return;
+    const texto = String(msg);
+    const base = Math.min(10000, 2500 + texto.length * 60);
+    const ms = opc.acao ? Math.max(8000, opc.ms || base) : (opc.ms || base);
+    const ultimo = toasts[toasts.length - 1];
+    if (ultimo && !ultimo.acao && !opc.acao && ultimo.texto === texto) { armarToast(ultimo, ms); return; }
+    const el = document.createElement('div');
+    el.className = 'toast';
+    const span = document.createElement('span');
+    span.className = 'toast-txt';
+    span.textContent = texto;
+    el.append(span);
+    const t = { el, texto, acao: opc.acao || null, rota: location.hash, timer: 0, resta: 0, fim: 0 };
+    if (t.acao) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = opc.acao.rotulo;
-      b.addEventListener('click', () => { el.classList.remove('on'); clearTimeout(toastTimer); opc.acao.fn(); });
+      b.className = 'toast-acao';
+      b.dataset.toastAcao = '';
+      b.textContent = t.acao.rotulo;
+      b.addEventListener('click', () => usarAcaoToast(t));
       el.append(b);
     }
-    el.classList.add('on');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('on'), opc.ms || (opc.acao ? 6000 : 2200));
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'toast-x';
+    x.setAttribute('aria-label', App.t('Fechar aviso'));
+    x.title = App.t('Fechar aviso');
+    x.innerHTML = u.icone('x');
+    x.addEventListener('click', () => tirarToast(t));
+    el.append(x);
+    el.addEventListener('mouseenter', () => pausarToast(t));
+    el.addEventListener('focusin', () => pausarToast(t));
+    el.addEventListener('mouseleave', () => seguirToast(t));
+    el.addEventListener('focusout', () => setTimeout(() => seguirToast(t), 0));
+    toasts.push(t);
+    caixa.append(el);
+    caixa.classList.add('on');
+    while (toasts.length > TOAST_MAX) tirarToast(toasts[0], true);
+    abrirCaixa(!!document.querySelector('dialog[open]'));
+    armarToast(t, ms);
   };
+  const limparToasts = (...hashes) => toasts.slice().forEach(t => { if (!hashes.includes(t.rota)) tirarToast(t, true); });
+  const digitandoToast = el => el instanceof Element && !!el.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]), textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"]');
+  document.addEventListener('keydown', e => {
+    if (!toasts.length || e.defaultPrevented || e.isComposing) return;
+    const caixa = caixaToast();
+    const dentro = !!caixa && caixa.contains(e.target);
+    if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (!dentro && (digitandoToast(e.target) || document.querySelector('dialog[open]') || (App.menu && App.menu.aberto()) || document.querySelector('[aria-haspopup][aria-expanded="true"]'))) return;
+      e.preventDefault();
+      tirarToast(toasts[toasts.length - 1]);
+      if (dentro) { const v = document.getElementById('view'); if (v) v.focus({ preventScroll: true }); }
+      return;
+    }
+    if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+      if (digitandoToast(e.target) || document.querySelector('dialog[open]')) return;
+      const t = toasts.slice().reverse().find(x => x.acao);
+      if (!t) return;
+      e.preventDefault();
+      usarAcaoToast(t);
+    }
+  });
   App.copiar = async txt => {
     try { await navigator.clipboard.writeText(txt); }
     catch (err) {
@@ -1483,6 +1561,8 @@
     }
     const el = document.getElementById('view');
     if (r.corrigir) history.replaceState(null, '', r.hash);
+    const trocou = !!App.rota && App.rota.hash !== r.hash && !redesenhando;
+    if (trocou) limparToasts(r.hash, location.hash);
     App.rota = r;
     const j = r.params.janela;
     if (j && !redesenhando) {

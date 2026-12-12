@@ -121,6 +121,7 @@
     };
     (document.getElementById('folhas') || document.body).append(dlg);
     dlg.showModal();
+    App.toastAcima();
     ajustarVV();
     if (opc.aoMontar) opc.aoMontar(dlg, form);
     if (movel()) { const a = document.activeElement; if (a && dlg.contains(a) && a.matches('input, textarea, select')) a.blur(); }

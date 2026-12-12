@@ -29,7 +29,7 @@
   --sombra-l: 0 16px 48px rgba(29, 27, 24, .14);
   --sombra-botao: none;
   --vidro-borda: var(--linha); --vidro-brilho: 0 0 0 0 transparent;
-  --vidro-escuro: #1d1b18; --sobre-vidro-escuro: #ffffff;
+  --vidro-escuro: #1d1b18; --sobre-vidro-escuro: #ffffff; --toast-hover: rgba(255, 255, 255, .1);
   --vidro-escuro-borda: transparent; --vidro-escuro-brilho: 0 0 0 0 transparent;
   --menu: #fdfcfa; --folha: #f8f6f2; --folha-topo: #f8f6f2; --folha-veu: rgba(29, 27, 24, .36);
   --chave-off: rgba(29, 27, 24, .22); --chave-botao: #ffffff;
@@ -212,14 +212,26 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .em-breve { max-width: 420px; margin: 72px auto; padding: 48px var(--esp-6); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .em-breve p { margin: 0 0 var(--esp-2); color: var(--fg2); }
 
-.toast {
-  position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 16px); opacity: 0; visibility: hidden; z-index: 90;
-  display: flex; align-items: center; gap: 14px; background: var(--vidro-escuro); color: var(--sobre-vidro-escuro); font-size: var(--t-m); font-weight: 500;
- border: 1px solid var(--vidro-escuro-borda); box-shadow: var(--vidro-escuro-brilho), var(--sombra-m);
-  padding: 10px 18px; border-radius: var(--raio-m); transition: opacity var(--dur-saida) var(--ease), transform var(--dur-saida) var(--ease), visibility 0s var(--dur-saida); max-width: calc(100vw - 32px);
+.toasts {
+  position: fixed; inset: auto 0 96px 0; z-index: 90; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0 var(--esp-4);
+  border: 0; background: none; color: inherit; overflow: visible; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: var(--esp-2);
 }
-.toast.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
-.toast button { border: 0; background: none; color: var(--acento-no-escuro); font-weight: 500; padding: 0; }
+.toast {
+  pointer-events: auto; display: flex; align-items: center; gap: var(--esp-3); width: max-content; max-width: min(560px, 100%);
+  background: var(--vidro-escuro); color: var(--sobre-vidro-escuro); font-size: var(--t-m); font-weight: 500; line-height: 20px;
+  border: 1px solid var(--vidro-escuro-borda); box-shadow: var(--vidro-escuro-brilho), var(--sombra-m);
+  padding: var(--esp-1) var(--esp-1) var(--esp-1) 18px; border-radius: var(--raio-m); animation: toast-entra var(--dur) var(--ease);
+}
+.toast.sai { animation: toast-sai var(--dur-saida) var(--ease) forwards; }
+@keyframes toast-entra { from { opacity: 0; transform: translateY(8px); } }
+@keyframes toast-sai { to { opacity: 0; transform: translateY(8px); } }
+.toast-txt { min-width: 0; padding: 6px 0; overflow-wrap: anywhere; }
+.toast button { flex: none; border: 0; background: none; color: var(--acento-no-escuro); font-weight: 500; border-radius: var(--raio-xs); }
+.toast-acao { height: 32px; padding: 0 var(--esp-2); }
+.toast .toast-x { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: var(--sobre-vidro-escuro); opacity: .7; }
+.toast .toast-x svg { width: 14px; height: 14px; }
+@media (hover: hover) { .toast-acao:hover { background: var(--toast-hover); } .toast .toast-x:hover { opacity: 1; background: var(--toast-hover); } }
 
 .barra { grid-column: 1 / -1; height: 3px; border-radius: 99px; background: var(--linha); overflow: hidden; display: block; }
 .barra b { display: block; height: 100%; border-radius: 99px; background: var(--c, var(--acento)); }
@@ -378,8 +390,10 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   .cabeca { margin-bottom: 20px; gap: var(--esp-3) var(--esp-4); }
   .cabeca-linha { flex-wrap: wrap; gap: var(--esp-3) var(--esp-4); }
   .cabeca-ctl { justify-content: flex-start; }
-  .toast { bottom: calc(var(--abas-h) + 16px + 56px + 12px); white-space: normal; padding: 6px var(--esp-2) 6px 18px; border-radius: 24px; }
-  .toast button { min-height: 44px; padding: 0 var(--esp-3); }
+  .toasts { bottom: calc(var(--abas-h) + 16px + 56px + 12px); }
+  .toast { padding: 0 0 0 18px; border-radius: 24px; gap: 0; }
+  .toast-acao { height: 44px; padding: 0 var(--esp-3); }
+  .toast .toast-x { width: 44px; height: 44px; }
 
   .cartao { background: var(--card-forte); }
 
