@@ -1484,6 +1484,24 @@
     abrirCaixa(!!document.querySelector('dialog[open]'));
     armarToast(t, ms);
   };
+  u.saidaAnimada = dlg => {
+    const fecharNativo = HTMLDialogElement.prototype.close;
+    let timer = 0;
+    dlg.fecharJa = v => {
+      clearTimeout(timer);
+      dlg.classList.remove('saindo');
+      if (dlg.open) fecharNativo.call(dlg, v);
+    };
+    dlg.close = v => {
+      if (!dlg.open || dlg.classList.contains('saindo')) return;
+      if (u.reduzMovimento() || !dlg.isConnected) { dlg.fecharJa(v); return; }
+      dlg.classList.add('saindo');
+      const fim = e => { if (!e || e.target === dlg) { dlg.removeEventListener('animationend', fim); dlg.fecharJa(v); } };
+      dlg.addEventListener('animationend', fim);
+      timer = setTimeout(fim, 320);
+    };
+    return dlg;
+  };
   const limparToasts = (...hashes) => toasts.slice().forEach(t => { if (!hashes.includes(t.rota)) tirarToast(t, true); });
   const digitandoToast = el => el instanceof Element && !!el.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]), textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"]');
   document.addEventListener('keydown', e => {

@@ -26,6 +26,7 @@
     if (ajuda && ajuda.isConnected) return;
     ajuda = document.createElement('dialog');
     ajuda.className = 'atalhos';
+    App.u.saidaAnimada(ajuda);
     ajuda.setAttribute('aria-labelledby', 'atalhos-t');
     ajuda.innerHTML = `<div class="atalhos-corpo"><h2 id="atalhos-t">${T('Atalhos de teclado')}</h2>
       <p class="subtitulo">${T('Os atalhos não funcionam enquanto você digita num campo.')}</p>

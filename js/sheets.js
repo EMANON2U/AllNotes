@@ -4,10 +4,12 @@
   const movel = App.u.movel;
 
   App.folha = function (opc) {
+    document.querySelectorAll('dialog.saindo').forEach(d => { if (d.fecharJa) d.fecharJa(); });
     const origem = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     const chaveOrigem = origem && origem.dataset ? origem.dataset.foco || null : null;
     const dlg = document.createElement('dialog');
     dlg.className = 'folha' + (opc.classe ? ' ' + opc.classe : '');
+    App.u.saidaAnimada(dlg);
     const idTit = App.u.id('ft');
     dlg.setAttribute('aria-labelledby', idTit);
     dlg.innerHTML = `<form class="folha-form">
@@ -60,6 +62,7 @@
     form.addEventListener('input', revalidar);
     form.addEventListener('change', revalidar);
     const tentarFechar = () => {
+      if (dlg.classList.contains('saindo')) return;
       if (!sujo) { dlg.close(); return; }
       dlg.style.removeProperty('--arrasto');
       let box = dlg.querySelector('.folha-confirma');
@@ -122,7 +125,7 @@
       if (e.type === 'pointercancel' || (dy < 120 && vy < 0.6)) { dlg.style.removeProperty('--arrasto'); return; }
       if (sujo) { dlg.style.removeProperty('--arrasto'); tentarFechar(); return; }
       dlg.style.setProperty('--arrasto', '100dvh');
-      setTimeout(() => dlg.close(), 180);
+      setTimeout(() => dlg.fecharJa(), 180);
     };
     dlg.addEventListener('pointerup', soltar);
     dlg.addEventListener('pointercancel', soltar);

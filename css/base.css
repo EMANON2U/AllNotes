@@ -264,6 +264,10 @@ dialog.folha::backdrop { background: var(--folha-veu); }
 dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 @keyframes sobe { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes sobe-folha { from { transform: translateY(100%); } to { transform: none; } }
+dialog.saindo[open], dialog.folha.saindo[open] { animation: desce var(--dur-saida) var(--ease) forwards; pointer-events: none; }
+dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwards; }
+@keyframes desce { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes veu-sai { to { opacity: 0; } }
 .folha-topo {
   position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: var(--esp-4) 20px;
   background: var(--folha-topo);
@@ -421,6 +425,9 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
   }
   dialog.folha.soltando { transition: transform .2s var(--ease-folha); }
   dialog.folha[open] { animation: sobe-folha var(--dur-folha) var(--ease-folha); }
+  dialog.folha.saindo[open] { animation: desce-folha var(--dur) var(--ease) forwards; }
+  dialog.folha.saindo::backdrop { animation-duration: var(--dur); }
+  @keyframes desce-folha { from { transform: translateY(var(--arrasto, 0px)); } to { transform: translateY(100%); } }
   .folha-grab { display: block; position: sticky; top: 0; z-index: 3; height: 22px; margin-bottom: -22px; touch-action: none; }
   .folha-grab::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--fg3); opacity: .6; }
   .folha-topo {
