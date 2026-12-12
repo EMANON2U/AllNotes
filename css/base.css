@@ -99,6 +99,7 @@ a { color: var(--acento-texto); }
   border-radius: var(--raio-s); background: var(--acento); color: var(--sobre-acento); font-weight: 500; text-decoration: none; transform: translateY(-200%);
 }
 .pular:focus { transform: none; }
+.rail .rail-nova[hidden] { display: flex !important; visibility: hidden; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body:has(dialog[open]) { overflow: hidden; }
 
