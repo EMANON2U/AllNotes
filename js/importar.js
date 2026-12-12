@@ -234,13 +234,13 @@
     const dest = App.estado.prefs.destinoNovo;
     let res = null, lista = dest !== 'kanban', kanban = dest !== 'lista', seq = 0, timer = 0;
     const html = `
-      <div class="grupo imp-bloco">
-        <p class="imp-dica">${T('Escolha um arquivo (CSV, TSV, JSON ou texto) ou cole o texto. As tarefas só são adicionadas: nada é trocado nem apagado.')}</p>
+      <div class="grupo imp-bloco" data-imp-zona>
+        <p class="imp-dica" id="imp-dica">${T('Escolha um arquivo (CSV, TSV, JSON ou texto) ou cole o texto. As tarefas só são adicionadas: nada é trocado nem apagado.')}</p>
         <div class="imp-linha"><button type="button" class="botao" data-imp-arq>${T('Escolher arquivo')}</button><span class="imp-nome" data-imp-nome></span></div>
         <input type="file" hidden accept=".csv,.tsv,.txt,.md,.json,text/plain,text/csv,application/json" data-imp-file>
         <textarea class="imp-texto" rows="4" placeholder="${T('Ou cole o texto aqui')}" aria-label="${T('Ou cole o texto aqui')}" data-imp-texto></textarea>
       </div>
-      <p class="imp-msg" role="status" data-imp-msg></p>
+      <p class="imp-msg" role="alert" data-imp-msg></p>
       <div class="grupo imp-bloco" data-imp-previa hidden></div>`;
     App.folha({
       titulo: App.t('Importar de outro app'), salvar: App.t('Importar'), html, classe: 'folha-importar',
@@ -280,9 +280,23 @@
           else { res = r; desenhar(); }
         };
         corpo.querySelector('[data-imp-arq]').addEventListener('click', () => arquivo.click());
-        arquivo.addEventListener('change', async () => {
-          const f = arquivo.files[0], meu = ++seq;
-          if (!f) return;
+        enviar.setAttribute('aria-describedby', 'imp-dica');
+        const zona = corpo.querySelector('[data-imp-zona]');
+        let fundo = 0;
+        zona.addEventListener('dragenter', ev => { if (!ev.dataTransfer || ![...ev.dataTransfer.types].includes('Files')) return; ev.preventDefault(); fundo++; zona.dataset.arrastando = ''; });
+        zona.addEventListener('dragover', ev => { if (zona.hasAttribute('data-arrastando')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
+        zona.addEventListener('dragleave', () => { if (--fundo <= 0) { fundo = 0; delete zona.dataset.arrastando; } });
+        zona.addEventListener('drop', ev => {
+          if (!zona.hasAttribute('data-arrastando')) return;
+          ev.preventDefault();
+          fundo = 0;
+          delete zona.dataset.arrastando;
+          const f = ev.dataTransfer.files && ev.dataTransfer.files[0];
+          if (f) lerArquivo(f);
+        });
+        arquivo.addEventListener('change', () => { const f = arquivo.files[0]; if (f) lerArquivo(f); });
+        const lerArquivo = async f => {
+          const meu = ++seq;
           corpo.querySelector('[data-imp-nome]').textContent = f.name;
           texto.value = '';
           if (f.size > MAX_BYTES) { analisar('', ''); msg.textContent = App.t('Arquivo grande demais (máximo 5 MB).'); arquivo.value = ''; return; }
@@ -298,7 +312,7 @@
             if (meu === seq) { analisar('', ''); msg.textContent = App.t('Não foi possível ler o arquivo.'); }
           }
           arquivo.value = '';
-        });
+        };
         texto.addEventListener('input', () => {
           seq++;
           corpo.querySelector('[data-imp-nome]').textContent = '';

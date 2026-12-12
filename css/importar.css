@@ -1,4 +1,5 @@
 .folha-importar .imp-bloco { display: grid; gap: var(--esp-3); padding: var(--esp-4); }
+.folha-importar .imp-bloco[data-arrastando] { box-shadow: inset 0 0 0 1px var(--acento); background: var(--acento-suave); }
 .imp-dica, .imp-detalhe, .imp-formato { margin: 0; font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
 .imp-formato { color: var(--fg); font-size: var(--t-m); }
 .imp-alerta { color: var(--alerta); font-weight: 500; }
