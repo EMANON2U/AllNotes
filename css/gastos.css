@@ -53,6 +53,7 @@
 .gs-nome { font-size: var(--t-l); font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
 .gs-linha.paga .gs-nome { color: var(--fg2); }
 .gs-abrir { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; overflow-wrap: anywhere; }
+@media (hover: hover) { .gs-abrir:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--contorno); } }
 .gs-abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: var(--raio-xs); }
 .gs-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--esp-2); color: var(--fg2); font-size: var(--t-xs); line-height: 18px; }
 .gs-lista { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; overflow-wrap: anywhere; }

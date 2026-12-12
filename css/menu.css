@@ -13,7 +13,7 @@
 .menu-app-i small { font-size: var(--t-xs); color: var(--fg2); }
 .menu-app-cab { padding: var(--esp-1) var(--esp-3) 6px; font-size: var(--t-xs); color: var(--fg2); }
 .menu-app-i.perigo { color: var(--erro); }
-.menu-app-i:disabled { opacity: .4; cursor: default; }
+.menu-app-i:disabled { opacity: var(--op-desab); cursor: not-allowed; }
 .menu-app-sep { height: 1px; margin: var(--esp-1) 6px; background: var(--linha); }
 @media (pointer: coarse) { .menu-app-i { min-height: 46px; font-size: var(--t-l); } }
 

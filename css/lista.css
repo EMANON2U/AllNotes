@@ -87,6 +87,7 @@
   .visao-lista .tarefa:hover::after, .visao-lista .tarefa:has(+ .tarefa:hover)::after { opacity: 0; }
 }
 .visao-lista .tarefa:has(.linha:focus-visible) { background: var(--card2); }
+.visao-lista .tarefa:has(.linha:active) { background: var(--card-hover); }
 
 .visao-lista .alca {
   position: absolute; z-index: 1; left: 0; top: 0; width: 16px; height: 52px; display: grid; place-items: center;
@@ -351,10 +352,13 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .visao-projetos .cartao-projeto {
   position: relative; align-items: stretch; justify-content: flex-start; gap: var(--esp-2); min-height: 168px; padding: var(--esp-5);
   background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-m); box-shadow: none; text-align: left; color: var(--fg);
-  transition: background-color var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease);
+  transition: background-color var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease), transform var(--dur-press) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
   .visao-projetos .cartao-projeto:hover { transform: none; box-shadow: none; background: var(--card-hover); border-color: var(--contorno); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .visao-projetos .cartao-projeto:active { transform: scale(.98); }
 }
 .visao-projetos .proj-col { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
 .visao-projetos .proj-col i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }

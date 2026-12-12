@@ -22,7 +22,7 @@
 @media (hover: hover) { .ini-mais:hover, .ini-add .travas-btn:hover { color: var(--fg); background: var(--card-hover); } }
 .ini-mais.on, .ini-add .travas-btn.on { background: var(--acento-suave); border-color: transparent; color: var(--acento-texto); }
 .ini-mais[aria-expanded="true"] { background: var(--card-hover); color: var(--fg); }
-.ini-menu-i:disabled { opacity: .6; cursor: default; }
+.ini-menu-i:disabled { opacity: var(--op-desab); cursor: not-allowed; }
 .ini-menu-i:disabled:hover { background: none; }
 
 .ini-menu {
@@ -149,6 +149,9 @@
 .ini-lista { list-style: none; margin: 0; padding: 0; }
 .ini-row { display: flex; align-items: center; gap: var(--esp-3); }
 .ini-row + .ini-row { border-top: 1px solid var(--linha); }
+.ini-row { margin-inline: -3px; padding-inline: 3px; border-radius: var(--raio-xs); transition: background-color var(--dur-hover) var(--ease); }
+@media (hover: hover) { .ini-row:hover { background: var(--card2); } }
+.ini-row:active { background: var(--card-hover); }
 .ini-check {
   position: relative; flex: none; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1.5px solid var(--contorno); background: none; color: var(--sobre-acento);
   display: grid; place-items: center; transition: background-color var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease);

@@ -92,7 +92,7 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 2px var(--esp-2); b
 .aj-cat-acoes { display: flex; gap: 0; flex: none; }
 .aj-cat-acoes .botao-icone { width: 36px; height: 36px; border-color: transparent; background: none; }
 @media (hover: hover) { .aj-cat-acoes .botao-icone:hover { background: var(--card-hover); } }
-.aj-cat-acoes .botao-icone[disabled] { opacity: .35; cursor: default; }
+.aj-cat-acoes .botao-icone[disabled] { opacity: var(--op-desab); cursor: not-allowed; }
 .aj-cat-confirma { border-top: 1px solid var(--linha); margin: 0; }
 .ajustes > .aj-paineis .aj-grupo > .ct-confirma { margin-top: var(--esp-4); }
 

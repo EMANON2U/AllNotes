@@ -36,7 +36,7 @@
 .vault .vault-senha input, .vault-folha .vault-senha input { padding-right: calc(var(--esp-6) * 3); }
 .vault-senha .vault-ver { position: absolute; top: 0; right: var(--esp-1); bottom: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 var(--esp-3); font-size: var(--t-m); font-weight: 500; color: var(--acento-texto); }
 .vault-senha .vault-ver:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; border-radius: var(--raio-xs); }
-.vault-senha .vault-ver:disabled { opacity: .5; }
+.vault-senha .vault-ver:disabled { opacity: var(--op-desab); }
 .vault-forca { display: flex; flex-direction: column; gap: var(--esp-1); margin-top: calc(var(--esp-2) * -1); }
 .vault-folha-senhas .vault-forca { margin-top: var(--esp-2); }
 .vault-forca-barra { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--esp-1); max-width: 180px; }

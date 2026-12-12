@@ -43,7 +43,7 @@
   color: var(--fg); font-size: var(--t-m); font-weight: 400;
 }
 @media (hover: hover) { .kb-menu button:hover:not(:disabled) { background: var(--card2); } }
-.kb-menu button:disabled { color: var(--fg2); opacity: .5; cursor: default; }
+.kb-menu button:disabled { color: var(--fg2); opacity: var(--op-desab); cursor: not-allowed; }
 .kb-menu button.perigo:not(:disabled) { color: var(--erro); }
 
 .kb-confirma {
@@ -87,6 +87,7 @@
 .kb-meta .prazo-tag { padding: 0; border-radius: 0; background: none; font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
 .kb-meta .prazo-tag.vencido { color: var(--erro); font-weight: 400; }
 
+.kb-cartao:active:not(.arrastando) { background: var(--card-hover); }
 .kb-cartao .check-c {
   flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--contorno);
   display: grid; place-items: center; color: var(--sobre-acento);

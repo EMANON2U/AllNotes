@@ -34,6 +34,7 @@
   --menu: #fdfcfa; --folha: #f8f6f2; --folha-topo: #f8f6f2; --folha-veu: rgba(29, 27, 24, .36);
   --chave-off: rgba(29, 27, 24, .22); --chave-botao: #ffffff;
   --ease: cubic-bezier(.22, 1, .36, 1); --ease-folha: cubic-bezier(.22, 1, .36, 1);
+  --op-desab: .5;
   --dur-press: .12s; --dur-hover: .14s; --dur: .2s; --dur-folha: .32s; --dur-saida: .14s;
   --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px; --esp-5: 24px; --esp-6: 32px;
   --gap-secao: var(--esp-6);
@@ -67,7 +68,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scrollbar-width: thin; scrollbar-color: var(--rolagem) transparent; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--rolagem) transparent; }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
   font: var(--t-l)/1.45 var(--fonte, var(--fonte-base));
@@ -82,7 +83,7 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 option { background: var(--card-solido); color: var(--fg); }
 button { cursor: pointer; }
-button, .pilula, .alterna a { transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur-press) var(--ease), opacity var(--dur) var(--ease); }
+button, .pilula, .alterna a, a.rail-item, .rail-marca, .aba { transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur-press) var(--ease), opacity var(--dur) var(--ease); }
 @media (prefers-reduced-motion: no-preference) {
   button:active:not(:disabled), .pilula:active, .alterna a:active, .rail a:active { transform: scale(.98); }
 }
@@ -92,6 +93,7 @@ button, .pilula, .alterna a { transition: background var(--dur) var(--ease), col
 svg { display: block; }
 a { color: var(--acento-texto); }
 [hidden] { display: none !important; }
+:is(button, .botao, .botao-icone, .link, .pilula, input, select, textarea):disabled:not(.ct-cipreste *), [aria-disabled="true"]:not(.ct-cipreste *) { opacity: var(--op-desab); cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 :where(button, a, [role="button"]):focus-visible { box-shadow: var(--anel-foco) !important; }
 .pular {
@@ -119,7 +121,7 @@ body:has(dialog[open]) { overflow: hidden; }
   background: var(--acento); color: var(--sobre-acento); font-size: var(--t-m); font-weight: 500;
 }
 .rail-nova svg { width: 18px; height: 18px; flex: none; }
-@media (hover: hover) { .rail-nova:hover { filter: brightness(1.08); } }
+@media (hover: hover) { .rail-nova:hover:not(:disabled) { filter: brightness(1.08); } }
 .rail-grupo { display: flex; flex-direction: column; gap: 2px; }
 .rail-grupo.rodape { margin-top: auto; padding-top: var(--esp-3); border-top: 1px solid var(--linha); }
 .rail-item {
@@ -144,7 +146,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
   color: var(--fg2); background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s);
 }
 .busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
-.busca-ico { flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--raio-xs); background: none; padding: 0; color: var(--fg3); display: grid; place-items: center; cursor: default; }
+.busca-ico { flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--raio-xs); background: none; padding: 0; color: var(--fg3); display: grid; place-items: center; cursor: pointer; }
 .busca svg { width: 16px; height: 16px; flex: none; }
 .busca input { flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: 0; font-size: var(--t-m); padding: 0 var(--esp-1); }
 .busca input::placeholder { color: var(--fg3); }
@@ -154,7 +156,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
   display: none; place-items: center; box-shadow: var(--sombra-m);
 }
 .fab svg { width: 24px; height: 24px; }
-@media (hover: hover) { .fab:hover { filter: brightness(1.08); } }
+@media (hover: hover) { .fab:hover:not(:disabled) { filter: brightness(1.08); } }
 
 .cartao {
   background: var(--card); border: 1px solid var(--vidro-borda); border-radius: var(--raio); box-shadow: var(--vidro-brilho), var(--sombra-s);
@@ -163,21 +165,20 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .link { border: 0; background: none; padding: 0; color: var(--acento-texto); font-size: inherit; }
 .link.forte { font-weight: 500; }
 .link.perigo { color: var(--erro); }
-@media (hover: hover) { .link:hover { opacity: .7; } }
+@media (hover: hover) { .link:hover:not(:disabled) { color: var(--fg); } .link.perigo:hover:not(:disabled) { color: var(--erro); text-decoration: underline; text-underline-offset: 3px; } }
 .botao {
   height: 40px; padding: 0 18px; border-radius: var(--raio-s); border: 1px solid var(--linha); background: var(--card);
   font-weight: 500; font-size: var(--t-m);
   display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2);
 }
 .botao svg { width: 16px; height: 16px; flex: none; }
-@media (hover: hover) { .botao:hover { background: var(--card-hover); } }
+@media (hover: hover) { .botao:hover:not(:disabled) { background: var(--card-hover); } }
 .botao.primario, .ct-primario { border-color: transparent; background: var(--tinta); color: var(--sobre-tinta); }
-@media (hover: hover) { .botao.primario:hover, .ct-primario:hover { background: var(--tinta-hover); } }
-.botao.primario:disabled { opacity: .6; cursor: default; }
+@media (hover: hover) { .botao.primario:hover:not(:disabled), .ct-primario:hover:not(:disabled) { background: var(--tinta-hover); } }
 .botao.perigo { color: var(--erro); }
 .botao-icone { width: 36px; height: 36px; border-radius: var(--raio-s); border: 1px solid var(--linha); background: var(--card); color: var(--fg2); display: grid; place-items: center; padding: 0; }
 .botao-icone svg { width: 18px; height: 18px; }
-@media (hover: hover) { .botao-icone:hover { color: var(--fg); background: var(--card-hover); } }
+@media (hover: hover) { .botao-icone:hover:not(:disabled) { color: var(--fg); background: var(--card-hover); } }
 
 .cabeca { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--esp-4) var(--esp-5); margin-bottom: var(--gap-secao); }
 .cabeca-txt { min-width: 0; }
@@ -190,7 +191,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
   height: 34px; padding: 0 14px; border-radius: var(--raio-s); border: 1px solid var(--linha); background: var(--card); color: var(--fg);
   font-size: var(--t-s); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; white-space: nowrap;
 }
-@media (hover: hover) { .pilula:hover { background: var(--card-hover); } }
+@media (hover: hover) { .pilula:hover:not(:disabled) { background: var(--card-hover); } }
 .pilula.on { background: var(--furta) border-box; border-color: transparent; color: var(--sobre-furta); }
 .pilula .n { font-size: var(--t-xs); opacity: .65; font-variant-numeric: tabular-nums; }
 .pilula.on .n { opacity: 1; }
@@ -200,7 +201,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .alterna { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--raio-s); background: var(--card); border: 1px solid var(--linha); }
 .alterna a { height: 28px; padding: 0 var(--esp-3); border-radius: var(--raio-xs); display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-s); font-weight: 500; color: var(--fg2); text-decoration: none; }
 .alterna a svg { width: 15px; height: 15px; }
-@media (hover: hover) { .alterna a:hover { color: var(--fg); } }
+@media (hover: hover) { .alterna a:hover { color: var(--fg); background: var(--card2); } }
 .alterna a[aria-current="page"] { background: var(--acento-suave); color: var(--acento-texto); }
 .cabeca.cabeca-col { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: var(--esp-4); }
 .cabeca-linha { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-4); }
@@ -217,7 +218,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .vazio .vazio-txt { color: var(--fg2); text-wrap: balance; }
 .vazio .botao { margin-top: var(--esp-4); padding: 0 var(--esp-4); }
 .vazio .botao.primario { background: var(--acento); color: var(--sobre-acento); border-color: transparent; }
-@media (hover: hover) { .vazio .botao.primario:hover { background: var(--acento); filter: brightness(1.08); } }
+@media (hover: hover) { .vazio .botao.primario:hover:not(:disabled) { background: var(--acento); filter: brightness(1.08); } }
 .vazio-mini { margin: 0; padding: var(--esp-5) var(--esp-2); display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); text-align: center; color: var(--fg2); font-size: var(--t-m); line-height: 20px; }
 .vazio-mini p { margin: 0; }
 form[aria-busy="true"] { cursor: progress; }
@@ -313,7 +314,7 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
 .campo .val a { text-decoration: none; }
 .campo.bloco { display: block; }
 .ib { border: 0; background: none; color: var(--acento-texto); padding: 6px; border-radius: 8px; flex: none; display: grid; place-items: center; }
-@media (hover: hover) { .ib:hover { background: var(--acento-suave); } }
+@media (hover: hover) { .ib:hover:not(:disabled) { background: var(--acento-suave); } }
 .ib svg { width: 16px; height: 16px; }
 .chave { appearance: none; -webkit-appearance: none; margin: 0 0 0 auto; width: 46px; height: 28px; border-radius: 999px; background: var(--chave-off); position: relative; cursor: pointer; transition: background var(--dur-hover); flex: none; }
 .chave::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--chave-botao); box-shadow: var(--sombra-botao); transition: transform var(--dur-hover) var(--ease); }
