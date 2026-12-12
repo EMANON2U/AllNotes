@@ -453,13 +453,18 @@
   }
 
   const msgEm = (el, texto) => { const m = el && el.querySelector('[data-vault-msg]'); if (m) m.textContent = texto; };
-  async function ocupar(form, fn) {
+  async function ocupar(form, fn, rotuloOcupado = 'Abrindo…') {
     if (ocupado) return;
     ocupado = true;
     const b = form.querySelector('[type=submit]'), rotulo = b && b.textContent;
-    if (b) { b.disabled = true; b.textContent = App.t('Abrindo…'); }
+    const campos = [...form.querySelectorAll('input:not([type=hidden])')].filter(c => !c.readOnly);
+    if (b) { b.disabled = true; b.textContent = App.t(rotuloOcupado); }
+    form.setAttribute('aria-busy', 'true');
+    campos.forEach(c => { c.readOnly = true; });
     try { await fn(); } finally {
       ocupado = false;
+      form.removeAttribute('aria-busy');
+      campos.forEach(c => { c.readOnly = false; });
       if (b && b.isConnected) { b.disabled = false; b.textContent = rotulo; }
     }
   }
@@ -479,7 +484,7 @@
         App.salvar();
         App.salvarAgora();
       } catch (err) { msgEm(form, App.t('Não foi possível concluir. Nada foi alterado.')); }
-    });
+    }, 'Criando o Vault…');
   }
 
   async function aoDestravar(form) {
@@ -523,7 +528,7 @@
       if (!ok) { msgEm(form, App.t('Senha atual incorreta ou indisponível. Tente de novo em {n} s.', { n: errou() })); return; }
       apagando = 2;
       redesenharApagar();
-    });
+    }, 'Conferindo a senha…');
   }
   function apagarVault() {
     const box = raiz && raiz.querySelector('[data-vault-apagar]');
