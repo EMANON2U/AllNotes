@@ -431,5 +431,6 @@ Object.assign(App.I18N.en, {
   'Nenhuma tarefa neste mês.': 'No tasks this month.', 'Nada encontrado para “{termo}”.': 'Nothing found for “{termo}”.',
   'Confira a grafia ou busque em outra janela.': 'Check the spelling or search another window.', 'Limpar busca': 'Clear search',
   'resultado': 'result', 'resultados': 'results', 'Nenhuma tarefa ainda.': 'No tasks yet.',
-  'Nenhum projeto ainda.': 'No projects yet.', 'Pular para o conteúdo': 'Skip to content'
+  'Nenhum projeto ainda.': 'No projects yet.', 'Pular para o conteúdo': 'Skip to content',
+  'Tarefa criada': 'Task created', 'Alterações salvas': 'Changes saved'
 });

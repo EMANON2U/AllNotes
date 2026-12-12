@@ -606,8 +606,9 @@
           recorrencia: freq ? { freq, intervalo: Math.min(999, Math.max(1, parseInt(f.intervalo.value, 10) || 1)) } : null,
           subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []).map(s => ({ t: s.t, feito: s.feito }))
         };
-        if (item) App.itens.atualizar(item.id, patch);
-        else App.itens.criar(patch);
+        const salvo = item ? (App.itens.atualizar(item.id, patch), item) : App.itens.criar(patch);
+        App.toast(App.t(item ? 'Alterações salvas' : 'Tarefa criada'));
+        if (salvo) App.realcar(salvo.id);
       }
     });
   };

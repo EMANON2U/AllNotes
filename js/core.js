@@ -1484,6 +1484,14 @@
     abrirCaixa(!!document.querySelector('dialog[open]'));
     armarToast(t, ms);
   };
+  App.realcar = id => setTimeout(() => {
+    const el = document.querySelector(`#view [data-id="${CSS.escape(id)}"]`);
+    if (!el) return;
+    el.classList.remove('realce-novo');
+    el.addEventListener('animationend', () => el.classList.remove('realce-novo'), { once: true });
+    el.classList.add('realce-novo');
+    el.scrollIntoView({ block: u.movel() ? 'center' : 'nearest', behavior: u.reduzMovimento() ? 'auto' : 'smooth' });
+  }, 0);
   u.saidaAnimada = dlg => {
     const fecharNativo = HTMLDialogElement.prototype.close;
     let timer = 0;
