@@ -204,11 +204,16 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .filtros-linha { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; }
 .filtros-linha::-webkit-scrollbar { display: none; }
 .filtros-linha .pilula { flex: none; }
-.vazio { max-width: 360px; margin: 0 auto; padding: 72px var(--esp-4); text-align: center; color: var(--fg2); font-size: var(--t-m); line-height: var(--lh-text); display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); }
-.vazio > svg { width: 48px; height: 48px; color: var(--fg3); }
+.vazio { max-width: 400px; margin: 0 auto; padding: 72px var(--esp-4); text-align: center; color: var(--fg2); font-size: var(--t-m); line-height: var(--lh-text); display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); }
+.vazio > svg { width: 40px; height: 40px; margin-bottom: var(--esp-3); color: var(--fg3); stroke-width: 1; }
 .vazio p { margin: 0; }
-.vazio .vazio-tit { color: var(--fg); font-size: var(--t-l); font-weight: 500; }
-.vazio .vazio-txt { color: var(--fg2); }
+.vazio .vazio-tit { color: var(--fg); font-size: var(--t-l); line-height: 22px; font-weight: 500; text-wrap: balance; }
+.vazio .vazio-txt { color: var(--fg2); text-wrap: balance; }
+.vazio .botao { margin-top: var(--esp-4); padding: 0 var(--esp-4); }
+.vazio .botao.primario { background: var(--acento); color: var(--sobre-acento); border-color: transparent; }
+@media (hover: hover) { .vazio .botao.primario:hover { background: var(--acento); filter: brightness(1.08); } }
+.vazio-mini { margin: 0; padding: var(--esp-5) var(--esp-2); display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); text-align: center; color: var(--fg2); font-size: var(--t-m); line-height: 20px; }
+.vazio-mini p { margin: 0; }
 form[aria-busy="true"] { cursor: progress; }
 .esq { display: block; background: var(--card2); border-radius: var(--raio-s); opacity: 0; animation: esq-entra var(--dur) var(--ease) 150ms forwards; }
 .esq-linha { height: 12px; border-radius: var(--raio-xs); }
@@ -406,6 +411,7 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
   .cabeca { margin-bottom: 20px; gap: var(--esp-3) var(--esp-4); }
   .cabeca-linha { flex-wrap: wrap; gap: var(--esp-3) var(--esp-4); }
   .cabeca-ctl { justify-content: flex-start; }
+  .vazio { padding: var(--esp-6) var(--esp-4); }
   .toasts { bottom: calc(var(--abas-h) + 16px + 56px + 12px); }
   .toast { padding: 0 0 0 18px; border-radius: 24px; gap: 0; }
   .toast-acao { height: 44px; padding: 0 var(--esp-3); }

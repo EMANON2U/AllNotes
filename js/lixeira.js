@@ -127,7 +127,7 @@
     const corpo = total
       ? grupos.map(g => `<section class="lx-grupo" aria-label="${esc(t(g.nome))}"><h2>${esc(t(g.nome))}<span class="c">${g.itens.length}</span></h2>
           <ul class="lx-lista">${g.itens.map(x => linha(g, x, st)).join('')}</ul></section>`).join('')
-      : `<div class="lx-vazio"><p class="lx-vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p>${esc(t('Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.', { n: PRAZO_DIAS }))}</p></div>`;
+      : `<div class="vazio">${App.u.icone('lixeira')}<p class="vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p class="vazio-txt">${esc(t('Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.', { n: PRAZO_DIAS }))}</p></div>`;
 
     const foco = App.u.chaveFoco(raiz);
     raiz.innerHTML = `

@@ -426,5 +426,10 @@ Object.assign(App.I18N.en, {
 
 Object.assign(App.I18N.en, {
   'Fechar aviso': 'Close notice', 'Lendo arquivo…': 'Reading file…',
-  'Criando o Vault…': 'Creating the Vault…', 'Conferindo a senha…': 'Checking the password…'
+  'Criando o Vault…': 'Creating the Vault…', 'Conferindo a senha…': 'Checking the password…',
+  'Nada marcado para este dia.': 'Nothing planned for this day.', 'Nova tarefa para este dia': 'New task for this day',
+  'Nenhuma tarefa neste mês.': 'No tasks this month.', 'Nada encontrado para “{termo}”.': 'Nothing found for “{termo}”.',
+  'Confira a grafia ou busque em outra janela.': 'Check the spelling or search another window.', 'Limpar busca': 'Clear search',
+  'resultado': 'result', 'resultados': 'results', 'Nenhuma tarefa ainda.': 'No tasks yet.',
+  'Nenhum projeto ainda.': 'No projects yet.'
 });

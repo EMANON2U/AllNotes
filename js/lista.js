@@ -164,8 +164,8 @@
     const pend = noContexto.filter(i => !i.feito);
     const feitas = noContexto.length - pend.length;
     const comValor = pend.filter(temValor);
-    const partes = [pl(pend.length, 'pendente', 'pendentes')];
-    if (feitas) partes.push(pl(feitas, 'concluída', 'concluídas'));
+    const partes = [App.busca ? pl(noContexto.length, 'resultado', 'resultados') : pl(pend.length, 'pendente', 'pendentes')];
+    if (feitas && !App.busca) partes.push(pl(feitas, 'concluída', 'concluídas'));
     if (comValor.length) partes.push(App.t('{valor} previstos', { valor: faixa(comValor.reduce((s, i) => s + (i.valorMin ?? i.valorMax), 0), comValor.reduce((s, i) => s + (i.valorMax ?? i.valorMin), 0)) }));
 
     const grupos = new Map(ORDEM_GRUPOS.map(g => [g, []]));
@@ -193,10 +193,12 @@
     atual.feitas = grupos.get('Concluídas');
     if (!atual.feitas.length) st.confirmaApagar = false;
     if (!lista.length) {
-      if (st.filtro !== 'todas' || st.cat || App.busca) {
+      if (App.busca) {
+        corpo = `<div class="vazio">${icone('search')}<p class="vazio-tit">${T('Nada encontrado para “{termo}”.', { termo: App.busca })}</p><p class="vazio-txt">${T('Confira a grafia ou busque em outra janela.')}</p><button type="button" class="botao" data-acao="limpar-busca" data-foco="v:limpar">${T('Limpar busca')}</button></div>`;
+      } else if (st.filtro !== 'todas' || st.cat) {
         const onde = st.filtro !== 'todas' ? App.t(filtro.nome) : st.cat ? (st.sub || st.cat) : App.t('busca');
         corpo = `<div class="vazio"><p class="vazio-tit">${T('Nada em {onde}', { onde })}</p><button type="button" class="botao" data-acao="limpar" data-foco="v:limpar">${T('Limpar filtros')}</button></div>`;
-      } else corpo = `<div class="vazio"><p class="vazio-tit">${T('Crie a primeira tarefa para ver o seu dia aqui.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Nova tarefa')}</button></div>`;
+      } else corpo = `<div class="vazio">${icone('tarefas')}<p class="vazio-tit">${T('Nenhuma tarefa ainda.')}</p><p class="vazio-txt">${T('Crie a primeira tarefa para ver o seu dia aqui.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Nova tarefa')}</button></div>`;
     }
 
     const foco = App.u.chaveFoco(raiz);
@@ -226,7 +228,7 @@
       </div>
       <div class="duas-colunas">
         <div class="principal">${corpo}</div>
-        ${painelListas(todos, st)}
+        ${painelListas(q ? todos.filter(i => norm([i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)].join(' ')).includes(q)) : todos, st)}
       </div>`;
     App.u.focarChave(raiz, foco);
     if (st.focarMenu) { st.focarMenu = false; const o = raiz.querySelector('[role=menuitemradio][aria-checked=true]'); if (o) o.focus(); }
@@ -373,6 +375,12 @@
     const li = el.closest('.tarefa');
     const item = li && App.estado.itens.find(x => x.id === li.dataset.id);
     if (acao === 'filtro') { st.filtro = el.dataset.f; return desenhar(); }
+    if (acao === 'limpar-busca') {
+      App.busca = '';
+      const campo = document.getElementById('busca');
+      if (campo) campo.value = '';
+      return desenhar();
+    }
     if (acao === 'limpar') {
       st.filtro = 'todas'; st.cat = st.sub = null; App.busca = '';
       const campo = document.getElementById('busca');

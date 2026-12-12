@@ -429,7 +429,7 @@
     const notas = v.entradas.filter(x => !x.excluidoEm && cache.has(x.id)).map(x => ({ e: x, n: cache.get(x.id) }))
       .filter(({ n }) => !q || (!n.erro && !n.antiga && App.u.norm(`${n.titulo}\n${n.texto}`).includes(q)))
       .sort((a, b) => Date.parse(b.e.atualizadoEm) - Date.parse(a.e.atualizadoEm));
-    if (!notas.length) { ul.innerHTML = `<li class="vazio">${T(q ? 'Nada encontrado.' : 'Nenhuma nota ainda.')}</li>`; return; }
+    if (!notas.length) { ul.innerHTML = q ? `<li class="vazio"><p class="vazio-tit">${T('Nada encontrado.')}</p></li>` : `<li class="vazio"><p class="vazio-tit">${T('Nenhuma nota ainda.')}</p><button type="button" class="botao primario" data-vault="nova">${icone('plus')}${T('Nova nota')}</button></li>`; return; }
     const campoAntigo = ul.querySelector('input[name="antiga"]'), digitado = campoAntigo ? campoAntigo.value : '', tinhaFoco = !!campoAntigo && document.activeElement === campoAntigo;
     ul.innerHTML = notas.map(({ e, n }) => {
       const id = esc(e.id), quando = esc(App.u.fmtData(App.u.iso(new Date(e.atualizadoEm))));

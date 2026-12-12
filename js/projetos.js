@@ -57,7 +57,7 @@
       ${todos.length ? `<div class="grade-projetos">
         ${lista.map(p => cartao(p, j)).join('')}
         <button type="button" class="cartao-projeto novo" data-acao="novo">${icone('plus')}<span>${T('Novo projeto')}</span></button>
-      </div>` : `<div class="vazio"><p class="vazio-tit">${T('Crie o primeiro projeto para acompanhar as etapas.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Novo projeto')}</button></div>`}
+      </div>` : `<div class="vazio">${icone('projetos')}<p class="vazio-tit">${T('Nenhum projeto ainda.')}</p><p class="vazio-txt">${T('Crie o primeiro projeto para acompanhar as etapas.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Novo projeto')}</button></div>`}
       ${!lista.length && todos.length ? `<div class="vazio"><p class="vazio-tit">${T('Nenhum projeto nesta seleção.')}</p></div>` : ''}`;
     App.u.focarChave(raiz, foco);
   }

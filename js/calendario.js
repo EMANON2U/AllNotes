@@ -85,7 +85,7 @@
         </div></div>
       <div class="cal-semana" aria-hidden="true">${nomes.map(n => `<span>${esc(n)}</span>`).join('')}</div>
       <div class="cal-grade" role="group" aria-label="${esc(titulo)}">${cel}</div>
-      ${doMes ? '' : `<p class="cal-vazio cal-vazio-mes">${T('Nenhuma tarefa com data neste mês.')}</p>`}
+      ${doMes ? '' : `<div class="vazio-mini cal-vazio-mes"><p>${T('Nenhuma tarefa neste mês.')}</p><button type="button" class="link forte" data-cal="novo-mes">${T('Nova tarefa')}</button></div>`}
       ${listaDoDia()}`;
     if (tinhaFoco) {
       const alvo = (focoAnterior && raiz.querySelector(`[data-foco="${CSS.escape(focoAnterior)}"]`)) || raiz.querySelector(`.cal-dia[data-dia="${foco}"]`);
@@ -141,6 +141,7 @@
       else if (a === 'prox') irParaMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1));
       else if (a === 'hoje') irParaMes(App.u.parse(hoje()), hoje());
       else if (a === 'novo' && sel) App.abrirItem(null, { janelaId: 'tarefas', data: sel });
+      else if (a === 'novo-mes') App.abrirItem(null, { janelaId: 'tarefas', data: foco });
       return;
     }
     const abrir = ev.target.closest('[data-cal-abrir]');

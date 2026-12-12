@@ -15,9 +15,6 @@
 .lx-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3) var(--esp-5); margin: calc(var(--esp-3) * -1) 0 var(--gap-secao); padding: var(--esp-4) 0; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); }
 .lx-barra p { margin: 0; color: var(--fg); font-size: var(--t-m); }
 .lx-barra .lx-acoes { font-weight: 400; gap: var(--esp-2); }
-.lx-vazio { max-width: 420px; padding: var(--esp-6) 0; color: var(--fg2); font-size: var(--t-m); line-height: var(--lh-text); }
-.lx-vazio p { margin: 0; }
-.lx-vazio .lx-vazio-tit { margin-bottom: var(--esp-1); color: var(--fg); font-size: var(--t-xl); font-weight: 500; }
 
 @media (max-width: 720px) {
   .lx-linha { padding: var(--esp-3) 0; }

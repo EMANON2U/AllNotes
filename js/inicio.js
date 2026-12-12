@@ -321,7 +321,7 @@
         <button type="button" class="botao-icone" data-acao="semana" data-d="1" data-foco="sp" aria-label="${T('Próxima semana')}">${SETA_D}</button>`,
       corpo: `<div class="ini-tira" role="group" aria-label="${T('Dias da semana')}">${tira}</div>
         <h3 class="ini-dia-tit">${esc(titulo)}<span class="c">${pl(lista.length, 'tarefa', 'tarefas')}</span></h3>
-        ${lista.length ? `<ul class="ini-lista">${lista.map(i => linhaItem(i, d.h)).join('')}</ul>` : `<p class="ini-vazio">${T('Nada para este dia.')}</p>`}`
+        ${lista.length ? `<ul class="ini-lista">${lista.map(i => linhaItem(i, d.h)).join('')}</ul>` : `<div class="vazio-mini"><p>${T('Nada marcado para este dia.')}</p><button type="button" class="link forte" data-acao="novo-dia" data-dia="${sel}" data-foco="nd">${T('Nova tarefa para este dia')}</button></div>`}`
     };
   }
 
@@ -353,7 +353,7 @@
     }).join('');
     return {
       acoes: `<a class="link forte" href="#/janela/projetos" data-foco="vp">${T('Ver todos')}</a>`,
-      corpo: ps.length ? `<div class="ini-projs">${cards}</div>` : `<p class="ini-vazio">${T('Nenhum projeto em andamento.')}</p>`
+      corpo: ps.length ? `<div class="ini-projs">${cards}</div>` : `<div class="vazio-mini"><p>${T('Nenhum projeto em andamento.')}</p><button type="button" class="link forte" data-acao="novo-projeto" data-foco="np">${T('Novo projeto')}</button></div>`
     };
   }
 
@@ -872,6 +872,8 @@
       case 'dia': diaSel = el.dataset.dia; return desenhar();
       case 'toggle': if (item) recemId = item.feito ? null : item.id; return item && App.itens.concluir(item.id, !item.feito);
       case 'abrir': return item && App.abrirItem(item);
+      case 'novo-dia': return App.abrirItem(null, { janelaId: 'tarefas', data: el.dataset.dia });
+      case 'novo-projeto': return App.abrirProjeto(null);
       case 'projeto': { const pr = App.estado.projetos.find(x => x.id === el.dataset.id); return pr && App.abrirProjeto(pr); }
       case 'remover': return w && editando && remover(w.dataset.id);
       case 'foto-add': { if (!editando) return; const inp = w && w.querySelector('[data-foto-input]'); return inp && inp.click(); }

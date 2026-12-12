@@ -183,11 +183,6 @@
 .visao-lista .lista-cat.sub { padding: var(--esp-1) var(--esp-3) var(--esp-1) var(--esp-6); font-size: var(--t-s); min-height: 32px; }
 .visao-lista .lista-cat.sub .nome { font-weight: 400; }
 
-:is(.visao-lista, .visao-projetos) .vazio { max-width: 360px; padding: 80px var(--esp-4); gap: var(--esp-4); }
-:is(.visao-lista, .visao-projetos) .vazio .vazio-tit { margin: 0; color: var(--fg2); font-size: var(--t-l); line-height: 22px; font-weight: 400; text-wrap: balance; }
-:is(.visao-lista, .visao-projetos) .vazio .botao { height: 40px; padding: 0 var(--esp-4); border-radius: var(--raio-s); font-weight: 500; }
-:is(.visao-lista, .visao-projetos) .vazio .botao.primario { background: var(--acento); color: var(--sobre-acento); border-color: transparent; }
-@media (hover: hover) { :is(.visao-lista, .visao-projetos) .vazio .botao.primario:hover { background: var(--acento); filter: brightness(1.08); } }
 
 .menu-ord { position: relative; display: inline-block; }
 .menu-ord > .link:focus-visible, .menu-ord-lista button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: var(--esp-1); }
@@ -254,7 +249,6 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
   .visao-lista .grupo-acoes .link, .menu-ord > .link { min-height: 44px; padding: 0 var(--esp-1); }
   .menu-ord-lista { right: 0; left: auto; min-width: min(224px, 100%); max-width: 100%; top: calc(100% - var(--esp-1)); }
   .menu-ord-lista button { min-height: 44px; padding: 0 var(--esp-3); font-size: var(--t-l); }
-  :is(.visao-lista, .visao-projetos) .vazio { padding: var(--esp-6) var(--esp-4); }
 }
 
 .folha-edicao .folha-topo { padding: var(--esp-4) var(--esp-5); }

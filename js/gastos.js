@@ -125,7 +125,7 @@
 
     let corpo;
     if (!todos.length) {
-      corpo = `<div class="vazio">${icone('gastos')}<p class="vazio-tit">${esc(t('Sem gastos'))}</p><p class="vazio-txt">${esc(App.busca ? t('Nenhum gasto encontrado.') : t('Nenhum gasto ainda. Adicione um valor a um item para acompanhá-lo aqui.'))}</p>${App.busca ? '' : `<button type="button" class="gs-btn gs-vazio-bt" data-acao="novo">${icone('plus')}<span>${esc(t('Nova tarefa'))}</span></button>`}</div>`;
+      corpo = `<div class="vazio">${icone('gastos')}<p class="vazio-tit">${esc(t('Sem gastos'))}</p><p class="vazio-txt">${esc(App.busca ? t('Nenhum gasto encontrado.') : t('Nenhum gasto ainda. Adicione um valor a um item para acompanhá-lo aqui.'))}</p>${App.busca ? '' : `<button type="button" class="botao primario" data-acao="novo">${icone('plus')}<span>${esc(t('Nova tarefa'))}</span></button>`}</div>`;
     } else {
       const grupos = porLista(todos);
       corpo = `
