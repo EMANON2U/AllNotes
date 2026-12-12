@@ -88,7 +88,7 @@ Proibido: gradiente de matiz para matiz, texto em gradiente, brilho colorido, so
 - **Claro:** sombra pequena e neutra `0 1px 2px rgb(0 0 0 / 0.05)`; elementos flutuantes `0 8px 24px rgb(0 0 0 / 0.08)`.
 - **Escuro:** degraus de superfície e linha fina, sem sombra, exceto em elementos flutuantes.
 - **Raios:** campo e botão 10, cartão 14, painel e folha 20, etiqueta 6. Raio interno = raio externo menos o espaço entre os dois, nunca menos de 4.
-- **Movimento:** uma curva só, `cubic-bezier(0.22, 1, 0.36, 1)`. Passar o mouse e pressionar 140 ms; menus 200 ms; entrada de folha 320 ms. Entrada sobe de 8 px. Pressionar encolhe a 0,98.
+- **Movimento:** uma curva só, `cubic-bezier(0.22, 1, 0.36, 1)`. Passar o mouse e pressionar 140 ms; menus 200 ms; entrada de folha 320 ms; saída de folha e diálogo 140 ms (desce 8 px e some; no celular a folha desce inteira em 200 ms). Troca de tela: o conteúdo sobe 8 px e aparece em 200 ms. Entrada sobe de 8 px. Pressionar encolhe a 0,98.
 - Animar só `color`, `background-color`, `border-color`, `opacity` e `transform`. Nunca largura, altura, margem ou desfoque grande.
 - Nada se move em laço (a arte do login para sozinha 5 s depois de cada mudança). Sem `hover` que escale cartão. Ações repetidas (filtrar, trocar de aba) quase sem animação.
 - `prefers-reduced-motion: reduce` desliga tudo, e nada fica escondido por causa disso.
@@ -106,10 +106,12 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 - **Linha de tarefa:** círculo de concluir (assinatura), título, meta discreta à direita (data, categoria). Uma altura só.
 - **Folha e diálogo:** só quando a tarefa pede interrupção. Fecham com Esc e toque fora (exceto lembrete). Foco preso dentro e devolvido ao fechar.
 - **Menu:** aparece em 200 ms a partir de onde abriu, teclas de seta navegam.
-- **Aviso (toast):** diz o que aconteceu e oferece Desfazer.
-- **Estado vazio:** uma frase que explica o próximo passo e um botão com a ação.
-- **Carregando:** esqueleto com a forma do conteúdo, só depois de 150 ms; opacidade apenas; parado com movimento reduzido.
-- **Erro:** diz o problema e como resolver, no lugar onde ocorreu.
+- **Aviso (toast):** diz o que aconteceu e oferece Desfazer. Fica acima de folha aberta, empilha até 3, dura pelo tamanho do texto (no mínimo 8 s com Desfazer), pausa com o mouse ou o foco, tem botão de fechar, fecha com Esc, desfaz com Ctrl/Cmd+Z e não atravessa a troca de tela.
+- **Retorno de ação:** criar e salvar mostram aviso curto, e o item novo ou editado rola para a vista e acende o fundo em verde suave por 1,2 s.
+- **Passar o mouse, pressionar, desabilitado:** linha clicável ganha o fundo neutro no hover e um tom a mais ao pressionar; cartão encolhe a 0,98. Desabilitado é sempre 50% de opacidade com cursor de proibido, e não reage ao hover.
+- **Estado vazio:** uma frase que explica o próximo passo e um botão com a ação. Dois tamanhos: de tela (ícone de traço 40 px, título, frase e botão, centrado) e compacto, para widget, mês e coluna (frase e botão de texto). Busca sem resultado diz o termo buscado e oferece "Limpar busca".
+- **Carregando:** esqueleto com a forma do conteúdo, só depois de 150 ms; opacidade apenas; parado com movimento reduzido. O contêiner fica com `aria-busy` e o texto de espera continua para leitor de tela. Ação demorada (Vault) troca o rótulo do botão pelo que está acontecendo e trava os campos.
+- **Erro:** diz o problema e como resolver, no lugar onde ocorreu. Em folha: texto em vermelho logo abaixo do campo, contorno do campo na cor de erro, foco no primeiro campo errado; nunca só o balão do navegador.
 
 ## 8. Texto da interface
 
