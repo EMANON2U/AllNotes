@@ -102,6 +102,7 @@ a { color: var(--acento-texto); }
 }
 .pular:focus { transform: none; }
 .rail .rail-nova[hidden] { display: flex !important; visibility: hidden; }
+.rail, .abas, .alca, .kb-cartao, .ini-w-topo, .pilula, .botao, .toast-acao { -webkit-user-select: none; user-select: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body:has(dialog[open]) { overflow: hidden; }
 
