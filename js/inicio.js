@@ -363,7 +363,7 @@
     const lista = F.lista();
     if (fotoIdx >= lista.length) fotoIdx = 0;
     let palco;
-    if (!F.carregado()) palco = `<p class="ini-fotos-msg">${T('Carregando fotos…')}</p>`;
+    if (!F.carregado()) palco = `<span class="esq esq-foto" aria-hidden="true"></span><span class="visually-hidden">${T('Carregando fotos…')}</span>`;
     else if (F.falha()) palco = `<p class="ini-fotos-msg">${esc(F.mensagem({ codigo: F.falha() }))}</p>`;
     else if (!lista.length) palco = `<p class="ini-fotos-msg">${T('Nenhuma foto. Use Personalizar para adicionar.')}</p>`;
     else palco = lista.map((f, i) => `<img class="${i === fotoIdx ? 'on' : ''}" src="${f.url}" alt="${esc(App.t('Foto {n} de {total}', { n: i + 1, total: lista.length }))}" draggable="false">`).join('');
@@ -375,7 +375,7 @@
         <input type="file" class="visually-hidden" data-foto-input accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true">
         ${fotoAviso ? `<p class="ini-fotos-aviso" role="alert">${esc(fotoAviso)}</p>` : ''}</div>`;
     }
-    return { acoes: '', corpo: `<div class="ini-fotos">${palco}</div>${edicao}` };
+    return { acoes: '', corpo: `<div class="ini-fotos"${F.carregado() ? '' : ' aria-busy="true"'}>${palco}</div>${edicao}` };
   }
 
   const RENDER = { relogio: wRelogio, semana: wSemana, estatisticas: wEstatisticas, projetos: wProjetos, fotos: wFotos };

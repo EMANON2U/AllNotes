@@ -209,6 +209,14 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .vazio p { margin: 0; }
 .vazio .vazio-tit { color: var(--fg); font-size: var(--t-l); font-weight: 500; }
 .vazio .vazio-txt { color: var(--fg2); }
+form[aria-busy="true"] { cursor: progress; }
+.esq { display: block; background: var(--card2); border-radius: var(--raio-s); opacity: 0; animation: esq-entra var(--dur) var(--ease) 150ms forwards; }
+.esq-linha { height: 12px; border-radius: var(--raio-xs); }
+.esq-linha + .esq-linha { margin-top: var(--esp-3); }
+.esq-linha.curta { width: 60%; }
+.esq-foto { position: absolute; inset: 0; border-radius: inherit; }
+@keyframes esq-entra { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { :root .esq { animation: esq-entra .01ms linear 150ms forwards !important; } }
 .em-breve { max-width: 420px; margin: 72px auto; padding: 48px var(--esp-6); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .em-breve p { margin: 0 0 var(--esp-2); color: var(--fg2); }
 

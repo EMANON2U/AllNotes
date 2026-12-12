@@ -425,5 +425,6 @@ Object.assign(App.I18N.en, {
 });
 
 Object.assign(App.I18N.en, {
-  'Fechar aviso': 'Close notice'
+  'Fechar aviso': 'Close notice', 'Lendo arquivo…': 'Reading file…',
+  'Criando o Vault…': 'Creating the Vault…', 'Conferindo a senha…': 'Checking the password…'
 });

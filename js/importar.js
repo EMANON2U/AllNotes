@@ -267,6 +267,7 @@
         };
         const analisar = (conteudo, nome) => {
           res = null;
+          previa.removeAttribute('aria-busy');
           enviar.disabled = true;
           enviar.textContent = App.t('Importar');
           previa.hidden = true;
@@ -285,8 +286,13 @@
           corpo.querySelector('[data-imp-nome]').textContent = f.name;
           texto.value = '';
           if (f.size > MAX_BYTES) { analisar('', ''); msg.textContent = App.t('Arquivo grande demais (máximo 5 MB).'); arquivo.value = ''; return; }
+          analisar('', '');
+          previa.hidden = false;
+          previa.innerHTML = `<span class="esq esq-linha" aria-hidden="true"></span><span class="esq esq-linha curta" aria-hidden="true"></span><p class="visually-hidden">${T('Lendo arquivo…')}</p>`;
+          previa.setAttribute('aria-busy', 'true');
           try {
             const conteudo = await f.text();
+            await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
             if (meu === seq) analisar(conteudo, f.name);
           } catch (err) {
             if (meu === seq) { analisar('', ''); msg.textContent = App.t('Não foi possível ler o arquivo.'); }
