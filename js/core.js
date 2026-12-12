@@ -1568,6 +1568,21 @@
     return null;
   }
 
+  let viaTeclado = false;
+  document.addEventListener('keydown', () => { viaTeclado = true; }, true);
+  document.addEventListener('pointerdown', () => { viaTeclado = false; }, true);
+  const tempoToken = nome => { const v = getComputedStyle(document.documentElement).getPropertyValue(nome).trim(); return v.endsWith('ms') ? parseFloat(v) : parseFloat(v) * 1000 || 0; };
+  function entrarVisao(el, visao) {
+    if (u.reduzMovimento() || visao === 'inicio' || typeof el.animate !== 'function') return;
+    el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+      { duration: tempoToken('--dur'), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease-out' });
+  }
+  function focarVisao(el) {
+    const a = document.activeElement;
+    if (!viaTeclado || document.querySelector('dialog[open]') || (a && a !== document.body && (el.contains(a) || digitandoToast(a)))) return;
+    el.focus({ preventScroll: true });
+  }
+
   function rotear() {
     const r = resolver(location.hash);
     if (!r) {
@@ -1581,6 +1596,7 @@
     if (r.corrigir) history.replaceState(null, '', r.hash);
     const trocou = !!App.rota && App.rota.hash !== r.hash && !redesenhando;
     if (trocou) limparToasts(r.hash, location.hash);
+    if (trocou) entrarVisao(el, r.visao);
     App.rota = r;
     const j = r.params.janela;
     if (j && !redesenhando) {
@@ -1599,6 +1615,7 @@
     } else el.innerHTML = `<div class="em-breve"><h2>${u.esc(App.t('Página não encontrada'))}</h2></div>`;
     document.title = `${j ? u.nomeJanela(j) : v ? App.t(v.titulo) : App.t('AllNotes')} · ${App.t('AllNotes')}`;
     window.scrollTo(0, 0);
+    if (trocou) focarVisao(el);
     App.emit('rota', { rota: r });
     if (rastreando) persistir();
   }
