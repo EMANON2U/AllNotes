@@ -276,6 +276,10 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 .campo { display: flex; align-items: center; gap: var(--esp-3); min-height: 48px; padding: 10px var(--esp-4); }
 .campo + .campo, .etapa + .etapa { border-top: 1px solid var(--linha); }
 .campo:has(:focus-visible) { background: var(--realce); }
+.campo:has([aria-invalid="true"]) { box-shadow: inset 0 0 0 1.5px var(--erro); }
+.campo-erro { margin: 0; padding: var(--esp-1) var(--esp-4) 10px; font-size: var(--t-s); line-height: 18px; color: var(--erro); animation: aparece var(--dur-hover) var(--ease); }
+.campo-erro + .campo { border-top: 1px solid var(--linha); }
+@keyframes aparece { from { opacity: 0; } }
 .campo > span:first-child { flex: none; }
 .campo input:not([type=checkbox]):not([type=radio]), .campo select { flex: 1; min-width: 0; border: 0; background: none; outline: 0; text-align: right; color: var(--fg2); padding: 0; }
 .campo select { cursor: pointer; text-align-last: right; }

@@ -25,6 +25,40 @@
     dlg.marcarSujo = () => { sujo = true; };
     form.addEventListener('input', dlg.marcarSujo);
     form.addEventListener('change', dlg.marcarSujo);
+    const tirarErro = c => {
+      const id = c.dataset.erroId;
+      const p = id && document.getElementById(id);
+      if (p) p.remove();
+      delete c.dataset.erroId;
+      c.removeAttribute('aria-invalid');
+      const desc = (c.getAttribute('aria-describedby') || '').split(' ').filter(x => x && x !== id);
+      if (desc.length) c.setAttribute('aria-describedby', desc.join(' ')); else c.removeAttribute('aria-describedby');
+    };
+    const mostrarErro = c => {
+      let p = c.dataset.erroId && document.getElementById(c.dataset.erroId);
+      if (!p) {
+        p = document.createElement('p');
+        p.className = 'campo-erro';
+        p.id = App.u.id('erro');
+        p.setAttribute('role', 'alert');
+        (c.closest('.campos-par') || c.closest('.campo') || c).after(p);
+        c.dataset.erroId = p.id;
+        c.setAttribute('aria-describedby', [c.getAttribute('aria-describedby'), p.id].filter(Boolean).join(' '));
+      }
+      p.textContent = c.validationMessage;
+      c.setAttribute('aria-invalid', 'true');
+    };
+    let primeiroInvalido = null;
+    form.addEventListener('invalid', e => {
+      e.preventDefault();
+      mostrarErro(e.target);
+      if (primeiroInvalido) return;
+      primeiroInvalido = e.target;
+      setTimeout(() => { const alvo = primeiroInvalido; primeiroInvalido = null; if (alvo.isConnected) alvo.focus(); }, 0);
+    }, true);
+    const revalidar = () => form.querySelectorAll('[data-erro-id]').forEach(c => { if (c.validity.valid) tirarErro(c); else mostrarErro(c); });
+    form.addEventListener('input', revalidar);
+    form.addEventListener('change', revalidar);
     const tentarFechar = () => {
       if (!sujo) { dlg.close(); return; }
       dlg.style.removeProperty('--arrasto');
