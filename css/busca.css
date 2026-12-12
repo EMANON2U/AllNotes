@@ -12,7 +12,7 @@
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .marca-nav { display: none; }
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca { grid-column: 1 / -1; flex: 1 1 auto; }
   .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca-cancelar {
-    display: inline-flex; align-items: center; flex: none; min-height: 44px; padding: 0 var(--esp-1) 0 var(--esp-3); border: 0; background: none;
+    display: inline-flex; align-items: center; flex: none; order: 3; min-height: 44px; padding: 0 var(--esp-1) 0 var(--esp-3); border: 0; background: none;
     color: var(--acento-texto); font-size: 16px; font-weight: 500;
   }
   .navbar .busca:focus-within input, .navbar .busca.aberta input, .navbar .busca:has(input:not(:placeholder-shown)) input {

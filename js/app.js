@@ -149,8 +149,15 @@
   App.on('rota', () => atualizarEscopo(true));
   App.on('mudou', () => atualizarEscopo(false));
   atualizarEscopo(true);
-  document.getElementById('btnBusca').addEventListener('click', () => { buscaBox.classList.add('aberta'); busca.focus(); });
-  busca.addEventListener('blur', () => { if (!busca.value) buscaBox.classList.remove('aberta'); });
+  let buscaAbertaEm = 0;
+  buscaBox.addEventListener('click', ev => {
+    if (ev.target.closest('input, select, .busca-cancelar')) return;
+    buscaBox.classList.add('aberta');
+    buscaAbertaEm = Date.now();
+    busca.focus();
+    requestAnimationFrame(() => { if (document.activeElement !== busca) busca.focus(); });
+  });
+  busca.addEventListener('blur', () => { if (!busca.value && Date.now() - buscaAbertaEm > 150) buscaBox.classList.remove('aberta'); });
   document.getElementById('buscaCancelar').addEventListener('click', () => {
     clearTimeout(timerBusca);
     const tinha = !!busca.value || !!App.busca;

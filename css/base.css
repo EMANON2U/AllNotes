@@ -150,6 +150,12 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .busca svg { width: 16px; height: 16px; flex: none; }
 .busca input { flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: 0; font-size: var(--t-m); padding: 0 var(--esp-1); }
 .busca input::placeholder { color: var(--fg3); }
+.busca input::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin: 0; cursor: pointer; background: var(--fg3);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m5.5 5.5 9 9M14.5 5.5l-9 9'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m5.5 5.5 9 9M14.5 5.5l-9 9'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+@media (hover: hover) { .busca input::-webkit-search-cancel-button:hover { background: var(--fg); } }
 .fab {
   position: fixed; z-index: 45; right: max(20px, env(safe-area-inset-right, 0px)); bottom: max(24px, env(safe-area-inset-bottom, 0px));
   width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--acento); color: var(--sobre-acento);
