@@ -18,7 +18,11 @@ img { width: 40px; height: 40px; border-radius: 10px; display: block; margin-bot
 h1 { margin: 0 0 12px; font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -.01em; text-wrap: balance; }
 p { margin: 0 0 32px; color: var(--fg2); }
 a { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 10px; background: var(--acento); color: var(--sobre); font-weight: 500; text-decoration: none; }
+a { transition: filter .12s ease, transform .12s ease; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { a:hover { filter: brightness(1.08); } }
+a:active { transform: scale(.98); }
 a:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } a:active { transform: none; } }
 </style>
 </head>
 <body>
