@@ -196,8 +196,11 @@
   });
 
 
+  const pular = document.getElementById('pular');
+  pular.addEventListener('click', e => { e.preventDefault(); document.getElementById('view').focus(); });
   function textosFixos() {
     document.documentElement.lang = App.idioma() === 'pt' ? 'pt-BR' : 'en';
+    pular.textContent = App.t('Pular para o conteúdo');
     rail.setAttribute('aria-label', App.t('Janelas'));
     abas.setAttribute('aria-label', App.t('Janelas'));
     const bc = document.getElementById('buscaCancelar');

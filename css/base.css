@@ -94,6 +94,11 @@ a { color: var(--acento-texto); }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 :where(button, a, [role="button"]):focus-visible { box-shadow: var(--anel-foco) !important; }
+.pular {
+  position: fixed; z-index: 100; top: var(--esp-2); left: var(--esp-2); height: 44px; padding: 0 var(--esp-4); display: inline-flex; align-items: center;
+  border-radius: var(--raio-s); background: var(--acento); color: var(--sobre-acento); font-weight: 500; text-decoration: none; transform: translateY(-200%);
+}
+.pular:focus { transform: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body:has(dialog[open]) { overflow: hidden; }
 
