@@ -452,9 +452,10 @@
           else if (a === 'excluir-nao') { confirmandoCat = null; redesenhar(); focarCat('excluir', nome); }
           else if (a === 'excluir-sim') {
             confirmandoCat = null;
+            const foto = { categorias: JSON.parse(JSON.stringify(App.estado.categorias)), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]) };
             App.categorias.remover(nome);
             redesenhar();
-            App.toast(App.t('Categoria excluída'));
+            App.toast(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
           }
           return;
         }
@@ -505,6 +506,7 @@
         salvarDepois();
       });
 
+      const salva = () => App.toast(App.t('Preferência salva'), { ms: 1600 });
       raiz.addEventListener('change', async ev => {
         const t = ev.target;
         if (t.matches('[data-ap-num]')) { App.salvar(); return; }
@@ -516,15 +518,17 @@
           App.salvar();
           return;
         }
-        if (t.matches('[data-aj-trava]')) { App.travas.definir(t.dataset.ajTrava, t.checked, t.dataset.ajEscopo); return; }
+        if (t.matches('[data-aj-trava]')) { App.travas.definir(t.dataset.ajTrava, t.checked, t.dataset.ajEscopo); salva(); return; }
         if (t.matches('[data-aj-nome]')) {
           App.estado.perfil.nome = t.value.trim();
           App.salvar();
+          salva();
           return;
         }
         if (t.matches('input[name="aj-troca"]')) {
           App.estado.prefs.trocarLista = t.value === 'lista' ? 'lista' : 'manter';
           App.salvar();
+          salva();
           return;
         }
         if (t.matches('input[name="aj-tema"]')) {
@@ -536,6 +540,7 @@
           if (!App.vault.MINUTOS.includes(Number(t.value))) { t.value = String(App.vault.minutos()); return; }
           App.estado.prefs.vaultMinutos = Number(t.value);
           App.salvar();
+          salva();
           return;
         }
         if (t.matches('[data-aj-novo]')) {
@@ -543,6 +548,7 @@
           if (pref === 'destinoNovo' ? !DESTINOS.some(d => d[0] === v) : pref === 'lembreteModo' ? !MODOS_LEMBRETE.some(m => m[0] === v) : !App.u.horaOk(v)) { t.value = App.estado.prefs[pref]; return; }
           App.estado.prefs[pref] = v;
           App.salvar();
+          salva();
           return;
         }
         if (t.matches('[data-aj-pref]')) {

@@ -1089,7 +1089,7 @@
       App.salvar();
       if (opc.silencioso) return;
       const j = App.janela(it.janelaId);
-      App.toast(App.t(j && j.id !== 'tarefas' ? 'Item excluído' : 'Tarefa excluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });
+      App.toast(App.t(j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });
     },
     restaurar(id) {
       const it = achar(App.estado.itens, id);
@@ -1142,7 +1142,7 @@
       p.excluidoEm = u.agora();
       toque(p);
       App.salvar();
-      App.toast(App.t('Projeto excluído'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.projetos.restaurar(id) } });
+      App.toast(App.t('Projeto “{titulo}” excluído', { titulo: u.curto(p.nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.projetos.restaurar(id) } });
     },
     restaurar(id) {
       const p = achar(App.estado.projetos, id);
@@ -1492,6 +1492,7 @@
     el.classList.add('realce-novo');
     el.scrollIntoView({ block: u.movel() ? 'center' : 'nearest', behavior: u.reduzMovimento() ? 'auto' : 'smooth' });
   }, 0);
+  u.curto = (txt, max = 28) => { const t = String(txt || '').trim(); return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t; };
   u.saidaAnimada = dlg => {
     const fecharNativo = HTMLDialogElement.prototype.close;
     let timer = 0;

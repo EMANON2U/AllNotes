@@ -432,5 +432,7 @@ Object.assign(App.I18N.en, {
   'Confira a grafia ou busque em outra janela.': 'Check the spelling or search another window.', 'Limpar busca': 'Clear search',
   'resultado': 'result', 'resultados': 'results', 'Nenhuma tarefa ainda.': 'No tasks yet.',
   'Nenhum projeto ainda.': 'No projects yet.', 'Pular para o conteúdo': 'Skip to content',
-  'Tarefa criada': 'Task created', 'Alterações salvas': 'Changes saved'
+  'Tarefa criada': 'Task created', 'Alterações salvas': 'Changes saved', 'Preferência salva': 'Preference saved',
+  'Tarefa “{titulo}” excluída': 'Task “{titulo}” deleted', 'Item “{titulo}” excluído': 'Item “{titulo}” deleted',
+  'Projeto “{titulo}” excluído': 'Project “{titulo}” deleted', 'Categoria “{titulo}” excluída': 'Category “{titulo}” deleted'
 });
