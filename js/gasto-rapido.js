@@ -1,0 +1,319 @@
+(function () {
+  'use strict';
+  const { esc, icone, norm, T, tem, movel } = App.u;
+
+  Object.assign(App.I18N.en, {
+    'Gasto': 'Expense', 'Gasto rápido': 'Quick expense', '25 mercado': '25 groceries', 'Lançar gasto': 'Add expense',
+    'Escreva o valor e o que foi. Ex.: uber 12,90 ontem': 'Type the amount and what it was. E.g.: uber 12.90 yesterday',
+    'Não achei o valor. Ex.: 25 mercado.': 'I could not find the amount. E.g.: 25 groceries.',
+    'O valor precisa ser maior que zero e até R$ 9.999.999.': 'The amount must be above zero and up to R$ 9,999,999.',
+    'sem categoria': 'no category', 'Categoria do gasto': 'Expense category',
+    '{valor} lançado em {categoria}': '{valor} added to {categoria}', '{valor} lançado sem categoria': '{valor} added with no category'
+  });
+
+  const CENTAVOS_MAX = 999999900, TEXTO_MAX = 200, TITULO_MAX = 80, PALAVRAS_MAX = 200;
+  const DATA = '\u0001', VALOR = '\u0002';
+  const FIM = '(?![\\p{L}\\p{N}])', INI = '(?<![\\p{L}\\p{N}])';
+  const re = (fonte, f = 'iu') => new RegExp(fonte, f);
+  const NUMERO = /\d+(?:[.,]\d+)*/g;
+  const MOEDA_ANTES = re('(?:^|[^\\p{L}\\p{N}])(r\\$|\\$)\\s*([-−]?)$');
+  const MOEDA_DEPOIS = re(`^\\s*(?:r?\\$(?!\\s*\\d)|(?:reais|real)${FIM})`);
+  const MIL = re(`^\\s*mil${FIM}`), CENTAVOS = re(`^\\s*centavos?${FIM}`), E_CENTAVOS = re(`^\\s+e\\s+(\\d{1,2}\\s+centavos?|\\d{2})${FIM}`);
+  const QUANTIDADE = re(`^\\s*(?:%|(?:x|vez|vezes|parcelas?|kg|kgs|quilos?|g|gr|gramas?|mg|l|lt|lts|litros?|ml|un|und|unid|unidades?|km|cm|mm|m|h|hs|horas?|min|minutos?|dias?|semanas?|m[eê]s|meses|anos?|pessoas?)${FIM})`);
+  const NUMERADO = re('(?:#|(?:^|\\s)n[º°.])\\s*$');
+  const VERBO = re('^\\s*(?:gastei|paguei|comprei|spent|paid|bought)\\s+');
+  const CON_INICIO = 'de|do|da|dos|das|com|no|na|nos|nas|em|pra|para|pro|for|on|at|of';
+  const CON_FIM = 'de|do|da|com|em|por|a|no|na|for|at|on';
+  const PONTA = `[\\s${DATA}${VALOR},;:.=+–—-]*`;
+  const RELATIVAS = [[re(`${INI}(?:anteontem|antes de ontem)${FIM}`), 2], [re(`${INI}(?:ontem|yesterday)${FIM}`), 1], [re(`${INI}(?:hoje|today)${FIM}`), 0]];
+  const DIA_MES = re('(?<![\\p{L}\\p{N}/.,:-])(?:(?:no|em|na|do|de|on)\\s+)?(?:dia\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?(?![\\p{L}\\p{N}/]|[.,]\\d)', 'giu');
+  const DIA_SO = re(`(?<!(?<!\\d)1\\s*)${INI}(?:(?:no|em|do)\\s+)?dia\\s+(\\d{1,2})(?![\\p{L}\\p{N}/]|[.,:]\\d)`);
+  const SEMANA = ['domingo', 'segunda', 'ter[çc]a', 'quarta', 'quinta', 'sexta', 's[áa]bado'];
+  const GENERICAS = new Set(('de do da dos das com no na nos nas em por pra para pro um uma uns umas os as ao aos meu minha meus minhas seu sua e a o ' +
+    'compra compras conta contas pagamento parcela parcelas gasto gastos vez vezes kg quilo quilos litro litros the of for my and').split(' '));
+
+  const isoDe = d => App.u.iso(d);
+  const somarDias = (hoje, n) => { const d = App.u.parse(hoje); d.setDate(d.getDate() + n); return isoDe(d); };
+  const dataReal = (a, m, d) => { const x = new Date(a, m - 1, d); return x.getFullYear() === a && x.getMonth() === m - 1 && x.getDate() === d ? isoDe(x) : null; };
+
+  function centavosDe(txt) {
+    const partes = txt.split(/[.,]/), seps = txt.replace(/\d/g, ''), ult = seps.slice(-1), fim = partes[partes.length - 1];
+    const misto = seps.includes('.') && seps.includes(',');
+    let grupos = partes, dec = '';
+    if (misto ? seps.indexOf(ult) === seps.length - 1 : seps.length === 1 && fim.length <= 2) {
+      if (fim.length > 2) return null;
+      dec = fim;
+      grupos = partes.slice(0, -1);
+    } else if (misto) return null;
+    if (grupos.length > 1 && (!/^[1-9]\d{0,2}$/.test(grupos[0]) || grupos.slice(1).some(g => g.length !== 3))) return null;
+    const inteiro = grupos.join('').replace(/^0+(?=\d)/, '');
+    if (inteiro.length > 12) return Infinity;
+    return Number(inteiro) * 100 + Number(dec.padEnd(2, '0') || 0);
+  }
+  const lerValor = txt => {
+    const m = /^\s*(?:r?\$\s*)?(\d+(?:[.,]\d+)*)\s*$/i.exec(String(txt ?? ''));
+    const c = m ? centavosDe(m[1]) : null;
+    return c > 0 && c <= CENTAVOS_MAX ? c / 100 : null;
+  };
+
+  function acharData(texto, hoje, ordem) {
+    const cobrir = (m, data) => ({ data, texto: `${texto.slice(0, m.index)} ${DATA} ${texto.slice(m.index + m[0].length)}` });
+    const [ha, hm, hd] = hoje.split('-').map(Number);
+    for (const m of texto.matchAll(DIA_MES)) {
+      if (m[0].trim() === '1/2') continue;
+      const [d, mes] = ordem === 'mdy' ? [Number(m[2]), Number(m[1])] : [Number(m[1]), Number(m[2])];
+      if (m[3]) {
+        const data = dataReal(m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]), mes, d);
+        if (data) return cobrir(m, data);
+        continue;
+      }
+      for (let a = ha; a > ha - 9; a--) { const data = dataReal(a, mes, d); if (data && data <= hoje) return cobrir(m, data); }
+    }
+    for (const [r, n] of RELATIVAS) { const m = r.exec(texto); if (m) return cobrir(m, somarDias(hoje, -n)); }
+    const so = DIA_SO.exec(texto);
+    if (so) for (let k = 0; k < 12; k++) {
+      const base = new Date(ha, hm - 1 - k, 1), data = dataReal(base.getFullYear(), base.getMonth() + 1, Number(so[1]));
+      if (data && data <= hoje) return cobrir(so, data);
+    }
+    const semana = new Date(ha, hm - 1, hd).getDay();
+    for (let i = 0; i < 7; i++) {
+      const solto = i === 0 || i === 6 ? '' : `(?:\\s*-?\\s*feira${FIM}|\\s+passada${FIM}|(?=(?:[\\s.,;$]|\\d|r\\$|reais${FIM}|mil${FIM})*$))`;
+      const m = re(`${INI}(?:(?:na|no|nesta|neste|[úu]ltim[ao])\\s+)?${SEMANA[i]}${FIM}${solto}(?:\\s+passad[ao]${FIM})?`).exec(texto);
+      if (m) return cobrir(m, somarDias(hoje, -((semana - i + 7) % 7 || 7)));
+    }
+    return { data: hoje, texto };
+  }
+
+  function acharValor(texto) {
+    const achados = [];
+    for (const m of texto.matchAll(NUMERO)) {
+      let ini = m.index, fim = ini + m[0].length, nivel, negativo = false;
+      const antes = texto.slice(0, ini), depois = () => texto.slice(fim);
+      const consumir = r => { const x = r.exec(depois()); if (x) fim += x[0].length; return x; };
+      let centavos = centavosDe(m[0]);
+      if (centavos === null) continue;
+      const marca = MOEDA_ANTES.exec(antes);
+      if (marca) { negativo = !!marca[2]; ini = antes.length - marca[0].length + marca[0].indexOf(marca[1]); }
+      const sinal = /(?:^|\s)[-−]$/.exec(texto.slice(0, ini));
+      if (sinal) { negativo = true; ini--; }
+      const vizinho = texto.slice(0, ini).slice(-2);
+      if (!marca && vizinho && !/(?:[\s(=+;\u0001]|(?:^|\D):|\D,)$/.test(vizinho)) continue;
+      if (NUMERADO.test(antes)) continue;
+      nivel = centavos % 100 || /[.,]/.test(m[0]) ? 2 : 1;
+      if (consumir(MIL)) { centavos *= 1000; nivel = 2; }
+      else if (!/[.,]/.test(m[0]) && consumir(CENTAVOS)) { centavos /= 100; nivel = 3; }
+      const x = MOEDA_DEPOIS.exec(depois());
+      if (x && !(/real/i.test(x[0]) && centavos !== 100)) {
+        fim += x[0].length;
+        nivel = 3;
+        const resto = centavos % 100 ? null : consumir(E_CENTAVOS);
+        if (resto) centavos += parseInt(resto[1], 10);
+      }
+      if (marca) nivel = 3;
+      if (nivel < 3 && QUANTIDADE.test(depois())) continue;
+      if (!/^(?:$|[\s);!?\u0001]|[.,:](?!\d))/.test(depois())) continue;
+      achados.push({ ini, fim, nivel, centavos: negativo ? -centavos : centavos });
+    }
+    if (!achados.length) return null;
+    const topo = Math.max(...achados.map(a => a.nivel)), iguais = achados.filter(a => a.nivel === topo);
+    const comeco = re(`^(?:${VERBO.source})?${PONTA}$`), final = re(`^${PONTA}$`);
+    return iguais.find(a => final.test(texto.slice(a.fim))) || iguais.find(a => comeco.test(texto.slice(0, a.ini))) || iguais[iguais.length - 1];
+  }
+
+  function limparTitulo(texto) {
+    const s = texto.replace(VERBO, `${DATA} `)
+      .replace(re(`\\s(?:de|por|for)\\s+(?=${VALOR})`, 'giu'), ' ')
+      .replace(re(`^${PONTA}[${DATA}${VALOR}]${PONTA}(?:(?:${CON_INICIO})\\s+)+`), '')
+      .replace(re(`\\s(?:${CON_FIM})\\s*[${DATA}${VALOR}]${PONTA}$`), '')
+      .replace(re(`[${DATA}${VALOR}]`, 'gu'), ' ').replace(/\s+/g, ' ')
+      .replace(/^[\s,;:.=+–—-]+|[\s,;:=+–—-]+$|(?<!\.)\.$/g, '').trim();
+    const letras = [...s];
+    return letras.length ? (letras[0].toLocaleUpperCase('pt-BR') + letras.slice(1, TITULO_MAX).join('')).trim() : '';
+  }
+
+  const palavras = s => norm(s).match(/[\p{L}\p{N}]+/gu) || [];
+  const singular = p => (p.length >= 4 && p.endsWith('s') ? p.slice(0, -1) : p);
+  const contem = (frase, nome) => nome.length > 0 && frase.some((x, i) => nome.every((n, k) => frase[i + k] !== undefined && singular(frase[i + k]) === singular(n)));
+  function maisLongo(frase, nomes) {
+    let melhor = null;
+    for (const x of nomes) {
+      const ps = palavras(x.nome), peso = ps.join('').length;
+      if (contem(frase, ps) && (!melhor || peso > melhor.peso)) melhor = { ...x, peso };
+    }
+    return melhor;
+  }
+  function acharCategoria(titulo, categorias, aprendido) {
+    const frase = palavras(titulo), nomes = Object.keys(categorias);
+    const subsDe = c => (Array.isArray(categorias[c].subs) ? categorias[c].subs : []).map(nome => ({ nome, categoria: c }));
+    const cat = maisLongo(frase, nomes.map(nome => ({ nome })));
+    if (cat) { const s = maisLongo(frase, subsDe(cat.nome)); return { categoria: cat.nome, subcategoria: s ? s.nome : '', origem: 'nome' }; }
+    const sub = maisLongo(frase, nomes.flatMap(subsDe));
+    if (sub) return { categoria: sub.categoria, subcategoria: sub.nome, origem: 'subcategoria' };
+    for (const p of frase) if (tem(aprendido, p) && tem(categorias, aprendido[p])) return { categoria: aprendido[p], subcategoria: '', origem: 'aprendida' };
+    return { categoria: '', subcategoria: '', origem: '' };
+  }
+  function palavraPrincipal(titulo, categorias) {
+    const nomes = new Set(Object.keys(categorias).flatMap(c => [c, ...(Array.isArray(categorias[c].subs) ? categorias[c].subs : [])]).map(n => palavras(n).map(singular).join(' ')));
+    return palavras(titulo).find(p => /\p{L}/u.test(p) && p.length >= 2 && p.length <= 40 && !GENERICAS.has(p) && !nomes.has(singular(p))) || '';
+  }
+
+  function interpretar(texto, hojeISO, categorias, aprendido, opc = {}) {
+    const limpo = String(texto ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, TEXTO_MAX).trim();
+    const nada = erro => ({ ok: false, erro, centavos: 0, valor: null, titulo: '', categoria: '', subcategoria: '', origem: '', data: hojeISO });
+    if (!limpo) return nada('valor');
+    const d = acharData(limpo, hojeISO, opc.ordem);
+    const v = acharValor(d.texto);
+    if (!v) return nada('valor');
+    if (!(v.centavos > 0) || v.centavos > CENTAVOS_MAX) return nada('limite');
+    const centavos = Math.round(v.centavos);
+    const titulo = limparTitulo(`${d.texto.slice(0, v.ini)} ${VALOR} ${d.texto.slice(v.fim)}`);
+    return { ok: true, erro: '', centavos, valor: centavos / 100, titulo, data: d.data, ...acharCategoria(titulo, categorias || {}, aprendido || {}) };
+  }
+
+  const reais = n => 'R$ ' + Number(n).toLocaleString(App.u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const lerTexto = txt => interpretar(txt, App.u.hoje(), App.estado.categorias, App.estado.prefs.gastoPalavras, { ordem: App.u.ordemData() });
+
+  function aprender(titulo, categoria) {
+    const p = palavraPrincipal(titulo, App.estado.categorias);
+    if (!p) return;
+    const mapa = {};
+    for (const [k, c] of Object.entries(App.estado.prefs.gastoPalavras || {})) if (k !== p && tem(App.estado.categorias, c)) mapa[k] = c;
+    if (categoria) mapa[p] = categoria;
+    for (const k of Object.keys(mapa).slice(0, Math.max(0, Object.keys(mapa).length - PALAVRAS_MAX))) delete mapa[k];
+    App.estado.prefs.gastoPalavras = mapa;
+    App.salvar();
+  }
+
+  const rascunho = { texto: '', categoria: null };
+  let campo = null, timer = 0, assinatura = '';
+
+  const opcoes = sel => [['', App.t('Sem categoria')], ...App.categorias.nomes().map(n => [n, n])]
+    .map(([v, n]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const assinar = () => JSON.stringify([App.idioma(), ...App.categorias.nomes()]);
+  const quando = data => { const r = App.u.rotuloData(data); return Math.abs(App.u.dias(data)) <= 1 ? r.toLowerCase() : r; };
+  function ler() {
+    const r = lerTexto(campo.input.value);
+    if (r.ok && rascunho.categoria !== null) Object.assign(r, { categoria: rascunho.categoria, subcategoria: r.categoria === rascunho.categoria ? r.subcategoria : '' });
+    return r;
+  }
+  function mostrarErro(chave) {
+    campo.erro.textContent = chave ? App.t(chave) : '';
+    campo.erro.hidden = !chave;
+    if (chave) campo.input.setAttribute('aria-invalid', 'true'); else campo.input.removeAttribute('aria-invalid');
+  }
+  function pintar() {
+    clearTimeout(timer);
+    if (!campo) return;
+    const r = ler();
+    const texto = r.ok ? [reais(r.valor), App.u.curto(r.titulo) || App.t('Gasto'), App.u.curto(r.categoria) || App.t('sem categoria'), quando(r.data)].join(' · ') : '';
+    if (campo.previa.textContent !== texto) campo.previa.textContent = texto;
+    campo.form.classList.toggle('lido', r.ok);
+    campo.cat.hidden = !r.ok;
+    if (r.ok) campo.select.value = r.categoria;
+    medir();
+  }
+  function atualizarOpcoes() {
+    if (!campo || !campo.form.isConnected || assinar() === assinatura) return;
+    assinatura = assinar();
+    if (rascunho.categoria && !tem(App.estado.categorias, rascunho.categoria)) rascunho.categoria = null;
+    campo.select.innerHTML = opcoes(campo.select.value);
+    pintar();
+  }
+  function lancar() {
+    const texto = campo.input.value, corrigida = rascunho.categoria !== null, r = ler();
+    if (!r.ok) {
+      mostrarErro(r.erro === 'limite' ? 'O valor precisa ser maior que zero e até R$ 9.999.999.' : 'Não achei o valor. Ex.: 25 mercado.');
+      medir();
+      campo.input.focus();
+      return;
+    }
+    if (corrigida) aprender(r.titulo, r.categoria);
+    const it = App.itens.criar({ tipo: 'gasto', titulo: r.titulo || App.t('Gasto'), categoria: r.categoria, subcategoria: r.subcategoria, data: r.data, valorPago: r.valor });
+    limpar();
+    campo.input.focus();
+    App.toast(App.t(r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria) }), {
+      acao: { rotulo: App.t('Desfazer'), fn: () => {
+        App.itens.apagar(it.id);
+        if (rascunho.texto || !campo || !campo.form.isConnected) return;
+        campo.input.value = rascunho.texto = texto;
+        rascunho.categoria = corrigida ? r.categoria : null;
+        pintar();
+        campo.input.focus();
+      } }
+    });
+    App.realcar(it.id, { rolar: false });
+  }
+  function limpar() {
+    campo.input.value = rascunho.texto = '';
+    rascunho.categoria = null;
+    mostrarErro('');
+    pintar();
+  }
+
+  const raizCss = document.documentElement;
+  function medir() {
+    if (!campo || !campo.form.isConnected) return;
+    const vv = window.visualViewport;
+    const teclado = movel() && vv && vv.scale < 1.05 ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
+    raizCss.style.setProperty('--gr-teclado', teclado + 'px');
+    raizCss.style.setProperty('--gr-h', campo.form.offsetHeight + 'px');
+  }
+  if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, medir);
+  window.addEventListener('resize', medir);
+
+  function montar(el) {
+    const id = App.u.id('gr');
+    const form = document.createElement('form');
+    form.className = 'gr';
+    form.noValidate = true;
+    form.innerHTML = `<label class="gr-rot" for="${id}">${T('Gasto rápido')}</label>
+      <div class="gr-caixa"><input type="text" id="${id}" name="gasto" class="gr-campo" placeholder="${T('25 mercado')}" maxlength="${TEXTO_MAX}" autocomplete="off" enterkeyhint="send" aria-describedby="${id}e ${id}p ${id}d" data-foco="gr:campo">
+        <button type="submit" class="gr-enviar" aria-label="${T('Lançar gasto')}" title="${T('Lançar gasto')}">${icone('enviar')}</button></div>
+      <p class="gr-erro" id="${id}e" role="alert" hidden></p>
+      <div class="gr-pe"><p class="gr-dica" id="${id}d">${T('Escreva o valor e o que foi. Ex.: uber 12,90 ontem')}</p>
+        <p class="gr-previa" id="${id}p" aria-live="polite"></p>
+        <label class="gr-cat" hidden><span>${T('Categoria')}</span><select name="categoria" aria-label="${T('Categoria do gasto')}">${opcoes('')}</select></label></div>`;
+    el.append(form);
+    campo = { form, input: form.querySelector('.gr-campo'), erro: form.querySelector('.gr-erro'), previa: form.querySelector('.gr-previa'), cat: form.querySelector('.gr-cat'), select: form.querySelector('select') };
+    assinatura = assinar();
+    campo.input.value = rascunho.texto;
+    campo.input.addEventListener('input', () => {
+      rascunho.texto = campo.input.value;
+      if (!rascunho.texto.trim()) rascunho.categoria = null;
+      if (!campo.erro.hidden) { mostrarErro(''); medir(); }
+      clearTimeout(timer);
+      timer = setTimeout(pintar, rascunho.texto.trim() ? 180 : 0);
+    });
+    campo.select.addEventListener('change', () => { rascunho.categoria = campo.select.value; pintar(); });
+    form.addEventListener('mousedown', ev => { if (ev.target.closest('.gr-enviar')) ev.preventDefault(); });
+    form.addEventListener('submit', ev => { ev.preventDefault(); lancar(); });
+    pintar();
+  }
+  function focar() {
+    let voltas = 0;
+    const tentar = () => {
+      if (!campo || !campo.form.isConnected) return;
+      if (document.querySelector('dialog[open]') && voltas++ < 20) { setTimeout(tentar, 50); return; }
+      campo.input.focus({ preventScroll: movel() });
+    };
+    tentar();
+  }
+  function preencher(texto) {
+    if (!campo) return;
+    campo.input.value = rascunho.texto = texto;
+    rascunho.categoria = null;
+    mostrarErro('');
+    pintar();
+    focar();
+  }
+  function abrir() {
+    if (App.rota && App.rota.visao === 'gastos') focar(); else App.ir('#/gastos?rapido');
+  }
+
+  const caixaAvisos = document.getElementById('toast');
+  if (caixaAvisos) caixaAvisos.addEventListener('mousedown', ev => { if (campo && document.activeElement === campo.input) ev.preventDefault(); });
+
+  App.on('mudou', atualizarOpcoes);
+  App.on('rota', ({ rota }) => { document.body.classList.toggle('tem-gr', rota.visao === 'gastos'); medir(); });
+  App.gastoRapido = { interpretar, lerValor, reais, aprender, palavraPrincipal, montar, focar, preencher, abrir };
+})();

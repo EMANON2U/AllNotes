@@ -30,6 +30,7 @@
     lixeira: svg('<path d="M4 6h12M8 6V4.2c0-.4.3-.7.7-.7h2.6c.4 0 .7.3.7.7V6M5.5 6l.7 9.5c0 .8.7 1.5 1.5 1.5h4.6c.8 0 1.5-.7 1.5-1.5L14.5 6M8.5 9v5M11.5 9v5"/>'),
     ajustes: svg('<path d="M4 6h7M15 6h1M4 14h1M9 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/>'),
     gastos: svg('<path d="M10 2.5v15"/><path d="M13.6 6.2c-.5-1.3-1.9-2.1-3.6-2.1-2.1 0-3.6 1.1-3.6 2.7 0 3.8 7.4 1.9 7.4 5.9 0 1.7-1.6 2.9-3.8 2.9-1.9 0-3.3-.9-3.8-2.3"/>'),
+    enviar: svg('<path d="M10 16V4.5M5 9.5l5-5 5 5"/>', 2),
     plus: svg('<path d="M10 4.5v11M4.5 10h11"/>', 2.2),
     mais: svg('<path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/>', 3),
     x: svg('<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>', 2),
@@ -1538,13 +1539,13 @@
     abrirCaixa(!!document.querySelector('dialog[open]'));
     armarToast(t, ms);
   };
-  App.realcar = id => setTimeout(() => {
+  App.realcar = (id, { rolar = true } = {}) => setTimeout(() => {
     const el = document.querySelector(`#view [data-id="${CSS.escape(id)}"]`);
     if (!el) return;
     el.classList.remove('realce-novo');
     el.addEventListener('animationend', () => el.classList.remove('realce-novo'), { once: true });
     el.classList.add('realce-novo');
-    el.scrollIntoView({ block: u.movel() ? 'center' : 'nearest', behavior: u.reduzMovimento() ? 'auto' : 'smooth' });
+    if (rolar) el.scrollIntoView({ block: u.movel() ? 'center' : 'nearest', behavior: u.reduzMovimento() ? 'auto' : 'smooth' });
   }, 0);
   u.curto = (txt, max = 28) => { const t = String(txt || '').trim(); return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t; };
   u.saidaAnimada = dlg => {
@@ -1617,6 +1618,7 @@
     let partes = null;
     try { partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); } catch (err) { return null; }
     const [a, b, c] = partes;
+    if (a === 'gastos?rapido' && !b) return { visao: 'gastos', params: { rapido: true }, hash: '#/gastos', corrigir: true };
     if (!a || a === 'inicio') return { visao: 'inicio', params: {}, hash: '#/inicio' };
     if (a === 'janela') {
       const j = App.janela(b);
@@ -1637,7 +1639,8 @@
   const tempoToken = nome => { const v = getComputedStyle(document.documentElement).getPropertyValue(nome).trim(); return v.endsWith('ms') ? parseFloat(v) : parseFloat(v) * 1000 || 0; };
   function entrarVisao(el, visao) {
     if (u.reduzMovimento() || visao === 'inicio' || typeof el.animate !== 'function') return;
-    el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+    const fixo = visao === 'gastos' && u.movel();
+    el.animate(fixo ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
       { duration: tempoToken('--dur'), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease-out' });
   }
   function focarVisao(el) {

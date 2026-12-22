@@ -101,7 +101,7 @@
 
   const digitando = () => {
     const a = document.activeElement;
-    return !!a && a.id !== 'busca' && a.matches('input, textarea, select, [contenteditable="true"]');
+    return !!a && a.id !== 'busca' && !a.matches('.gr-campo') && a.matches('input, textarea, select, [contenteditable="true"]');
   };
   function redesenhar() {
     if (digitando() || ponteiroAtivo) { redesenhoPendente = true; return; }
