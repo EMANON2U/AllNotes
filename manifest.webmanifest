@@ -8,6 +8,12 @@
   "lang": "pt-BR",
   "background_color": "#f8f6f2",
   "theme_color": "#f8f6f2",
+  "shortcuts": [
+    {
+      "name": "Gasto rápido", "short_name": "Gasto", "description": "Escreva o valor e o que foi, sem abrir formulário.", "url": "./#/gastos?rapido",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" },

@@ -48,6 +48,7 @@
       titulo: App.t('Mais'), salvar: null, classe: 'folha-mais',
       html: `<nav class="mais-lista" aria-label="${T('Mais')}">
         ${janelas.map(j => linha('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
+        ${linha('rapido', '#/gastos?rapido', App.t('Gasto rápido'), 'raio')}
         ${linha('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
         ${linha('vault', '#/vault', App.t('Vault'), 'cadeado')}
         ${linha('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}

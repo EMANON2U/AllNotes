@@ -7,7 +7,8 @@
     'Desfaz a ação do último aviso': 'Undoes the action of the last notice',
     'Nova tarefa (ou novo projeto, numa janela de projetos)': 'New task (or new project, in a projects window)',
     'Trocar para a janela de mesmo número': 'Switch to the window with that number',
-    'Alternar entre Lista e Kanban': 'Toggle between List and Kanban', 'Mostrar a lista de atalhos': 'Show the shortcut list', 'Fechar': 'Close'
+    'Alternar entre Lista e Kanban': 'Toggle between List and Kanban', 'Mostrar a lista de atalhos': 'Show the shortcut list', 'Fechar': 'Close',
+    'Ir para o campo Gasto rápido, dentro de Gastos': 'Go to the Quick expense field, inside Expenses'
   });
 
   const LISTA = [
@@ -17,6 +18,7 @@
     ['/', 'Buscar'],
     ['1 – 9', 'Trocar para a janela de mesmo número'],
     ['K', 'Alternar entre Lista e Kanban'],
+    ['G', 'Ir para o campo Gasto rápido, dentro de Gastos'],
     ['?', 'Mostrar a lista de atalhos']
   ];
   App.atalhos = { lista: () => LISTA.map(x => x.slice()) };
@@ -65,6 +67,10 @@
     } else if (/^[1-9]$/.test(k)) {
       const j = App.janelas()[Number(k) - 1];
       if (j) { ev.preventDefault(); App.ir(`#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`); }
+    } else if (k === 'g' || k === 'G') {
+      if (!App.rota || App.rota.visao !== 'gastos') return;
+      ev.preventDefault();
+      App.gastoRapido.focar();
     } else if (k === 'k' || k === 'K') {
       const j = janelaDaRota();
       if (!j || !App.kanbanAtivo(j)) return;
