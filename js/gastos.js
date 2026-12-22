@@ -1,10 +1,17 @@
 (function () {
   'use strict';
-  const { esc, icone, cv, norm, rotuloData, brl, faixa } = App.u;
+  const { esc, icone, cv, norm, rotuloData, brl, faixa, ehGasto, ehTarefa } = App.u;
   const t = App.t;
   Object.assign(App.I18N.en, {
     'Resumo': 'Summary', 'Pago do previsto': 'Paid of the expected total', '{n}% do previsto pago': '{n}% of the expected total paid',
-    '{a} de {b} itens pagos': '{a} of {b} items paid'
+    '{a} de {b} itens pagos': '{a} of {b} items paid', 'nenhum gasto': 'no expenses', 'nada pago': 'nothing paid', 'nada a pagar': 'nothing due',
+    'A barra enche conforme você paga.': 'The bar fills up as you pay.', 'Comece em 3 passos': 'Start in 3 steps',
+    'Escreva o valor e o que foi': 'Type the amount and what it was', 'No campo Gasto rápido, na ordem que quiser. Toque num exemplo para testar:': 'In the Quick expense field, in any order. Tap an example to try it:',
+    'Confira a categoria': 'Check the category', 'A prévia mostra valor, categoria e dia. Se você corrigir a categoria, o app lembra na próxima vez.': 'The preview shows amount, category and day. If you fix the category, the app remembers it next time.',
+    'Envie': 'Send', 'O gasto entra como pago e soma no resumo. Errou? É só desfazer.': 'The expense is saved as paid and added to the summary. Made a mistake? Just undo it.',
+    'Exemplos': 'Examples', 'uber 12,90 ontem': 'uber 12.90 yesterday', 'R$ 80 farmácia': 'R$ 80 pharmacy',
+    'Ainda vai pagar?': 'Not paid yet?', 'Crie uma tarefa com valor previsto': 'Create a task with an expected amount',
+    'Confira a grafia ou limpe a busca.': 'Check the spelling or clear the search.'
   });
 
   const FILTROS = [
@@ -16,7 +23,7 @@
   let atual = null;
   let filtro = 'todos';
 
-  const temGasto = i => i.valorMin != null || i.valorMax != null || i.valorPago != null || !!i.pago;
+  const temGasto = i => ehGasto(i) || ehTarefa(i) && (i.valorMin != null || i.valorMax != null || i.valorPago != null || !!i.pago);
   const auto = i => i.valorMax ?? i.valorMin;
   const previsto = i => (i.valorMin == null && i.valorMax == null) ? null : { min: i.valorMin ?? i.valorMax, max: i.valorMax ?? i.valorMin };
   const pagoDe = i => (i.pago ? (i.valorPago ?? auto(i) ?? null) : null);
@@ -48,7 +55,8 @@
   }
   function ordenar(a, b) {
     if (!!a.pago !== !!b.pago) return a.pago ? 1 : -1;
-    if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
+    if ((a.data || '9') !== (b.data || '9')) return ((a.data || '9') < (b.data || '9')) === !a.pago ? -1 : 1;
+    if (a.pago && a.criadoEm !== b.criadoEm) return (a.criadoEm || '') < (b.criadoEm || '') ? 1 : -1;
     return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
@@ -103,29 +111,52 @@
     </section>`;
   }
 
+  const EXEMPLOS = ['25 mercado', 'uber 12,90 ontem', 'R$ 80 farmácia'];
+  function zerado() {
+    const passo = (titulo, txt, extra = '') => `<li class="gs-passo"><h3>${esc(t(titulo))}</h3><p>${esc(t(txt))}</p>${extra}</li>`;
+    return `<section class="gs-resumo zerado" aria-label="${esc(t('Resumo'))}">
+      <dl class="gs-tot">${totais('Previsto', brl(0), t('nenhum gasto'), true)}${totais('Pago', brl(0), t('nada pago'), true)}${totais('Falta pagar', brl(0), t('nada a pagar'), true)}</dl>
+      <div class="gs-prog" aria-hidden="true"></div>
+      <p class="gs-leg"><span>${esc(t('A barra enche conforme você paga.'))}</span></p>
+    </section>
+    <section class="gs-guia" aria-labelledby="gs-guia-t">
+      <h2 id="gs-guia-t">${esc(t('Comece em 3 passos'))}</h2>
+      <ol class="gs-passos">
+        ${passo('Escreva o valor e o que foi', 'No campo Gasto rápido, na ordem que quiser. Toque num exemplo para testar:',
+          `<div class="gs-exemplos" role="group" aria-label="${esc(t('Exemplos'))}">${EXEMPLOS.map(x => `<button type="button" class="gs-ex" data-acao="exemplo" data-foco="ex:${esc(x)}">${esc(t(x))}</button>`).join('')}</div>`)}
+        ${passo('Confira a categoria', 'A prévia mostra valor, categoria e dia. Se você corrigir a categoria, o app lembra na próxima vez.')}
+        ${passo('Envie', 'O gasto entra como pago e soma no resumo. Errou? É só desfazer.')}
+      </ol>
+      <p class="gs-depois">${esc(t('Ainda vai pagar?'))} <button type="button" class="link" data-acao="novo" data-foco="novo">${esc(t('Crie uma tarefa com valor previsto'))}</button></p>
+    </section>`;
+  }
+
   function linha(i) {
+    const avulso = ehGasto(i);
     const cat = i.categoria && App.u.tem(App.estado.categorias, i.categoria) ? App.estado.categorias[i.categoria] : null;
     const lista = i.categoria ? i.categoria + (i.subcategoria ? ' · ' + i.subcategoria : '') : t('Sem categoria');
     const p = previsto(i), pg = pagoDe(i);
-    return `<li class="gs-linha ${i.pago ? 'paga' : ''}" data-id="${esc(i.id)}" style="--c:${cv(cat ? cat.cor : 'gray')}">
+    return `<li class="gs-linha ${i.pago ? 'paga' : ''}${avulso ? ' avulso' : ''}" data-id="${esc(i.id)}" style="--c:${cv(cat ? cat.cor : 'gray')}">
       <div class="gs-tit"><div class="gs-nome"><button type="button" class="gs-abrir" data-acao="abrir" data-id="${esc(i.id)}" data-foco="l:${esc(i.id)}">${esc(i.titulo || t('Sem título'))}</button></div>
-        <div class="gs-sub"><span class="gs-lista"><i aria-hidden="true"></i>${esc(lista)}</span>${i.data ? `<span aria-hidden="true">·</span><span>${esc(rotuloData(i.data))}</span>` : ''}</div></div>
-      <div class="gs-val ${p ? '' : 'nulo'}"><span class="gs-r">${esc(t('Previsto'))}</span>${esc(p ? faixa(p.min, p.max) : '—')}</div>
+        <div class="gs-sub">${avulso ? `<span class="gs-tipo">${icone('gastos')}${esc(t('Gasto'))}</span>` : ''}<span class="gs-lista"><i aria-hidden="true"></i>${esc(lista)}</span>${i.data ? `<span aria-hidden="true">·</span><span>${esc(rotuloData(i.data))}</span>` : ''}</div></div>
+      <div class="gs-val prev ${p ? '' : 'nulo'}"><span class="gs-r">${esc(t('Previsto'))}</span>${esc(p ? faixa(p.min, p.max) : '—')}</div>
       <div class="gs-val ${pg == null ? 'nulo' : ''}"><span class="gs-r">${esc(t('Pago'))}</span>${esc(mostrarValor(pg))}</div>
-      <button type="button" class="gs-btn ${i.pago ? 'desfaz' : ''}" data-acao="pago" data-id="${esc(i.id)}" data-foco="b:${esc(i.id)}">${esc(t(i.pago ? 'Desfazer' : 'Marcar como pago'))}</button>
+      ${avulso ? '' : `<button type="button" class="gs-btn ${i.pago ? 'desfaz' : ''}" data-acao="pago" data-id="${esc(i.id)}" data-foco="b:${esc(i.id)}">${esc(t(i.pago ? 'Desfazer' : 'Marcar como pago'))}</button>`}
     </li>`;
   }
 
   function desenhar() {
     if (!atual) return;
-    const { raiz } = atual;
+    const { raiz, topo, tela } = atual;
     const todos = itens();
     const f = FILTROS.find(x => x.id === filtro) || FILTROS[0];
     const lista = todos.filter(f.f).sort(ordenar);
 
     let corpo;
     if (!todos.length) {
-      corpo = `<div class="vazio">${icone('gastos')}<p class="vazio-tit">${esc(t('Sem gastos'))}</p><p class="vazio-txt">${esc(App.busca ? t('Nenhum gasto encontrado.') : t('Nenhum gasto ainda. Adicione um valor a um item para acompanhá-lo aqui.'))}</p>${App.busca ? '' : `<button type="button" class="botao primario" data-acao="novo">${icone('plus')}<span>${esc(t('Nova tarefa'))}</span></button>`}</div>`;
+      corpo = App.busca
+        ? `<div class="vazio">${icone('search')}<p class="vazio-tit">${esc(t('Nada encontrado para “{termo}”.', { termo: App.busca }))}</p><p class="vazio-txt">${esc(t('Confira a grafia ou limpe a busca.'))}</p><button type="button" class="botao" data-acao="limpar-busca" data-foco="limpar">${esc(t('Limpar busca'))}</button></div>`
+        : zerado();
     } else {
       const grupos = porLista(todos);
       corpo = `
@@ -144,19 +175,17 @@
     }
 
     const foco = App.u.chaveFoco(raiz);
-    raiz.innerHTML = `
-      <div class="cabeca">
-        <div class="cabeca-txt">
+    topo.innerHTML = `<div class="cabeca-txt">
           <h1 class="titulo-pagina">${esc(t('Gastos'))}</h1>
           <p class="subtitulo">${esc(todos.length ? t(todos.length === 1 ? '{n} item com valor' : '{n} itens com valor', { n: todos.length }) : t('Acompanhe o previsto e o pago'))}</p>
-        </div>
-      </div>
-      ${corpo}`;
+        </div>`;
+    tela.innerHTML = corpo;
+    raiz.classList.toggle('vazia', !todos.length && !App.busca);
     const viz = atual.vizinhos;
     atual.vizinhos = null;
     if (!App.u.focarChave(raiz, foco) && foco && viz) {
       const vivo = [...viz.depois, ...viz.antes].find(x => raiz.querySelector(`.gs-linha[data-id="${CSS.escape(x)}"]`));
-      const prox = vivo ? raiz.querySelector(`[data-foco="b:${CSS.escape(vivo)}"]`) : raiz.querySelector(`[data-foco="p:${filtro}"]`);
+      const prox = vivo ? raiz.querySelector(`[data-foco="b:${CSS.escape(vivo)}"], [data-foco="l:${CSS.escape(vivo)}"]`) : raiz.querySelector(`[data-foco="p:${filtro}"]`);
       if (prox) prox.focus();
     }
   }
@@ -170,7 +199,7 @@
 
   function alternarPago(id) {
     const i = App.estado.itens.find(x => x.id === id);
-    if (!i) return;
+    if (!i || ehGasto(i)) return;
     if (i.pago) {
       const patch = { pago: false };
       if (i.valorPago != null && i.valorPago === auto(i)) patch.valorPago = null;
@@ -192,6 +221,13 @@
       queueMicrotask(() => { ctx.vizinhos = null; });
       return;
     }
+    if (acao === 'exemplo') return App.gastoRapido.preencher(alvo.textContent);
+    if (acao === 'limpar-busca') {
+      App.busca = '';
+      document.getElementById('busca').value = '';
+      document.getElementById('buscaBox').classList.remove('aberta');
+      return App.emit('mudou');
+    }
     if (acao === 'novo') return App.abrirItem(null, { janelaId: 'tarefas' });
     const item = App.estado.itens.find(x => x.id === alvo.dataset.id);
     if (item) App.abrirItem(item);
@@ -199,13 +235,17 @@
 
   App.registrarVisao('gastos', {
     titulo: 'Gastos',
-    render(el) {
+    render(el, params) {
       const raiz = document.createElement('div');
       raiz.className = 'visao-gastos';
+      raiz.innerHTML = '<div class="cabeca"></div><div class="gs-rapido"></div><div class="gs-tela"></div>';
       el.append(raiz);
-      atual = { raiz };
+      const [topo, rapido, tela] = raiz.children;
+      atual = { raiz, topo, tela };
       raiz.addEventListener('click', clicar);
+      App.gastoRapido.montar(rapido);
       desenhar();
+      if (params && params.rapido) App.gastoRapido.focar();
     }
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });

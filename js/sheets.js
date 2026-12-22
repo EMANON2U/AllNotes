@@ -385,7 +385,46 @@
     });
   };
 
+  Object.assign(App.I18N.en, { 'Editar gasto': 'Edit expense', 'Excluir gasto': 'Delete expense', 'Escreva o que foi.': 'Enter what it was.',
+    'Escreva um valor maior que zero, até 9.999.999.': 'Enter an amount above zero, up to 9,999,999.', 'Escolha o dia do gasto.': 'Pick the day of the expense.' });
+  App.abrirGasto = function (item) {
+    const cats = App.categorias.nomes(), g = App.gastoRapido;
+    const valor = item.valorPago;
+    const texto = valor == null ? '' : valor.toLocaleString(App.u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    App.folha({
+      titulo: App.t('Editar gasto'), classe: 'folha-edicao folha-gasto',
+      html: `<div class="grupo">
+          ${campo('Valor', `<input type="text" name="valor" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="R$ 0" value="${esc(texto)}">`)}
+          <label class="campo"><span>${T('Descrição')}</span><input type="text" name="descricao" required maxlength="200" autocomplete="off" value="${esc(item.titulo || '')}"></label>
+          ${campo('Categoria', `<select name="categoria">${opcoes([['', App.t('Sem categoria')], ...cats.map(c => [c, c])], item.categoria || '')}</select>`)}
+          ${campoData('Data', 'data', item.data || '')}
+        </div>
+        <div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir gasto')}</button></div>`,
+      aoMontar(dlg, f) {
+        exigirTexto(f.descricao, 'Escreva o que foi.');
+        const validarValor = () => f.valor.setCustomValidity(g.lerValor(f.valor.value) == null ? App.t('Escreva um valor maior que zero, até 9.999.999.') : '');
+        f.valor.addEventListener('input', validarValor);
+        validarValor();
+        ligarDatas(dlg);
+        const validarData = () => { if (!f.data.value) f.data.setCustomValidity(App.t('Escolha o dia do gasto.')); };
+        ['input', 'blur', 'change'].forEach(ev => f.data.addEventListener(ev, validarData));
+        validarData();
+        dlg.querySelector('[data-excluir]').addEventListener('click', () => { dlg.close(); App.itens.excluir(item.id); });
+      },
+      aoSalvar(f) {
+        const v = g.lerValor(f.valor.value), data = lerData(f.data.value), titulo = f.descricao.value.trim(), categoria = f.categoria.value;
+        if (v == null || !data || !titulo) return false;
+        const mudou = categoria !== (item.categoria || '');
+        if (mudou) g.aprender(titulo, categoria);
+        App.itens.atualizar(item.id, { titulo, data, valorPago: v, ...(mudou ? { categoria, subcategoria: '' } : {}) });
+        App.toast(App.t('Alterações salvas'));
+        App.realcar(item.id);
+      }
+    });
+  };
+
   App.abrirItem = function (item, opc = {}) {
+    if (item && App.u.ehGasto(item)) return App.abrirGasto(item);
     const e = App.estado;
     const v = item || {};
     const janelasItens = App.janelas().filter(j => j.tipo !== 'projetos');
