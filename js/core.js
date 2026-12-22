@@ -1629,6 +1629,7 @@
       if (c === 'kanban') return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}`, corrigir: true };
       return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}` };
     }
+    if (a === 'calendario' && b) return DATA_OK.test(b) ? { visao: 'dia', params: { dia: b }, hash: '#/calendario/' + b } : { visao: a, params: {}, hash: '#/calendario', corrigir: true };
     if (['lixeira', 'gastos', 'ajustes', 'vault', 'calendario'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
     return null;
   }
@@ -1662,7 +1663,7 @@
     if (r.corrigir) history.replaceState(null, '', r.hash);
     const trocou = !!App.rota && App.rota.hash !== r.hash && !redesenhando;
     if (trocou) limparToasts(r.hash, location.hash);
-    if (trocou) entrarVisao(el, r.visao);
+    if (trocou && !(r.visao === 'dia' && App.rota.visao === 'dia')) entrarVisao(el, r.visao);
     App.rota = r;
     const j = r.params.janela;
     if (j && !redesenhando) {

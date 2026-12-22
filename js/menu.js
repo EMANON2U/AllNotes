@@ -156,8 +156,9 @@
   function contexto(alvo) {
     let el;
     if ((el = alvo.closest('#rail a[data-chave^="j:"]'))) return acoesRail(el);
-    if ((el = alvo.closest('.tarefa[data-id], .ini-row[data-id], .gs-linha[data-id], .cal-tar[data-id]'))) return acoesItem(el.dataset.id);
+    if ((el = alvo.closest('.tarefa[data-id], .ini-row[data-id], .gs-linha[data-id], .cal-tar[data-id], .dia-item[data-id]'))) return acoesItem(el.dataset.id);
     if ((el = alvo.closest('.cal-dia[data-dia]'))) return [{ rotulo: tx('Nova tarefa neste dia'), fn: () => App.abrirItem(null, { janelaId: 'tarefas', data: el.dataset.dia }) }];
+    if (alvo.closest('.visao-dia')) return [{ rotulo: tx('Nova tarefa neste dia'), fn: () => App.abrirItem(null, { janelaId: 'tarefas', data: App.rota.params.dia }) }];
     if ((el = alvo.closest('.kb-cartao[data-id]'))) { const j = janelaAtual(); return j && j.tipo === 'projetos' ? acoesProjeto(el.dataset.id) : acoesItem(el.dataset.id); }
     if ((el = alvo.closest('.cartao-projeto[data-id]'))) return acoesProjeto(el.dataset.id);
     if ((el = alvo.closest('.kb-col'))) return acoesColuna(el);

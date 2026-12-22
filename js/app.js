@@ -15,7 +15,7 @@
     const r = App.rota;
     if (!r) return null;
     if (r.params && r.params.janelaId) return 'j:' + r.params.janelaId;
-    return r.visao;
+    return r.visao === 'dia' ? 'calendario' : r.visao;
   }
   const abas = document.getElementById('abas');
   let assinaturaAbas = '';
@@ -185,14 +185,14 @@
     const rn = document.getElementById('railNovaRot'); if (rn) rn.textContent = rotulo;
     const rb = document.querySelector('.rail-nova'); if (rb) rb.hidden = !App.rota || App.rota.visao === 'vault';
     fab.hidden = !App.rota || App.rota.visao === 'vault';
-    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario'].includes(App.rota.visao));
+    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario', 'dia'].includes(App.rota.visao));
   }
   fab.addEventListener('click', () => {
     const j = janelaDaRota();
     if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
     if (j && App.rota.visao === 'lista') return App.abrirItem(null, { ...App.opcNovo(j.id), noLista: true, noKanban: false });
     if (j && App.rota.visao === 'kanban') return App.abrirItem(null, { janelaId: j.id, noLista: false, noKanban: true });
-    App.abrirItem(null, { janelaId: 'tarefas' });
+    App.abrirItem(null, { janelaId: 'tarefas', data: App.rota && App.rota.visao === 'dia' ? App.rota.params.dia : null });
   });
   App.on('rota', atualizarFab);
   atualizarFab();

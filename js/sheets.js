@@ -477,7 +477,7 @@
         <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
         <div class="campos-par">
           ${campoData('Data', 'data', v.data || opc.data || '')}
-          ${campo('Hora', `<input type="time" name="hora" value="${esc(v.hora || '')}">`)}
+          ${campo('Hora', `<input type="time" name="hora" value="${esc(v.hora || opc.hora || '')}">`)}
         </div>
         <div class="campo onde-fica" role="group" aria-labelledby="${idOnde}">
           <span id="${idOnde}">${T('Onde fica')}</span>

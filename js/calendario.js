@@ -27,6 +27,7 @@
     return m;
   }
   const tarefasDoDia = dia => porDia.get(dia) || [];
+  App.calendario = { doDia: dia => agruparPorDia().get(dia) || [], corDe, seta: chevron, diaVisto: null };
   function corDe(it) {
     const c = it.categoria && App.u.tem(App.estado.categorias, it.categoria) ? App.estado.categorias[it.categoria].cor : null;
     return App.u.cv(c);
@@ -105,8 +106,7 @@
   }
   function abrirDia(dia) {
     foco = dia;
-    if (movel()) { sel = dia; desenhar(); return; }
-    App.abrirItem(null, { janelaId: 'tarefas', data: dia });
+    App.ir('#/calendario/' + dia);
   }
   function moverFoco(dias) {
     const d = App.u.parse(foco);
@@ -147,7 +147,7 @@
     const abrir = ev.target.closest('[data-cal-abrir]');
     if (abrir) { abrirDia(abrir.dataset.calAbrir); return; }
     const mais = ev.target.closest('[data-cal-mais]');
-    if (mais) { sel = mais.dataset.calMais; foco = sel; desenhar(); return; }
+    if (mais) { abrirDia(mais.dataset.calMais); return; }
     const tar = ev.target.closest('.cal-tar');
     if (tar) {
       const it = App.estado.itens.find(x => x.id === tar.dataset.id);
@@ -193,9 +193,10 @@
       el.append(raiz);
       atual = { raiz };
       chipTab = null;
-      mes = primeiroDoMes(new Date());
-      foco = hoje();
-      sel = movel() ? hoje() : null;
+      const volta = App.calendario.diaVisto || hoje();
+      mes = primeiroDoMes(App.u.parse(volta));
+      foco = volta;
+      sel = movel() ? volta : null;
       raiz.addEventListener('click', clicar);
       ligarDeslize(raiz);
       raiz.addEventListener('keydown', teclar);
