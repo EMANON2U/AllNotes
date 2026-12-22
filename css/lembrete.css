@@ -20,6 +20,7 @@ dialog.lembrete[open] .lembrete-card { animation: lembrete-entra var(--dur-folha
 .lembrete-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); margin-top: var(--esp-4); }
 .lembrete-acoes .botao { min-width: 0; padding: 0 var(--esp-3); }
 .lembrete-acoes .lembrete-primario { grid-column: 1 / -1; background: var(--acento); border-color: transparent; color: var(--sobre-acento); }
+dialog.lembrete.sem-concluir [data-l="abrir"] { grid-column: 1 / -1; grid-row: 1; background: var(--acento); border-color: transparent; color: var(--sobre-acento); }
 @media (hover: hover) { .lembrete-acoes .lembrete-primario:hover { background: var(--acento); opacity: .9; } }
 .lembrete-acoes .botao:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {

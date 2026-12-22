@@ -31,6 +31,7 @@
     'As tarefas não são apagadas.': 'The tasks are not deleted.',
     '{n} gasto ficará Sem categoria.': '{n} expense will become Uncategorized.', '{n} gastos ficarão Sem categoria.': '{n} expenses will become Uncategorized.',
     'gasto': 'expense', 'gastos': 'expenses',
+    '{n} compromisso ficará Sem categoria.': '{n} appointment will become Uncategorized.', '{n} compromissos ficarão Sem categoria.': '{n} appointments will become Uncategorized.',
     'Crie, renomeie, mude a cor e o ícone, reordene ou exclua. Vale para todas as janelas.': 'Create, rename, change color and icon, reorder or delete. Applies to every window.',
     'Editar categoria': 'Edit category',
     'Subir': 'Move up', 'Descer': 'Move down', 'Excluir categoria': 'Delete category',
@@ -215,13 +216,14 @@
   }
 
   const gastosSemCategoria = n => (n ? ' ' + T(n === 1 ? '{n} gasto ficará Sem categoria.' : '{n} gastos ficarão Sem categoria.', { n }) : '');
+  const compromissosSemCategoria = n => (n ? ' ' + T(n === 1 ? '{n} compromisso ficará Sem categoria.' : '{n} compromissos ficarão Sem categoria.', { n }) : '');
   function blocoCategorias() {
     const nomes = App.categorias.nomes(), cats = App.estado.categorias;
     const linha = (nome, i) => {
       const c = cats[nome], n = App.categorias.uso(nome), g = App.categorias.usoGastos(nome), q = esc(nome);
       const confirma = confirmandoCat === nome ? `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Excluir a categoria “{nome}”?', { nome })}">
         <p><strong>${T('Excluir a categoria “{nome}”?', { nome })}</strong></p>
-        <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')}${gastosSemCategoria(g)} ${T('As tarefas não são apagadas.')}</p>
+        <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')}${compromissosSemCategoria(App.categorias.usoCompromissos(nome))}${gastosSemCategoria(g)} ${T('As tarefas não são apagadas.')}</p>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="excluir-sim" data-cat="${q}">${T('Excluir categoria')}</button>
           <button type="button" class="botao" data-cat-acao="excluir-nao" data-cat="${q}">${T('Cancelar')}</button></div></div>` : '';
       return `<li data-cat-linha="${q}"><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
@@ -245,7 +247,7 @@
     const r = App.categorias.resumoPadrao();
     return `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Redefinir categorias')}">
       <p><strong>${T('Voltar às categorias padrão?')}</strong></p>
-      <p>${T(r.categorias === 1 ? '{n} categoria será removida.' : '{n} categorias serão removidas.', { n: r.categorias })} ${T(r.tarefas === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n: r.tarefas })}${gastosSemCategoria(r.gastos)}</p>
+      <p>${T(r.categorias === 1 ? '{n} categoria será removida.' : '{n} categorias serão removidas.', { n: r.categorias })} ${T(r.tarefas === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n: r.tarefas })}${compromissosSemCategoria(r.compromissos)}${gastosSemCategoria(r.gastos)}</p>
       <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="padrao-sim">${T('Redefinir categorias')}</button>
         <button type="button" class="botao" data-cat-acao="padrao-nao">${T('Cancelar')}</button></div></div>`;
   }

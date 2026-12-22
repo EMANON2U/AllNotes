@@ -197,6 +197,9 @@
     tipoItem: i => tipoItem(i),
     ehTarefa: i => tipoItem(i) === 'tarefa',
     ehGasto: i => tipoItem(i) === 'gasto',
+    ehCompromisso: i => tipoItem(i) === 'compromisso',
+    viraNoite: i => !!i.hora && !!i.horaFim && i.horaFim < i.hora,
+    faixaHora: i => (i.hora ? u.fmtHora(i.hora) + (i.horaFim ? ' – ' + u.fmtHora(i.horaFim) : '') : ''),
     valorGasto: v => valorGasto(v),
     nomeJanela: j => { const f = fixaDe(j.id); return f && j.nome === f.nome ? App.t(j.nome) : j.nome; },
     nomeColuna: (j, c) => u.tem(NOMES_COLUNAS, j.id) && u.tem(NOMES_COLUNAS[j.id], c.id) && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,
@@ -310,7 +313,7 @@
   const LIMITE_REGISTRO = 256 * 1024, LIMITE_LISTA = 50000;
   const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
   const TIPOS_ITEM = ['tarefa', 'compromisso', 'gasto'];
-  const GASTO_MAX = 999999900, PALAVRAS_MAX = 200;
+  const GASTO_MAX = 999999900, PALAVRAS_MAX = 200, LOCAL_MAX = 200;
   const PALAVRA_OK = /^(?=.*\p{L})[\p{L}\p{N}]{2,40}$/u;
   const ms = u.ms;
   const objeto = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -373,6 +376,16 @@
     if (!o.data && u.ms(o.criadoEm)) o.data = u.iso(new Date(o.criadoEm));
     return o;
   }
+  function fixarCompromisso(o) {
+    const freq = objeto(o.recorrencia) && ['mensal', 'anual'].includes(o.recorrencia.freq) ? o.recorrencia.freq : null;
+    Object.assign(o, { tipo: 'compromisso', janelaId: 'tarefas', coluna: null, projetoId: null, noLista: false, noKanban: false, feito: false, prioridade: 'nenhuma',
+      prazo: null, subtarefas: [], valorMin: null, valorMax: null, valorPago: null, pago: false, recorrencia: freq ? { freq, intervalo: 1 } : null,
+      local: typeof o.local === 'string' ? o.local.trim().slice(0, LOCAL_MAX) : '', horaFim: o.hora && u.horaOk(o.horaFim) && o.horaFim !== o.hora ? o.horaFim : null });
+    for (const k of ['recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia']) delete o[k];
+    if (!o.data && u.ms(o.criadoEm)) o.data = u.iso(new Date(o.criadoEm));
+    return o;
+  }
+  const soltarCompromisso = o => { delete o.local; delete o.horaFim; return o; };
   const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.min(999, Math.max(1, parseInt(r.intervalo, 10) || 1)) } : null;
 
   function limparColecao(tipo, o) {
@@ -400,6 +413,7 @@
       if ('gcalId' in o && !(typeof o.gcalId === 'string' && GCAL_ID_OK.test(o.gcalId))) delete o.gcalId;
       o.tipo = tipoItem(o);
       if (o.tipo === 'gasto') fixarGasto(o);
+      if (o.tipo === 'compromisso') fixarCompromisso(o); else soltarCompromisso(o);
     } else if (tipo === 'projeto') {
       if ('link' in o) o.link = linkSeguro(o.link);
       if ('local' in o && typeof o.local === 'string' && !LOCAL_OK.test(o.local)) o.local = '';
@@ -553,7 +567,8 @@
     Object.assign(it, novo);
     for (const k of Object.keys(it)) if (!(k in novo)) delete it[k];
     if (it.tipo === 'gasto') return fixarGasto(it);
-    if (it.tipo === 'compromisso') { it.noLista = it.noKanban = false; return it; }
+    if (it.tipo === 'compromisso') return fixarCompromisso(it);
+    soltarCompromisso(it);
     reconciliar(it, it.coluna ? 'coluna' : 'feito');
     if (semLugar) {
       const j = App.janela(it.janelaId);
@@ -1032,6 +1047,7 @@
 
   App.itens = {
     tarefas: () => App.ativos(App.estado.itens).filter(u.ehTarefa),
+    compromissos: () => App.ativos(App.estado.itens).filter(u.ehCompromisso),
     criar(dados = {}) {
       const j = App.janela(dados.janelaId) || App.janela('tarefas');
       const it = { ...dados, id: dados.id || u.id('t'), janelaId: j.id, titulo: String(dados.titulo || '').trim(),
@@ -1087,11 +1103,12 @@
         const estava = it.feito, lugarAntes = it.janelaId + '|' + it.coluna;
         Object.assign(it, patch);
         if (!u.ehTarefa(it)) {
-          if (u.ehGasto(it)) fixarGasto(it); else it.noLista = it.noKanban = false;
+          if (u.ehGasto(it)) fixarGasto(it); else fixarCompromisso(it);
           toque(it);
           feitos.push({ it, estava: it.feito });
           continue;
         }
+        soltarCompromisso(it);
         if (!it.noLista && !it.noKanban) it.noLista = true;
         if ('janelaId' in patch && !App.janela(it.janelaId)) it.janelaId = 'tarefas';
         reconciliar(it, 'coluna' in patch ? 'coluna' : 'feito' in patch ? 'feito' : null);
@@ -1140,7 +1157,7 @@
       App.salvar();
       if (opc.silencioso) return;
       const j = App.janela(it.janelaId);
-      App.toast(App.t(u.ehGasto(it) ? 'Gasto “{titulo}” excluído' : j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });
+      App.toast(App.t(u.ehGasto(it) ? 'Gasto “{titulo}” excluído' : u.ehCompromisso(it) ? 'Compromisso “{titulo}” excluído' : j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });
     },
     restaurar(id) {
       const it = achar(App.estado.itens, id);
@@ -1329,6 +1346,7 @@
       return true;
     },
     uso(nome) { return App.itens.tarefas().filter(i => i.categoria === nome).length; },
+    usoCompromissos(nome) { return App.itens.compromissos().filter(i => i.categoria === nome).length; },
     usoGastos(nome) { return App.ativos(App.estado.itens).filter(i => u.ehGasto(i) && i.categoria === nome).length; },
     remover(nome) {
       if (!u.tem(App.estado.categorias, nome)) return 0;
@@ -1352,7 +1370,7 @@
       const padrao = new Set(CATEGORIAS_PADRAO.map(c => c[0]));
       const sai = new Set(Object.keys(App.estado.categorias).filter(n => !padrao.has(n)));
       const semCasa = App.ativos(App.estado.itens).filter(i => i.categoria && !padrao.has(i.categoria));
-      return { categorias: sai.size, tarefas: semCasa.filter(u.ehTarefa).length, gastos: semCasa.filter(u.ehGasto).length };
+      return { categorias: sai.size, tarefas: semCasa.filter(u.ehTarefa).length, gastos: semCasa.filter(u.ehGasto).length, compromissos: semCasa.filter(u.ehCompromisso).length };
     },
     redefinirPadrao() {
       const foto = { categorias: clone(App.estado.categorias), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]) };

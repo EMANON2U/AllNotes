@@ -38,6 +38,27 @@
     return dataValida(r) ? r : null;
   }
 
+  function ocorrencias(item, de, ate) {
+    const rec = App.u.ehCompromisso(item) ? item.recorrencia : null;
+    if (!item.data || !dataValida(de) || !dataValida(ate)) return [];
+    if (!rec) return item.data >= de && item.data <= ate ? [item.data] : [];
+    const base = parse(item.data), inicio = parse(de), passo = rec.freq === 'anual' ? 12 : 1;
+    const meses = (inicio.getFullYear() - base.getFullYear()) * 12 + inicio.getMonth() - base.getMonth();
+    const lista = [];
+    for (let n = Math.max(0, Math.floor(meses / passo)); ; n++) {
+      const dia = somar(item.data, rec.freq, n, base.getDate());
+      if (!dia || dia > ate) return lista;
+      if (dia >= de) lista.push(dia);
+    }
+  }
+  function ultimaOcorrencia(item, ate) {
+    if (!item.recorrencia || !App.u.ehCompromisso(item) || item.data >= ate) return item.data;
+    const d = parse(ate);
+    const lista = ocorrencias(item, iso(new Date(d.getFullYear() - 1, d.getMonth(), 1)), ate);
+    return lista.length ? lista[lista.length - 1] : item.data;
+  }
+  App.recorrencia = { ocorrencias, ultima: ultimaOcorrencia };
+
   function prazoDaProxima(item, dataNova) {
     if (!item.prazo) return null;
     if (!dataNova) return null;
@@ -123,11 +144,13 @@
   const filaToast = [];
   let timerToast = 0;
   const temNotificacao = () => typeof Notification !== 'undefined';
-  const chave = it => `${it.data} ${it.lembrete}`;
+  const diaDe = it => ultimaOcorrencia(it, hoje());
+  const chave = it => `${diaDe(it)} ${it.lembrete}`;
   const modoDe = it => it.lembreteModo || App.estado.prefs.lembreteModo || 'popup';
 
+  const textoQuando = (it, sep) => (App.u.ehCompromisso(it) ? [App.u.rotuloData(diaDe(it)), App.u.faixaHora(it), it.local] : [App.u.rotuloData(it.data), App.u.fmtHora(it.lembrete)]).filter(Boolean).join(sep);
   function quando(it) {
-    const [y, m, d] = it.data.slice(0, 10).split('-').map(Number);
+    const [y, m, d] = diaDe(it).slice(0, 10).split('-').map(Number);
     const [h, mi] = it.lembrete.split(':').map(Number);
     return new Date(y, m - 1, d, h || 0, mi || 0).getTime();
   }
@@ -190,7 +213,10 @@
     const q = s => dlg.querySelector(s);
     q('[data-l-etq]').textContent = App.t('Lembrete');
     q('.lembrete-titulo').textContent = it.titulo;
-    q('.lembrete-quando').textContent = `${App.u.rotuloData(it.data)} · ${App.u.fmtHora(it.lembrete)}`;
+    const compromisso = App.u.ehCompromisso(it);
+    q('.lembrete-quando').textContent = textoQuando(it, ' · ');
+    q('[data-l="concluir"]').hidden = compromisso;
+    dlg.classList.toggle('sem-concluir', compromisso);
     q('[data-l="fechar"]').textContent = App.t('Fechar');
     q('[data-l="concluir"]').textContent = App.t('Concluir');
     q('[data-l="adiar"]').textContent = App.t('Adiar 10 min');
@@ -251,7 +277,7 @@
   function notificar(it) {
     if (!temNotificacao() || Notification.permission !== 'granted') return;
     try {
-      const n = new Notification(it.titulo, { body: `${App.u.rotuloData(it.data)} ${App.u.fmtHora(it.lembrete)}`, tag: it.id });
+      const n = new Notification(it.titulo, { body: textoQuando(it, ' '), tag: it.id });
       n.onclick = () => { try { window.focus(); } catch (e) {} App.abrirItem(it); n.close(); };
     } catch (e) {}
   }
@@ -297,7 +323,7 @@
     if (!App.estado) return;
     const agora = Date.now();
     let pendente = false;
-    for (const it of App.itens.tarefas()) {
+    for (const it of [...App.itens.tarefas(), ...App.itens.compromissos()]) {
       if (!it.lembrete || !it.data || it.feito) continue;
       const k = chave(it);
       if (emEspera.get(it.id) === k) continue;
@@ -312,6 +338,7 @@
       const t = quando(it);
       if (isNaN(t)) continue;
       if (t > agora) { pendente = true; continue; }
+      if (App.u.ehCompromisso(it) && t < App.u.ms(it.atualizadoEm)) continue;
       disparados.add(it.id + '|' + k);
       disparar(it, t, agora);
     }
