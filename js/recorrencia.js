@@ -50,7 +50,7 @@
 
   function proxima(item) {
     const rec = item.recorrencia;
-    if (!rec || processando.has(item.id)) return;
+    if (!rec || !App.u.ehTarefa(item) || processando.has(item.id)) return;
     if (!['diaria', 'semanal', 'mensal', 'anual'].includes(rec.freq)) return;
     processando.add(item.id);
     try {
@@ -297,7 +297,7 @@
     if (!App.estado) return;
     const agora = Date.now();
     let pendente = false;
-    for (const it of App.ativos(App.estado.itens).slice()) {
+    for (const it of App.itens.tarefas()) {
       if (!it.lembrete || !it.data || it.feito) continue;
       const k = chave(it);
       if (emEspera.get(it.id) === k) continue;

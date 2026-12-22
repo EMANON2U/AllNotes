@@ -153,7 +153,7 @@
     const j = App.janela(janelaId);
     if (!j) return;
     const e = App.estado, st = ui(janelaId);
-    const todos = App.ativos(e.itens).filter(i => i.janelaId === j.id && (i.noLista || !App.kanbanAtivo(j)));
+    const todos = App.itens.tarefas().filter(i => i.janelaId === j.id && (i.noLista || !App.kanbanAtivo(j)));
     const q = norm(App.busca);
     const noContexto = todos
       .filter(i => !q || norm([i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)].join(' ')).includes(q))
@@ -257,7 +257,7 @@
   const feitasVisiveis = () => (atual.feitas || []).filter(i => i.feito && !i.excluidoEm);
 
   function reordenar(ids) {
-    const grupo = App.ativos(App.estado.itens).filter(i => i.janelaId === atual.janelaId && !i.feito && !i.data)
+    const grupo = App.itens.tarefas().filter(i => i.janelaId === atual.janelaId && !i.feito && !i.data)
       .map((it, n) => ({ it, n })).sort((a, b) => ((a.it.ordemLista || 0) - (b.it.ordemLista || 0)) || (a.n - b.n)).map(p => p.it);
     const porId = new Map(grupo.map(i => [i.id, i]));
     const novos = ids.map(id => porId.get(id)).filter(Boolean), movidos = new Set(novos);

@@ -251,7 +251,7 @@
 
   function dados() {
     const h = hoje();
-    const itens = App.ativos(App.estado.itens);
+    const itens = App.itens.tarefas();
     const pend = itens.filter(i => !i.feito);
     return {
       h, itens, total: itens.length, feitas: itens.length - pend.length,

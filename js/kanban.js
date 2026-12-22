@@ -30,7 +30,7 @@
   const ui = id => estados[id] || (estados[id] = { menu: null, renomeando: null, remover: null, destino: null, focoApos: null, rolarPara: null });
 
   const ehProjetos = j => j.tipo === 'projetos';
-  const cartoesDa = j => ehProjetos(j) ? App.ativos(App.estado.projetos) : App.ativos(App.estado.itens).filter(i => i.janelaId === j.id && i.noKanban);
+  const cartoesDa = j => ehProjetos(j) ? App.ativos(App.estado.projetos) : App.itens.tarefas().filter(i => i.janelaId === j.id && i.noKanban);
   const nomeDe = (j, x) => (ehProjetos(j) ? x.nome : x.titulo) || '';
   const colDe = (j, x) => j.colunas.some(c => c.id === x.coluna) ? x.coluna : j.colunas[0].id;
   const ordenados = (j, lista) => lista.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || alfa(nomeDe(j, a), nomeDe(j, b)));

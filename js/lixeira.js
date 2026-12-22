@@ -9,12 +9,13 @@
     'Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.': 'Deleted items stay here for {n} days, then disappear. You can restore them until then.',
     'Tudo o que você excluir aparece aqui.': 'Anything you delete shows up here.',
     '{n} itens da Lixeira foram excluídos de vez': '{n} items were permanently deleted from the Trash',
-    'Não foi possível restaurar a cópia': 'Could not restore the copy'
+    'Não foi possível restaurar a cópia': 'Could not restore the copy', 'Gasto restaurado': 'Expense restored'
   });
 
   const DIA = 864e5, PRAZO_DIAS = 30, RELOGIO_FOLGA_DIAS = 2, LOTE_AVISO = 20;
   const GRUPOS = [
-    { tipo: 'item', nome: 'Tarefas e itens', lista: () => App.estado.itens, titulo: x => x.titulo, vazio: 'Sem título' },
+    { tipo: 'item', nome: 'Tarefas e itens', lista: () => App.estado.itens.filter(x => !App.u.ehGasto(x)), titulo: x => x.titulo, vazio: 'Sem título' },
+    { tipo: 'item', nome: 'Gastos', lista: () => App.estado.itens.filter(App.u.ehGasto), titulo: x => [x.titulo, App.u.brl(x.valorPago)].filter(Boolean).join(' · '), vazio: 'Sem título' },
     { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' }
   ];
@@ -165,8 +166,9 @@
       return;
     }
     if (acao === 'restaurar') {
+      const gasto = tipo === 'item' && App.u.ehGasto(App.estado.itens.find(x => x.id === id));
       restaurar(tipo, id);
-      App.toast(t(tipo === 'item' ? 'Item restaurado' : tipo === 'projeto' ? 'Projeto restaurado' : 'Janela restaurada'));
+      App.toast(t(gasto ? 'Gasto restaurado' : tipo === 'item' ? 'Item restaurado' : tipo === 'projeto' ? 'Projeto restaurado' : 'Janela restaurada'));
     }
   }
 

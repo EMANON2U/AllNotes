@@ -85,7 +85,7 @@
     pintarAjustes();
   }
   const item = id => App.estado.itens.find(x => x.id === id) || null;
-  const quer = it => !it.excluidoEm && !!it.data;
+  const quer = it => !it.excluidoEm && !!it.data && App.u.ehTarefa(it);
 
   async function executar(op) {
     let url = apiEventos(), metodo = 'POST', body = null;

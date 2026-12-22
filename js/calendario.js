@@ -18,7 +18,7 @@
   let porDia = new Map();
   function agruparPorDia() {
     const m = new Map();
-    for (const it of App.ativos(App.estado.itens)) {
+    for (const it of App.itens.tarefas()) {
       if (!it.data) continue;
       if (!m.has(it.data)) m.set(it.data, []);
       m.get(it.data).push(it);

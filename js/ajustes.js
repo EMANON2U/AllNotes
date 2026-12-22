@@ -29,6 +29,8 @@
     'Isto troca tudo o que há aqui pelos dados de exemplo. O estado de agora fica guardado em “Restaurar cópia”.': 'This replaces everything here with the sample data. The current state is kept under “Restore copy”.',
     'Dados de exemplo': 'Sample data', 'Substitui seus dados pelos de exemplo. A cópia anterior fica guardada.': 'Replaces your data with the sample data. The previous copy is kept.',
     'As tarefas não são apagadas.': 'The tasks are not deleted.',
+    '{n} gasto ficará Sem categoria.': '{n} expense will become Uncategorized.', '{n} gastos ficarão Sem categoria.': '{n} expenses will become Uncategorized.',
+    'gasto': 'expense', 'gastos': 'expenses',
     'Crie, renomeie, mude a cor e o ícone, reordene ou exclua. Vale para todas as janelas.': 'Create, rename, change color and icon, reorder or delete. Applies to every window.',
     'Editar categoria': 'Edit category',
     'Subir': 'Move up', 'Descer': 'Move down', 'Excluir categoria': 'Delete category',
@@ -212,13 +214,14 @@
     });
   }
 
+  const gastosSemCategoria = n => (n ? ' ' + T(n === 1 ? '{n} gasto ficará Sem categoria.' : '{n} gastos ficarão Sem categoria.', { n }) : '');
   function blocoCategorias() {
     const nomes = App.categorias.nomes(), cats = App.estado.categorias;
     const linha = (nome, i) => {
-      const c = cats[nome], n = App.categorias.uso(nome), q = esc(nome);
+      const c = cats[nome], n = App.categorias.uso(nome), g = App.categorias.usoGastos(nome), q = esc(nome);
       const confirma = confirmandoCat === nome ? `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Excluir a categoria “{nome}”?', { nome })}">
         <p><strong>${T('Excluir a categoria “{nome}”?', { nome })}</strong></p>
-        <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')} ${T('As tarefas não são apagadas.')}</p>
+        <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')}${gastosSemCategoria(g)} ${T('As tarefas não são apagadas.')}</p>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="excluir-sim" data-cat="${q}">${T('Excluir categoria')}</button>
           <button type="button" class="botao" data-cat-acao="excluir-nao" data-cat="${q}">${T('Cancelar')}</button></div></div>` : '';
       return `<li data-cat-linha="${q}"><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
@@ -242,7 +245,7 @@
     const r = App.categorias.resumoPadrao();
     return `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Redefinir categorias')}">
       <p><strong>${T('Voltar às categorias padrão?')}</strong></p>
-      <p>${T(r.categorias === 1 ? '{n} categoria será removida.' : '{n} categorias serão removidas.', { n: r.categorias })} ${T(r.tarefas === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n: r.tarefas })}</p>
+      <p>${T(r.categorias === 1 ? '{n} categoria será removida.' : '{n} categorias serão removidas.', { n: r.categorias })} ${T(r.tarefas === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n: r.tarefas })}${gastosSemCategoria(r.gastos)}</p>
       <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="padrao-sim">${T('Redefinir categorias')}</button>
         <button type="button" class="botao" data-cat-acao="padrao-nao">${T('Cancelar')}</button></div></div>`;
   }
@@ -336,7 +339,7 @@
     };
     el.innerHTML = `
       <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Ajustes')}</h1>
-        <p class="subtitulo">${App.u.pl(App.ativos(e.itens).length, 'item', 'itens')} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
+        <p class="subtitulo">${App.u.pl(App.ativos(e.itens).filter(i => !App.u.ehGasto(i)).length, 'item', 'itens')}${App.ativos(e.itens).some(App.u.ehGasto) ? ' · ' + App.u.pl(App.ativos(e.itens).filter(App.u.ehGasto).length, 'gasto', 'gastos') : ''} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
         <button type="button" class="aj-voltar" data-aj-voltar aria-label="${T('Ajustes')}"><span class="aj-voltar-seta" aria-hidden="true"></span><span>${T('Ajustes')}</span></button>
         <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${SECOES.map(([id, nome]) =>

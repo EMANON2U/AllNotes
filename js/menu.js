@@ -92,6 +92,7 @@
   function acoesItem(id) {
     const it = App.estado.itens.find(x => x.id === id && !x.excluidoEm);
     if (!it) return null;
+    if (App.u.ehGasto(it)) return [{ rotulo: tx('Abrir'), fn: () => App.abrirItem(it) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }];
     const j = App.janela(it.janelaId), v = visaoAtual(), kanban = j && App.kanbanAtivo(j);
     return [
       { rotulo: tx('Abrir'), fn: () => App.abrirItem(it) },
