@@ -39,7 +39,7 @@
     ['media', 'media'], ['medio', 'media'], ['medium', 'media'], ['normal', 'media'], ['p2', 'media'],
     ['baixa', 'baixa'], ['baixo', 'baixa'], ['low', 'baixa'], ['p3', 'baixa']]);
   const prioDe = v => PRIO.get(norm(v)) || 'nenhuma';
-  const PRIO_TODOIST = new Map([['4', 'alta'], ['3', 'media'], ['2', 'baixa']]);
+  const PRIO_TODOIST = new Map([['1', 'alta'], ['2', 'media'], ['3', 'baixa']]);
   const PRIO_TICKTICK = new Map([['5', 'alta'], ['3', 'media'], ['1', 'baixa']]);
   const VERDADE = new Set(['true', '1', 'yes', 'y', 'sim', 's', 'x', 'done', 'completed', 'complete', 'concluido', 'concluida', 'feito', 'feita', 'closed', 'resolved']);
   const feitoDe = v => VERDADE.has(norm(v));
