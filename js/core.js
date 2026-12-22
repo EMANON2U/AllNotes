@@ -196,6 +196,8 @@
     chaveFoco: raiz => { const a = document.activeElement; return a && raiz.contains(a) ? a.dataset.foco : null; },
     focarChave: (raiz, chave, opc) => { const a = chave ? raiz.querySelector(`[data-foco="${CSS.escape(chave)}"]`) : null; if (a) a.focus(opc); return a; },
     travasLimpas: v => travasLimpas(v),
+    get LIGACOES_MAX() { return LIGACOES_MAX; },
+    ligacoesLimpas: v => ligacoesLimpas(v),
     tipoItem: i => tipoItem(i),
     ehTarefa: i => tipoItem(i) === 'tarefa',
     ehGasto: i => tipoItem(i) === 'gasto',
@@ -316,6 +318,7 @@
   const LIMITE_REGISTRO = 256 * 1024, LIMITE_LISTA = 50000;
   const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
   const TIPOS_ITEM = ['tarefa', 'compromisso', 'gasto'];
+  const TIPOS_LIGACAO = ['item', 'projeto'], LIGACOES_MAX = 50;
   const GASTO_MAX = 999999900, PALAVRAS_MAX = 200, LOCAL_MAX = 200;
   const PALAVRA_OK = /^(?=.*\p{L})[\p{L}\p{N}]{2,40}$/u;
   const ms = u.ms;
@@ -329,6 +332,19 @@
       if (layout || cards) Object.defineProperty(o, k, { value: { layout, cards }, enumerable: true, writable: true, configurable: true });
     }
     return o;
+  }
+  function ligacoesLimpas(v) {
+    const r = [], vistas = new Set();
+    if (!Array.isArray(v)) return r;
+    for (const l of v) {
+      if (r.length >= LIGACOES_MAX) break;
+      if (!objeto(l) || !TIPOS_LIGACAO.includes(l.t)) continue;
+      const id = typeof l.id === 'number' ? String(l.id) : l.id;
+      if (typeof id !== 'string' || !ID_OK.test(id) || vistas.has(l.t + ':' + id)) continue;
+      vistas.add(l.t + ':' + id);
+      r.push({ t: l.t, id });
+    }
+    return r;
   }
   function palavrasLimpas(v) {
     const o = {};
@@ -429,7 +445,7 @@
     } else if (tipo === 'pasta') {
       if ('icone' in o && !iconeValido(o.icone)) delete o.icone;
     } else if (tipo === 'nota') {
-      if ('ligacoes' in o && !Array.isArray(o.ligacoes)) o.ligacoes = [];
+      if ('ligacoes' in o) o.ligacoes = ligacoesLimpas(o.ligacoes);
     } else {
       if ('tipo' in o && !['tarefas', 'projetos', 'custom'].includes(o.tipo)) o.tipo = 'custom';
       if ('icone' in o && !iconeValido(o.icone)) delete o.icone;
@@ -841,6 +857,7 @@
   let rastreando = false, importando = false, foto = new Map();
 
   const paraEnvio = (tipo, dados) => {
+    if (tipo === 'nota' && 'ligacoes' in dados) return { ...dados, ligacoes: ligacoesLimpas(dados.ligacoes) };
     const fora = SO_APARELHO[tipo];
     if (!fora) return dados;
     const o = { ...dados };
@@ -1664,13 +1681,17 @@
     return p.visao === 'kanban' ? '/kanban' : '';
   };
 
-  function rotaNotas(b, c) {
+  function rotaNotas(b, c, d) {
     const raiz = { visao: 'notas', params: {}, hash: '#/notas' };
     const viva = lista => { const x = achar(lista, c); return !!x && !x.excluidoEm; };
     const id = c && encodeURIComponent(c);
     if (!b) return raiz;
     if (b === 'pasta' && viva(App.estado.pastas)) return { visao: 'notas', params: { pastaId: c }, hash: `#/notas/pasta/${id}` };
     if (b === 'nota' && viva(App.estado.notas)) return { visao: 'nota', params: { notaId: c }, hash: `#/notas/nota/${id}` };
+    if (b === 'nova' && d && TIPOS_LIGACAO.includes(c)) {
+      const x = achar(c === 'item' ? App.estado.itens : App.estado.projetos, d);
+      return x && !(c === 'item' && u.ehGasto(x)) ? { visao: 'nota', params: { ligar: { t: c, id: d } }, hash: `#/notas/nova/${c}/${encodeURIComponent(d)}` } : { visao: 'nota', params: {}, hash: '#/notas/nova', corrigir: true };
+    }
     if (b === 'nova') return viva(App.estado.pastas) ? { visao: 'nota', params: { pastaId: c }, hash: `#/notas/nova/${id}` } : { visao: 'nota', params: {}, hash: '#/notas/nova', corrigir: !!c };
     return { ...raiz, corrigir: true, sumiu: b === 'pasta' ? 'Pasta não encontrada' : b === 'nota' ? 'Nota não encontrada' : null };
   }
@@ -1678,7 +1699,7 @@
   function resolver(hash) {
     let partes = null;
     try { partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); } catch (err) { return null; }
-    const [a, b, c] = partes;
+    const [a, b, c, d] = partes;
     if (a === 'gastos?rapido' && !b) return { visao: 'gastos', params: { rapido: true }, hash: '#/gastos', corrigir: true };
     if (!a || a === 'inicio') return { visao: 'inicio', params: {}, hash: '#/inicio' };
     if (a === 'janela') {
@@ -1691,7 +1712,7 @@
       return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}` };
     }
     if (a === 'calendario' && b) return DATA_OK.test(b) ? { visao: 'dia', params: { dia: b }, hash: '#/calendario/' + b } : { visao: a, params: {}, hash: '#/calendario', corrigir: true };
-    if (a === 'notas') return rotaNotas(b, c);
+    if (a === 'notas') return rotaNotas(b, c, d);
     if (['lixeira', 'gastos', 'ajustes', 'vault', 'calendario'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
     return null;
   }
