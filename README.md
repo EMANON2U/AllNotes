@@ -34,7 +34,7 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 | **Notas** | Pastas com cor e ícone, notas em Markdown com prévia, fixar e busca. Uma nota pode ser ligada a tarefas, compromissos e projetos. Gravação automática. |
 | **Vault** | Notas cifradas no seu navegador. Quem administra o banco só enxerga texto cifrado. |
 | **Repetição e lembretes** | Tarefas recorrentes, lembrete com adiar e fila. |
-| **Importar** | Todoist, TickTick, Trello, Google Tasks, CSV e texto solto. Só adiciona, nunca apaga. |
+| **Importar** | Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist, TickTick, Google Tasks, CSV e texto. Um botão, origem reconhecida sozinha. Só adiciona e dá para desfazer. |
 | **Sincronização** | Supabase com segurança por linha (RLS), cota por pessoa e fotos em bucket privado. |
 | **Visual sóbrio** | Papel quente no claro, grafite no escuro, um acento só (verde-cipreste) e a fonte Geist. Segue o tema do sistema ou o que você escolher, com densidade ajustável. |
 | **Português e inglês** | Segue o idioma do sistema ou o que você escolher. |

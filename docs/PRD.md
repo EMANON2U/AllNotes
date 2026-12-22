@@ -45,7 +45,7 @@ Já existe no código e entra na versão para convidados:
 - **Lixeira** com recuperação.
 - **Ajustes:** tema, idioma (português e inglês), aparência, importação e exportação.
 - **Conta e sincronização** com Supabase: entrada por link de e-mail, cadastro fechado.
-- **Importar** de Todoist, TickTick, Trello, Google Tasks, CSV e texto.
+- **Importar** de Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist, TickTick, Google Tasks, CSV e texto.
 
 Novo nesta versão:
 
