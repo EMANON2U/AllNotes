@@ -24,6 +24,25 @@
     if (!on) return base;
     return base.length >= App.u.LIGACOES_MAX ? null : tem(lista, t, id) ? App.u.ligacoesLimpas(lista) : [...base, { t, id }];
   }
+  function anteriores(item) {
+    const antes = new Map(App.estado.itens.filter(x => x.recorrenciaProx).map(x => [x.recorrenciaProx, x])), vistos = new Set([item.id]), ids = [];
+    for (let x = antes.get(item.id); x && !vistos.has(x.id); x = antes.get(x.id)) { vistos.add(x.id); if (x.feito) ids.unshift(x.id); }
+    return ids;
+  }
+  function avancar(lista, item, proxId, serie = anteriores(item)) {
+    if (!tem(lista, 'item', item.id)) return null;
+    let nova = lista.map(l => (l.t === 'item' && l.id === item.id ? { t: 'item', id: proxId } : l));
+    if (nova.length >= App.u.LIGACOES_MAX) {
+      const velha = serie.find(id => tem(nova, 'item', id));
+      if (!velha) return nova;
+      nova = trocar(nova, 'item', velha, false);
+    }
+    return [...nova, { t: 'item', id: item.id }];
+  }
+  function voltar(lista, item, proxId) {
+    if (!tem(lista, 'item', proxId)) return null;
+    return trocar(lista, 'item', item.id, false).map(l => (l.t === 'item' && l.id === proxId ? { t: 'item', id: item.id } : l));
+  }
   function alvo({ t, id }) {
     const achado = (t === 'projeto' ? App.estado.projetos : App.estado.itens).find(x => x.id === id);
     const x = achado && !(t === 'item' && App.u.ehGasto(achado)) ? achado : null;
@@ -165,14 +184,15 @@
     let sig = '', tudo = false;
     const chave = a => `${a.t}:${a.id}`;
     const chip = a => {
-      const k = esc(chave(a)), dados = `data-t="${a.t}" data-id="${esc(a.id)}"`, miolo = `<span class="lg-ic" aria-hidden="true">${icone(a.icone)}</span><span class="lg-nome">${esc(a.nome)}</span>`;
-      const corpo = a.vivo ? `<button type="button" class="lg-chip-a" data-lg="abrir" ${dados} data-foco="lc:${k}" aria-haspopup="dialog" title="${esc(a.nome)}">${miolo}</button>`
-        : a.x ? `<a class="lg-chip-a" href="#/lixeira" data-foco="lc:${k}" title="${T('Está na Lixeira. Abrir a Lixeira')}">${miolo}<span class="lg-sumiu">${esc(a.sumiu)}</span></a>`
+      const k = esc(chave(a)), dados = `data-t="${a.t}" data-id="${esc(a.id)}"`, miolo = `<span class="lg-ic" aria-hidden="true">${icone(a.icone)}</span><span class="lg-nome">${esc(a.nome)}</span>${a.sub ? `<span class="lg-sumiu">${esc(a.sub)}</span>` : ''}`, nome = [a.nome, a.sub].filter(Boolean).join(' · ');
+      const corpo = a.vivo ? `<button type="button" class="lg-chip-a" data-lg="abrir" ${dados} data-foco="lc:${k}" aria-haspopup="dialog" title="${esc(nome)}">${miolo}</button>`
+        : a.x ? `<a class="lg-chip-a" href="#/lixeira" data-foco="lc:${k}" title="${T('Está na Lixeira. Abrir a Lixeira')}">${miolo}</a>`
           : `<span class="lg-chip-a" title="${T('Não existe mais')}">${miolo}</span>`;
-      return `<li class="lg-chip${a.vivo ? '' : ' sumiu'}">${corpo}<button type="button" class="lg-chip-x" data-lg="desligar" ${dados} data-foco="lx:${k}" aria-label="${T('Desligar de “{nome}”', { nome: a.nome })}" title="${T('Desligar de “{nome}”', { nome: a.nome })}">${icone('x')}</button></li>`;
+      return `<li class="lg-chip${a.vivo ? '' : ' sumiu'}">${corpo}<button type="button" class="lg-chip-x" data-lg="desligar" ${dados} data-foco="lx:${k}" aria-label="${T('Desligar de “{nome}”', { nome })}" title="${T('Desligar de “{nome}”', { nome })}">${icone('x')}</button></li>`;
     };
+    const comSub = (a, i, todos) => ({ ...a, sub: a.x ? [a.t === 'item' && a.x.data && todos.some(o => o !== a && o.t === a.t && o.nome === a.nome) && App.u.rotuloData(a.x.data), a.x.feito && App.t('concluída'), !a.vivo && a.sumiu].filter(Boolean).join(' · ') : '' });
     const pintar = ligacoes => {
-      const alvos = ligacoes.map(alvo), nova = JSON.stringify([App.idioma(), tudo, alvos.map(a => [a.t, a.id, a.nome, a.tipo, a.vivo, !!a.x])]);
+      const alvos = ligacoes.map(alvo).map(comSub), nova = JSON.stringify([App.idioma(), tudo, alvos.map(a => [a.t, a.id, a.nome, a.tipo, a.vivo, !!a.x, a.sub])]);
       if (nova === sig) return;
       sig = nova;
       const foco = App.u.chaveFoco(raiz), vistos = tudo ? alvos : alvos.slice(0, CHIPS);
@@ -199,5 +219,5 @@
     return { pintar };
   }
 
-  App.ligacoes = { tem, trocar, alvo, secao, chips };
+  App.ligacoes = { tem, trocar, avancar, voltar, anteriores, alvo, secao, chips };
 })();

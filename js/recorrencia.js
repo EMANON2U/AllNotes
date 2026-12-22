@@ -120,6 +120,7 @@
       const nova = App.itens.criar(dados);
       nova.atualizadoEm = nova.criadoEm;
       App.itens.atualizar(item.id, { recorrencia: null, recorrenciaProx: nova.id, recorrenciaOrig: { ...rec } });
+      App.emit('recorrencia:criada', { item, prox: nova });
       App.toast(App.t('Próxima em {data}', { data: App.u.rotuloData(nova.data) }));
     } finally {
       processando.delete(item.id);
@@ -151,10 +152,11 @@
     if (!item.recorrenciaProx || processando.has(item.id)) return;
     processando.add(item.id);
     try {
-      const prox = App.estado.itens.find(x => x.id === item.recorrenciaProx);
+      const proxId = item.recorrenciaProx, prox = App.estado.itens.find(x => x.id === proxId);
       if (prox && !prox.excluidoEm && emUso(prox, item)) return;
       if (prox && !prox.excluidoEm) App.itens.apagar(prox.id);
       App.itens.atualizar(item.id, { recorrencia: item.recorrenciaOrig || null, recorrenciaProx: null, recorrenciaOrig: null });
+      App.emit('recorrencia:desfeita', { item, proxId });
     } finally {
       processando.delete(item.id);
     }

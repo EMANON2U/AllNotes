@@ -324,6 +324,13 @@
     pintarEd();
     return true;
   }
+  function emTodas(mudar) {
+    for (const n of App.estado.notas) { const nova = mudar(n.ligacoes); if (nova) App.notas.atualizar(n.id, { ligacoes: nova }); }
+    const nova = ed && !ed.id && mudar(ed.ligacoes);
+    if (nova) { ed.ligacoes = nova; pintarEd(); }
+  }
+  App.on('recorrencia:criada', ({ item, prox }) => { const serie = App.ligacoes.anteriores(item); emTodas(l => App.ligacoes.avancar(l, item, prox.id, serie)); });
+  App.on('recorrencia:desfeita', ({ item, proxId }) => emTodas(l => App.ligacoes.voltar(l, item, proxId)));
   const cabe = (texto, teto) => texto.length <= SEM_CONTAR || codif.encode(JSON.stringify(texto)).length + FOLGA_TITULO <= teto;
   const estadoEd = texto => { ed.estado.textContent = texto; };
   const erroEd = texto => { ed.erro.textContent = texto; };
