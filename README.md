@@ -27,7 +27,7 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 |---|---|
 | **Início que você monta** | Widgets numa grade de 48 colunas: data e hora, semana, estatísticas, projetos. Dá para mover, redimensionar e remover. |
 | **Lista e Kanban** | A mesma janela de tarefas em lista ou em colunas. Arraste com mouse, toque ou teclado. Colunas editáveis. |
-| **Calendário** | As tarefas com data e os compromissos (aniversário, consulta, evento) no mês. Clicar num dia abre a linha do tempo dele, hora a hora. |
+| **Calendário** | As tarefas com data e os compromissos (aniversário, consulta, viagem de vários dias) no mês. Clicar num dia abre a linha do tempo dele, hora a hora. |
 | **Google Calendar** | Opcional. Cria uma agenda própria do AllNotes e nunca duplica eventos. |
 | **Gastos** | Previsto, pago e falta pagar, por categoria. |
 | **Projetos** | Cartões com progresso e detalhe de cada projeto. |

@@ -107,7 +107,7 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 - **Linha de prévia:** mostra o que vai ser gravado antes de gravar ("R$ 25,00 · Mercado · Casa · hoje"), com um seletor pequeno para corrigir a categoria. Aparece 180 ms depois de parar de digitar, é lida por `aria-live="polite"` e some com o campo vazio. Erro ocupa o mesmo lugar, em vermelho e com contorno no campo.
 - **Selo de tipo:** ícone e nome em fundo neutro ("Gasto"), sem cor própria; separa gasto avulso de tarefa com valor.
 - **Linha de tarefa:** círculo de concluir (assinatura), título, meta discreta à direita (data, categoria). Uma altura só.
-- **Compromisso no calendário:** etiqueta preenchida com o fundo claro da categoria (`App.u.pastel`), hora e título, sem círculo e sem ponto. É o oposto da tarefa, que é contorno com círculo: a forma diz o tipo mesmo sem a cor.
+- **Compromisso no calendário:** etiqueta preenchida com o fundo claro da categoria (`App.u.pastel`), hora e título, sem círculo e sem ponto. É o oposto da tarefa, que é contorno com círculo: a forma diz o tipo mesmo sem a cor. De vários dias, vira uma barra contínua entre as células, com canto redondo só no começo e no fim. No Início e na busca vale a mesma etiqueta preenchida.
 - **Seletor de tipo:** o controle segmentado de Ajustes (`.aj-seg`) em largura cheia, no topo da folha.
 - **Folha e diálogo:** só quando a tarefa pede interrupção. Fecham com Esc e toque fora (exceto lembrete). Foco preso dentro e devolvido ao fechar.
 - **Menu:** aparece em 200 ms a partir de onde abriu, teclas de seta navegam.
