@@ -23,7 +23,8 @@
     </form>`;
     const form = dlg.querySelector('form');
     dlg.corpo = dlg.querySelector('.folha-corpo');
-    let sujo = false;
+    let sujo = false, seguir = null;
+    const temMudanca = () => (opc.sujo ? opc.sujo(dlg) : sujo);
     dlg.marcarSujo = () => { sujo = true; };
     const sujar = ev => { if (!(ev.target instanceof Element && ev.target.closest('[data-neutro]'))) dlg.marcarSujo(); };
     form.addEventListener('input', sujar);
@@ -64,26 +65,47 @@
     form.addEventListener('change', revalidar);
     const tentarFechar = () => {
       if (dlg.classList.contains('saindo')) return;
-      if (!sujo) { dlg.close(); return; }
+      if (!temMudanca()) { dlg.close(); return; }
       dlg.style.removeProperty('--arrasto');
-      let box = dlg.querySelector('.folha-confirma');
+      const box = dlg.querySelector('.folha-confirma');
       if (box) {
         box.remove();
         const campo = dlg.querySelector('.folha-corpo input:not([type=hidden]):not([type=radio]):not([type=checkbox]), .folha-corpo textarea, .folha-corpo select');
         if (campo) campo.focus({ preventScroll: true });
         return;
       }
-      box = document.createElement('div');
+      confirmarSaida(null);
+    };
+    const confirmarSaida = depois => {
+      const velha = dlg.querySelector('.folha-confirma');
+      if (velha) velha.remove();
+      const salva = !!depois && opc.salvar !== null, pergunta = depois ? 'Há alterações não salvas.' : 'Descartar alterações?';
+      const box = document.createElement('div');
       box.className = 'folha-confirma';
       box.setAttribute('role', 'alertdialog');
-      box.setAttribute('aria-label', App.t('Descartar alterações?'));
-      box.innerHTML = `<p>${T('Descartar alterações?')}</p>
+      box.setAttribute('aria-label', App.t(pergunta));
+      box.innerHTML = `<p>${T(pergunta)}</p>
         <div><button type="button" class="link perigo" data-descartar>${T('Descartar')}</button>
-        <button type="button" class="link forte" data-continuar>${T('Continuar editando')}</button></div>`;
-      dlg.querySelector('.folha-topo').after(box);
-      box.querySelector('[data-descartar]').addEventListener('click', () => dlg.close());
+        <button type="button" class="link${salva ? '' : ' forte'}" data-continuar>${T('Continuar editando')}</button>${salva ? `
+        <button type="button" class="link forte" data-salvar-sair>${T('Salvar e abrir')}</button>` : ''}</div>`;
+      const topo = dlg.querySelector('.folha-topo');
+      topo.after(box);
+      box.style.top = topo.offsetHeight + 'px';
+      box.querySelector('[data-descartar]').addEventListener('click', () => { seguir = depois; dlg.close(); });
       box.querySelector('[data-continuar]').addEventListener('click', () => box.remove());
-      box.querySelector('[data-continuar]').focus();
+      if (salva) box.querySelector('[data-salvar-sair]').addEventListener('click', () => {
+        seguir = depois;
+        box.remove();
+        form.requestSubmit();
+        if (dlg.open && !dlg.classList.contains('saindo')) seguir = null;
+      });
+      box.querySelector(salva ? '[data-salvar-sair]' : '[data-continuar]').focus({ preventScroll: true });
+    };
+    dlg.sairPara = fn => {
+      if (dlg.classList.contains('saindo')) return;
+      if (temMudanca()) { confirmarSaida(fn); return; }
+      seguir = fn;
+      dlg.close();
     };
     dlg.addEventListener('cancel', e => {
       e.preventDefault();
@@ -124,7 +146,7 @@
       arr = null;
       dlg.classList.add('soltando');
       if (e.type === 'pointercancel' || (dy < 120 && vy < 0.6)) { dlg.style.removeProperty('--arrasto'); return; }
-      if (sujo) { dlg.style.removeProperty('--arrasto'); tentarFechar(); return; }
+      if (temMudanca()) { dlg.style.removeProperty('--arrasto'); tentarFechar(); return; }
       dlg.style.setProperty('--arrasto', '100dvh');
       setTimeout(() => dlg.fecharJa(), 180);
     };
@@ -148,13 +170,15 @@
       if (opc.aoFechar) opc.aoFechar();
       dlg.remove();
       devolverFoco();
+      if (seguir) seguir();
     });
     const devolverFoco = () => {
       const a = document.activeElement;
       if (a && a !== document.body && a.isConnected) return;
       if (origem && origem.isConnected) { origem.focus(); return; }
       if (!chaveOrigem) return;
-      const alvo = document.querySelector(`#view [data-foco="${CSS.escape(chaveOrigem)}"]`);
+      const raiz = [...document.querySelectorAll('dialog[open]')].pop() || document.getElementById('view');
+      const alvo = raiz && raiz.querySelector(`[data-foco="${CSS.escape(chaveOrigem)}"]`);
       if (alvo) alvo.focus();
     };
     (document.getElementById('folhas') || document.body).append(dlg);
@@ -169,6 +193,7 @@
   const opcoes = (lista, sel) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
   const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${T(rotulo)}</span>${ctl}</label>`;
   const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}">${esc(v || '')}</textarea></label>`;
+  Object.assign(App.I18N.en, { 'Há alterações não salvas.': 'There are unsaved changes.', 'Salvar e abrir': 'Save and open' });
   Object.assign(App.I18N.en, { 'Prévia': 'Preview', 'Nada para mostrar.': 'Nothing to show.' });
   const areaNotas = (nome, ph, v) => `<div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>${area(nome, ph, v)}<div class="notas md md-previa" data-md-previa hidden></div>`;
   function ligarPrevia(dlg) {

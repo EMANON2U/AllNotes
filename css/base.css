@@ -202,9 +202,9 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .pilula.on { background: var(--furta) border-box; border-color: transparent; color: var(--sobre-furta); }
 .pilula .n { font-size: var(--t-xs); opacity: .65; font-variant-numeric: tabular-nums; }
 .pilula.on .n { opacity: 1; }
-.folha-confirma { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); padding: 10px var(--esp-4); background: var(--card2); border-bottom: 1px solid var(--linha); }
+.folha-confirma { position: sticky; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); padding: 10px var(--esp-4); background: var(--card-hover); border-bottom: 1px solid var(--linha); }
 .folha-confirma p { margin: 0; font-size: var(--t-m); font-weight: 500; }
-.folha-confirma div { display: flex; gap: 14px; }
+.folha-confirma div { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .alterna { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--raio-s); background: var(--card); border: 1px solid var(--linha); }
 .alterna a { height: 28px; padding: 0 var(--esp-3); border-radius: var(--raio-xs); display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-s); font-weight: 500; color: var(--fg2); text-decoration: none; }
 .alterna a svg { width: 15px; height: 15px; }

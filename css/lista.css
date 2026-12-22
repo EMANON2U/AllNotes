@@ -262,6 +262,7 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 }
 @media (hover: hover) { .folha-edicao .folha-topo button[type="submit"]:hover, .folha-edicao .folha-topo .link.forte:hover { color: var(--sobre-acento); filter: brightness(1.08); } }
 .folha-edicao .folha-corpo { padding: var(--esp-1) var(--esp-5) var(--esp-5); gap: var(--esp-5); }
+.folha-edicao .folha-confirma { padding-inline: var(--esp-5); }
 .folha-edicao .grupo { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-m); }
 .folha-edicao .ghead { margin: 0 0 var(--esp-2) var(--esp-1); font-size: var(--t-s); line-height: 20px; font-weight: 500; text-transform: none; letter-spacing: var(--trk-texto); color: var(--fg2); }
 .folha-edicao .campo { min-height: 48px; padding: var(--esp-2) var(--esp-4); }
@@ -311,6 +312,7 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
   .folha-edicao .folha-topo { padding: var(--esp-3) var(--esp-4); }
   .folha-edicao .folha-topo button[type="submit"], .folha-edicao .folha-topo .link.forte { min-height: 44px; }
   .folha-edicao .folha-corpo { padding: var(--esp-1) var(--esp-4) var(--esp-5); }
+  .folha-edicao .folha-confirma { padding-inline: var(--esp-4); }
   .folha-edicao .campo-data .cal-btn { width: 44px; height: 44px; margin: -8px -8px -8px 0; }
 }
 
