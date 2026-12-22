@@ -31,6 +31,7 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 | **Google Calendar** | Opcional. Cria uma agenda própria do AllNotes e nunca duplica eventos. |
 | **Gastos** | Previsto, pago e falta pagar, por categoria. |
 | **Projetos** | Cartões com progresso e detalhe de cada projeto. |
+| **Notas** | Pastas com cor e ícone, notas em Markdown com prévia, fixar e busca. Gravação automática. |
 | **Vault** | Notas cifradas no seu navegador. Quem administra o banco só enxerga texto cifrado. |
 | **Repetição e lembretes** | Tarefas recorrentes, lembrete com adiar e fila. |
 | **Importar** | Todoist, TickTick, Trello, Google Tasks, CSV e texto solto. Só adiciona, nunca apaga. |

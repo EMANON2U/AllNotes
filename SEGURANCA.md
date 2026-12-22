@@ -43,6 +43,12 @@ A chave `anon` (ou `publishable`) é pública. Vai no `js/config.js`, fica visí
 
 O código pessoal do widget e do atalho do iPhone (`tokens_widget`, funções `widget_*`, pasta `iphone/`, seção de Ajustes) foi retirado. Em um projeto que já rodou o `schema.sql` antigo, rode `supabase/migracao-2026-11-06.sql`: ela apaga as funções e a tabela. Sem a migração, as funções `widget_*` continuam chamáveis por `anon` com código válido, então **rode-a** (ela também desfaz os códigos já gerados, que passam a não valer).
 
+## Notas e pastas (texto aberto)
+
+A seção Notas guarda título, texto e nomes de pasta em texto legível no banco, como as tarefas; quem administra o banco pode ler. Senhas e outros segredos vão no Vault. A política de privacidade e os termos dizem isso, e `VERSAO_TERMOS` pede novo aceite.
+
+**Passo obrigatório antes de publicar esta versão num projeto existente:** rode de novo `supabase/schema.sql` (idempotente) e depois `supabase/teste-rls.sql`. É o que acrescenta `pasta` e `nota` à restrição `registros_tipo_valido`. Sem isso as notas funcionam no navegador, não sincronizam, e a tela Notas avisa; depois de rodar o SQL, recarregar a página envia o que ficou.
+
 ## Vault (notas cifradas no navegador)
 
 **Passo obrigatório ao atualizar um projeto existente:** rode de novo `supabase/schema.sql` (idempotente) no SQL Editor e depois `supabase/teste-rls.sql`. É o que acrescenta `vaultmeta` e `vault` à restrição `registros_tipo_valido`. Sem isso o banco recusa as linhas com `23514`: o Vault funciona neste navegador, nada se perde, e a tela avisa para rodar o SQL. Ao recarregar a página depois de rodar, o que foi recusado sobe sozinho.
