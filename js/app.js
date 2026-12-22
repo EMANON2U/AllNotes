@@ -106,24 +106,31 @@
   const busca = document.getElementById('busca');
   const buscaBox = document.getElementById('buscaBox');
   const escopoSel = document.getElementById('buscaEscopo');
+  const GASTOS = '<gastos>';
   let escopo = 'tarefas', assinaturaEscopo = '';
   const janelaDaRota = () => { const r = App.rota; return r && r.params && r.params.janela; };
   function atualizarEscopo(daRota) {
     const lista = App.janelas();
     const sig = JSON.stringify([App.idioma(), ...lista.map(j => [j.id, App.u.nomeJanela(j)])]);
-    if (daRota) { const jr = janelaDaRota(); escopo = jr ? jr.id : 'tarefas'; }
-    if (!lista.some(j => j.id === escopo)) escopo = 'tarefas';
+    if (daRota) { const jr = janelaDaRota(); escopo = jr ? jr.id : App.rota && App.rota.visao === 'gastos' ? GASTOS : 'tarefas'; }
+    if (escopo !== GASTOS && !lista.some(j => j.id === escopo)) escopo = 'tarefas';
     if (sig !== assinaturaEscopo) {
       assinaturaEscopo = sig;
-      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(App.u.nomeJanela(j))}</option>`).join('');
+      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(App.u.nomeJanela(j))}</option>`).join('') + `<option value="${esc(GASTOS)}">${T('Gastos')}</option>`;
     }
     escopoSel.value = escopo;
     const j = App.janela(escopo);
-    const rotulo = j ? App.t('Buscar em {nome}', { nome: App.u.nomeJanela(j) }) : App.t('Buscar');
+    const nome = escopo === GASTOS ? App.t('Gastos') : j ? App.u.nomeJanela(j) : '';
+    const rotulo = nome ? App.t('Buscar em {nome}', { nome }) : App.t('Buscar');
     busca.placeholder = rotulo;
     busca.setAttribute('aria-label', rotulo);
   }
   function irParaEscopo() {
+    if (escopo === GASTOS) {
+      if (App.rota && App.rota.visao === 'gastos') return false;
+      App.ir('#/gastos');
+      return true;
+    }
     const j = App.janela(escopo);
     const jr = janelaDaRota();
     if (!j || (jr && jr.id === j.id)) return false;
