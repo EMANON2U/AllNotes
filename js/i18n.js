@@ -434,5 +434,6 @@ Object.assign(App.I18N.en, {
   'Nenhum projeto ainda.': 'No projects yet.', 'Pular para o conteúdo': 'Skip to content',
   'Tarefa criada': 'Task created', 'Alterações salvas': 'Changes saved', 'Preferência salva': 'Preference saved',
   'Tarefa “{titulo}” excluída': 'Task “{titulo}” deleted', 'Item “{titulo}” excluído': 'Item “{titulo}” deleted',
+  'Gasto “{titulo}” excluído': 'Expense “{titulo}” deleted',
   'Projeto “{titulo}” excluído': 'Project “{titulo}” deleted', 'Categoria “{titulo}” excluída': 'Category “{titulo}” deleted'
 });

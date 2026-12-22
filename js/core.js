@@ -193,6 +193,10 @@
     chaveFoco: raiz => { const a = document.activeElement; return a && raiz.contains(a) ? a.dataset.foco : null; },
     focarChave: (raiz, chave, opc) => { const a = chave ? raiz.querySelector(`[data-foco="${CSS.escape(chave)}"]`) : null; if (a) a.focus(opc); return a; },
     travasLimpas: v => travasLimpas(v),
+    tipoItem: i => tipoItem(i),
+    ehTarefa: i => tipoItem(i) === 'tarefa',
+    ehGasto: i => tipoItem(i) === 'gasto',
+    valorGasto: v => valorGasto(v),
     nomeJanela: j => { const f = fixaDe(j.id); return f && j.nome === f.nome ? App.t(j.nome) : j.nome; },
     nomeColuna: (j, c) => u.tem(NOMES_COLUNAS, j.id) && u.tem(NOMES_COLUNAS[j.id], c.id) && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,
     localInvalido: s => typeof s === 'string' && !LOCAL_OK.test(s),
@@ -304,6 +308,9 @@
   const LOCAL_OK = /^[\p{L}\p{N} \\/:._\-()]*$/u;
   const LIMITE_REGISTRO = 256 * 1024, LIMITE_LISTA = 50000;
   const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
+  const TIPOS_ITEM = ['tarefa', 'compromisso', 'gasto'];
+  const GASTO_MAX = 999999900, PALAVRAS_MAX = 200;
+  const PALAVRA_OK = /^(?=.*\p{L})[\p{L}\p{N}]{2,40}$/u;
   const ms = u.ms;
   const objeto = v => !!v && typeof v === 'object' && !Array.isArray(v);
   function travasLimpas(v) {
@@ -313,6 +320,18 @@
       if (PROIBIDAS.has(k) || !ID_OK.test(k) || !Object.hasOwn(v, k) || !objeto(v[k])) continue;
       const layout = Object.hasOwn(v[k], 'layout') && v[k].layout === true, cards = Object.hasOwn(v[k], 'cards') && v[k].cards === true;
       if (layout || cards) Object.defineProperty(o, k, { value: { layout, cards }, enumerable: true, writable: true, configurable: true });
+    }
+    return o;
+  }
+  function palavrasLimpas(v) {
+    const o = {};
+    if (!objeto(v)) return o;
+    let n = 0;
+    for (const k of Object.keys(v)) {
+      if (n >= PALAVRAS_MAX) break;
+      if (PROIBIDAS.has(k) || !PALAVRA_OK.test(k) || typeof v[k] !== 'string' || !v[k] || v[k].length > 200 || PROIBIDAS.has(v[k])) continue;
+      o[k] = v[k];
+      n++;
     }
     return o;
   }
@@ -339,6 +358,20 @@
   };
   const GCAL_ID_OK = /^[A-Za-z0-9_-]{1,1024}$/;
   const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
+  const tipoItem = i => (i && TIPOS_ITEM.includes(i.tipo) ? i.tipo : 'tarefa');
+  const valorGasto = v => {
+    const c = typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 100) : 0;
+    return c > 0 && c <= GASTO_MAX ? c / 100 : null;
+  };
+  function fixarGasto(o) {
+    let valor = null;
+    for (const k of ['valorPago', 'valorMax', 'valorMin']) if (valor === null) valor = valorGasto(o[k]);
+    Object.assign(o, { tipo: 'gasto', janelaId: 'tarefas', coluna: null, projetoId: null, noLista: false, noKanban: false, feito: true, prioridade: 'nenhuma',
+      hora: null, prazo: null, lembrete: null, recorrencia: null, subtarefas: [], pago: true, valorMin: valor, valorMax: valor, valorPago: valor });
+    for (const k of ['recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia', 'lembreteModo', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'gcalId']) delete o[k];
+    if (!o.data && u.ms(o.criadoEm)) o.data = u.iso(new Date(o.criadoEm));
+    return o;
+  }
   const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.min(999, Math.max(1, parseInt(r.intervalo, 10) || 1)) } : null;
 
   function limparColecao(tipo, o) {
@@ -364,6 +397,8 @@
       if ('recorrencia' in o) o.recorrencia = limparRepeticao(o.recorrencia);
       if ('recorrenciaOrig' in o) o.recorrenciaOrig = limparRepeticao(o.recorrenciaOrig);
       if ('gcalId' in o && !(typeof o.gcalId === 'string' && GCAL_ID_OK.test(o.gcalId))) delete o.gcalId;
+      o.tipo = tipoItem(o);
+      if (o.tipo === 'gasto') fixarGasto(o);
     } else if (tipo === 'projeto') {
       if ('link' in o) o.link = linkSeguro(o.link);
       if ('local' in o && typeof o.local === 'string' && !LOCAL_OK.test(o.local)) o.local = '';
@@ -456,6 +491,7 @@
       delete p.travarLayout; delete p.travarCards;
       if (Object.hasOwn(o, 'travas')) p.travas = travasLimpas(o.travas);
       if (Object.hasOwn(o, 'gcal') && objeto(o.gcal)) p.gcal = { ativo: o.gcal.ativo === true, calendario: agendaOk(o.gcal.calendario) };
+      if (Object.hasOwn(o, 'gastoPalavras')) p.gastoPalavras = palavrasLimpas(o.gastoPalavras);
       return p;
     }
     return null;
@@ -474,7 +510,7 @@
   }
 
   function itemBase() {
-    return { janelaId: 'tarefas', titulo: '', notas: '', categoria: '', subcategoria: '', data: null, hora: null, prazo: null, noLista: true, noKanban: false, prioridade: 'nenhuma',
+    return { tipo: 'tarefa', janelaId: 'tarefas', titulo: '', notas: '', categoria: '', subcategoria: '', data: null, hora: null, prazo: null, noLista: true, noKanban: false, prioridade: 'nenhuma',
       valorMin: null, valorMax: null, valorPago: null, pago: false, feito: false, coluna: null, ordem: 0, projetoId: null,
       recorrencia: null, lembrete: null, subtarefas: [], criadoEm: null, atualizadoEm: null, excluidoEm: null };
   }
@@ -498,6 +534,7 @@
     const semLugar = typeof it.noLista !== 'boolean' && typeof it.noKanban !== 'boolean';
     const e = App.estado;
     const novo = { ...itemBase(), ...it };
+    novo.tipo = tipoItem(novo);
     if (!e.janelas.some(j => j.id === novo.janelaId)) novo.janelaId = 'tarefas';
     const agora = u.agora();
     novo.criadoEm = novo.criadoEm || agora;
@@ -514,6 +551,8 @@
     if ('gcalId' in novo && !(typeof novo.gcalId === 'string' && GCAL_ID_OK.test(novo.gcalId))) delete novo.gcalId;
     Object.assign(it, novo);
     for (const k of Object.keys(it)) if (!(k in novo)) delete it[k];
+    if (it.tipo === 'gasto') return fixarGasto(it);
+    if (it.tipo === 'compromisso') { it.noLista = it.noKanban = false; return it; }
     reconciliar(it, it.coluna ? 'coluna' : 'feito');
     if (semLugar) {
       const j = App.janela(it.janelaId);
@@ -577,6 +616,7 @@
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
     delete e.prefs.travarLayout; delete e.prefs.travarCards;
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
+    if (Object.hasOwn(e.prefs, 'gastoPalavras')) e.prefs.gastoPalavras = palavrasLimpas(e.prefs.gastoPalavras);
     if (Object.hasOwn(e.prefs, 'gcal')) {
       const g = e.prefs.gcal;
       if (g && typeof g === 'object' && !Array.isArray(g)) e.prefs.gcal = { ativo: g.ativo === true, calendario: agendaOk(g.calendario) }; else delete e.prefs.gcal;
@@ -990,6 +1030,7 @@
   const proximaOrdem = (lista, filtro) => lista.filter(filtro).reduce((m, x) => Math.max(m, x.ordem || 0), 0) + 1;
 
   App.itens = {
+    tarefas: () => App.ativos(App.estado.itens).filter(u.ehTarefa),
     criar(dados = {}) {
       const j = App.janela(dados.janelaId) || App.janela('tarefas');
       const it = { ...dados, id: dados.id || u.id('t'), janelaId: j.id, titulo: String(dados.titulo || '').trim(),
@@ -1000,7 +1041,7 @@
       if (dados.ordemLista == null) it.ordemLista = App.estado.itens.reduce((m, x) => x.janelaId === j.id ? Math.max(m, x.ordemLista || 0) : m, 0) + 1;
       App.estado.itens.push(it);
       App.salvar();
-      if (it.feito) App.emit('item:concluido', { item: it });
+      if (it.feito && u.ehTarefa(it)) App.emit('item:concluido', { item: it });
       return it;
     },
     criarLote(lista, { categorias = {} } = {}) {
@@ -1044,6 +1085,12 @@
         if (!it) continue;
         const estava = it.feito, lugarAntes = it.janelaId + '|' + it.coluna;
         Object.assign(it, patch);
+        if (!u.ehTarefa(it)) {
+          if (u.ehGasto(it)) fixarGasto(it); else it.noLista = it.noKanban = false;
+          toque(it);
+          feitos.push({ it, estava: it.feito });
+          continue;
+        }
         if (!it.noLista && !it.noKanban) it.noLista = true;
         if ('janelaId' in patch && !App.janela(it.janelaId)) it.janelaId = 'tarefas';
         reconciliar(it, 'coluna' in patch ? 'coluna' : 'feito' in patch ? 'feito' : null);
@@ -1059,10 +1106,13 @@
       }
       return feitos.map(f => f.it);
     },
-    concluir: (id, feito = true) => App.itens.atualizar(id, { feito: !!feito }),
+    concluir(id, feito = true) {
+      const it = achar(App.estado.itens, id);
+      return it && u.ehTarefa(it) ? App.itens.atualizar(id, { feito: !!feito }) : null;
+    },
     definirLugar(id, lugar, on) {
       const it = achar(App.estado.itens, id);
-      if (!it) return false;
+      if (!it || !u.ehTarefa(it)) return false;
       const campo = lugar === 'kanban' ? 'noKanban' : 'noLista', outro = lugar === 'kanban' ? 'noLista' : 'noKanban';
       if (!!it[campo] === !!on) return true;
       if (!on && !it[outro]) { App.toast(App.t('A tarefa precisa ficar na Lista ou no Kanban')); return false; }
@@ -1076,7 +1126,7 @@
     },
     mover(id, colunaId, ordem) {
       const it = achar(App.estado.itens, id);
-      if (!it) return null;
+      if (!it || !u.ehTarefa(it)) return null;
       const patch = { coluna: colunaId };
       patch.ordem = ordem != null ? ordem : proximaOrdem(App.estado.itens, x => x.janelaId === it.janelaId && x.coluna === colunaId && x !== it);
       return App.itens.atualizar(id, patch);
@@ -1089,7 +1139,7 @@
       App.salvar();
       if (opc.silencioso) return;
       const j = App.janela(it.janelaId);
-      App.toast(App.t(j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });
+      App.toast(App.t(u.ehGasto(it) ? 'Gasto “{titulo}” excluído' : j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });
     },
     restaurar(id) {
       const it = achar(App.estado.itens, id);
@@ -1162,7 +1212,7 @@
       const ids = new Set(cols.map(c => c.id));
       return App.ativos(App.estado.projetos).filter(p => ids.has(p.coluna)).sort((a, b) => (a.ordem || 0) - (b.ordem || 0));
     },
-    ligadas: p => App.ativos(App.estado.itens).filter(i => i.projetoId === p.id),
+    ligadas: p => App.itens.tarefas().filter(i => i.projetoId === p.id),
     progresso(p) {
       const lig = App.projetos.ligadas(p);
       const base = lig.length ? { lista: lig, fonte: 'tarefas' } : (p.etapas || []).length ? { lista: p.etapas, fonte: 'etapas' } : null;
@@ -1191,12 +1241,12 @@
         const ids = new Set(j.colunas.map(c => c.id));
         if (j.tipo !== 'projetos') {
           const mudou = new Set(j.colunas.filter(c => antes.has(c.id) && antes.get(c.id) !== !!c.concluida).map(c => c.id));
-          if (mudou.size) App.estado.itens.filter(i => i.janelaId === id && mudou.has(i.coluna)).forEach(i => { reconciliar(i, 'coluna'); toque(i); });
+          if (mudou.size) App.estado.itens.filter(i => i.janelaId === id && u.ehTarefa(i) && mudou.has(i.coluna)).forEach(i => { reconciliar(i, 'coluna'); toque(i); });
         }
         if (j.tipo === 'projetos') {
           App.estado.projetos.filter(p => !ids.has(p.coluna)).forEach(p => { p.coluna = colunaAberta(j).id; toque(p); });
         } else {
-          App.estado.itens.filter(i => i.janelaId === id && !ids.has(i.coluna)).forEach(i => { i.coluna = null; reconciliar(i, 'feito'); toque(i); });
+          App.estado.itens.filter(i => i.janelaId === id && u.ehTarefa(i) && !ids.has(i.coluna)).forEach(i => { i.coluna = null; reconciliar(i, 'feito'); toque(i); });
         }
       }
       toque(j);
@@ -1272,10 +1322,13 @@
       delete cats[nome];
       ordem.forEach((n, i) => { cats[n === nome ? novo : n].ordem = i; });
       App.estado.itens.forEach(i => { if (i.categoria === nome) { i.categoria = novo; toque(i); } });
+      const palavras = App.estado.prefs.gastoPalavras;
+      if (palavras) for (const k of Object.keys(palavras)) if (palavras[k] === nome) palavras[k] = novo;
       App.salvar();
       return true;
     },
-    uso(nome) { return App.ativos(App.estado.itens).filter(i => i.categoria === nome).length; },
+    uso(nome) { return App.itens.tarefas().filter(i => i.categoria === nome).length; },
+    usoGastos(nome) { return App.ativos(App.estado.itens).filter(i => u.ehGasto(i) && i.categoria === nome).length; },
     remover(nome) {
       if (!u.tem(App.estado.categorias, nome)) return 0;
       let n = 0;
@@ -1297,7 +1350,8 @@
     resumoPadrao() {
       const padrao = new Set(CATEGORIAS_PADRAO.map(c => c[0]));
       const sai = new Set(Object.keys(App.estado.categorias).filter(n => !padrao.has(n)));
-      return { categorias: sai.size, tarefas: App.ativos(App.estado.itens).filter(i => i.categoria && !padrao.has(i.categoria)).length };
+      const semCasa = App.ativos(App.estado.itens).filter(i => i.categoria && !padrao.has(i.categoria));
+      return { categorias: sai.size, tarefas: semCasa.filter(u.ehTarefa).length, gastos: semCasa.filter(u.ehGasto).length };
     },
     redefinirPadrao() {
       const foto = { categorias: clone(App.estado.categorias), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]) };
