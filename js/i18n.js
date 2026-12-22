@@ -297,7 +297,6 @@ Object.assign(App.I18N.en, {
   'Nada em {filtro}': 'Nothing in {filtro}',
   '{n} item com valor': '{n} item with an amount',
   '{n} itens com valor': '{n} items with an amount',
-  'Acompanhe o previsto e o pago': 'Track what is expected and what is paid',
 
   'Tarefas e itens': 'Tasks and items',
   'Sem nome': 'Unnamed',

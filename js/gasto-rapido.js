@@ -4,7 +4,7 @@
 
   Object.assign(App.I18N.en, {
     'Gasto': 'Expense', 'Gasto rápido': 'Quick expense', '25 mercado': '25 groceries', 'Lançar gasto': 'Add expense',
-    'Escreva o valor e o que foi. Ex.: uber 12,90 ontem': 'Type the amount and what it was. E.g.: uber 12.90 yesterday',
+    'Escreva o valor e o que foi.': 'Type the amount and what it was.', 'Ex.: uber 12,90 ontem': 'E.g.: uber 12.90 yesterday',
     'Não achei o valor. Ex.: 25 mercado.': 'I could not find the amount. E.g.: 25 groceries.',
     'O valor precisa ser maior que zero e até R$ 9.999.999.': 'The amount must be above zero and up to R$ 9,999,999.',
     'sem categoria': 'no category', 'Categoria do gasto': 'Expense category',
@@ -270,7 +270,7 @@
       <div class="gr-caixa"><input type="text" id="${id}" name="gasto" class="gr-campo" placeholder="${T('25 mercado')}" maxlength="${TEXTO_MAX}" autocomplete="off" enterkeyhint="send" aria-describedby="${id}e ${id}p ${id}d" data-foco="gr:campo">
         <button type="submit" class="gr-enviar" aria-label="${T('Lançar gasto')}" title="${T('Lançar gasto')}">${icone('enviar')}</button></div>
       <p class="gr-erro" id="${id}e" role="alert" hidden></p>
-      <div class="gr-pe"><p class="gr-dica" id="${id}d">${T('Escreva o valor e o que foi. Ex.: uber 12,90 ontem')}</p>
+      <div class="gr-pe"><p class="gr-dica" id="${id}d">${T('Escreva o valor e o que foi.')}<span class="gr-dica-ex"> ${T('Ex.: uber 12,90 ontem')}</span></p>
         <p class="gr-previa" id="${id}p" aria-live="polite"></p>
         <label class="gr-cat" hidden><span>${T('Categoria')}</span><select name="categoria" aria-label="${T('Categoria do gasto')}">${opcoes('')}</select></label></div>`;
     el.append(form);
@@ -315,5 +315,5 @@
 
   App.on('mudou', atualizarOpcoes);
   App.on('rota', ({ rota }) => { document.body.classList.toggle('tem-gr', rota.visao === 'gastos'); medir(); });
-  App.gastoRapido = { interpretar, lerValor, reais, aprender, palavraPrincipal, montar, focar, preencher, abrir };
+  App.gastoRapido = { interpretar, lerValor, reais, aprender, palavraPrincipal, montar, focar, preencher, medir, abrir };
 })();

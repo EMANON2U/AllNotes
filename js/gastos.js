@@ -4,12 +4,8 @@
   const t = App.t;
   Object.assign(App.I18N.en, {
     'Resumo': 'Summary', 'Pago do previsto': 'Paid of the expected total', '{n}% do previsto pago': '{n}% of the expected total paid',
-    '{a} de {b} itens pagos': '{a} of {b} items paid', 'nenhum gasto': 'no expenses', 'nada pago': 'nothing paid', 'nada a pagar': 'nothing due',
-    'A barra enche conforme você paga.': 'The bar fills up as you pay.', 'Comece em 3 passos': 'Start in 3 steps',
-    'Escreva o valor e o que foi': 'Type the amount and what it was', 'No campo Gasto rápido, na ordem que quiser. Toque num exemplo para testar:': 'In the Quick expense field, in any order. Tap an example to try it:',
-    'Confira a categoria': 'Check the category', 'A prévia mostra valor, categoria e dia. Se você corrigir a categoria, o app lembra na próxima vez.': 'The preview shows amount, category and day. If you fix the category, the app remembers it next time.',
-    'Envie': 'Send', 'O gasto entra como pago e soma no resumo. Errou? É só desfazer.': 'The expense is saved as paid and added to the summary. Made a mistake? Just undo it.',
-    'Exemplos': 'Examples', 'uber 12,90 ontem': 'uber 12.90 yesterday', 'R$ 80 farmácia': 'R$ 80 pharmacy',
+    '{a} de {b} itens pagos': '{a} of {b} items paid',
+    'Exemplos': 'Examples', '32 almoço': '32 lunch', 'uber 12,90 ontem': 'uber 12.90 yesterday', 'R$ 80 farmácia': 'R$ 80 pharmacy',
     'Ainda vai pagar?': 'Not paid yet?', 'Crie uma tarefa com valor previsto': 'Create a task with an expected amount',
     'Confira a grafia ou limpe a busca.': 'Check the spelling or clear the search.'
   });
@@ -111,24 +107,10 @@
     </section>`;
   }
 
-  const EXEMPLOS = ['25 mercado', 'uber 12,90 ontem', 'R$ 80 farmácia'];
-  function zerado() {
-    const passo = (titulo, txt, extra = '') => `<li class="gs-passo"><h3>${esc(t(titulo))}</h3><p>${esc(t(txt))}</p>${extra}</li>`;
-    return `<section class="gs-resumo zerado" aria-label="${esc(t('Resumo'))}">
-      <dl class="gs-tot">${totais('Previsto', brl(0), t('nenhum gasto'), true)}${totais('Pago', brl(0), t('nada pago'), true)}${totais('Falta pagar', brl(0), t('nada a pagar'), true)}</dl>
-      <div class="gs-prog" aria-hidden="true"></div>
-      <p class="gs-leg"><span>${esc(t('A barra enche conforme você paga.'))}</span></p>
-    </section>
-    <section class="gs-guia" aria-labelledby="gs-guia-t">
-      <h2 id="gs-guia-t">${esc(t('Comece em 3 passos'))}</h2>
-      <ol class="gs-passos">
-        ${passo('Escreva o valor e o que foi', 'No campo Gasto rápido, na ordem que quiser. Toque num exemplo para testar:',
-          `<div class="gs-exemplos" role="group" aria-label="${esc(t('Exemplos'))}">${EXEMPLOS.map(x => `<button type="button" class="gs-ex" data-acao="exemplo" data-foco="ex:${esc(x)}">${esc(t(x))}</button>`).join('')}</div>`)}
-        ${passo('Confira a categoria', 'A prévia mostra valor, categoria e dia. Se você corrigir a categoria, o app lembra na próxima vez.')}
-        ${passo('Envie', 'O gasto entra como pago e soma no resumo. Errou? É só desfazer.')}
-      </ol>
-      <p class="gs-depois">${esc(t('Ainda vai pagar?'))} <button type="button" class="link" data-acao="novo" data-foco="novo">${esc(t('Crie uma tarefa com valor previsto'))}</button></p>
-    </section>`;
+  const EXEMPLOS = ['32 almoço', 'uber 12,90 ontem', 'R$ 80 farmácia'];
+  function vazio() {
+    return `<div class="gs-exemplos" role="group" aria-label="${esc(t('Exemplos'))}">${EXEMPLOS.map(x => `<button type="button" class="gs-ex" data-acao="exemplo" data-foco="ex:${esc(x)}">${esc(t(x))}</button>`).join('')}</div>
+      <p class="gs-depois">${esc(t('Ainda vai pagar?'))} <button type="button" class="link" data-acao="novo" data-foco="novo">${esc(t('Crie uma tarefa com valor previsto'))}</button></p>`;
   }
 
   function linha(i) {
@@ -148,7 +130,7 @@
   function desenhar() {
     if (!atual) return;
     const { raiz, topo, tela } = atual;
-    const todos = itens();
+    const todos = itens(), vazia = !todos.length && !App.busca;
     const f = FILTROS.find(x => x.id === filtro) || FILTROS[0];
     const lista = todos.filter(f.f).sort(ordenar);
 
@@ -156,7 +138,7 @@
     if (!todos.length) {
       corpo = App.busca
         ? `<div class="vazio">${icone('search')}<p class="vazio-tit">${esc(t('Nada encontrado para “{termo}”.', { termo: App.busca }))}</p><p class="vazio-txt">${esc(t('Confira a grafia ou limpe a busca.'))}</p><button type="button" class="botao" data-acao="limpar-busca" data-foco="limpar">${esc(t('Limpar busca'))}</button></div>`
-        : zerado();
+        : vazio();
     } else {
       const grupos = porLista(todos);
       corpo = `
@@ -177,10 +159,11 @@
     const foco = App.u.chaveFoco(raiz);
     topo.innerHTML = `<div class="cabeca-txt">
           <h1 class="titulo-pagina">${esc(t('Gastos'))}</h1>
-          <p class="subtitulo">${esc(todos.length ? t(todos.length === 1 ? '{n} item com valor' : '{n} itens com valor', { n: todos.length }) : t('Acompanhe o previsto e o pago'))}</p>
+          ${vazia ? '' : `<p class="subtitulo">${esc(t(todos.length === 1 ? '{n} item com valor' : '{n} itens com valor', { n: todos.length }))}</p>`}
         </div>`;
     tela.innerHTML = corpo;
-    raiz.classList.toggle('vazia', !todos.length && !App.busca);
+    raiz.classList.toggle('vazia', vazia);
+    App.gastoRapido.medir();
     const viz = atual.vizinhos;
     atual.vizinhos = null;
     if (!App.u.focarChave(raiz, foco) && foco && viz) {
