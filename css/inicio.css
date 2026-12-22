@@ -169,6 +169,11 @@
 .ini-row-t .q { flex: none; font-size: var(--t-s); color: var(--fg3); font-variant-numeric: tabular-nums; }
 .ini-row-t .q.atrasada { color: var(--erro); }
 .ini-row.feita .t { color: var(--fg3); text-decoration: line-through; text-decoration-color: var(--contorno); }
+.ini-row.ini-comp { margin: 0 0 var(--esp-1); padding-inline: var(--esp-3); border-top: 0; background: var(--f); }
+.ini-comp .t { font-weight: 500; }
+@media (min-width: 721px) and (hover: hover) { .ini-comp .ini-row-t { min-height: 36px; } }
+.ini-comp .q { color: var(--fg2); }
+@media (hover: hover) { .ini-row.ini-comp:hover { background: color-mix(in srgb, var(--f), var(--fg) 6%); } }
 .ini-row .bang { color: var(--erro); font-weight: 500; }
 
 .ini-est { display: flex; flex-direction: column; gap: var(--esp-3); }

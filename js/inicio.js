@@ -10,7 +10,7 @@
 
   const TIPOS = {
     relogio: { nome: 'Data e hora', desc: 'Relógio e data de hoje', icone: 'clock', tam: 'P', w: 16, h: 24, min: { w: 12, h: 18 } },
-    semana: { nome: 'Semana', desc: 'Tarefas dos 7 dias', icone: 'cal', tam: 'M', w: 32, h: 56, min: { w: 22, h: 24 } },
+    semana: { nome: 'Semana', desc: 'Tarefas e compromissos dos 7 dias', icone: 'cal', tam: 'M', w: 32, h: 56, min: { w: 22, h: 24 } },
     estatisticas: { nome: 'Estatísticas', desc: 'Concluídas, atrasadas e para hoje', icone: 'tarefas', tam: 'P', w: 16, h: 40, min: { w: 12, h: 24 } },
     projetos: { nome: 'Projetos em andamento', desc: 'Cartões com progresso', icone: 'projetos', tam: 'M', w: 32, h: 38, min: { w: 14, h: 20 } },
     fotos: { nome: 'Fotos', desc: 'Álbum com troca suave', icone: 'estrela', tam: 'P', w: 16, h: 32, min: { w: 12, h: 16 }, opcional: true }
@@ -249,6 +249,7 @@
     tamanhoDe: id => { const p = painel(); const w = p.widgets.find(x => x.id === id); return w ? { tam: celDe(p).tam[id], fixo: SO_CHEIO.includes(w.tipo) } : null; }
   };
 
+  const compromissosDo = dia => App.calendario.doDia(dia).filter(App.u.ehCompromisso);
   function dados() {
     const h = hoje();
     const itens = App.itens.tarefas();
@@ -256,7 +257,7 @@
     return {
       h, itens, total: itens.length, feitas: itens.length - pend.length,
       atrasadas: pend.filter(i => i.data && i.data < h),
-      hojeP: pend.filter(i => i.data === h)
+      hojeP: pend.filter(i => i.data === h), hojeC: compromissosDo(h)
     };
   }
 
@@ -294,6 +295,13 @@
       </button></li>`;
   }
 
+  function linhaCompromisso(i, dia) {
+    const quando = App.calendario.quandoNoDia(i, dia);
+    return `<li class="ini-row ini-comp" data-id="${esc(i.id)}" style="--f:${esc(App.calendario.fundoDe(i))}">
+      <button type="button" class="ini-row-t" data-acao="abrir" data-foco="r:${esc(i.id)}" aria-label="${esc([App.t('Compromisso') + ': ' + i.titulo, quando].filter(Boolean).join(', '))}">
+        <span class="t">${esc(i.titulo)}</span>${quando ? `<span class="q">${esc(quando)}</span>` : ''}</button></li>`;
+  }
+
   function wSemana(d) {
     const dias7 = semanaDias(semanaOff);
     const sel = dias7.includes(diaSel) ? diaSel : dias7.includes(d.h) ? d.h : dias7[0];
@@ -305,13 +313,14 @@
       return l;
     };
     const tira = dias7.map(dia => {
-      const n = doDia(dia).filter(i => !i.feito).length;
+      const n = doDia(dia).filter(i => !i.feito).length, c = compromissosDo(dia).length;
+      const conta = [(n || !c) && pl(n, 'tarefa pendente', 'tarefas pendentes'), c && pl(c, 'compromisso', 'compromissos')].filter(Boolean).join(', ');
       const on = dia === sel;
       return `<button type="button" class="ini-dia ${on ? 'on' : ''} ${dia === d.h ? 'hoje' : ''}" data-acao="dia" data-dia="${dia}" data-foco="d:${dia}" aria-pressed="${on}"
-        aria-label="${esc(diaTxt(dia))}: ${pl(n, 'tarefa pendente', 'tarefas pendentes')}">
-        <span class="s">${esc(fmt(dia, { weekday: 'short' }).replace('.', ''))}</span><span class="n">${parse(dia).getDate()}</span><span class="c ${n ? 'tem' : ''}">${n || ''}</span></button>`;
+        aria-label="${esc(diaTxt(dia))}: ${esc(conta)}">
+        <span class="s">${esc(fmt(dia, { weekday: 'short' }).replace('.', ''))}</span><span class="n">${parse(dia).getDate()}</span><span class="c ${n + c ? 'tem' : ''}">${n + c || ''}</span></button>`;
     }).join('');
-    const lista = doDia(sel).sort(ordenar);
+    const lista = doDia(sel).sort(ordenar), comps = compromissosDo(sel);
     const titulo = (sel === d.h ? App.t('Hoje') + ' · ' : '') + diaTxt(sel);
     const faixa = `${fmtData(dias7[0])} – ${fmtData(dias7[6])}`;
     return {
@@ -320,8 +329,8 @@
         <button type="button" class="botao-icone" data-acao="semana" data-d="-1" data-foco="sa" aria-label="${T('Semana anterior')}">${SETA_E}</button>
         <button type="button" class="botao-icone" data-acao="semana" data-d="1" data-foco="sp" aria-label="${T('Próxima semana')}">${SETA_D}</button>`,
       corpo: `<div class="ini-tira" role="group" aria-label="${T('Dias da semana')}">${tira}</div>
-        <h3 class="ini-dia-tit">${esc(titulo)}<span class="c">${pl(lista.length, 'tarefa', 'tarefas')}</span></h3>
-        ${lista.length ? `<ul class="ini-lista">${lista.map(i => linhaItem(i, d.h)).join('')}</ul>` : `<div class="vazio-mini"><p>${T('Nada marcado para este dia.')}</p><button type="button" class="link forte" data-acao="novo-dia" data-dia="${sel}" data-foco="nd">${T('Nova tarefa para este dia')}</button></div>`}`
+        <h3 class="ini-dia-tit">${esc(titulo)}<span class="c">${esc(App.calendario.contagem([...comps, ...lista]) || pl(0, 'tarefa', 'tarefas'))}</span></h3>
+        ${lista.length || comps.length ? `<ul class="ini-lista">${comps.map(i => linhaCompromisso(i, sel)).join('')}${lista.map(i => linhaItem(i, d.h)).join('')}</ul>` : `<div class="vazio-mini"><p>${T('Nada marcado para este dia.')}</p><button type="button" class="link forte" data-acao="novo-dia" data-dia="${sel}" data-foco="nd">${T('Nova tarefa para este dia')}</button></div>`}`
     };
   }
 
@@ -427,8 +436,9 @@
 
   function hero(d) {
     const n = d.hojeP.length, a = d.atrasadas.length;
-    let txt = n ? App.t('Você tem {x} para hoje', { x: `<strong>${pl(n, 'tarefa', 'tarefas')}</strong>` }) : App.t('Nenhuma tarefa para hoje');
-    if (a) txt += ' ' + App.t('e {x}', { x: `<strong>${a} ${App.t(a === 1 ? 'atrasada' : 'atrasadas')}</strong>` });
+    const c = d.hojeC.length, partes = [n && pl(n, 'tarefa', 'tarefas'), c && pl(c, 'compromisso', 'compromissos')].filter(Boolean).map(x => `<strong>${x}</strong>`);
+    let txt = partes.length ? App.t('Você tem {x} para hoje', { x: partes.length > 1 ? `${partes[0]} ${App.t('e {x}', { x: partes[1] })}` : partes[0] }) : App.t('Nenhuma tarefa para hoje');
+    if (a) txt += ' ' + App.t('e {x}', { x: `<strong>${!n && c ? pl(a, 'tarefa', 'tarefas') : a} ${App.t(a === 1 ? 'atrasada' : 'atrasadas')}</strong>` });
     const itemMenu = (acao, ic, nome, desc, extra = '') =>
       `<button type="button" role="menuitem" class="ini-menu-i" data-acao="${acao}"${extra}>${icone(ic)}<span><b>${T(nome)}</b><small>${T(desc)}</small></span></button>`;
     const travado = App.travas.layout();

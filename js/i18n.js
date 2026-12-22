@@ -252,7 +252,7 @@ Object.assign(App.I18N.en, {
   'Data e hora': 'Date and time',
   'Relógio e data de hoje': 'Clock and today’s date',
   'Semana': 'Week',
-  'Tarefas dos 7 dias': 'Tasks for the next 7 days',
+  'Tarefas e compromissos dos 7 dias': 'Tasks and appointments for the 7 days',
   'Estatísticas': 'Statistics',
   'Concluídas, atrasadas e para hoje': 'Completed, overdue and due today',
   'Projetos em andamento': 'Projects in progress',
