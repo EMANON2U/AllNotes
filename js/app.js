@@ -15,7 +15,7 @@
     const r = App.rota;
     if (!r) return null;
     if (r.params && r.params.janelaId) return 'j:' + r.params.janelaId;
-    return r.visao === 'dia' ? 'calendario' : r.visao;
+    return r.visao === 'dia' ? 'calendario' : r.visao === 'nota' ? 'notas' : r.visao;
   }
   const abas = document.getElementById('abas');
   let assinaturaAbas = '';
@@ -49,6 +49,7 @@
       html: `<nav class="mais-lista" aria-label="${T('Mais')}">
         ${janelas.map(j => linha('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
         ${linha('rapido', '#/gastos?rapido', App.t('Gasto rápido'), 'raio')}
+        ${linha('notas', '#/notas', App.t('Notas'), 'doc')}
         ${linha('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
         ${linha('vault', '#/vault', App.t('Vault'), 'cadeado')}
         ${linha('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
@@ -79,6 +80,7 @@
         <div class="rail-grupo">
           ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}
           ${itemRail('calendario', '#/calendario', App.t('Calendário'), 'cal')}
+          ${itemRail('notas', '#/notas', App.t('Notas'), 'doc')}
           ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
           <button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>
         </div>
@@ -109,19 +111,22 @@
   const escopoSel = document.getElementById('buscaEscopo');
   const GASTOS = '<gastos>';
   let escopo = 'tarefas', assinaturaEscopo = '';
+  const ESCOPO_NOTAS = '#notas';
   const janelaDaRota = () => { const r = App.rota; return r && r.params && r.params.janela; };
+  const emNotas = () => !!App.rota && (App.rota.visao === 'notas' || App.rota.visao === 'nota');
   function atualizarEscopo(daRota) {
     const lista = App.janelas();
     const sig = JSON.stringify([App.idioma(), ...lista.map(j => [j.id, App.u.nomeJanela(j)])]);
-    if (daRota) { const jr = janelaDaRota(); escopo = jr ? jr.id : App.rota && App.rota.visao === 'gastos' ? GASTOS : 'tarefas'; }
-    if (escopo !== GASTOS && !lista.some(j => j.id === escopo)) escopo = 'tarefas';
+    if (daRota) { const jr = janelaDaRota(); escopo = jr ? jr.id : App.rota && App.rota.visao === 'gastos' ? GASTOS : emNotas() ? ESCOPO_NOTAS : 'tarefas'; }
+    if (escopo !== GASTOS && escopo !== ESCOPO_NOTAS && !lista.some(j => j.id === escopo)) escopo = 'tarefas';
     if (sig !== assinaturaEscopo) {
       assinaturaEscopo = sig;
-      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(App.u.nomeJanela(j))}</option>`).join('') + `<option value="${esc(GASTOS)}">${T('Gastos')}</option>`;
+      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(App.u.nomeJanela(j))}</option>`).join('') + `<option value="${esc(GASTOS)}">${T('Gastos')}</option><option value="${ESCOPO_NOTAS}">${T('Notas')}</option>`;
     }
     escopoSel.value = escopo;
     const j = App.janela(escopo);
-    const nome = escopo === GASTOS ? App.t('Gastos') : j ? App.u.nomeJanela(j) : '';
+    const pasta = escopo === ESCOPO_NOTAS && App.rota && App.rota.visao === 'notas' ? App.pastas.ativa(App.rota.params.pastaId) : null;
+    const nome = escopo === GASTOS ? App.t('Gastos') : escopo === ESCOPO_NOTAS ? (pasta ? pasta.nome : App.t('Notas')) : j ? App.u.nomeJanela(j) : '';
     const rotulo = nome ? App.t('Buscar em {nome}', { nome }) : App.t('Buscar');
     busca.placeholder = rotulo;
     busca.setAttribute('aria-label', rotulo);
@@ -130,6 +135,11 @@
     if (escopo === GASTOS) {
       if (App.rota && App.rota.visao === 'gastos') return false;
       App.ir('#/gastos');
+      return true;
+    }
+    if (escopo === ESCOPO_NOTAS) {
+      if (App.rota && App.rota.visao === 'notas') return false;
+      App.ir('#/notas');
       return true;
     }
     const j = App.janela(escopo);
@@ -179,15 +189,16 @@
   document.getElementById('icoFab').innerHTML = icone('plus');
   function atualizarFab() {
     const j = janelaDaRota();
-    const rotulo = App.t(j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
+    const rotulo = App.t(emNotas() ? 'Nova nota' : j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
     fab.setAttribute('aria-label', rotulo);
     fab.title = rotulo;
     const rn = document.getElementById('railNovaRot'); if (rn) rn.textContent = rotulo;
     const rb = document.querySelector('.rail-nova'); if (rb) rb.hidden = !App.rota || App.rota.visao === 'vault';
     fab.hidden = !App.rota || App.rota.visao === 'vault';
-    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario', 'dia'].includes(App.rota.visao));
+    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario', 'dia', 'notas'].includes(App.rota.visao));
   }
   fab.addEventListener('click', () => {
+    if (emNotas()) return App.notas.nova();
     const j = janelaDaRota();
     if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
     if (j && App.rota.visao === 'lista') return App.abrirItem(null, { ...App.opcNovo(j.id), noLista: true, noKanban: false });

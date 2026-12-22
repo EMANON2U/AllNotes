@@ -3,7 +3,7 @@
   const { esc, icone, hoje, T } = App.u;
 
   Object.assign(App.I18N.en, {
-    'Notas do Vault': 'Vault notes',
+    'Notas do Vault': 'Vault notes', 'Este arquivo não traz notas nem pastas: as daqui continuam.': 'This file has no notes or folders: the ones here stay.',
     '{n} notas do Vault daqui serão removidas e o arquivo não as tem. Só voltam por “Restaurar cópia”, que guarda uma posição neste navegador.': '{n} Vault notes here will be removed and the file does not have them. They only come back through “Restore copy”, which keeps one slot in this browser.',
     'Imediatamente': 'Immediately',
     'Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.': 'With “Immediately”, the Vault locks as soon as you leave the screen, switch tab or switch window.',
@@ -94,7 +94,7 @@
   App.on('mudou', aplicarAparencia);
 
   const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio',
-    carro: 'Carro', pessoas: 'Pessoas', saude: 'Saúde', chip: 'Chip', tag: 'Etiqueta', sino: 'Sino', pin: 'Marcador', sol: 'Sol', gastos: 'Dinheiro' };
+    carro: 'Carro', pessoas: 'Pessoas', saude: 'Saúde', chip: 'Chip', tag: 'Etiqueta', sino: 'Sino', pin: 'Marcador', sol: 'Sol', gastos: 'Dinheiro', pasta: 'Pasta' };
   const nomeIcone = n => App.t(App.u.tem(NOME_ICONE, n) ? NOME_ICONE[n] : n);
   const personalizado = v => typeof v === 'string' && (v.startsWith('emoji:') || v.startsWith('img:'));
   const nomeAtual = v => (!v ? App.t('Sem ícone') : v.startsWith('emoji:') ? App.t('Emoji') : v.startsWith('img:') ? App.t('Imagem') : nomeIcone(v));
@@ -279,12 +279,14 @@
     if (!importacao) return '';
     const { pronto, origem, em } = importacao, r = pronto.resumo, copia = origem === 'copia';
     const linha = (rotulo, c) => `<li><strong>${T(rotulo)}</strong>: ${T('apaga {a}, mantém {m}, novos {n}', { a: c.apaga, m: c.mantem, n: c.novos })}</li>`;
+    const temNovidade = c => !!(c.apaga || c.mantem || c.novos);
     const quando = em ? App.u.fmtData(App.u.iso(new Date(em))) : App.t('data desconhecida');
     return `<div class="ct-confirma" role="alertdialog" aria-label="${T(copia ? 'Restaurar a cópia guardada?' : 'Substituir seus dados pelo arquivo?')}">
       <p><strong>${T(copia ? 'Restaurar a cópia guardada?' : 'Substituir seus dados pelo arquivo?')}</strong></p>
       <p>${T(copia ? 'Isto troca tudo o que há aqui pela cópia de {data}. O estado de agora passa a ser a nova cópia.' : 'Isto troca tudo o que há aqui pelo conteúdo do arquivo. O estado de agora fica guardado e pode voltar em “Restaurar cópia”.', { data: quando })}${App.contaAtiva ? ' ' + T('A troca vale em todos os seus aparelhos.') : ''}</p>
-      <ul class="aj-contagem">${linha('Itens', r.itens)}${linha('Projetos', r.projetos)}${linha('Janelas', r.janelas)}${r.vault && (r.vault.apaga || r.vault.mantem || r.vault.novos) ? linha('Notas do Vault', r.vault) : ''}</ul>
+      <ul class="aj-contagem">${linha('Itens', r.itens)}${linha('Projetos', r.projetos)}${linha('Janelas', r.janelas)}${temNovidade(r.notas) ? linha('Notas', r.notas) : ''}${temNovidade(r.pastas) ? linha('Pastas', r.pastas) : ''}${r.vault && (r.vault.apaga || r.vault.mantem || r.vault.novos) ? linha('Notas do Vault', r.vault) : ''}</ul>
       ${r.vault && r.vault.apaga ? `<p>${T('{n} notas do Vault daqui serão removidas e o arquivo não as tem. Só voltam por “Restaurar cópia”, que guarda uma posição neste navegador.', { n: r.vault.apaga })}</p>` : ''}
+      ${r.semNotas ? `<p>${T('Este arquivo não traz notas nem pastas: as daqui continuam.')}</p>` : ''}
       ${r.descartados ? `<p>${T('{n} registros do arquivo estão com problema e serão ignorados.', { n: r.descartados })}</p>` : ''}
       ${r.trocaVault ? `<p>${T('O Vault daqui também será trocado pelo do arquivo, e a senha dele passa a valer.')}</p>` : ''}
       <div class="ajustes-acoes"><button type="button" class="botao perigo" data-aj="importar-sim">${T(copia ? 'Restaurar cópia' : 'Substituir')}</button>

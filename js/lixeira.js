@@ -10,7 +10,9 @@
     'Tudo o que você excluir aparece aqui.': 'Anything you delete shows up here.',
     '{n} itens da Lixeira foram excluídos de vez': '{n} items were permanently deleted from the Trash',
     'Não foi possível restaurar a cópia': 'Could not restore the copy', 'Gasto restaurado': 'Expense restored',
-    'Compromissos': 'Appointments', 'Compromisso restaurado': 'Appointment restored'
+    'Compromissos': 'Appointments', 'Compromisso restaurado': 'Appointment restored',
+    'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.': 'The folder will be deleted forever. Its notes stay under “No folder”.',
+    'Nota restaurada': 'Note restored', 'Pasta restaurada': 'Folder restored'
   });
 
   const DIA = 864e5, PRAZO_DIAS = 30, RELOGIO_FOLGA_DIAS = 2, LOTE_AVISO = 20;
@@ -19,8 +21,12 @@
     { tipo: 'item', nome: 'Compromissos', lista: () => App.estado.itens.filter(App.u.ehCompromisso), titulo: x => [x.titulo, [App.u.fmtData(x.data), x.dataFim && App.u.fmtData(x.dataFim)].filter(Boolean).join(' – ')].filter(Boolean).join(' · '), vazio: 'Sem título' },
     { tipo: 'item', nome: 'Gastos', lista: () => App.estado.itens.filter(App.u.ehGasto), titulo: x => [x.titulo, App.u.brl(x.valorPago)].filter(Boolean).join(' · '), vazio: 'Sem título' },
     { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
-    { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' }
+    { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' },
+    { tipo: 'nota', nome: 'Notas', lista: () => App.estado.notas, titulo: x => x.titulo, vazio: 'Sem título' },
+    { tipo: 'pasta', nome: 'Pastas', lista: () => App.estado.pastas, titulo: x => x.nome, vazio: 'Sem nome' }
   ];
+  const AVISOS = { janela: 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.', pasta: 'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.' };
+  const RESTAURADOS = { item: 'Item restaurado', gasto: 'Gasto restaurado', compromisso: 'Compromisso restaurado', projeto: 'Projeto restaurado', janela: 'Janela restaurada', nota: 'Nota restaurada', pasta: 'Pasta restaurada' };
 
   let atual = null;
   let lote = false;
@@ -30,26 +36,30 @@
   const excluidos = lista => lista.filter(x => x.excluidoEm).sort((a, b) => b.excluidoEm.localeCompare(a.excluidoEm));
 
   function apagarLote(alvos) {
-    const ids = { item: new Set(), projeto: new Set(), janela: new Set() };
+    const ids = { item: new Set(), projeto: new Set(), janela: new Set(), nota: new Set(), pasta: new Set() };
     for (const v of alvos) ids[v.tipo].add(v.id);
     if (ids.projeto.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.projeto.has(i.projetoId)).map(i => ({ id: i.id, patch: { projetoId: null } })));
     if (ids.janela.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.janela.has(i.janelaId) && !i.excluidoEm).map(i => ({ id: i.id, patch: { janelaId: 'tarefas', coluna: null } })));
     App.estado.itens = App.estado.itens.filter(i => !ids.item.has(i.id) && !ids.janela.has(i.janelaId));
     App.estado.projetos = App.estado.projetos.filter(p => !ids.projeto.has(p.id));
     App.estado.janelas = App.estado.janelas.filter(j => !ids.janela.has(j.id));
+    App.estado.notas = App.estado.notas.filter(n => !ids.nota.has(n.id));
+    App.estado.pastas = App.estado.pastas.filter(p => !ids.pasta.has(p.id));
     App.salvar();
   }
   const apagar = (tipo, id) => apagarLote([{ tipo, id }]);
   const restaurar = (tipo, id) => {
     if (tipo === 'item') App.itens.restaurar(id);
     else if (tipo === 'projeto') App.projetos.restaurar(id);
+    else if (tipo === 'nota') App.notas.restaurar(id);
+    else if (tipo === 'pasta') App.pastas.restaurar(id);
     else App.janelas.restaurar(id);
   };
 
   function maiorCarimbo() {
     let max = 0;
     const e = App.estado;
-    for (const lista of [e.itens, e.projetos, e.janelas]) {
+    for (const lista of [e.itens, e.projetos, e.janelas, e.notas, e.pastas]) {
       for (const x of lista) {
         for (const campo of ['criadoEm', 'atualizadoEm', 'excluidoEm']) {
           const v = x[campo] ? App.u.ms(x[campo]) : 0;
@@ -93,7 +103,7 @@
     const quando = t('Excluído em {data}', { data: fmtData(iso(new Date(x.excluidoEm))) });
     const falta = restam === 0 ? t('Some hoje') : t(restam === 1 ? '{n} dia restante' : '{n} dias restantes', { n: restam });
     const confirmando = st.confirma === chave;
-    const aviso = g.tipo === 'janela' ? 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.' : 'Será excluído para sempre. Não dá para desfazer.';
+    const aviso = AVISOS[g.tipo] || 'Será excluído para sempre. Não dá para desfazer.';
     const acoes = confirmando
       ? `<button type="button" class="link perigo" data-acao="apagar-sim" data-tipo="${g.tipo}" data-id="${esc(x.id)}">${esc(t('Excluir para sempre'))}</button>
          <button type="button" class="link" data-acao="cancelar" data-foco="r:${esc(chave)}:nao">${esc(t('Cancelar'))}</button>`
@@ -170,7 +180,7 @@
     if (acao === 'restaurar') {
       const qual = tipo === 'item' ? App.u.tipoItem(App.estado.itens.find(x => x.id === id)) : '';
       restaurar(tipo, id);
-      App.toast(t(qual === 'gasto' ? 'Gasto restaurado' : qual === 'compromisso' ? 'Compromisso restaurado' : tipo === 'item' ? 'Item restaurado' : tipo === 'projeto' ? 'Projeto restaurado' : 'Janela restaurada'));
+      App.toast(t(RESTAURADOS[qual] || RESTAURADOS[tipo]));
     }
   }
 

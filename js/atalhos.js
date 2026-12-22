@@ -5,7 +5,7 @@
   Object.assign(App.I18N.en, {
     'Fecha o que estiver aberto (menu, folha, pop-up ou aviso)': 'Closes whatever is open (menu, sheet, pop-up or notice)',
     'Desfaz a ação do último aviso': 'Undoes the action of the last notice',
-    'Nova tarefa (ou novo projeto, numa janela de projetos)': 'New task (or new project, in a projects window)',
+    'Nova tarefa, projeto ou nota, conforme a tela': 'New task, project or note, depending on the screen',
     'Trocar para a janela de mesmo número': 'Switch to the window with that number',
     'Alternar entre Lista e Kanban': 'Toggle between List and Kanban', 'Mostrar a lista de atalhos': 'Show the shortcut list', 'Fechar': 'Close',
     'Ir para o campo Gasto rápido, dentro de Gastos': 'Go to the Quick expense field, inside Expenses'
@@ -14,7 +14,7 @@
   const LISTA = [
     ['Esc', 'Fecha o que estiver aberto (menu, folha, pop-up ou aviso)'],
     ['Ctrl + Z', 'Desfaz a ação do último aviso'],
-    ['N', 'Nova tarefa (ou novo projeto, numa janela de projetos)'],
+    ['N', 'Nova tarefa, projeto ou nota, conforme a tela'],
     ['/', 'Buscar'],
     ['1 – 9', 'Trocar para a janela de mesmo número'],
     ['K', 'Alternar entre Lista e Kanban'],
