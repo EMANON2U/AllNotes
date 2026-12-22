@@ -9,7 +9,7 @@
   let situacao = 'sincronizando', emCurso = null, querPuxar = false, querEnviar = false, falhas = 0, algoRecusado = false;
   let timerEnvio = null, timerRetry = null, timerPull = null, redesenhoPendente = false, ponteiroAtivo = false, metaMem = null;
   let metaSujo = false, cotaExcedida = false, conflito = false;
-  const tentativas = new Map();
+  const tentativas = new Map(), recusadosAgora = new Set();
   const MAX_TENTATIVAS = 3;
 
   const chaveMeta = () => `${App.registros.chave()}:sync`;
@@ -300,11 +300,36 @@
     if (reenviar) querEnviar = true;
   }
 
-  async function enviarLote(lote) {
+  const tipoDe = k => partir(k)[0];
+  function recusarTipo(lote) {
+    const m = lerMeta();
+    for (const l of lote) { m.rejeitados[l.k] = l.atualizado_em; recusadosAgora.add(l.tipo); }
+    m.tipoRecusado = true;
+    m.tiposRecusados = [...new Set([...(m.tiposRecusados || []), ...lote.map(l => l.tipo)])];
+    gravarMeta(m);
+  }
+  function aceitarTipos(tipos) {
+    const m = lerMeta();
+    const voltaram = (m.tiposRecusados || []).filter(t => tipos.has(t));
+    if (!voltaram.length) return;
+    m.tiposRecusados = m.tiposRecusados.filter(t => !tipos.has(t));
+    if (!m.tiposRecusados.length) { delete m.tiposRecusados; delete m.tipoRecusado; }
+    for (const k of Object.keys(m.rejeitados)) if (voltaram.includes(tipoDe(k))) delete m.rejeitados[k];
+    gravarMeta(m);
+    voltaram.forEach(t => recusadosAgora.delete(t));
+    querEnviar = true;
+    App.emit('sync:tipoRecusado');
+  }
+
+  async function enviarLote(todas) {
+    const fora = todas.filter(l => recusadosAgora.has(l.tipo)), lote = todas.filter(l => !recusadosAgora.has(l.tipo));
+    if (fora.length) recusarTipo(fora);
+    if (!lote.length) return undefined;
     const corpo = lote.map(({ k, tam, ...l }) => ({ ...l, user_id: uid }));
     const { data, error, status } = await cliente.from('registros').upsert(corpo, { onConflict: 'user_id,tipo,id' }).select('tipo,id,atualizado_em');
     if (!error) {
       const faltam = confirmar(lote, data || []);
+      aceitarTipos(new Set(lote.map(l => l.tipo)));
       if (faltam.length) await resolverFaltantes(faltam);
       return undefined;
     }
@@ -316,13 +341,17 @@
       await enviarLote(lote.slice(meio));
       return undefined;
     }
-    const m = lerMeta();
-    m.rejeitados[lote[0].k] = lote[0].atualizado_em;
-    if (ehCota(e)) { m.cota = true; m.cotaEm = Date.now(); }
-    if (ehTipoRecusado(e)) m.tipoRecusado = true;
-    gravarMeta(m);
-    if (m.cota) marcarCota(true);
-    if (m.tipoRecusado) App.emit('sync:vaultRecusado');
+    if (ehTipoRecusado(e)) {
+      recusarTipo(lote);
+      App.emit('sync:tipoRecusado');
+      if (/^vault/.test(lote[0].tipo)) App.emit('sync:vaultRecusado');
+    } else {
+      const m = lerMeta();
+      m.rejeitados[lote[0].k] = lote[0].atualizado_em;
+      if (ehCota(e)) { m.cota = true; m.cotaEm = Date.now(); }
+      gravarMeta(m);
+      if (m.cota) marcarCota(true);
+    }
     console.warn('Registro recusado pelo banco', lote[0].k, e.code);
     return undefined;
   }
@@ -348,6 +377,7 @@
     definir('sincronizando');
     conflito = false;
     tentativas.clear();
+    recusadosAgora.clear();
     try {
       while (querPuxar || querEnviar) {
         const puxa = querPuxar;
@@ -450,10 +480,17 @@
       uid = id;
       ativo = true;
       marcarCota(!!lerMeta().cota);
-      const meta = lerMeta();
+      const meta = lerMeta(), conhecidos = App.registros.TIPOS.join();
       if (meta.tipoRecusado) {
-        for (const k of Object.keys(meta.rejeitados)) if (k.startsWith('vault')) delete meta.rejeitados[k];
+        const tipos = new Set(meta.tiposRecusados || ['vaultmeta', 'vault']);
+        for (const k of Object.keys(meta.rejeitados)) if (tipos.has(tipoDe(k))) delete meta.rejeitados[k];
         delete meta.tipoRecusado;
+        delete meta.tiposRecusados;
+        gravarMeta(meta);
+      }
+      if (meta.tipos !== conhecidos) {
+        meta.tipos = conhecidos;
+        meta.cursor = null;
         gravarMeta(meta);
       }
       clearInterval(timerPull);
@@ -468,7 +505,8 @@
     },
     ativo: () => ativo,
     cotaExcedida: () => cotaExcedida,
-    vaultRecusado: () => !!lerMeta().tipoRecusado,
+    tiposRecusados: () => { const m = lerMeta(); return m.tipoRecusado ? m.tiposRecusados || ['vaultmeta', 'vault'] : []; },
+    vaultRecusado: () => App.sync.tiposRecusados().some(t => /^vault/.test(t)),
     jaSincronizou: () => lerMeta().completo,
     enviarAgora: () => pedir(false),
     puxarAgora: () => pedir(true),

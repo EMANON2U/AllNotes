@@ -67,9 +67,11 @@
     globo: svg('<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2 3.2 4.3 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.3-3.2-7S7.8 5 10 3z"/>'),
     dados: svg('<ellipse cx="10" cy="5.5" rx="6" ry="2.5"/><path d="M4 5.5v9c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-9M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/>'),
     doc: svg('<path d="M5.5 2.5h6l3.5 3.5v10.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z"/><path d="M11.5 2.5V6H15M7 10h6M7 13h6"/>'),
+    pasta: svg('<path d="M3 6a1.5 1.5 0 0 1 1.5-1.5h3.2l1.8 2h6A1.5 1.5 0 0 1 17 8v6.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5z"/>'),
+    fixar: svg('<path d="M7 3h6M8 3v4.8L5.5 11h9L12 7.8V3M10 11v6"/>'),
     alca: svg('<path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01" stroke-width="3"/>', 3)
   };
-  App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio', 'carro', 'pessoas', 'saude', 'chip', 'tag', 'sino', 'pin', 'sol', 'gastos'];
+  App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio', 'carro', 'pessoas', 'saude', 'chip', 'tag', 'sino', 'pin', 'sol', 'gastos', 'pasta'];
   App.CORES = ['blue', 'indigo', 'purple', 'pink', 'red', 'orange', 'yellow', 'green', 'teal', 'gray'];
 
   const REPETE = {
@@ -359,8 +361,11 @@
       bool: ['feito', 'pago', 'noLista', 'noKanban'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm', 'lembreteAdiadoAte'], lista: ['subtarefas'] },
     projeto: { texto: ['nome', 'descricao', 'ferramenta', 'local', 'notas', 'status', 'atualizado'], num: ['ordem'], numNulo: [], bool: [],
       ref: ['coluna'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['etapas'] },
+    pasta: { texto: ['nome'], num: ['ordem'], numNulo: [], bool: [], ref: [], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
+    nota: { texto: ['titulo', 'texto'], num: [], numNulo: [], bool: ['fixada'], ref: ['pastaId'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
     janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: ['kanbanAtivo'], ref: [], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
   };
+  const SOLTAS = { pasta: 'pastas', nota: 'notas' };
   const GCAL_ID_OK = /^[A-Za-z0-9_-]{1,1024}$/;
   const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
   const tipoItem = i => (i && TIPOS_ITEM.includes(i.tipo) ? i.tipo : 'tarefa');
@@ -421,6 +426,10 @@
       if ('link' in o) o.link = linkSeguro(o.link);
       if ('local' in o && typeof o.local === 'string' && !LOCAL_OK.test(o.local)) o.local = '';
       if ('inicio' in o && !(typeof o.inicio === 'string' && DATA_OK.test(o.inicio))) o.inicio = null;
+    } else if (tipo === 'pasta') {
+      if ('icone' in o && !iconeValido(o.icone)) delete o.icone;
+    } else if (tipo === 'nota') {
+      if ('ligacoes' in o && !Array.isArray(o.ligacoes)) o.ligacoes = [];
     } else {
       if ('tipo' in o && !['tarefas', 'projetos', 'custom'].includes(o.tipo)) o.tipo = 'custom';
       if ('icone' in o && !iconeValido(o.icone)) delete o.icone;
@@ -522,6 +531,7 @@
     };
     const o = { versao: 3, janelas: lista(bruto.janelas, 'janela'), itens: lista(bruto.itens, 'item'), projetos: lista(bruto.projetos, 'projeto'),
       categorias: validarRegistro('categorias', bruto.categorias, local) || {} };
+    for (const [t, c] of Object.entries(SOLTAS)) if (Array.isArray(bruto[c])) o[c] = lista(bruto[c], t);
     for (const t of ['prefs', 'perfil', 'painel']) { const r = validarRegistro(t, bruto[t], local); if (r) o[t] = r; }
     o.vault = limparVault(bruto.vault, local);
     return o;
@@ -613,6 +623,15 @@
     return p;
   }
 
+  function normalizarSolta(tipo, x, i) {
+    const base = tipo === 'pasta' ? { nome: '', cor: 'blue', icone: 'pasta', ordem: i } : { pastaId: null, titulo: '', texto: '', fixada: false, ligacoes: [] };
+    for (const k of Object.keys(base)) if (x[k] === undefined) x[k] = base[k];
+    if (!x.id) x.id = u.id(tipo === 'pasta' ? 'pa' : 'n');
+    x.atualizadoEm = x.atualizadoEm || x.criadoEm || u.agora();
+    x.criadoEm = x.criadoEm || x.atualizadoEm;
+    x.excluidoEm = x.excluidoEm || null;
+  }
+
   function normalizar(e) {
     e.versao = 3;
     if (!Array.isArray(e.janelas)) e.janelas = [];
@@ -666,6 +685,10 @@
     App.estado = e;
     e.itens.forEach((it, i) => normalizarItem(it, i));
     e.projetos.forEach((p, i) => normalizarProjeto(p, i));
+    for (const [t, c] of Object.entries(SOLTAS)) {
+      if (!Array.isArray(e[c])) e[c] = [];
+      e[c].forEach((x, i) => normalizarSolta(t, x, i));
+    }
     App.estado = antes;
     return e;
   }
@@ -831,6 +854,7 @@
     e.janelas.forEach(x => por('janela', x.id, x, x.atualizadoEm));
     e.itens.forEach(x => por('item', x.id, x, x.atualizadoEm));
     e.projetos.forEach(x => por('projeto', x.id, x, x.atualizadoEm));
+    for (const [t, c] of Object.entries(SOLTAS)) e[c].forEach(x => por(t, x.id, x, x.atualizadoEm));
     for (const t of UNICOS) if (e[t] !== undefined) por(t, 'geral', e[t], e.selos && e.selos[t]);
     if (e.vault) {
       por('vaultmeta', 'geral', { salt: e.vault.salt, iter: e.vault.iter, verificador: e.vault.verificador, atualizadoEm: e.vault.atualizadoEm }, e.vault.atualizadoEm);
@@ -865,7 +889,7 @@
     }
     if (mudados.length || apagados.length) App.emit('registros:mudaram', { mudados, apagados });
   }
-  const colecao = (e, tipo) => (tipo === 'item' ? e.itens : tipo === 'projeto' ? e.projetos : tipo === 'vault' ? e.vault.entradas : e.janelas);
+  const colecao = (e, tipo) => (tipo === 'item' ? e.itens : tipo === 'projeto' ? e.projetos : tipo === 'vault' ? e.vault.entradas : u.tem(SOLTAS, tipo) ? e[SOLTAS[tipo]] : e.janelas);
   const trocaInterna = (destino, origem) => { for (const k of Object.keys(destino)) if (!(k in origem)) delete destino[k]; Object.assign(destino, origem); };
 
   function adotar(e, d, atual) {
@@ -885,7 +909,7 @@
       if (texto === null || texto === ultimoVisto) return;
       const disco = JSON.parse(texto);
       if (!disco || disco.versao !== 3 || !Array.isArray(disco.itens)) return;
-      for (const c of ['janelas', 'projetos']) if (!Array.isArray(disco[c])) disco[c] = [];
+      for (const c of ['janelas', 'projetos', ...Object.values(SOLTAS)]) if (!Array.isArray(disco[c])) disco[c] = [];
       const e = App.estado, deles = registrosDe(disco), meus = registrosDe(e);
       for (const [k, d] of deles) {
         const m = meus.get(k), f = foto.get(k);
@@ -897,7 +921,7 @@
 
   App.registros = {
     NUNCA,
-    TIPOS: ['janela', 'categorias', 'prefs', 'painel', 'perfil', 'projeto', 'item', 'vaultmeta', 'vault'],
+    TIPOS: ['janela', 'categorias', 'prefs', 'painel', 'perfil', 'projeto', 'pasta', 'item', 'nota', 'vaultmeta', 'vault'],
     validar: validarRegistro,
     idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : typeof id === 'string' && ID_OK.test(id)),
     paraEnvio,
@@ -949,6 +973,7 @@
           if (unico) { delete e[r.tipo]; delete e.selos[r.tipo]; }
           else if (r.tipo === 'item') e.itens = e.itens.filter(x => x.id !== r.id);
           else if (r.tipo === 'projeto') e.projetos = e.projetos.filter(x => x.id !== r.id);
+          else if (u.tem(SOLTAS, r.tipo)) e[SOLTAS[r.tipo]] = e[SOLTAS[r.tipo]].filter(x => x.id !== r.id);
           else e.janelas = e.janelas.filter(x => x.id !== r.id);
           continue;
         }
@@ -1002,9 +1027,9 @@
       const usadas = new Set(itens.map(x => x.categoria));
       const categorias = {};
       for (const nome of Object.keys(e.categorias)) if (usadas.has(nome) || !CATEGORIAS_AMOSTRA.includes(nome)) categorias[nome] = e.categorias[nome];
-      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length + (e.vault ? e.vault.entradas.length : 0);
+      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length + e.pastas.length + e.notas.length + (e.vault ? e.vault.entradas.length : 0);
       if (!qtd && !e.perfil.nome) return null;
-      return { bruto, qtd, itens, projetos, janelas, categorias, nome: e.perfil.nome, prefs: e.prefs, painel: e.painel, vault: e.vault };
+      return { bruto, qtd, itens, projetos, janelas, pastas: e.pastas, notas: e.notas, categorias, nome: e.perfil.nome, prefs: e.prefs, painel: e.painel, vault: e.vault };
     },
     trazer(a) {
       const e = App.estado;
@@ -1017,6 +1042,7 @@
       juntar(e.janelas, a.janelas);
       juntar(e.projetos, a.projetos);
       juntar(e.itens, a.itens);
+      for (const c of Object.values(SOLTAS)) juntar(e[c], a[c]);
       for (const nome of Object.keys(a.categorias)) {
         const c = a.categorias[nome];
         if (!u.tem(e.categorias, nome)) e.categorias[nome] = c;
@@ -1424,6 +1450,7 @@
     if (!novo.perfil) novo.perfil = clone(App.estado.perfil);
     if (!novo.prefs) novo.prefs = clone(App.estado.prefs);
     if (!novo.vault) novo.vault = App.estado.vault || null;
+    for (const c of Object.values(SOLTAS)) if (!novo[c]) novo[c] = App.estado[c];
     novo.perfil = { ...novo.perfil };
     if (App.estado.perfil.aceite) novo.perfil.aceite = clone(App.estado.perfil.aceite); else delete novo.perfil.aceite;
     if (COM_CONTA) novo.selos = App.estado.selos || {};
@@ -1448,6 +1475,8 @@
       itens: por(e.itens, novo.itens, x => !x.excluidoEm),
       projetos: por(e.projetos, novo.projetos, x => !x.excluidoEm),
       janelas: por(e.janelas.filter(j => !fixaDe(j.id)), novo.janelas.filter(j => !fixaDe(j.id)), x => !x.excluidoEm),
+      ...Object.fromEntries(Object.values(SOLTAS).map(c => [c, novo[c] ? por(e[c], novo[c], x => !x.excluidoEm) : { apaga: 0, mantem: 0, novos: 0 }])),
+      semNotas: !novo.notas && App.ativos(e.notas).length > 0,
       vault
     };
   };
@@ -1456,8 +1485,8 @@
       let novo = null, descartados = 0;
       if (obj && obj.versao === 3 && Array.isArray(obj.itens)) {
         novo = limparEstado(obj);
-        const bruto = ['janelas', 'itens', 'projetos'].reduce((s, c) => s + (Array.isArray(obj[c]) ? obj[c].length : 0), 0);
-        descartados = Math.max(0, bruto - novo.janelas.length - novo.itens.length - novo.projetos.length);
+        const contar = o => ['janelas', 'itens', 'projetos', ...Object.values(SOLTAS)].reduce((s, c) => s + (Array.isArray(o[c]) ? o[c].length : 0), 0);
+        descartados = Math.max(0, contar(obj) - contar(novo));
         if (obj.vault && !novo.vault) descartados++;
         else if (novo.vault && Array.isArray(obj.vault.entradas)) descartados += Math.max(0, obj.vault.entradas.length - novo.vault.entradas.length);
       } else if (obj && Array.isArray(obj.tarefas) && obj.categorias && typeof obj.categorias === 'object') {
@@ -1470,7 +1499,7 @@
   };
   App.aplicarImportacao = pronto => {
     const agora = resumir(pronto.novo), visto = pronto.resumo || {};
-    if (['itens', 'projetos', 'janelas', 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
+    if (['itens', 'projetos', 'janelas', ...Object.values(SOLTAS), 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
       pronto.resumo = { ...agora, descartados: visto.descartados || 0, trocaVault: !!(pronto.novo.vault && App.estado.vault && pronto.novo.vault.salt !== App.estado.vault.salt) };
       return { ok: false, mudou: true };
     }
@@ -1635,6 +1664,17 @@
     return p.visao === 'kanban' ? '/kanban' : '';
   };
 
+  function rotaNotas(b, c) {
+    const raiz = { visao: 'notas', params: {}, hash: '#/notas' };
+    const viva = lista => { const x = achar(lista, c); return !!x && !x.excluidoEm; };
+    const id = c && encodeURIComponent(c);
+    if (!b) return raiz;
+    if (b === 'pasta' && viva(App.estado.pastas)) return { visao: 'notas', params: { pastaId: c }, hash: `#/notas/pasta/${id}` };
+    if (b === 'nota' && viva(App.estado.notas)) return { visao: 'nota', params: { notaId: c }, hash: `#/notas/nota/${id}` };
+    if (b === 'nova') return viva(App.estado.pastas) ? { visao: 'nota', params: { pastaId: c }, hash: `#/notas/nova/${id}` } : { visao: 'nota', params: {}, hash: '#/notas/nova', corrigir: !!c };
+    return { ...raiz, corrigir: true, sumiu: b === 'pasta' ? 'Pasta não encontrada' : b === 'nota' ? 'Nota não encontrada' : null };
+  }
+
   function resolver(hash) {
     let partes = null;
     try { partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); } catch (err) { return null; }
@@ -1651,6 +1691,7 @@
       return { visao: j.tipo === 'projetos' ? 'projetos' : 'lista', params, hash: `#/janela/${id}` };
     }
     if (a === 'calendario' && b) return DATA_OK.test(b) ? { visao: 'dia', params: { dia: b }, hash: '#/calendario/' + b } : { visao: a, params: {}, hash: '#/calendario', corrigir: true };
+    if (a === 'notas') return rotaNotas(b, c);
     if (['lixeira', 'gastos', 'ajustes', 'vault', 'calendario'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
     return null;
   }
@@ -1705,6 +1746,7 @@
     window.scrollTo(0, 0);
     if (trocou) focarVisao(el);
     App.emit('rota', { rota: r });
+    if (r.sumiu) App.toast(App.t(r.sumiu));
     if (rastreando) persistir();
   }
 
