@@ -37,7 +37,7 @@ Já existe no código e entra na versão para convidados:
 
 - **Início** com widgets que a pessoa monta (data, semana, estatísticas, projetos).
 - **Tarefas** em lista e em Kanban, com categorias, prioridade, repetição e lembretes.
-- **Calendário** do mês com as tarefas que têm data, e a linha do tempo de cada dia.
+- **Calendário** do mês com as tarefas que têm data e os compromissos (hora de início e fim, local, repetição mensal ou anual), e a linha do tempo de cada dia.
 - **Gastos** com previsto, pago e falta pagar.
 - **Projetos** com progresso.
 - **Vault** de notas cifradas no navegador.

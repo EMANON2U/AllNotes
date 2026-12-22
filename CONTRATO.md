@@ -93,7 +93,7 @@ item = { id, tipo: 'tarefa'|'compromisso'|'gasto' /*ausente ou desconhecido = 't
 //   tipo mora em dados do registro 'item': não muda tabela, política nem função do banco. Validação, importação, migração e pull normalizam pelo mesmo caminho.
 //   gasto: já nasce pago. A normalização (fixarGasto) força pago = feito = true, valorMin = valorMax = valorPago (dois decimais, > 0 e <= 9.999.999, senão null), janelaId 'tarefas', coluna, projetoId, hora, prazo, lembrete e recorrencia null, prioridade 'nenhuma', subtarefas [] e data preenchida.
 //     Aparece só em Gastos, na busca com escopo Gastos e na Lixeira (grupo próprio). Nunca em Início, Calendário, Lista, Kanban, Projetos, lembretes, recorrência ou Google Calendar. Não emite 'item:concluido'.
-//   compromisso: por enquanto só é reconhecido e preservado; nenhuma tela o mostra.
+//   compromisso: aparece só no Calendário, com horaFim e local; ver "Compromisso".
 // Palavras de gasto: estado.prefs.gastoPalavras { palavra normalizada: categoria }, até 200, validada e sincronizada com prefs. App.categorias.renomear acompanha o nome; entrada de categoria que não existe é ignorada e sai na próxima vez que se aprende.
 // noLista e noKanban ausentes os dois (item antigo, App.itens.criar sem dizer nada): noLista = true; noKanban = true só se não está feito e a coluna não é a primeira aberta da janela.
 // Ao concluir, feito vale nos dois lugares. hora e prazo com formato inválido viram null na validação.
@@ -178,7 +178,7 @@ App.gcal = { montarAjustes(el) }               // gcal.js (ver "Google Calendar"
                                                // <id> sempre vai por encodeURIComponent ao montar a rota (o id pode ter '/', '#', '?', '%'); o roteador decodifica
 App.travas = { layout(escopo?), cards(escopo?), html(), definir(chave, bool, escopo?), escopo(), escopos(), nome(escopo) }   // travas.js. Sem `escopo`, vale o da rota atual ('inicio' ou o id da janela; null em Ajustes, Gastos etc.). html() devolve o botão de cadeado (+ menu com o nome da janela) para o cabeçalho; definir('layout'|'cards', bool, escopo?) grava e redesenha; escopos() lista o Início e cada janela com as travas que fazem sentido nela (Início: só layout; janela sem Kanban: só cards). Quem arrasta algo consulta antes de iniciar o gesto
 App.busca                                      // texto da busca da navbar (string); o escopo '<gastos>' filtra a tela Gastos (id de janela nunca tem < nem >)
-App.abrirItem(item|null, { janelaId, coluna, data, hora, noLista, noKanban }) /*gasto vai para App.abrirGasto*/; App.abrirGasto(item); App.abrirProjeto(projeto|null); App.abrirJanela(janela|null)   // sheets.js
+App.abrirItem(item|null, { tipo, janelaId, coluna, data, hora, noLista, noKanban }) /*gasto vai para App.abrirGasto*/; App.abrirGasto(item); App.abrirProjeto(projeto|null); App.abrirJanela(janela|null)   // sheets.js
 ```
 
 Visões re-renderizam ouvindo `'mudou'`. Nenhum módulo mexe no DOM de outro.
@@ -186,12 +186,35 @@ Visões re-renderizam ouvindo `'mudou'`. Nenhum módulo mexe no DOM de outro.
 ## Visão do dia (`js/dia.js`)
 
 - Rota `#/calendario/AAAA-MM-DD`, visão `dia`; na navegação conta como Calendário. Dia anterior, Hoje e próximo dia trocam o endereço com `location.replace`: o botão voltar do navegador sai do dia para o mês, sem passar por cada dia visto. Setas esquerda e direita fazem o mesmo (fora de campo, folha e menu), e no celular deslizar na horizontal.
-- `App.calendario = { doDia(dia), corDe(item), seta(direção), diaVisto }` (`calendario.js`): `doDia` é a única fonte do que aparece num dia, no mês e na linha do tempo. `diaVisto` é o último dia aberto; o mês volta nele, e sair do Calendário o apaga.
+- `App.calendario = { doDia(dia), corDe(item), fundoDe(item), seta(direção), diaVisto }` (`calendario.js`): `doDia` é a única fonte do que aparece num dia, no mês e na linha do tempo. `diaVisto` é o último dia aberto; o mês volta nele, e sair do Calendário o apaga.
 - Uma hora mede `--dia-hora` (60 px no computador, 72 no celular). A posição dos blocos vai em propriedades CSS (`--ini` e `--dur` em minutos, `--col`, `--larg`, `--total`), e a conta em pixel fica só em `css/dia.css`.
+- Compromisso é bloco preenchido com o fundo da categoria, hora e local, sem caixa; tarefa é contorno com o círculo de concluir e o ponto da categoria. No mês vale o mesmo (etiqueta preenchida contra ponto; no celular, barra contra ponto).
 - Tarefa não tem duração: ocupa 30 minutos, os mesmos do evento criado no Google. No celular nenhum bloco ocupa menos de 40 minutos na conta de espaço, para o alvo de toque ficar em 44 px; a hora escrita é sempre a real. Bloco que passaria do fim do dia sobe até caber.
 - Sobreposição: itens que se cruzam dividem a largura em colunas, e quem tem espaço livre à direita ocupa. Passando de 5 colunas (3 no celular), as últimas viram um `+N` que abre um menu com os itens.
 - Faixa "Sem hora": até 4 itens à vista; com 5 ou mais, mostra 3 e "Ver mais". Ela tem rolagem própria a partir de 40% da altura, para a linha do tempo nunca sumir.
 - Ao abrir, a rolagem vai para agora (em hoje) ou para meia hora antes do primeiro item, nunca depois das 7h30. Ao redesenhar, fica onde estava.
+
+## Compromisso (`item.tipo = 'compromisso'`)
+
+Aniversário, consulta, viagem, evento: algo que acontece numa data, não algo a concluir. Mora em `estado.itens`, como a tarefa e o gasto, com dois campos só dele:
+
+```js
+item = { tipo: 'compromisso', titulo, notas, categoria, data, hora /*'HH:MM'|null = dia inteiro*/, horaFim /*'HH:MM'|null*/, local /*texto, até 200*/,
+         lembrete, lembreteModo, recorrencia /*null | { freq: 'mensal'|'anual', intervalo: 1 }*/ }
+App.itens.compromissos()                         // ativos, só compromissos
+App.u.ehCompromisso(item); App.u.viraNoite(item) /*termina no dia seguinte*/; App.u.faixaHora(item) /*'14:00 – 15:00'*/
+App.recorrencia = { ocorrencias(item, de, ate), ultima(item, ate) }   // datas 'AAAA-MM-DD'; recorrencia.js
+```
+
+- `fixarCompromisso` (`core.js`) refaz a forma na validação, na normalização, ao criar e ao atualizar: `noLista` e `noKanban` falsos (a exceção à regra "nunca os dois falsos"), sem coluna, prioridade, prazo, projeto, subtarefas ou valores, `feito` sempre falso. Tarefa e gasto não guardam `local` nem `horaFim`.
+- **Repetição calculada, não copiada.** Existe um registro só, com a primeira data; o mês, a linha do tempo e o lembrete perguntam a `App.recorrencia.ocorrencias` em que dias ele cai. Não há o que concluir, então não há momento em que criar a próxima cópia; e copiar encheria a cota e deixaria cópias velhas ao mudar o nome ou a data. O preço: editar ou excluir vale para todas as datas (o formulário avisa), e não há exceção para um dia só.
+- **29/02 e dia 31**: a mesma regra de `recorrenciaDia` das tarefas, com a conta sempre a partir da primeira data. Dia 31 cai no último dia do mês mais curto e volta ao 31; 29/02 cai em 28/02 e volta ao 29 no ano bissexto. O campo `recorrenciaDia` não é gravado, porque a data original nunca anda.
+- **Passa da meia-noite**: fim menor que o início termina no dia seguinte (nunca mais de 24 h). No mês aparece só no dia em que começa; na linha do tempo, vai até o fim do dia e continua no topo do dia seguinte, com "Continua de ontem". Fim às 00:00 não aparece no dia seguinte. Fim igual ao início é recusado no formulário e vira `null` na validação.
+- **Sem fim**: ocupa 1 hora na linha do tempo e no Google. Viagem de vários dias ainda não tem campo de data final.
+- **Lembrete**: é uma hora no dia de cada ocorrência, e `lembreteDisparadoEm` guarda a data da ocorrência, então o ano seguinte avisa de novo. Ocorrência anterior à última edição do registro não conta como perdida, senão cadastrar um aniversário de 1990 abriria um aviso na hora. O pop-up não tem "Concluir".
+- **Formulário**: `App.abrirItem` mostra o seletor "Tarefa | Compromisso" no topo; `opc.tipo = 'compromisso'` já abre nele. Trocar o tipo de um item que existe diz antes de salvar o que se perde, e o aviso tem Desfazer.
+- **Versão antiga do app** ainda aberta em outro aparelho mostra o compromisso como tarefa com data; ao voltar para uma versão nova, `fixarCompromisso` devolve a forma.
+- Início, busca, Lista, Kanban, Gastos e Projetos não mostram compromissos.
 
 ## Contas e sincronização (só com `js/config.js` preenchido)
 
@@ -284,7 +307,7 @@ App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários i
 - Agenda própria: ao conectar, `POST /calendar/v3/calendars` cria a agenda "AllNotes" (escopo `calendar.app.created`, que só alcança agendas criadas pelo app) e o id vai para `prefs.gcal.calendario` (validado por `agendaOk` em core.js: `[A-Za-z0-9._@-]{1,256}`, nunca `primary`; inválido vira ''). Os eventos vão para essa agenda. Sem agenda, a fila cria uma antes de enviar; POST de evento com 404 (agenda apagada no Google) zera o id e cria outra. Desconectar mantém o id, e reconectar volta para a mesma agenda.
 - Nunca duas agendas: toda criação passa por `garantirAgenda()` (uma por vez no módulo; quem chega depois espera a mesma promessa). Com conta, antes de criar ela puxa a nuvem (`App.sync.puxarAgora()`) para achar o id que outro aparelho ou o login já gravou; sem conseguir sincronizar, não cria. O id novo é gravado na hora (`salvarAgora`) e enviado (`enviarAgora`). POST de evento com 404 só zera o id se `GET /calendars/{id}` confirmar 404/410. A permissão `calendar.app.created` não permite `calendarList.list`, então o app não acha agendas perdidas sozinho.
 - Prefs: só `estado.prefs.gcal = { ativo: bool, calendario: '<id da agenda AllNotes>' }` (`''` até a agenda existir; nunca `'primary'`; sincroniza; qualquer outro formato é descartado). Item: `gcalId`.
-- Com `ativo`, `gcal.js` compara as tarefas a cada `'mudou'` (formulário, calendário, adição rápida, próxima ocorrência, restaurar da Lixeira): tarefa nova (criada há menos de 2 min) ou que ganhou `data` sem evento → `POST https://www.googleapis.com/calendar/v3/calendars/<prefs.gcal.calendario>/events` e grava `gcalId`; mudou `titulo`, `notas`, `data` ou `hora` de tarefa com `gcalId` → `PATCH`; perdeu a `data` ou foi para a Lixeira → `DELETE` e `gcalId` apagado (restaurar com data recria). Sem hora = evento de dia inteiro (`start.date`, `end.date` = dia seguinte); com hora = 30 min no fuso do navegador (`Intl`). `summary` = título; `description` = notas, texto, até 8000. Tarefas anteriores à conexão não são enviadas. Notas do Vault nunca saem.
+- Com `ativo`, `gcal.js` compara as tarefas a cada `'mudou'` (formulário, calendário, adição rápida, próxima ocorrência, restaurar da Lixeira): tarefa nova (criada há menos de 2 min) ou que ganhou `data` sem evento → `POST https://www.googleapis.com/calendar/v3/calendars/<prefs.gcal.calendario>/events` e grava `gcalId`; mudou `titulo`, `notas`, `data` ou `hora` de tarefa com `gcalId` → `PATCH`; perdeu a `data` ou foi para a Lixeira → `DELETE` e `gcalId` apagado (restaurar com data recria). Sem hora = evento de dia inteiro (`start.date`, `end.date` = dia seguinte); com hora = 30 min no fuso do navegador (`Intl`). Compromisso vai com o fim dele (1 hora se não houver), `location` e, se repete, `recurrence` num evento só: `FREQ=MONTHLY` ou `FREQ=YEARLY`, e para os dias 29, 30 e 31 e para 29/02 `BYMONTHDAY=28,29,…;BYSETPOS=-1`, que é o "último dia que existe" da regra do app (sem isso o Google pularia o mês curto). Mudar fim, local ou repetição também gera `PATCH`; virar tarefa limpa local e repetição no evento. `summary` = título; `description` = notas, texto, até 8000. Tarefas anteriores à conexão não são enviadas. Notas do Vault nunca saem.
 - Falha nunca trava o app: a operação fica numa fila em memória (reenviada quando o token volta ou na próxima mudança), com um toast discreto por série de erros. HTTP 404/410 em PATCH ou DELETE só apaga o `gcalId`; 401 pede novo token.
 
 **CSP** (`<meta>` no `index.html`): sem script inline nem atributo `on*`; script novo vai em arquivo próprio, conexões só com o host exato do projeto Supabase (hoje `https://kgrunopfeyzrurlwelsc.supabase.co`, sem `wss:`; outro projeto ou domínio próprio exige trocar o host em `connect-src`) e, para o Google Calendar, `https://www.googleapis.com` e `https://accounts.google.com/gsi/` (`script-src` e `frame-src` também liberam `https://accounts.google.com/gsi/…`); imagens só próprias ou `data:`. `style=` é permitido. Detalhes e limites em `SEGURANCA.md`.
