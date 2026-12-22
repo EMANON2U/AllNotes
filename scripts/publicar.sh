@@ -6,4 +6,7 @@ mkdir -p dist
 cp index.html 404.html favicon.svg manifest.webmanifest privacidade.html termos.html dados.exemplo.js _headers dist/
 cp -r css js fonts assets dist/
 rm -f dist/dados.local.js
-echo "dist pronto: $(find dist -type f | wc -l) arquivos"
+v=$(git rev-parse --short HEAD)
+sed -i -E "s#((src|href)=\"/?(js|css)/[^\"?]+\.(js|css))\"#\1?v=$v\"#g" dist/*.html
+sed -i -E "s#(src=\"js/[^\"?]+\.js)\"#\1?v=$v\"#g" dist/js/conta.js
+echo "dist pronto: $(find dist -type f | wc -l) arquivos, versão $v"
