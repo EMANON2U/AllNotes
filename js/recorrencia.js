@@ -57,7 +57,32 @@
     const lista = ocorrencias(item, iso(new Date(d.getFullYear() - 1, d.getMonth(), 1)), ate);
     return lista.length ? lista[lista.length - 1] : item.data;
   }
-  App.recorrencia = { ocorrencias, ultima: ultimaOcorrencia };
+  const andar = (data, n) => { const d = parse(data); return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+  const { noites } = App.u;
+  const diasAMais = item => (App.u.ehCompromisso(item) && item.dataFim ? noites(item.data, item.dataFim) - (item.horaFim === '00:00' ? 1 : 0) : 0);
+  const recuar = (item, de, n) => (de <= item.data ? de : n >= noites(item.data, de) ? item.data : andar(de, -n));
+  function dias(item, de, ate) {
+    const mais = diasAMais(item), lista = new Set();
+    for (const ini of ocorrencias(item, recuar(item, de, mais), ate)) {
+      for (let k = Math.max(0, noites(ini, de)), fim = Math.min(mais, noites(ini, ate)); k <= fim; k++) lista.add(andar(ini, k));
+    }
+    return [...lista];
+  }
+  function trecho(item, dia) {
+    const mais = diasAMais(item), inicio = ocorrencias(item, recuar(item, dia, mais), dia).pop();
+    return inicio ? { inicio, n: noites(inicio, dia) + 1, total: mais + 1 } : null;
+  }
+  function daVez(item) {
+    if (!item.recorrencia || item.data >= hoje()) return item.data;
+    return ocorrencias(item, recuar(item, hoje(), diasAMais(item)), andar(hoje(), 366))[0] || item.data;
+  }
+  function quandoCai(item, inicio) {
+    const dia = App.u.rotuloData(inicio);
+    if (!item.dataFim) return [dia, App.u.faixaHora(item)].filter(Boolean);
+    const fim = App.u.fmtData(andar(inicio, noites(item.data, item.dataFim)));
+    return [[[dia, item.hora], [fim, item.horaFim]].map(([d, h]) => (h ? `${d}, ${App.u.fmtHora(h)}` : d)).join(' – ')];
+  }
+  App.recorrencia = { ocorrencias, ultima: ultimaOcorrencia, dias, trecho, daVez, quando: quandoCai, longo: item => diasAMais(item) > 0, fim: (item, inicio) => andar(inicio, diasAMais(item)) };
 
   function prazoDaProxima(item, dataNova) {
     if (!item.prazo) return null;
@@ -148,7 +173,7 @@
   const chave = it => `${diaDe(it)} ${it.lembrete}`;
   const modoDe = it => it.lembreteModo || App.estado.prefs.lembreteModo || 'popup';
 
-  const textoQuando = (it, sep) => (App.u.ehCompromisso(it) ? [App.u.rotuloData(diaDe(it)), App.u.faixaHora(it), it.local] : [App.u.rotuloData(it.data), App.u.fmtHora(it.lembrete)]).filter(Boolean).join(sep);
+  const textoQuando = (it, sep) => (App.u.ehCompromisso(it) ? [...quandoCai(it, diaDe(it)), it.local] : [App.u.rotuloData(it.data), App.u.fmtHora(it.lembrete)]).filter(Boolean).join(sep);
   function quando(it) {
     const [y, m, d] = diaDe(it).slice(0, 10).split('-').map(Number);
     const [h, mi] = it.lembrete.split(':').map(Number);

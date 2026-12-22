@@ -198,7 +198,8 @@
     ehTarefa: i => tipoItem(i) === 'tarefa',
     ehGasto: i => tipoItem(i) === 'gasto',
     ehCompromisso: i => tipoItem(i) === 'compromisso',
-    viraNoite: i => !!i.hora && !!i.horaFim && i.horaFim < i.hora,
+    viraNoite: i => !i.dataFim && !!i.hora && !!i.horaFim && i.horaFim < i.hora,
+    noites: (de, ate) => Math.round((u.parse(ate) - u.parse(de)) / 864e5),
     faixaHora: i => (i.hora ? u.fmtHora(i.hora) + (i.horaFim ? ' – ' + u.fmtHora(i.horaFim) : '') : ''),
     valorGasto: v => valorGasto(v),
     nomeJanela: j => { const f = fixaDe(j.id); return f && j.nome === f.nome ? App.t(j.nome) : j.nome; },
@@ -380,12 +381,14 @@
     const freq = objeto(o.recorrencia) && ['mensal', 'anual'].includes(o.recorrencia.freq) ? o.recorrencia.freq : null;
     Object.assign(o, { tipo: 'compromisso', janelaId: 'tarefas', coluna: null, projetoId: null, noLista: false, noKanban: false, feito: false, prioridade: 'nenhuma',
       prazo: null, subtarefas: [], valorMin: null, valorMax: null, valorPago: null, pago: false, recorrencia: freq ? { freq, intervalo: 1 } : null,
-      local: typeof o.local === 'string' ? o.local.trim().slice(0, LOCAL_MAX) : '', horaFim: o.hora && u.horaOk(o.horaFim) && o.horaFim !== o.hora ? o.horaFim : null });
+      local: typeof o.local === 'string' ? o.local.trim().slice(0, LOCAL_MAX) : '' });
     for (const k of ['recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia']) delete o[k];
     if (!o.data && u.ms(o.criadoEm)) o.data = u.iso(new Date(o.criadoEm));
+    o.dataFim = o.data && typeof o.dataFim === 'string' && DATA_OK.test(o.dataFim) && o.dataFim > o.data ? o.dataFim : null;
+    o.horaFim = o.hora && u.horaOk(o.horaFim) && (o.dataFim || o.horaFim !== o.hora) ? o.horaFim : null;
     return o;
   }
-  const soltarCompromisso = o => { delete o.local; delete o.horaFim; return o; };
+  const soltarCompromisso = o => { delete o.local; delete o.horaFim; delete o.dataFim; return o; };
   const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.min(999, Math.max(1, parseInt(r.intervalo, 10) || 1)) } : null;
 
   function limparColecao(tipo, o) {

@@ -16,7 +16,7 @@
   const DIA = 864e5, PRAZO_DIAS = 30, RELOGIO_FOLGA_DIAS = 2, LOTE_AVISO = 20;
   const GRUPOS = [
     { tipo: 'item', nome: 'Tarefas e itens', lista: () => App.estado.itens.filter(App.u.ehTarefa), titulo: x => x.titulo, vazio: 'Sem título' },
-    { tipo: 'item', nome: 'Compromissos', lista: () => App.estado.itens.filter(App.u.ehCompromisso), titulo: x => [x.titulo, App.u.fmtData(x.data)].filter(Boolean).join(' · '), vazio: 'Sem título' },
+    { tipo: 'item', nome: 'Compromissos', lista: () => App.estado.itens.filter(App.u.ehCompromisso), titulo: x => [x.titulo, [App.u.fmtData(x.data), x.dataFim && App.u.fmtData(x.dataFim)].filter(Boolean).join(' – ')].filter(Boolean).join(' · '), vazio: 'Sem título' },
     { tipo: 'item', nome: 'Gastos', lista: () => App.estado.itens.filter(App.u.ehGasto), titulo: x => [x.titulo, App.u.brl(x.valorPago)].filter(Boolean).join(' · '), vazio: 'Sem título' },
     { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' }
