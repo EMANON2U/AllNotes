@@ -4,7 +4,7 @@
 
   Object.assign(App.I18N.en, {
     'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Reabrir': 'Reopen',
-    'Nova tarefa nesta coluna': 'New task in this column',
+    'Nova tarefa nesta coluna': 'New task in this column', 'Novo compromisso neste dia': 'New appointment on this day',
     'Opções da coluna': 'Column options', 'Concluir personalização': 'Finish customizing', 'Remover widget': 'Remove widget',
     'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
   });
@@ -92,7 +92,7 @@
   function acoesItem(id) {
     const it = App.estado.itens.find(x => x.id === id && !x.excluidoEm);
     if (!it) return null;
-    if (App.u.ehGasto(it)) return [{ rotulo: tx('Abrir'), fn: () => App.abrirItem(it) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }];
+    if (!App.u.ehTarefa(it)) return [{ rotulo: tx('Abrir'), fn: () => App.abrirItem(it) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }];
     const j = App.janela(it.janelaId), v = visaoAtual(), kanban = j && App.kanbanAtivo(j);
     return [
       { rotulo: tx('Abrir'), fn: () => App.abrirItem(it) },
@@ -103,6 +103,8 @@
       { rotulo: tx('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }
     ];
   }
+  const acoesDia = data => [{ rotulo: tx('Nova tarefa neste dia'), fn: () => App.abrirItem(null, { janelaId: 'tarefas', data }) },
+    { rotulo: tx('Novo compromisso neste dia'), fn: () => App.abrirItem(null, { tipo: 'compromisso', data }) }];
   function acoesProjeto(id) {
     const p = App.estado.projetos.find(x => x.id === id && !x.excluidoEm);
     if (!p) return null;
@@ -157,8 +159,8 @@
     let el;
     if ((el = alvo.closest('#rail a[data-chave^="j:"]'))) return acoesRail(el);
     if ((el = alvo.closest('.tarefa[data-id], .ini-row[data-id], .gs-linha[data-id], .cal-tar[data-id], .dia-item[data-id]'))) return acoesItem(el.dataset.id);
-    if ((el = alvo.closest('.cal-dia[data-dia]'))) return [{ rotulo: tx('Nova tarefa neste dia'), fn: () => App.abrirItem(null, { janelaId: 'tarefas', data: el.dataset.dia }) }];
-    if (alvo.closest('.visao-dia')) return [{ rotulo: tx('Nova tarefa neste dia'), fn: () => App.abrirItem(null, { janelaId: 'tarefas', data: App.rota.params.dia }) }];
+    if ((el = alvo.closest('.cal-dia[data-dia]'))) return acoesDia(el.dataset.dia);
+    if (alvo.closest('.visao-dia')) return acoesDia(App.rota.params.dia);
     if ((el = alvo.closest('.kb-cartao[data-id]'))) { const j = janelaAtual(); return j && j.tipo === 'projetos' ? acoesProjeto(el.dataset.id) : acoesItem(el.dataset.id); }
     if ((el = alvo.closest('.cartao-projeto[data-id]'))) return acoesProjeto(el.dataset.id);
     if ((el = alvo.closest('.kb-col'))) return acoesColuna(el);

@@ -25,8 +25,9 @@
     dlg.corpo = dlg.querySelector('.folha-corpo');
     let sujo = false;
     dlg.marcarSujo = () => { sujo = true; };
-    form.addEventListener('input', dlg.marcarSujo);
-    form.addEventListener('change', dlg.marcarSujo);
+    const sujar = ev => { if (!(ev.target instanceof Element && ev.target.closest('[data-neutro]'))) dlg.marcarSujo(); };
+    form.addEventListener('input', sujar);
+    form.addEventListener('change', sujar);
     const tirarErro = c => {
       const id = c.dataset.erroId;
       const p = id && document.getElementById(id);
@@ -202,7 +203,7 @@
     <input type="date" class="cal-nativo" tabindex="-1" aria-hidden="true"></label>`;
   const ligarDatas = raiz => raiz.querySelectorAll('.campo-data').forEach(c => {
     const txt = c.querySelector('input[type=text]'), nat = c.querySelector('.cal-nativo'), btn = c.querySelector('[data-cal]');
-    const validar = () => txt.setCustomValidity(!txt.value || lerData(txt.value) ? '' : App.t('Data inválida. Use {completo} ou {curto}.', { completo: App.u.modeloData(), curto: App.u.modeloData(true) }));
+    const validar = () => txt.setCustomValidity(!txt.value ? (txt.dataset.exige ? App.t('Escolha a data.') : '') : lerData(txt.value) ? '' : App.t('Data inválida. Use {completo} ou {curto}.', { completo: App.u.modeloData(), curto: App.u.modeloData(true) }));
     txt.addEventListener('input', () => {
       txt.value = App.u.maskData(txt.value);
       validar();
@@ -423,17 +424,30 @@
     });
   };
 
+  Object.assign(App.I18N.en, {
+    'Tipo': 'Type', 'Tarefa': 'Task', 'Compromisso': 'Appointment', 'Novo compromisso': 'New appointment', 'Editar compromisso': 'Edit appointment', 'Excluir compromisso': 'Delete appointment',
+    'Compromisso criado': 'Appointment created', 'Fim': 'End', 'Local': 'Location', 'Endereço ou link': 'Address or link', 'Escolha a data.': 'Pick a date.',
+    'Informe a hora de início.': 'Enter the start time.', 'O fim precisa ser diferente do início.': 'The end must differ from the start.', 'Termina no dia seguinte.': 'Ends on the next day.',
+    'Aparece todo mês no calendário. Editar ou excluir vale para todas as datas.': 'Shows up every month on the calendar. Editing or deleting applies to every date.',
+    'Aparece todo ano no calendário. Editar ou excluir vale para todas as datas.': 'Shows up every year on the calendar. Editing or deleting applies to every date.',
+    'Ao salvar, vira compromisso, sai da Lista e do Kanban e perde: {campos}.': 'When saved, it becomes an appointment, leaves the List and Kanban and loses: {campos}.',
+    'Ao salvar, vira compromisso e sai da Lista e do Kanban.': 'When saved, it becomes an appointment and leaves the List and Kanban.',
+    'Ao salvar, vira tarefa.': 'When saved, it becomes a task.', 'Ao salvar, vira tarefa e perde: {campos}.': 'When saved, it becomes a task and loses: {campos}.',
+    'Virou compromisso': 'Now an appointment', 'Virou tarefa': 'Now a task', 'Ver no calendário': 'View on calendar', 'concluída': 'completed'
+  });
   App.abrirItem = function (item, opc = {}) {
     if (item && App.u.ehGasto(item)) return App.abrirGasto(item);
     const e = App.estado;
     const v = item || {};
+    const eraCompromisso = item ? App.u.ehCompromisso(item) : false;
+    const tipoInicial = eraCompromisso || (!item && opc.tipo === 'compromisso') ? 'compromisso' : 'tarefa';
     const janelasItens = App.janelas().filter(j => j.tipo !== 'projetos');
     const jId = item ? item.janelaId : (janelasItens.some(j => j.id === opc.janelaId) ? opc.janelaId : 'tarefas');
     const cats = App.categorias.nomes();
     const catSel = v.categoria || (opc.categoria && App.u.tem(e.categorias, opc.categoria) ? opc.categoria : '');
     const rec = v.recorrencia || null;
-    const noLista = typeof opc.noLista === 'boolean' ? opc.noLista : item ? !!v.noLista : e.prefs.destinoNovo !== 'kanban';
-    const noKanban = typeof opc.noKanban === 'boolean' ? opc.noKanban : item ? !!v.noKanban : e.prefs.destinoNovo !== 'lista';
+    const noLista = typeof opc.noLista === 'boolean' ? opc.noLista : item && !eraCompromisso ? !!v.noLista : e.prefs.destinoNovo !== 'kanban';
+    const noKanban = typeof opc.noKanban === 'boolean' ? opc.noKanban : item && !eraCompromisso ? !!v.noKanban : e.prefs.destinoNovo !== 'lista';
     const idOnde = App.u.id('onde');
     const projetos = App.ativos(e.projetos);
     const colunasHtml = id => {
@@ -459,6 +473,7 @@
     const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prazo', 'Prazo'], ['prioridade', 'Prioridade'], ['coluna', 'Status'], ['lista', 'Categoria'],
       ['subcategoria', 'Subcategoria'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
       ['repeticao', 'Repetição'], ['subtarefas', 'Subtarefas'], ...(janelasItens.length > 1 ? [['janela', 'Mover para']] : [])];
+    const DE_COMPROMISSO = ['notas', 'lembrete', 'lista'];
     const det = (id, nome, interno) => `<div class="det-campo" data-det="${id}" hidden>
       <p class="ghead">${T(nome)}</p>
       <button type="button" class="det-x" data-det-rm="${id}" aria-label="${T('Remover {nome}', { nome: App.t(nome) })}" title="${T('Remover')}">${icone('x')}</button>
@@ -473,13 +488,16 @@
       (v.valorPago != null || v.pago) && 'pagamento', v.recorrencia && 'repeticao', (v.subtarefas || []).length && 'subtarefas'
     ].filter(Boolean));
     const html = `
+      <div class="aj-seg tipo-item" role="radiogroup" aria-label="${T('Tipo')}" data-neutro>${[['tarefa', 'Tarefa'], ['compromisso', 'Compromisso']].map(([k, r]) =>
+        `<label class="aj-seg-op"><input type="radio" name="tipoItem" value="${k}"${k === tipoInicial ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>
+      <p class="tipo-aviso" role="status" data-tipo-aviso hidden></p>
       <div class="grupo">
         <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
         <div class="campos-par">
           ${campoData('Data', 'data', v.data || opc.data || '')}
           ${campo('Hora', `<input type="time" name="hora" value="${esc(v.hora || opc.hora || '')}">`)}
         </div>
-        <div class="campo onde-fica" role="group" aria-labelledby="${idOnde}">
+        <div class="campo onde-fica" data-so="tarefa" role="group" aria-labelledby="${idOnde}">
           <span id="${idOnde}">${T('Onde fica')}</span>
           <span class="onde-ops">
             <label class="onde-op"><input type="checkbox" name="noLista"${noLista ? ' checked' : ''}><span>${T('Lista')}</span></label>
@@ -487,6 +505,13 @@
           </span>
         </div>
         <p class="onde-erro" role="alert" data-onde-erro hidden>${T('Escolha Lista, Kanban ou os dois.')}</p>
+        <div class="so-compromisso" data-so="compromisso" hidden>
+          ${campo('Fim', `<input type="time" name="horaFim" value="${esc(v.horaFim || '')}">`)}
+          <p class="dica-campo" data-vira hidden>${T('Termina no dia seguinte.')}</p>
+          ${campo('Local', `<input name="local" maxlength="200" placeholder="${T('Endereço ou link')}" autocomplete="off" value="${esc(v.local || '')}">`)}
+          ${campo('Repetir', `<select name="repete">${opcoes([['', App.t('Não repete')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
+          <p class="dica-campo" data-repete-dica hidden></p>
+        </div>
       </div>
       <div class="mais-det">
         <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="${idMais}">
@@ -526,10 +551,16 @@
       ${det('subtarefas', 'Subtarefas', `<div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'))}</div>`)}
         </div>
       </div>
-      ${item ? `<div class="rodape-acoes">${v.noKanban ? `<button type="button" class="link" data-lugar-lista>${T(v.noLista ? 'Tirar da Lista' : 'Enviar à Lista')}</button>` : ''}<button type="button" class="link perigo" data-excluir>${T('Excluir tarefa')}</button></div>` : ''}`;
+      ${item ? `<div class="rodape-acoes">${v.noKanban && !eraCompromisso ? `<button type="button" class="link" data-so="tarefa" data-lugar-lista>${T(v.noLista ? 'Tirar da Lista' : 'Enviar à Lista')}</button>` : ''}<button type="button" class="link perigo" data-excluir>${T(eraCompromisso ? 'Excluir compromisso' : 'Excluir tarefa')}</button></div>` : ''}`;
+    const tituloFolha = tipo => App.t(tipo === 'compromisso' ? (item ? 'Editar compromisso' : 'Novo compromisso') : item ? 'Editar tarefa' : 'Nova tarefa');
+    const perdas = tipo => {
+      if (!item || tipo === tipoInicial) return [];
+      if (tipo === 'tarefa') return [v.horaFim && App.t('Fim'), v.local && App.t('Local')].filter(Boolean);
+      return [v.feito && App.t('concluída'), ...DETALHES.filter(([id]) => iniciais.has(id) && !DE_COMPROMISSO.includes(id) && !(id === 'repeticao' && ['mensal', 'anual'].includes(rec.freq))).map(([, nome]) => App.t(nome))].filter(Boolean);
+    };
 
     App.folha({
-      titulo: App.t(item ? 'Editar tarefa' : 'Nova tarefa'), html, classe: 'folha-edicao',
+      titulo: tituloFolha(tipoInicial), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
         const subs = () => {
           const c = App.u.tem(e.categorias, f.categoria.value) ? e.categorias[f.categoria.value] : null;
@@ -590,6 +621,47 @@
           lugar.textContent = App.t(item.noLista ? 'Tirar da Lista' : 'Enviar à Lista');
           aplicarOnde();
         });
+        const ehComp = () => f.tipoItem.value === 'compromisso';
+        const vira = dlg.querySelector('[data-vira]'), dicaRepete = dlg.querySelector('[data-repete-dica]'), avisoTipo = dlg.querySelector('[data-tipo-aviso]');
+        const validarFim = () => {
+          const ini = f.hora.value, fimV = f.horaFim.value;
+          f.horaFim.setCustomValidity(!ehComp() || !fimV ? '' : !ini ? App.t('Informe a hora de início.') : fimV === ini ? App.t('O fim precisa ser diferente do início.') : '');
+          vira.hidden = !ini || !fimV || fimV >= ini;
+        };
+        const dicaDaRepeticao = () => {
+          dicaRepete.hidden = !f.repete.value;
+          if (f.repete.value) dicaRepete.textContent = App.t(f.repete.value === 'mensal' ? 'Aparece todo mês no calendário. Editar ou excluir vale para todas as datas.' : 'Aparece todo ano no calendário. Editar ou excluir vale para todas as datas.');
+        };
+        const pausados = new Set();
+        const aplicarTipo = () => {
+          const comp = ehComp();
+          dlg.classList.toggle('de-compromisso', comp);
+          dlg.querySelector('.folha-topo h2').textContent = tituloFolha(f.tipoItem.value);
+          dlg.querySelectorAll('[data-so]').forEach(x => { x.hidden = x.dataset.so !== f.tipoItem.value; });
+          dlg.querySelectorAll('[data-det]').forEach(b => {
+            if (DE_COMPROMISSO.includes(b.dataset.det)) return;
+            const chip = dlg.querySelector(`[data-chip="${b.dataset.det}"]`);
+            chip.hidden = comp;
+            b.hidden = comp || chip.getAttribute('aria-pressed') !== 'true';
+            b.querySelectorAll('input, select, textarea').forEach(c => {
+              if (comp && !c.disabled) { c.disabled = true; pausados.add(c); }
+              else if (!comp && pausados.delete(c)) c.disabled = false;
+            });
+          });
+          if (!comp) aplicarOnde();
+          if (comp) f.data.dataset.exige = '1'; else delete f.data.dataset.exige;
+          if (!f.data.value) f.data.setCustomValidity(comp ? App.t('Escolha a data.') : '');
+          validarFim();
+          dicaDaRepeticao();
+          const perde = perdas(f.tipoItem.value);
+          avisoTipo.hidden = !item || f.tipoItem.value === tipoInicial;
+          if (!avisoTipo.hidden) avisoTipo.textContent = App.t(comp ? (perde.length ? 'Ao salvar, vira compromisso, sai da Lista e do Kanban e perde: {campos}.' : 'Ao salvar, vira compromisso e sai da Lista e do Kanban.')
+            : perde.length ? 'Ao salvar, vira tarefa e perde: {campos}.' : 'Ao salvar, vira tarefa.', { campos: perde.join(', ') });
+        };
+        dlg.querySelector('.tipo-item').addEventListener('change', () => { aplicarTipo(); if (item) dlg.marcarSujo(); });
+        f.hora.addEventListener('input', validarFim);
+        f.horaFim.addEventListener('input', validarFim);
+        f.repete.addEventListener('change', dicaDaRepeticao);
         f.addEventListener('invalid', e => {
           const bloco = e.target.closest && e.target.closest('[data-det]');
           if (bloco && bloco.hidden) mostrar(bloco.dataset.det, true, false);
@@ -615,14 +687,32 @@
         aoRepetir();
         f.freq.addEventListener('change', aoRepetir);
         const horas = [f.hora, f.horario, f.lembrete];
-        horas.forEach(c => c.addEventListener('input', () => { if (f.freq.value) horas.forEach(o => { if (o !== c) o.value = c.value; }); }));
+        horas.forEach(c => c.addEventListener('input', () => { if (f.freq.value && !ehComp()) horas.forEach(o => { if (o !== c) o.value = c.value; }); }));
         if (f.janelaId) f.janelaId.addEventListener('change', () => { f.coluna.innerHTML = colunasHtml(f.janelaId.value); });
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.itens.excluir(item.id); });
+        aplicarTipo();
         if (!item && !movel()) f.titulo.focus();
       },
       aoSalvar(f, dlg) {
         if (!f.titulo.value.trim()) { f.titulo.focus(); return false; }
+        const antes = item && f.tipoItem.value !== tipoInicial ? JSON.parse(JSON.stringify(item)) : null;
+        const avisarTroca = () => App.toast(App.t(antes.tipo === 'compromisso' ? 'Virou tarefa' : 'Virou compromisso'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.atualizar(item.id, antes) } });
+        if (f.tipoItem.value === 'compromisso') {
+          let categoria = f.categoria.value === '__nova' ? f.novaLista.value.trim() : f.categoria.value;
+          if (categoria) categoria = App.categorias.garantir(categoria, '') || categoria;
+          const patch = {
+            tipo: 'compromisso', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(), data: lerData(f.data.value), hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(),
+            categoria, subcategoria: categoria === v.categoria ? v.subcategoria || '' : '', lembrete: f.lembrete.value || null, lembreteModo: f.lembreteModo.value || null,
+            recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
+          };
+          const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);
+          const r = App.rota, dia = '#/calendario/' + patch.data;
+          if (antes) avisarTroca();
+          else App.toast(App.t(item ? 'Alterações salvas' : 'Compromisso criado'), !item && r && r.visao !== 'calendario' && r.hash !== dia ? { acao: { rotulo: App.t('Ver no calendário'), fn: () => App.ir(dia) } } : {});
+          if (salvo) App.realcar(salvo.id);
+          return;
+        }
         if (!f.noLista.checked && !f.noKanban.checked) {
           dlg.querySelector('[data-onde-erro]').hidden = false;
           f.noLista.focus();
@@ -634,7 +724,7 @@
         if (categoria) categoria = App.categorias.garantir(categoria, subcategoria) || categoria;
         const freq = f.freq.value;
         const patch = {
-          titulo: f.titulo.value.trim(), notas: f.notas.value.trim(),
+          tipo: 'tarefa', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(),
           data: lerData(f.data.value) || (freq ? hoje() : null), prazo: lerData(f.prazo.value) || null,
           hora: (freq ? f.horario.value : f.hora.value) || null, lembrete: (freq ? f.horario.value : f.lembrete.value) || null, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value,
           noLista: f.noLista.checked, noKanban: f.noKanban.checked,
@@ -646,7 +736,7 @@
           subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []).map(s => ({ t: s.t, feito: s.feito }))
         };
         const salvo = item ? (App.itens.atualizar(item.id, patch), item) : App.itens.criar(patch);
-        App.toast(App.t(item ? 'Alterações salvas' : 'Tarefa criada'));
+        if (antes) avisarTroca(); else App.toast(App.t(item ? 'Alterações salvas' : 'Tarefa criada'));
         if (salvo) App.realcar(salvo.id);
       }
     });

@@ -312,6 +312,10 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
   .folha-edicao .campo-data .cal-btn { width: 44px; height: 44px; margin: -8px -8px -8px 0; }
 }
 
+.tipo-item { display: flex; }
+.tipo-item .aj-seg-op { flex: 1; }
+.tipo-aviso { margin: calc(var(--esp-3) * -1) var(--esp-4) 0; color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
+.so-compromisso > .campo { border-top: 1px solid var(--linha); }
 .onde-fica { flex-wrap: wrap; }
 .onde-ops { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-left: auto; }
 .onde-op {
