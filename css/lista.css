@@ -386,3 +386,5 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
   .visao-projetos .cartao-projeto { min-height: 144px; padding: var(--esp-4); }
   .visao-projetos .cartao-projeto.novo { min-height: 96px; scroll-margin-bottom: calc(var(--abas-h) + 96px); }
 }
+.grupo-resto { display: flex; justify-content: center; margin-top: var(--esp-4); }
+.grupo-resto .botao { min-height: 44px; }

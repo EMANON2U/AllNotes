@@ -168,6 +168,7 @@
     return `<aside class="painel" aria-label="${T('Categorias')}"><h2>${T('Categorias')}</h2><div class="lista-cats">${itens}</div></aside>`;
   }
 
+  const POR_GRUPO = 200;
   function desenhar() {
     const { raiz, janelaId } = atual;
     const j = App.janela(janelaId);
@@ -208,8 +209,9 @@
               <button type="button" class="link perigo" data-acao="apagar-feitas" data-foco="a:apagar">${T('Apagar concluídas')}</button>
               <button type="button" class="link" data-acao="reabrir-todas" data-foco="a:reabrir">${T('Reabrir todas')}</button></span>`;
       }
+      const teto = atual.limites.get(nome) || POR_GRUPO, resto = its.length - teto;
       corpo += `<section class="grupo-lista"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${T(nome)}<span class="c">${its.length}</span>${acoes}</h3>
-        <ul class="linhas"${ordenavel ? ' data-ord-lista' : ''}>${its.map(i => linha(i, j, st.abertas.has(i.id), ordenavel)).join('')}</ul></section>`;
+        <ul class="linhas"${ordenavel ? ' data-ord-lista' : ''}>${its.slice(0, teto).map(i => linha(i, j, st.abertas.has(i.id), ordenavel)).join('')}</ul>${resto > 0 ? `<div class="grupo-resto"><button type="button" class="botao" data-acao="mais-grupo" data-grupo="${esc(nome)}" data-foco="mg:${esc(nome)}">${T('Mostrar mais {n}', { n: Math.min(resto, POR_GRUPO) })}</button></div>` : ''}</section>`;
     }
     atual.feitas = grupos.get('Concluídas');
     if (!atual.feitas.length) st.confirmaApagar = false;
@@ -414,6 +416,14 @@
       else { st.cat = cat; st.sub = sub || null; }
       return desenhar();
     }
+    if (acao === 'mais-grupo') {
+      const g = el.dataset.grupo, antes = atual.limites.get(g) || POR_GRUPO, n = [...atual.raiz.querySelectorAll('.grupo-lista')].indexOf(el.closest('.grupo-lista'));
+      atual.limites.set(g, antes + POR_GRUPO);
+      desenhar();
+      const secao = atual.raiz.querySelectorAll('.grupo-lista')[n], prox = secao && secao.querySelectorAll('.tarefa .linha')[antes];
+      if (prox) prox.focus({ preventScroll: true });
+      return;
+    }
     if (acao === 'novo') return App.abrirItem(null, { ...App.opcNovo(j.id), noLista: true, noKanban: false });
     if (acao === 'ord-menu') { ev.ordMenu = true; st.menuSd = !st.menuSd; st.focarMenu = st.menuSd; return desenhar(); }
     if (acao === 'ord-sd') { ev.ordMenu = true; st.menuSd = false; st.focarBtn = true; if (ORDENS_SD.some(o => o.id === el.dataset.ord)) return App.janelas.atualizar(j.id, { ordemSemData: el.dataset.ord }); return desenhar(); }
@@ -467,7 +477,7 @@
       aviso.setAttribute('role', 'status');
       aviso.setAttribute('aria-live', 'polite');
       el.append(raiz, aviso);
-      atual = { raiz, aviso, janelaId: params.janelaId, arraste: false, redesenhar: false };
+      atual = { raiz, aviso, janelaId: params.janelaId, limites: new Map(), arraste: false, redesenhar: false };
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('pointerdown', iniciarArraste);
       raiz.addEventListener('keydown', ev => {
