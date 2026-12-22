@@ -303,6 +303,8 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .campos-par > .campo + .campo { border-top: 0; border-left: 1px solid var(--linha); }
 .folha-edicao .campos-par .campo:not(.pilha) > span:first-child { min-width: 0; }
 .campos-par + .campo { border-top: 1px solid var(--linha); }
+@media (min-width: 721px) { .campos-par { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+@media (max-width: 360px) { .campos-par { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
 @media (max-width: 720px) {
   .campos-par > .campo { flex-wrap: wrap; row-gap: 0; }
   .folha-edicao .campos-par .campo:not(.pilha) > span:first-child { flex: 0 0 100%; font-size: var(--t-xs); color: var(--fg2); }
