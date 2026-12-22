@@ -3,14 +3,16 @@
   const { esc, iso, hoje, parse, icone, T, movel, pad } = App.u;
   Object.assign(App.I18N.en, {
     'Dia anterior': 'Previous day', 'Próximo dia': 'Next day', 'Linha do tempo': 'Timeline', 'Sem hora': 'No time', 'Agora, {hora}': 'Now, {hora}',
+    'Continua de ontem': 'Continues from yesterday', 'até {hora}': 'until {hora}', '{faixa} do dia seguinte': '{faixa} the next day',
     'Voltar para {mes}': 'Back to {mes}', 'Mais {n} neste horário': '{n} more at this time', 'Mostrar menos': 'Show less',
     'Clique num horário para marcar algo nele.': 'Click a time to add something there.', 'Toque num horário para marcar algo nele.': 'Tap a time to add something there.'
   });
 
-  const DIA_MIN = 1440, PADRAO_MIN = 30, PASSO_MIN = 30, MAX_SEM_HORA = 3;
+  const DIA_MIN = 1440, PADRAO_MIN = 30, COMPROMISSO_MIN = 60, ALTO_MIN = 45, PASSO_MIN = 30, MAX_SEM_HORA = 3;
   const VISTO = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3L14.5 7"/></svg>';
   let atual = null, timer = 0, focoAoAbrir = null, recemId = null, maisSemHora = false;
 
+  const { ehCompromisso, viraNoite } = App.u;
   const minutos = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
   const horaDe = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
   const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -31,9 +33,11 @@
 
   function dispor(lista) {
     const min = minimoVisual(), lim = maxColunas(), saida = [];
-    const blocos = lista.map(it => {
-      const ini = Math.min(minutos(it.hora), DIA_MIN - min);
-      return { it, ini, fim: ini + Math.max(PADRAO_MIN, min) };
+    const blocos = lista.map(({ it, deOntem }) => {
+      const hora = deOntem ? 0 : minutos(it.hora);
+      const fim = !ehCompromisso(it) ? hora + PADRAO_MIN : deOntem ? minutos(it.horaFim) : viraNoite(it) ? DIA_MIN : it.horaFim ? minutos(it.horaFim) : hora + COMPROMISSO_MIN;
+      const ini = Math.min(hora, DIA_MIN - min);
+      return { it, deOntem, ini, fim: Math.min(DIA_MIN, Math.max(fim, ini + min)) };
     }).sort((a, b) => a.ini - b.ini || b.fim - a.fim);
     const fechar = grupo => {
       const cols = Math.max(...grupo.map(b => b.col)) + 1;
@@ -63,16 +67,25 @@
   }
 
   const posicao = b => `--ini:${b.ini};--dur:${b.fim - b.ini};--col:${b.col};--larg:${b.larg};--total:${b.total}`;
-  function item(it, estilo) {
+  function compromisso(it, b) {
+    const faixa = App.u.faixaHora(it);
+    const quando = !b || !it.hora ? '' : b.deOntem ? `${App.t('Continua de ontem')}, ${App.t('até {hora}', { hora: App.u.fmtHora(it.horaFim) })}` : viraNoite(it) ? App.t('{faixa} do dia seguinte', { faixa }) : faixa;
+    const meta = [quando, it.local].filter(Boolean);
+    return `<li class="dia-item comp${b && b.fim - b.ini >= ALTO_MIN ? ' alto' : ''}" data-id="${esc(it.id)}" style="--f:${esc(App.calendario.fundoDe(it))};${b ? posicao(b) : ''}">
+      <button type="button" class="dia-abre" data-dia-item="${esc(it.id)}" data-foco="r:${esc(it.id)}" aria-label="${esc([App.t('Compromisso') + ': ' + it.titulo, ...meta].join(', '))}">
+        <span class="dia-tit">${esc(it.titulo)}</span>${meta.length ? `<span class="dia-meta">${esc(meta.join(' · '))}</span>` : ''}</button></li>`;
+  }
+  function item(it, b) {
+    if (ehCompromisso(it)) return compromisso(it, b);
     const hora = it.hora ? App.u.fmtHora(it.hora) : '';
     const abrir = `<button type="button" class="dia-abre" data-dia-item="${esc(it.id)}" data-foco="r:${esc(it.id)}" aria-label="${esc([hora, it.titulo].filter(Boolean).join(', '))}">
       <span class="dia-tit">${esc(it.titulo)}</span><span class="dia-meta"><span class="cal-ponto" aria-hidden="true"></span>${hora ? `<span class="dia-h">${esc(hora)}</span>` : ''}</span></button>`;
-    return `<li class="dia-item tarefa-dia${it.feito ? ' feito' : ''}${it.feito && it.id === recemId ? ' recem' : ''}" data-id="${esc(it.id)}" style="--c:${esc(App.calendario.corDe(it))};${estilo || ''}">
+    return `<li class="dia-item tarefa-dia${it.feito ? ' feito' : ''}${it.feito && it.id === recemId ? ' recem' : ''}" data-id="${esc(it.id)}" style="--c:${esc(App.calendario.corDe(it))};${b ? posicao(b) : ''}">
       <button type="button" class="dia-check" data-dia-check="${esc(it.id)}" data-foco="c:${esc(it.id)}" aria-label="${T(it.feito ? 'Desmarcar' : 'Concluir')}: ${esc(it.titulo)}">${VISTO}</button>${abrir}</li>`;
   }
   const bloco = b => b.resto
     ? `<li class="dia-item dia-resto" style="${posicao(b)}"><button type="button" class="dia-abre" data-dia-resto="${b.resto.map(x => esc(x.id)).join(' ')}" data-foco="m:${b.ini}" aria-haspopup="menu" aria-label="${T('Mais {n} neste horário', { n: b.resto.length })}">+${b.resto.length}</button></li>`
-    : item(b.it, posicao(b));
+    : item(b.it, b);
 
   function semHora(lista) {
     if (!lista.length) return '';
@@ -104,7 +117,10 @@
     const roloAntes = raiz.querySelector('.dia-rolo');
     const topo = roloAntes ? roloAntes.scrollTop : 0;
     const lista = App.calendario.doDia(dia);
-    const comHora = lista.filter(x => x.hora), sem = lista.filter(x => !x.hora);
+    const ontem = parse(dia);
+    ontem.setDate(ontem.getDate() - 1);
+    const vindos = App.calendario.doDia(iso(ontem)).filter(x => viraNoite(x) && x.horaFim !== '00:00').map(it => ({ it, deOntem: true }));
+    const comHora = [...vindos, ...lista.filter(x => x.hora).map(it => ({ it, deOntem: false }))], sem = lista.filter(x => !x.hora);
     const ehHoje = dia === hoje();
     raiz.innerHTML = `
       <div class="dia-cab">
@@ -117,7 +133,7 @@
         </div>
       </div>
       ${semHora(sem)}
-      ${lista.length ? '' : `<p class="dia-vazio">${T('Nada marcado para este dia.')} ${T(matchMedia('(hover: hover)').matches ? 'Clique num horário para marcar algo nele.' : 'Toque num horário para marcar algo nele.')}</p>`}
+      ${lista.length || vindos.length ? '' : `<p class="dia-vazio">${T('Nada marcado para este dia.')} ${T(matchMedia('(hover: hover)').matches ? 'Clique num horário para marcar algo nele.' : 'Toque num horário para marcar algo nele.')}</p>`}
       <div class="dia-rolo" tabindex="0" role="region" aria-label="${T('Linha do tempo')}" data-foco="rolo">
         <div class="dia-grade">${Array.from({ length: 24 }, (_, h) => `<div class="dia-linha" style="--ini:${h * 60}" aria-hidden="true"><span>${h ? esc(rotuloHora(h)) : ''}</span></div>`).join('')}
           <ul class="dia-blocos">${dispor(comHora).map(bloco).join('')}</ul></div>
@@ -129,7 +145,8 @@
   }
   function rolagemInicial(rolo, comHora, ehHoje) {
     const porMin = rolo.querySelector('.dia-grade').offsetHeight / DIA_MIN;
-    const primeiro = comHora.length ? minutos(comHora[0].hora) : 8 * 60;
+    const marcados = comHora.filter(x => !x.deOntem);
+    const primeiro = marcados.length ? minutos(marcados[0].it.hora) : 8 * 60;
     return ehHoje ? agoraMin() * porMin - rolo.clientHeight / 3 : (Math.min(primeiro, 8 * 60) - 30) * porMin;
   }
 
@@ -164,7 +181,7 @@
     const resto = ev.target.closest('[data-dia-resto]');
     if (resto) {
       const r = resto.getBoundingClientRect();
-      App.menu.abrir(r.left, r.bottom, resto.dataset.diaResto.split(' ').map(achar).filter(Boolean).map(it => ({ rotulo: it.titulo, desc: App.u.fmtHora(it.hora), fn: () => App.abrirItem(it) })), resto);
+      App.menu.abrir(r.left, r.bottom, resto.dataset.diaResto.split(' ').map(achar).filter(Boolean).map(it => ({ rotulo: it.titulo, desc: App.u.faixaHora(it), fn: () => App.abrirItem(it) })), resto);
       return;
     }
     const li = ev.target.closest('.dia-item[data-id]');

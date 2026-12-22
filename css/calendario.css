@@ -43,6 +43,9 @@
 .cal-hora:empty { display: none; }
 .cal-tit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-tar.feito .cal-tit { text-decoration: line-through; text-decoration-color: var(--contorno); color: var(--fg3); }
+.cal-tar.cal-comp { background: var(--f); }
+.cal-comp .cal-hora { color: var(--fg2); }
+@media (hover: hover) { .cal-tar.cal-comp:hover { background: color-mix(in srgb, var(--f), var(--fg) 6%); } }
 .cal-mais { align-self: flex-start; height: 20px; padding: 0 var(--esp-1); border: 0; border-radius: var(--raio-xs); background: none; color: var(--fg2); font: inherit; font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .cal-mais:hover { color: var(--fg); background: var(--card2); } }
 .cal-pontos { display: none; }
@@ -56,6 +59,7 @@
 .cal-lista .cal-tar { height: auto; min-height: 52px; gap: var(--esp-3); padding: var(--esp-2) var(--esp-1); border-radius: 0; border-bottom: 1px solid var(--linha); font-size: var(--t-l); line-height: 22px; }
 .cal-lista .cal-hora { order: 3; margin-left: auto; padding-left: var(--esp-3); font-size: var(--t-s); }
 .cal-lista .cal-tit { flex: 1; }
+.cal-lista .cal-tar.cal-comp { margin: var(--esp-1) 0; padding-inline: var(--esp-3); border-bottom: 0; border-radius: var(--raio-xs); }
 
 @media (max-width: 720px) {
   .visao-calendario .cabeca { flex-wrap: nowrap; gap: var(--esp-2); margin-bottom: var(--esp-4); }
@@ -73,6 +77,7 @@
   .cal-dia.hoje.aberto .cal-num { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--acento); }
   .cal-tars, .cal-vazio-mes { display: none; }
   .cal-pontos { display: flex; justify-content: center; gap: 3px; height: 6px; }
+  .cal-pontos i.comp { width: 14px; border-radius: 3px; }
   .cal-lista { margin-top: var(--esp-4); }
   .cal-lista-cab h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cal-novo { flex: none; }

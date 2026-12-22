@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const { esc, iso, hoje, icone, T, movel } = App.u;
-  Object.assign(App.I18N.en, { 'Ver mais {n}': '{n} more', 'feita': 'done', 'Nenhuma tarefa com data neste mês.': 'No dated tasks this month.' });
+  Object.assign(App.I18N.en, { 'Ver mais {n}': '{n} more', 'feita': 'done', 'Nada marcado neste mês.': 'Nothing planned this month.' });
   const MAX_CHIPS = 3;
 
   let mes = null;
@@ -16,26 +16,30 @@
   const chevron = dir => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'M12 5l-5 5 5 5' : 'M8 5l5 5-5 5'}"/></svg>`;
 
   let porDia = new Map();
-  function agruparPorDia() {
+  const { ehCompromisso } = App.u;
+  function agruparPorDia(de, ate) {
     const m = new Map();
-    for (const it of App.itens.tarefas()) {
-      if (!it.data) continue;
-      if (!m.has(it.data)) m.set(it.data, []);
-      m.get(it.data).push(it);
-    }
-    for (const lista of m.values()) lista.sort((a, b) => (a.hora || '').localeCompare(b.hora || '') || (a.ordem || 0) - (b.ordem || 0));
+    const por = (dia, it) => { if (!m.has(dia)) m.set(dia, []); m.get(dia).push(it); };
+    for (const it of App.itens.tarefas()) if (it.data && it.data >= de && it.data <= ate) por(it.data, it);
+    for (const it of App.itens.compromissos()) for (const dia of App.recorrencia.ocorrencias(it, de, ate)) por(dia, it);
+    for (const lista of m.values()) lista.sort((a, b) => (a.hora || '').localeCompare(b.hora || '') || ehCompromisso(b) - ehCompromisso(a) || (a.ordem || 0) - (b.ordem || 0));
     return m;
   }
   const tarefasDoDia = dia => porDia.get(dia) || [];
-  App.calendario = { doDia: dia => agruparPorDia().get(dia) || [], corDe, seta: chevron, diaVisto: null };
-  function corDe(it) {
-    const c = it.categoria && App.u.tem(App.estado.categorias, it.categoria) ? App.estado.categorias[it.categoria].cor : null;
-    return App.u.cv(c);
+  App.calendario = { doDia: dia => agruparPorDia(dia, dia).get(dia) || [], corDe, fundoDe, seta: chevron, diaVisto: null };
+  const corCategoria = it => (it.categoria && App.u.tem(App.estado.categorias, it.categoria) ? App.estado.categorias[it.categoria].cor : null);
+  function corDe(it) { return App.u.cv(corCategoria(it)); }
+  function fundoDe(it) { return App.u.pastel(corCategoria(it)); }
+  function contagem(ts) {
+    const c = ts.filter(ehCompromisso).length, n = ts.length - c;
+    return [n && App.u.pl(n, 'tarefa', 'tarefas'), c && App.u.pl(c, 'compromisso', 'compromissos')].filter(Boolean).join(', ');
   }
-  function chip(it, tab, prefixo) {
+  function chip(it, tab, prefixo, dia) {
     const hora = `<span class="cal-hora">${it.hora ? esc(App.u.fmtHora(it.hora)) : ''}</span>`;
     const feito = it.feito ? `<span class="visually-hidden"> (${T('feita')})</span>` : '';
-    return `<button type="button" class="cal-tar${it.feito ? ' feito' : ''}" data-id="${esc(it.id)}" data-foco="${prefixo}:${esc(it.id)}" style="--c:${esc(corDe(it))}" tabindex="${tab ? 0 : -1}">
+    if (ehCompromisso(it)) return `<button type="button" class="cal-tar cal-comp" data-id="${esc(it.id)}" data-foco="${prefixo}:${dia}:${esc(it.id)}" style="--f:${esc(fundoDe(it))}" tabindex="${tab ? 0 : -1}">
+      <span class="visually-hidden">${T('Compromisso')}: </span>${hora}<span class="cal-tit">${esc(it.titulo)}</span></button>`;
+    return `<button type="button" class="cal-tar${it.feito ? ' feito' : ''}" data-id="${esc(it.id)}" data-foco="${prefixo}:${dia}:${esc(it.id)}" style="--c:${esc(corDe(it))}" tabindex="${tab ? 0 : -1}">
       <span class="cal-ponto" aria-hidden="true"></span>${hora}<span class="cal-tit">${esc(it.titulo)}</span>${feito}</button>`;
   }
   function celula(d, dia, fora) {
@@ -43,11 +47,11 @@
     const resto = ts.length - MAX_CHIPS;
     const vis = ts.slice(0, MAX_CHIPS);
     const comTab = dia === foco ? (vis.find(x => x.id === chipTab) || vis[0]) : null;
-    const rotulo = `${App.u.fmtData(dia)}${ts.length ? ', ' + App.u.pl(ts.length, 'tarefa', 'tarefas') : ''}`;
+    const rotulo = `${App.u.fmtData(dia)}${ts.length ? ', ' + contagem(ts) : ''}`;
     return `<div class="cal-dia${fora ? ' fora' : ''}${dia === hoje() ? ' hoje' : ''}${dia === sel ? ' aberto' : ''}" data-dia="${dia}" data-foco="d:${dia}" role="group" tabindex="${dia === foco ? 0 : -1}" aria-label="${esc(rotulo)}"${dia === hoje() ? ' aria-current="date"' : ''}>
       <button type="button" class="cal-num" data-cal-abrir="${dia}" tabindex="-1" aria-label="${esc(App.t('Abrir {dia}', { dia: App.u.fmtData(dia) }))}">${d.getDate()}</button>
-      <div class="cal-tars">${vis.map(it => chip(it, it === comTab, 'g')).join('')}${resto > 0 ? `<button type="button" class="cal-mais" data-cal-mais="${dia}" data-foco="m:${dia}" tabindex="-1" aria-label="${esc(App.t('Ver mais {n}', { n: resto }))}">+${resto}</button>` : ''}</div>
-      ${ts.length ? `<span class="cal-pontos" aria-hidden="true">${ts.slice(0, 3).map(it => `<i style="--c:${esc(corDe(it))}"></i>`).join('')}</span>` : ''}
+      <div class="cal-tars">${vis.map(it => chip(it, it === comTab, 'g', dia)).join('')}${resto > 0 ? `<button type="button" class="cal-mais" data-cal-mais="${dia}" data-foco="m:${dia}" tabindex="-1" aria-label="${esc(App.t('Ver mais {n}', { n: resto }))}">+${resto}</button>` : ''}</div>
+      ${ts.length ? `<span class="cal-pontos" aria-hidden="true">${ts.slice(0, 3).map(it => `<i${ehCompromisso(it) ? ' class="comp"' : ''} style="--c:${esc(corDe(it))}"></i>`).join('')}</span>` : ''}
     </div>`;
   }
   function listaDoDia() {
@@ -56,13 +60,12 @@
     return `<section class="cal-lista" aria-label="${esc(App.u.fmtData(sel))}">
       <div class="cal-lista-cab"><h2>${esc(App.u.rotuloData(sel))}</h2>
         <button type="button" class="cal-bt cal-novo" data-cal="novo" data-foco="novo">${icone('plus')}<span>${T('Nova tarefa')}</span></button></div>
-      ${ts.length ? `<div class="cal-lista-itens">${ts.map(it => chip(it, true, 'c')).join('')}</div>` : `<p class="cal-vazio">${T('Nenhuma tarefa neste dia.')}</p>`}
+      ${ts.length ? `<div class="cal-lista-itens">${ts.map(it => chip(it, true, 'c', sel)).join('')}</div>` : `<p class="cal-vazio">${T('Nada marcado para este dia.')}</p>`}
     </section>`;
   }
 
   function desenhar() {
     const raiz = atual.raiz;
-    porDia = agruparPorDia();
     const ativo = document.activeElement;
     const tinhaFoco = raiz.contains(ativo);
     const focoAnterior = App.u.chaveFoco(raiz);
@@ -73,6 +76,8 @@
     const desloc = (mes.getDay() - ini + 7) % 7;
     const dias = Math.ceil((desloc + new Date(ano, m + 1, 0).getDate()) / 7) * 7;
     if (!foco || foco.slice(0, 7) !== iso(mes).slice(0, 7)) foco = iso(new Date(ano, m, hoje().slice(0, 7) === iso(mes).slice(0, 7) ? Number(hoje().slice(8)) : 1));
+    porDia = agruparPorDia(iso(new Date(ano, m, 1 - desloc)), iso(new Date(ano, m, dias - desloc)));
+    if (sel && !porDia.has(sel)) porDia.set(sel, App.calendario.doDia(sel));
     const cel = Array.from({ length: dias }, (_, i) => { const d = new Date(ano, m, 1 - desloc + i); return celula(d, iso(d), d.getMonth() !== m); }).join('');
     const nomeMes = maiuscula(new Intl.DateTimeFormat(App.u.locale, { month: 'long' }).format(mes));
     const titulo = `${nomeMes} ${ano}`;
@@ -86,7 +91,7 @@
         </div></div>
       <div class="cal-semana" aria-hidden="true">${nomes.map(n => `<span>${esc(n)}</span>`).join('')}</div>
       <div class="cal-grade" role="group" aria-label="${esc(titulo)}">${cel}</div>
-      ${doMes ? '' : `<div class="vazio-mini cal-vazio-mes"><p>${T('Nenhuma tarefa neste mês.')}</p><button type="button" class="link forte" data-cal="novo-mes">${T('Nova tarefa')}</button></div>`}
+      ${doMes ? '' : `<div class="vazio-mini cal-vazio-mes"><p>${T('Nada marcado neste mês.')}</p><button type="button" class="link forte" data-cal="novo-mes">${T('Nova tarefa')}</button></div>`}
       ${listaDoDia()}`;
     if (tinhaFoco) {
       const alvo = (focoAnterior && raiz.querySelector(`[data-foco="${CSS.escape(focoAnterior)}"]`)) || raiz.querySelector(`.cal-dia[data-dia="${foco}"]`);
