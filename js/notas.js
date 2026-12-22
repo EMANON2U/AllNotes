@@ -78,7 +78,7 @@
     criar(dados = {}) {
       const agora = App.u.agora();
       const n = { id: App.u.id('n'), pastaId: dados.pastaId || null, titulo: limpo(dados.titulo).trim().slice(0, MAX_TITULO), texto: limpo(dados.texto), fixada: !!dados.fixada,
-        ligacoes: Array.isArray(dados.ligacoes) ? dados.ligacoes : [], criadoEm: agora, atualizadoEm: agora, excluidoEm: null };
+        ligacoes: App.u.ligacoesLimpas(dados.ligacoes), criadoEm: agora, atualizadoEm: agora, excluidoEm: null };
       App.estado.notas.push(n);
       App.salvar();
       return n;
@@ -97,6 +97,14 @@
       App.toast(App.t('Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.notas.restaurar(id) } });
     },
     restaurar: id => { App.notas.atualizar(id, { excluidoEm: null }); },
+    ligadas: (t, id) => App.notas.ativas().filter(n => App.ligacoes.tem(n.ligacoes, t, id)),
+    ligar(id, t, alvoId, on = true) {
+      const n = achar(App.estado.notas, id);
+      const nova = n && App.ligacoes.trocar(n.ligacoes, t, alvoId, on);
+      if (!nova) return false;
+      if (nova.length !== n.ligacoes.length) App.notas.atualizar(id, { ligacoes: nova });
+      return true;
+    },
     apagar(id) {
       App.estado.notas = App.estado.notas.filter(n => n.id !== id);
       App.salvar();
@@ -303,6 +311,19 @@
   });
 
   let ed = null;
+  const ligacoesEd = () => { const n = ed.id && achar(App.estado.notas, ed.id); return n ? n.ligacoes : ed.ligacoes; };
+  function ligarNaNota(meu, t, id, on) {
+    if (meu.id && achar(App.estado.notas, meu.id)) {
+      const certo = App.notas.ligar(meu.id, t, id, on);
+      if (certo && ed === meu) estadoEd(App.t('Salvo'));
+      return certo;
+    }
+    const nova = ed === meu && App.ligacoes.trocar(meu.ligacoes, t, id, on);
+    if (!nova) return false;
+    meu.ligacoes = nova;
+    pintarEd();
+    return true;
+  }
   const cabe = (texto, teto) => texto.length <= SEM_CONTAR || codif.encode(JSON.stringify(texto)).length + FOLGA_TITULO <= teto;
   const estadoEd = texto => { ed.estado.textContent = texto; };
   const erroEd = texto => { ed.erro.textContent = texto; };
@@ -319,7 +340,7 @@
     if (existe) App.notas.atualizar(ed.id, existe.excluidoEm ? { titulo, texto, excluidoEm: null } : { titulo, texto });
     else {
       if (!titulo && !texto.trim()) { estadoEd(''); return; }
-      ed.id = App.notas.criar({ titulo, texto, pastaId: ed.pastaId, fixada: ed.fixada }).id;
+      ed.id = App.notas.criar({ titulo, texto, pastaId: ed.pastaId, fixada: ed.fixada, ligacoes: ed.ligacoes }).id;
       ed.nasceu = true;
       if (ed.raiz.isConnected) {
         App.rota = { visao: 'nota', params: { notaId: ed.id }, hash: linkNota(ed.id) };
@@ -365,6 +386,7 @@
       ed.pasta.innerHTML = `<option value="">${T('Sem pasta')}</option>${pastas.map(p => `<option value="${esc(p.id)}">${esc(p.nome)}</option>`).join('')}`;
     }
     ed.pasta.value = pasta ? pasta.id : '';
+    ed.chips.pintar(ligacoesEd());
   }
   function sincronizarEd() {
     const n = ed.id ? achar(App.estado.notas, ed.id) : null;
@@ -394,13 +416,16 @@
           <div class="nt-ctl"><button type="button" class="botao-icone" data-ed="fixar" aria-label="${T('Fixar')}">${icone('fixar')}</button><button type="button" class="botao-icone nt-excluir" data-ed="excluir" aria-label="${T('Excluir nota')}" title="${T('Excluir nota')}">${icone('lixeira')}</button></div></div>
         <div class="nt-barra"><div class="md-troca" role="group" aria-label="${T('Modo de edição')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>
           <label class="nt-onde-campo"><span>${T('Pasta')}</span><select name="pasta"></select></label><span class="nt-estado" data-estado></span></div>
+        <div class="lg-chips" role="group" aria-label="${T('Tarefas e projetos ligados')}" data-ligacoes></div>
         <p class="aviso nt-erro" role="alert" data-erro></p>
         <textarea class="nt-texto" name="texto" placeholder="${T('Escreva em Markdown…')}" aria-label="${T('Texto da nota')}"></textarea>
         <div class="notas md nt-previa" data-previa hidden></div>`;
       const q = s => raiz.querySelector(s);
-      ed = { raiz, id: n ? n.id : null, pastaId: params.pastaId || null, fixada: false, sujo: false, nasceu: false, timer: 0, base: { titulo: n ? n.titulo : '', texto: n ? n.texto : '' },
+      ed = { raiz, id: n ? n.id : null, pastaId: params.pastaId || null, fixada: false, ligacoes: params.ligar ? [params.ligar] : [], sujo: false, nasceu: false, timer: 0, base: { titulo: n ? n.titulo : '', texto: n ? n.texto : '' },
         aceito: n ? n.texto : '', teto: MAX_BYTES, titulo: q('.nt-titulo'), texto: q('.nt-texto'), previa: q('[data-previa]'), pasta: q('select'), fixar: q('[data-ed=fixar]'),
         excluir: q('[data-ed=excluir]'), estado: q('[data-estado]'), erro: q('[data-erro]'), migalha: q('[data-mig]'), sigPastas: null };
+      const meu = ed;
+      ed.chips = App.ligacoes.chips(q('[data-ligacoes]'), { ler: () => (ed === meu ? ligacoesEd() : []), mudar: (t, id, on) => ligarNaNota(meu, t, id, on) });
       ed.texto.value = ed.aceito;
       if (!cabe(ed.aceito, MAX_BYTES)) ed.teto = codif.encode(JSON.stringify(ed.aceito)).length + FOLGA_TITULO;
       if (n) estadoEd(editadaEm(n));

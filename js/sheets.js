@@ -513,6 +513,7 @@
       (v.projetoId || opc.projetoId) && 'projeto', (v.valorMin != null || v.valorMax != null) && 'valor',
       (v.valorPago != null || v.pago) && 'pagamento', v.recorrencia && 'repeticao', (v.subtarefas || []).length && 'subtarefas'
     ].filter(Boolean));
+    const ligadas = item ? App.ligacoes.secao('item', item.id) : null;
     const html = `
       <div class="aj-seg tipo-item" role="radiogroup" aria-label="${T('Tipo')}" data-neutro>${[['tarefa', 'Tarefa'], ['compromisso', 'Compromisso']].map(([k, r]) =>
         `<label class="aj-seg-op"><input type="radio" name="tipoItem" value="${k}"${k === tipoInicial ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>
@@ -581,6 +582,7 @@
       ${det('subtarefas', 'Subtarefas', `<div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'))}</div>`)}
         </div>
       </div>
+      ${ligadas ? ligadas.html : ''}
       ${item ? `<div class="rodape-acoes">${v.noKanban && !eraCompromisso ? `<button type="button" class="link" data-so="tarefa" data-lugar-lista>${T(v.noLista ? 'Tirar da Lista' : 'Enviar à Lista')}</button>` : ''}<button type="button" class="link perigo" data-excluir>${T(eraCompromisso ? 'Excluir compromisso' : 'Excluir tarefa')}</button></div>` : ''}`;
     const tituloFolha = tipo => App.t(tipo === 'compromisso' ? (item ? 'Editar compromisso' : 'Novo compromisso') : item ? 'Editar tarefa' : 'Nova tarefa');
     const perdas = tipo => {
@@ -609,6 +611,7 @@
         validarFaixa();
         ligarDatas(dlg);
         ligarPrevia(dlg);
+        if (ligadas) ligadas.ligar(dlg);
         const mais = dlg.querySelector('.mais-det'), maisBtn = dlg.querySelector('[data-mais]');
         const maisTxt = dlg.querySelector('[data-mais-txt]');
         const abrirMais = abre => {
@@ -787,6 +790,7 @@
   App.abrirProjeto = function (projeto) {
     const p = projeto || {};
     const jp = App.janela('projetos');
+    const ligadas = projeto ? App.ligacoes.secao('projeto', projeto.id) : null;
     const html = `
       <div class="grupo">
         <label class="campo pilha"><input name="nome" placeholder="${T('Nome do projeto')}" required autocomplete="off" value="${esc(p.nome || '')}"></label>
@@ -805,6 +809,7 @@
       </div>
       <div><p class="ghead">${T('Etapas')}</p><div class="grupo">${area('etapas', 'Uma por linha', (p.etapas || []).map(s => s.t).join('\n'))}</div></div>
       <div><p class="ghead">${T('Notas')}</p><div class="grupo">${areaNotas('notas', 'Anotações', p.notas)}</div></div>
+      ${ligadas ? ligadas.html : ''}
       ${projeto ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir projeto')}</button></div>` : ''}`;
     App.folha({
       titulo: App.t(projeto ? 'Editar projeto' : 'Novo projeto'), html, classe: 'folha-edicao',
@@ -812,6 +817,7 @@
         exigirTexto(f.nome, 'Escreva um nome.');
         ligarDatas(dlg);
         ligarPrevia(dlg);
+        if (ligadas) ligadas.ligar(dlg);
         const validarLocal = () => f.local.setCustomValidity(App.u.localInvalido(f.local.value) ? App.t('A pasta só pode ter letras, números, espaço e \\ / : . _ - ( ).') : '');
         f.local.addEventListener('input', validarLocal);
         validarLocal();

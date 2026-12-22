@@ -64,6 +64,7 @@
 
   function detalhe(id) {
     let dlg;
+    const ligadas = App.ligacoes.secao('projeto', id);
     let focarEtapa = false;
     const pega = () => App.estado.projetos.find(p => p.id === id);
     const montar = () => {
@@ -76,6 +77,7 @@
       const lig = App.projetos.ligadas(p);
       const campo0 = dlg.corpo.querySelector('#novaEtapa');
       const digitado = campo0 ? { valor: campo0.value, ini: campo0.selectionStart, fim: campo0.selectionEnd, focado: document.activeElement === campo0 } : null;
+      const foco = App.u.chaveFoco(dlg.corpo);
       const localOk = !!p.local && !App.u.localInvalido(p.local);
       const cmd = localOk ? `cd "${p.local}"; claude --continue` : '';
       dlg.corpo.style.setProperty('--c', cv(p.cor));
@@ -114,10 +116,12 @@
             <div class="etapa"><button type="button" class="link" data-acao="nova-tarefa">+ ${esc(App.t('Nova tarefa'))}</button></div>
           </div></div>
         ${p.notas ? `<div><p class="ghead">${T('Notas')}</p><div class="grupo"><div class="campo bloco"><div class="notas md">${App.md.html(p.notas)}</div></div></div></div>` : ''}
+        ${ligadas.html}
         <div class="rodape-acoes">
           <button type="button" class="link" data-acao="editar">${T('Editar projeto')}</button>
           <button type="button" class="link perigo" data-acao="excluir">${T('Excluir')}</button>
         </div>`;
+      ligadas.pintar();
       const campo = dlg.corpo.querySelector('#novaEtapa');
       if (focarEtapa) { focarEtapa = false; campo.focus(); }
       else if (digitado) {
@@ -127,13 +131,16 @@
           try { campo.setSelectionRange(digitado.ini, digitado.fim); } catch (err) {}
         }
       }
+      App.u.focarChave(dlg.corpo, foco, { preventScroll: true });
     };
     let off = () => {};
     dlg = App.folha({
       titulo: App.t('Projeto'), salvar: null, html: '', classe: 'folha-edicao',
       aoFechar: () => off(),
+      sujo: d => { const c = d.querySelector('#novaEtapa'); return !!c && !!c.value.trim(); },
       aoMontar(d) {
         dlg = d;
+        ligadas.ligar(d);
         d.corpo.addEventListener('click', ev => {
           const p = pega();
           const b = ev.target.closest('button');

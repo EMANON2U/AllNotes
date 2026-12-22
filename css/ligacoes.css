@@ -1,0 +1,54 @@
+.lg-ic { flex: none; display: grid; place-items: center; color: var(--fg2); }
+.lg-ic svg { width: 18px; height: 18px; }
+.lg-nome { min-width: 0; overflow-wrap: anywhere; }
+
+.lg-lista { list-style: none; margin: 0; padding: 0; }
+.lg-lista .e { text-decoration: none; }
+@media (hover: hover) { .lg-lista a.e:hover .lg-nome { text-decoration: underline; text-underline-offset: 3px; } }
+.lg-lista .solta .lg-nome { color: var(--fg2); text-decoration: line-through; text-decoration-color: var(--contorno); }
+.lg-lista .solta .e { gap: var(--esp-2); }
+.lg-vazio { margin: 0; padding: var(--esp-3) var(--esp-4); color: var(--fg2); }
+.lg-acoes { display: flex; flex-wrap: wrap; gap: 0 var(--esp-5); padding: 0 var(--esp-4); border-top: 1px solid var(--linha); }
+.lg-acoes .link { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 44px; font-size: var(--t-m); font-weight: 500; }
+.lg-acoes .link svg { width: 14px; height: 14px; }
+
+.lg-chips { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: var(--esp-3); }
+.lg-chips ul { display: contents; list-style: none; }
+.lg-chip { display: inline-flex; align-items: stretch; max-width: min(100%, 320px); min-width: 0; height: 36px; border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card); font-size: var(--t-s); }
+.lg-chip-a { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; padding: 0 var(--esp-1) 0 var(--esp-3); border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-decoration: none; text-align: left; }
+.lg-chip .lg-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-chip-x { flex: none; width: 32px; padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); }
+.lg-chip-x svg { width: 14px; height: 14px; }
+.lg-chip.sumiu { border-style: dashed; border-color: var(--contorno); background: none; }
+.lg-chip.sumiu .lg-nome { color: var(--fg2); }
+.lg-sumiu { flex: none; color: var(--fg2); }
+.lg-sumiu::before { content: "· "; }
+.lg-ligar { display: inline-flex; align-items: center; gap: var(--esp-2); height: 36px; padding: 0 var(--esp-3); border: 1px dashed var(--contorno); border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-s); font-weight: 500; }
+.lg-ligar svg { width: 14px; height: 14px; }
+@media (hover: hover) { :is(button, a).lg-chip-a:hover, .lg-chip-x:hover, .lg-ligar:hover { background: var(--card2); color: var(--fg); } }
+
+.lg-folha .folha-corpo { min-height: min(480px, 60dvh); gap: var(--esp-4); }
+.lg-busca { display: flex; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 0 var(--esp-3); border: 1px solid var(--contorno); border-radius: var(--raio-s); background: var(--card); color: var(--fg2); }
+.lg-busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.lg-busca svg { display: block; width: 18px; height: 18px; }
+.lg-busca input { flex: 1; min-width: 0; height: 42px; padding: 0; border: 0; outline: 0; background: none; color: var(--fg); }
+.lg-busca input::placeholder { color: var(--fg3); }
+.lg-erro { margin: 0; color: var(--erro); font-size: var(--t-s); line-height: 20px; }
+.lg-erro:empty { display: none; }
+.lg-grupo { min-width: 0; margin: 0 0 var(--esp-5); padding: 0; border: 0; }
+.lg-grupo:last-child { margin-bottom: 0; }
+.lg-op { display: flex; align-items: center; gap: var(--esp-3); min-height: 52px; padding: var(--esp-2) var(--esp-4); cursor: pointer; }
+.lg-op + .lg-op { border-top: 1px solid var(--linha); }
+@media (hover: hover) { .lg-op:hover { background: var(--card2); } }
+.lg-op:has(:focus-visible) { background: var(--card2); }
+.lg-op input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--acento); }
+.lg-op-txt { display: flex; flex-direction: column; min-width: 0; }
+.lg-sub, .lg-resto { color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
+.lg-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-resto { margin: var(--esp-2) var(--esp-1) 0; }
+
+@media (max-width: 720px) {
+  .lg-chip, .lg-ligar { height: 44px; }
+  .lg-chip-x { width: 44px; }
+  .lg-busca input { font-size: 16px; }
+}
