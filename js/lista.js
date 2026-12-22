@@ -221,7 +221,7 @@
       } else if (st.filtro !== 'todas' || st.cat) {
         const onde = st.filtro !== 'todas' ? App.t(filtro.nome) : st.cat ? (st.sub || st.cat) : App.t('busca');
         corpo = `<div class="vazio"><p class="vazio-tit">${T('Nada em {onde}', { onde })}</p><button type="button" class="botao" data-acao="limpar" data-foco="v:limpar">${T('Limpar filtros')}</button></div>`;
-      } else corpo = `<div class="vazio">${icone('tarefas')}<p class="vazio-tit">${T('Nenhuma tarefa ainda.')}</p><p class="vazio-txt">${T('Crie a primeira tarefa para ver o seu dia aqui.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Nova tarefa')}</button></div>`;
+      } else corpo = `<div class="vazio">${icone('tarefas')}<p class="vazio-tit">${T('Nenhuma tarefa ainda.')}</p><p class="vazio-txt">${T('Crie a primeira tarefa para ver o seu dia aqui.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Nova tarefa')}</button>${j.id === 'tarefas' ? `<button type="button" class="botao" data-acao="importar" data-foco="v:importar">${T('Importar de outro app')}</button>` : ''}</div>`;
     }
 
     const foco = App.u.chaveFoco(raiz);
@@ -424,6 +424,7 @@
       if (prox) prox.focus({ preventScroll: true });
       return;
     }
+    if (acao === 'importar') return App.importador.abrir();
     if (acao === 'novo') return App.abrirItem(null, { ...App.opcNovo(j.id), noLista: true, noKanban: false });
     if (acao === 'ord-menu') { ev.ordMenu = true; st.menuSd = !st.menuSd; st.focarMenu = st.menuSd; return desenhar(); }
     if (acao === 'ord-sd') { ev.ordMenu = true; st.menuSd = false; st.focarBtn = true; if (ORDENS_SD.some(o => o.id === el.dataset.ord)) return App.janelas.atualizar(j.id, { ordemSemData: el.dataset.ord }); return desenhar(); }

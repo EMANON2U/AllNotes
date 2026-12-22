@@ -237,7 +237,7 @@
       ${pasta ? `<button type="button" class="botao" data-acao="buscar-todas">${T('Buscar em todas as notas')}</button>` : ''}<button type="button" class="botao" data-acao="limpar-busca" data-foco="v:limpar">${T('Limpar busca')}</button></div>`;
     if (pasta) return `<div class="vazio">${App.u.iconeHtml(pasta.icone)}<p class="vazio-tit">${T('Nenhuma nota nesta pasta.')}</p><p class="vazio-txt">${T('O que você escrever aqui fica guardado nesta pasta.')}</p>${nova}</div>`;
     if (total) return `<div class="vazio-mini"><p>${T('Nenhuma nota sem pasta.')}</p><button type="button" class="link forte" data-acao="filtro" data-f="">${T('Ver todas')}</button></div>`;
-    return `<div class="vazio">${icone('doc')}<p class="vazio-tit">${T('Nenhuma nota ainda.')}</p><p class="vazio-txt">${T('Escreva a primeira nota ou crie uma pasta para começar organizado.')}</p>${nova}</div>`;
+    return `<div class="vazio">${icone('doc')}<p class="vazio-tit">${T('Nenhuma nota ainda.')}</p><p class="vazio-txt">${T('Escreva a primeira nota ou crie uma pasta para começar organizado.')}</p>${nova}<button type="button" class="botao" data-acao="importar" data-foco="v:importar">${T('Importar de outro app')}</button></div>`;
   }
 
   function desenhar() {
@@ -281,7 +281,8 @@
     const b = ev.target.closest('[data-acao]');
     if (!b || !atual) return;
     const { acao } = b.dataset, li = b.closest('[data-id]');
-    if (acao === 'menu-pasta' || acao === 'menu-nota') {
+    if (acao === 'importar') App.importador.abrir();
+    else if (acao === 'menu-pasta' || acao === 'menu-nota') {
       const r = b.getBoundingClientRect();
       App.menu.abrir(r.right - 200, r.bottom + 4, acao === 'menu-pasta' ? menuPasta(li.dataset.id) : menuNota(li.dataset.id), b);
     } else if (acao === 'nova') App.notas.nova();
