@@ -71,11 +71,11 @@
     if (compromisso && (patch || it.local)) b.location = it.local || null;
     if (compromisso && (patch || it.recorrencia)) b.recurrence = regra(it);
     if (!compromisso && eraCompromisso) b.location = b.recurrence = null;
-    const [y, m, d] = it.data.split('-').map(Number);
+    const [y, m, d] = it.data.split('-').map(Number), noites = compromisso && it.dataFim ? App.u.noites(it.data, it.dataFim) : 0;
     if (App.u.horaOk(it.hora)) {
       const [h, mi] = it.hora.split(':').map(Number);
       const [fh, fm] = (it.horaFim || '').split(':').map(Number);
-      const fim = !compromisso ? new Date(y, m - 1, d, h, mi + 30) : it.horaFim ? new Date(y, m - 1, d + (App.u.viraNoite(it) ? 1 : 0), fh, fm) : new Date(y, m - 1, d, h, mi + 60);
+      const fim = !compromisso ? new Date(y, m - 1, d, h, mi + 30) : it.horaFim ? new Date(y, m - 1, d + (App.u.viraNoite(it) ? 1 : noites), fh, fm) : noites ? new Date(y, m - 1, d + noites + 1) : new Date(y, m - 1, d, h, mi + 60);
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const local = dt => `${App.u.iso(dt)}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:00`;
       b.start = { dateTime: local(new Date(y, m - 1, d, h, mi)), timeZone: tz };
@@ -83,7 +83,7 @@
       if (patch) { b.start.date = null; b.end.date = null; }
     } else {
       b.start = { date: it.data };
-      b.end = { date: App.u.iso(new Date(y, m - 1, d + 1)) };
+      b.end = { date: App.u.iso(new Date(y, m - 1, d + noites + 1)) };
       if (patch) { b.start.dateTime = null; b.end.dateTime = null; }
     }
     return b;
@@ -225,7 +225,7 @@
     if (agir) for (const [id, x] of vistos) if (x.g) donos.set(x.g, (donos.get(x.g) || new Set()).add(id));
     for (const it of App.estado.itens) {
       vivos.add(it.id);
-      const v = vistos.get(it.id), q = quer(it), c = App.u.ehCompromisso(it), k = JSON.stringify([it.titulo, it.notas, it.data, it.hora, c && [it.horaFim, it.local, it.recorrencia]]);
+      const v = vistos.get(it.id), q = quer(it), c = App.u.ehCompromisso(it), k = JSON.stringify([it.titulo, it.notas, it.data, it.hora, c && [it.dataFim, it.horaFim, it.local, it.recorrencia]]);
       vistos.set(it.id, { q, k, c, g: it.gcalId || null });
       if (!agir) continue;
       if (v && v.g !== (it.gcalId || null) && v.g) donos.get(v.g).delete(it.id);
