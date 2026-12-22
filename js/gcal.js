@@ -58,12 +58,24 @@
     });
   }
 
-  function corpo(it, patch) {
+  function regra(it) {
+    if (!it.recorrencia) return null;
+    const [, m, d] = it.data.split('-').map(Number);
+    const ultimos = d > 28 ? `;BYMONTHDAY=${[28, 29, 30, 31].filter(x => x <= d).join(',')};BYSETPOS=-1` : '';
+    if (it.recorrencia.freq === 'mensal') return [`RRULE:FREQ=MONTHLY${ultimos}`];
+    return [`RRULE:FREQ=YEARLY${m === 2 && d === 29 ? ';BYMONTH=2' + ultimos : ''}`];
+  }
+  function corpo(it, patch, eraCompromisso) {
     const b = { summary: it.titulo || App.t('Sem título'), description: String(it.notas || '').slice(0, 8000) };
+    const compromisso = App.u.ehCompromisso(it);
+    if (compromisso && (patch || it.local)) b.location = it.local || null;
+    if (compromisso && (patch || it.recorrencia)) b.recurrence = regra(it);
+    if (!compromisso && eraCompromisso) b.location = b.recurrence = null;
     const [y, m, d] = it.data.split('-').map(Number);
     if (App.u.horaOk(it.hora)) {
       const [h, mi] = it.hora.split(':').map(Number);
-      const fim = new Date(y, m - 1, d, h, mi + 30);
+      const [fh, fm] = (it.horaFim || '').split(':').map(Number);
+      const fim = !compromisso ? new Date(y, m - 1, d, h, mi + 30) : it.horaFim ? new Date(y, m - 1, d + (App.u.viraNoite(it) ? 1 : 0), fh, fm) : new Date(y, m - 1, d, h, mi + 60);
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const local = dt => `${App.u.iso(dt)}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:00`;
       b.start = { dateTime: local(new Date(y, m - 1, d, h, mi)), timeZone: tz };
@@ -77,15 +89,16 @@
     return b;
   }
 
-  function enfileirar(tipo, id, evento) {
-    if (tipo !== 'apagar' && fila.some(o => o.tipo === tipo && o.id === id)) return;
+  function enfileirar(tipo, id, evento, eraCompromisso) {
+    const igual = tipo !== 'apagar' && fila.find(o => o.tipo === tipo && o.id === id);
+    if (igual) { igual.eraCompromisso = igual.eraCompromisso || !!eraCompromisso; return; }
     if (tipo === 'apagar' && fila.some(o => o.tipo === 'apagar' && o.evento === evento)) return;
-    fila.push({ tipo, id, evento });
+    fila.push({ tipo, id, evento, eraCompromisso: !!eraCompromisso });
     esvaziar();
     pintarAjustes();
   }
   const item = id => App.estado.itens.find(x => x.id === id) || null;
-  const quer = it => !it.excluidoEm && !!it.data && App.u.ehTarefa(it);
+  const quer = it => !it.excluidoEm && !!it.data && !App.u.ehGasto(it);
 
   async function executar(op) {
     let url = apiEventos(), metodo = 'POST', body = null;
@@ -96,7 +109,7 @@
     } else if (op.tipo === 'atualizar') {
       const it = item(op.id);
       if (!it || !quer(it) || !it.gcalId) return 'ok';
-      url = `${apiEventos()}/${encodeURIComponent(it.gcalId)}`; metodo = 'PATCH'; body = corpo(it, true);
+      url = `${apiEventos()}/${encodeURIComponent(it.gcalId)}`; metodo = 'PATCH'; body = corpo(it, true, op.eraCompromisso);
     } else {
       url = `${apiEventos()}/${encodeURIComponent(op.evento)}`; metodo = 'DELETE';
     }
@@ -212,8 +225,8 @@
     if (agir) for (const [id, x] of vistos) if (x.g) donos.set(x.g, (donos.get(x.g) || new Set()).add(id));
     for (const it of App.estado.itens) {
       vivos.add(it.id);
-      const v = vistos.get(it.id), q = quer(it), k = JSON.stringify([it.titulo, it.notas, it.data, it.hora]);
-      vistos.set(it.id, { q, k, g: it.gcalId || null });
+      const v = vistos.get(it.id), q = quer(it), c = App.u.ehCompromisso(it), k = JSON.stringify([it.titulo, it.notas, it.data, it.hora, c && [it.horaFim, it.local, it.recorrencia]]);
+      vistos.set(it.id, { q, k, c, g: it.gcalId || null });
       if (!agir) continue;
       if (v && v.g !== (it.gcalId || null) && v.g) donos.get(v.g).delete(it.id);
       if (it.gcalId) donos.set(it.gcalId, (donos.get(it.gcalId) || new Set()).add(it.id));
@@ -225,7 +238,7 @@
       }
       if (it.gcalId) {
         if (!q) { const ev = it.gcalId; delete it.gcalId; gravar = true; enfileirar('apagar', it.id, ev); }
-        else if (v.k !== k) enfileirar('atualizar', it.id);
+        else if (v.k !== k) enfileirar('atualizar', it.id, null, v.c);
       } else if (q && !v.q) enfileirar('criar', it.id);
     }
     for (const [id, v] of [...vistos]) {
@@ -271,12 +284,12 @@
     let corpoHtml;
     if (!clientId()) corpoHtml = `<p class="subtitulo">${T('A integração precisa de um Client ID do Google em js/config.js (googleClientId).')}</p>`;
     else if (ativo()) {
-      corpoHtml = `<p class="subtitulo" data-gcal-status>${T('Conectado. Tarefas com data criadas daqui em diante viram eventos na agenda AllNotes do seu Google Calendar.')}</p>
+      corpoHtml = `<p class="subtitulo" data-gcal-status>${T('Conectado. Tarefas com data e compromissos criados daqui em diante viram eventos na agenda AllNotes do seu Google Calendar.')}</p>
         ${fila.length ? `<p class="aviso" role="status">${T('{n} envios pendentes', { n: fila.length })}</p>` : ''}
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-gcal="desconectar">${T('Desconectar')}</button></div>
         <p class="subtitulo">${T('Eventos que já estão no Google continuam lá. Notas do Vault nunca são enviadas.')}</p>`;
     } else {
-      corpoHtml = `<p class="subtitulo">${T('Opcional. Tarefas com data viram eventos numa agenda própria, AllNotes, separada dos seus eventos pessoais; só as criadas depois de conectar.')}</p>
+      corpoHtml = `<p class="subtitulo">${T('Opcional. Tarefas com data e compromissos viram eventos numa agenda própria, AllNotes, separada dos seus eventos pessoais; só os criados depois de conectar.')}</p>
         <div class="ajustes-acoes"><button type="button" class="botao" data-gcal="conectar">${T('Conectar Google Calendar')}</button></div>`;
     }
     el.innerHTML = `<h2>${T('Google Calendar')}</h2>${corpoHtml}`;
