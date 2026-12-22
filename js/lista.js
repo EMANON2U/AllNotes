@@ -77,6 +77,26 @@
     return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
+  App.compromissosAchados = {
+    lista(cat, sub) {
+      const q = norm(App.busca);
+      if (!q) return [];
+      const h = App.u.hoje(), { daVez, fim } = App.recorrencia;
+      return App.itens.compromissos()
+        .filter(i => norm([i.titulo, i.notas, i.categoria, i.subcategoria, i.local].join(' ')).includes(q) && (!cat || i.categoria === cat && (!sub || i.subcategoria === sub)))
+        .map(i => { const dia = daVez(i); return { i, dia, passou: fim(i, dia) < h }; })
+        .sort((a, b) => a.passou - b.passou || (a.passou ? -1 : 1) * a.dia.localeCompare(b.dia) || (a.i.hora || '').localeCompare(b.i.hora || ''));
+    },
+    html: achados => (!achados.length ? '' : `<section class="achados" aria-label="${T('Compromissos')}"><h3>${T('Compromissos')}<span class="c">${achados.length}</span></h3>
+      <ul>${achados.map(({ i, dia }) => `<li><button type="button" class="achado" data-id="${esc(i.id)}" data-foco="q:${esc(i.id)}" style="--f:${esc(App.calendario.fundoDe(i))}">
+        <span class="achado-tit"><span class="visually-hidden">${T('Compromisso')}: </span>${esc(i.titulo)}</span><span class="achado-q">${esc([...App.recorrencia.quando(i, dia), i.recorrencia && App.u.repeticao(i.recorrencia)].filter(Boolean).join(' · '))}</span></button></li>`).join('')}</ul></section>`)
+  };
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('.achado');
+    const it = b && App.estado.itens.find(x => x.id === b.dataset.id);
+    if (it) App.abrirItem(it);
+  });
+
   function linha(i, j, aberta, ordenavel) {
     const e = App.estado;
     const subs = i.subtarefas || [];
@@ -161,10 +181,11 @@
     const filtro = FILTROS.find(f => f.id === st.filtro);
     const lista = noContexto.filter(filtro.f).sort(ordenar);
 
+    const achados = j.id === 'tarefas' ? App.compromissosAchados.lista(st.cat, st.sub) : [];
     const pend = noContexto.filter(i => !i.feito);
     const feitas = noContexto.length - pend.length;
     const comValor = pend.filter(temValor);
-    const partes = [App.busca ? pl(noContexto.length, 'resultado', 'resultados') : pl(pend.length, 'pendente', 'pendentes')];
+    const partes = [App.busca ? pl(noContexto.length + achados.length, 'resultado', 'resultados') : pl(pend.length, 'pendente', 'pendentes')];
     if (feitas && !App.busca) partes.push(pl(feitas, 'concluída', 'concluídas'));
     if (comValor.length) partes.push(App.t('{valor} previstos', { valor: faixa(comValor.reduce((s, i) => s + (i.valorMin ?? i.valorMax), 0), comValor.reduce((s, i) => s + (i.valorMax ?? i.valorMin), 0)) }));
 
@@ -192,7 +213,7 @@
     }
     atual.feitas = grupos.get('Concluídas');
     if (!atual.feitas.length) st.confirmaApagar = false;
-    if (!lista.length) {
+    if (!lista.length && !achados.length) {
       if (App.busca) {
         corpo = `<div class="vazio">${icone('search')}<p class="vazio-tit">${T('Nada encontrado para “{termo}”.', { termo: App.busca })}</p><p class="vazio-txt">${T('Confira a grafia ou busque em outra janela.')}</p><button type="button" class="botao" data-acao="limpar-busca" data-foco="v:limpar">${T('Limpar busca')}</button></div>`;
       } else if (st.filtro !== 'todas' || st.cat) {
@@ -227,7 +248,7 @@
           `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${T(f.nome)}<span class="n">${noContexto.filter(f.f).length}</span></button>`).join('')}</div>
       </div>
       <div class="duas-colunas">
-        <div class="principal">${corpo}</div>
+        <div class="principal">${App.compromissosAchados.html(achados)}${corpo}</div>
         ${painelListas(q ? todos.filter(i => norm([i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)].join(' ')).includes(q)) : todos, st)}
       </div>`;
     App.u.focarChave(raiz, foco);

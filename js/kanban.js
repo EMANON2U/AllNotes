@@ -277,6 +277,7 @@
           </div>
         </div>
       </div>
+      ${j.id === 'tarefas' ? App.compromissosAchados.html(App.compromissosAchados.lista()) : ''}
       <div class="kb-quadro" role="group" aria-label="${T('Quadro')}">
         ${j.colunas.map((c, n) => colunaHtml(j, c, n, st, ordenados(j, porCol.get(c.id)), totais.get(c.id), recentes)).join('')}
         <div class="kb-nova"><button type="button" class="kb-nova-btn" data-acao="nova-col" data-foco="n:">${icone('plus')}<span>${T('Nova coluna')}</span></button></div>
