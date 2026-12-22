@@ -31,13 +31,20 @@
     return /m/i.test(cheia) ? new Intl.DateTimeFormat(App.u.locale, { hour: 'numeric', hourCycle: 'h12' }).format(new Date(2000, 0, 1, h)) : cheia;
   }
 
+  function horario(it, dia) {
+    if (!it.hora) return null;
+    const de = minutos(it.hora);
+    if (!ehCompromisso(it)) return { it, de, ate: de + PADRAO_MIN };
+    const { n, total } = App.recorrencia.trecho(it, dia);
+    if (total === 1) return { it, de, ate: !it.horaFim ? de + COMPROMISSO_MIN : it.dataFim || viraNoite(it) ? DIA_MIN : minutos(it.horaFim) };
+    if (n === 1) return { it, de, ate: DIA_MIN };
+    return n === total && it.horaFim && it.horaFim !== '00:00' ? { it, vem: true, de: 0, ate: minutos(it.horaFim) } : null;
+  }
   function dispor(lista) {
     const min = minimoVisual(), lim = maxColunas(), saida = [];
-    const blocos = lista.map(({ it, deOntem }) => {
-      const hora = deOntem ? 0 : minutos(it.hora);
-      const fim = !ehCompromisso(it) ? hora + PADRAO_MIN : deOntem ? minutos(it.horaFim) : viraNoite(it) ? DIA_MIN : it.horaFim ? minutos(it.horaFim) : hora + COMPROMISSO_MIN;
-      const ini = Math.min(hora, DIA_MIN - min);
-      return { it, deOntem, ini, fim: Math.min(DIA_MIN, Math.max(fim, ini + min)) };
+    const blocos = lista.map(({ it, vem, de, ate: fim }) => {
+      const ini = Math.min(de, DIA_MIN - min);
+      return { it, vem, ini, fim: Math.min(DIA_MIN, Math.max(fim, ini + min)) };
     }).sort((a, b) => a.ini - b.ini || b.fim - a.fim);
     const fechar = grupo => {
       const cols = Math.max(...grupo.map(b => b.col)) + 1;
@@ -69,7 +76,7 @@
   const posicao = b => `--ini:${b.ini};--dur:${b.fim - b.ini};--col:${b.col};--larg:${b.larg};--total:${b.total}`;
   function compromisso(it, b) {
     const faixa = App.u.faixaHora(it);
-    const quando = !b || !it.hora ? '' : b.deOntem ? `${App.t('Continua de ontem')}, ${App.t('até {hora}', { hora: App.u.fmtHora(it.horaFim) })}` : viraNoite(it) ? App.t('{faixa} do dia seguinte', { faixa }) : faixa;
+    const quando = App.recorrencia.longo(it) ? App.calendario.quandoNoDia(it, atual.dia) : !b || !it.hora ? '' : b.vem ? `${App.t('Continua de ontem')}, ${App.t('até {hora}', { hora: App.u.fmtHora(it.horaFim) })}` : viraNoite(it) ? App.t('{faixa} do dia seguinte', { faixa }) : faixa;
     const meta = [quando, it.local].filter(Boolean);
     return `<li class="dia-item comp${b && b.fim - b.ini >= ALTO_MIN ? ' alto' : ''}" data-id="${esc(it.id)}" style="--f:${esc(App.calendario.fundoDe(it))};${b ? posicao(b) : ''}">
       <button type="button" class="dia-abre" data-dia-item="${esc(it.id)}" data-foco="r:${esc(it.id)}" aria-label="${esc([App.t('Compromisso') + ': ' + it.titulo, ...meta].join(', '))}">
@@ -119,8 +126,8 @@
     const lista = App.calendario.doDia(dia);
     const ontem = parse(dia);
     ontem.setDate(ontem.getDate() - 1);
-    const vindos = App.calendario.doDia(iso(ontem)).filter(x => viraNoite(x) && x.horaFim !== '00:00').map(it => ({ it, deOntem: true }));
-    const comHora = [...vindos, ...lista.filter(x => x.hora).map(it => ({ it, deOntem: false }))], sem = lista.filter(x => !x.hora);
+    const vindos = App.calendario.doDia(iso(ontem)).filter(x => viraNoite(x) && x.horaFim !== '00:00').map(it => ({ it, vem: true, de: 0, ate: minutos(it.horaFim) }));
+    const horarios = lista.map(it => horario(it, dia)), comHora = [...vindos, ...horarios.filter(Boolean)], sem = lista.filter((x, i) => !horarios[i]);
     const ehHoje = dia === hoje();
     raiz.innerHTML = `
       <div class="dia-cab">
@@ -145,9 +152,8 @@
   }
   function rolagemInicial(rolo, comHora, ehHoje) {
     const porMin = rolo.querySelector('.dia-grade').offsetHeight / DIA_MIN;
-    const marcados = comHora.filter(x => !x.deOntem);
-    const primeiro = marcados.length ? minutos(marcados[0].it.hora) : 8 * 60;
-    return ehHoje ? agoraMin() * porMin - rolo.clientHeight / 3 : (Math.min(primeiro, 8 * 60) - 30) * porMin;
+    const primeiro = Math.min(8 * 60, ...comHora.filter(x => !x.vem).map(x => x.de));
+    return ehHoje ? agoraMin() * porMin - rolo.clientHeight / 3 : (primeiro - 30) * porMin;
   }
 
   function irPara(dia, foco) {
@@ -181,7 +187,7 @@
     const resto = ev.target.closest('[data-dia-resto]');
     if (resto) {
       const r = resto.getBoundingClientRect();
-      App.menu.abrir(r.left, r.bottom, resto.dataset.diaResto.split(' ').map(achar).filter(Boolean).map(it => ({ rotulo: it.titulo, desc: App.u.faixaHora(it), fn: () => App.abrirItem(it) })), resto);
+      App.menu.abrir(r.left, r.bottom, resto.dataset.diaResto.split(' ').map(achar).filter(Boolean).map(it => ({ rotulo: it.titulo, desc: ehCompromisso(it) ? App.calendario.quandoNoDia(it, atual.dia) : App.u.fmtHora(it.hora), fn: () => App.abrirItem(it) })), resto);
       return;
     }
     const li = ev.target.closest('.dia-item[data-id]');

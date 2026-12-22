@@ -44,6 +44,9 @@
 .cal-tit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-tar.feito .cal-tit { text-decoration: line-through; text-decoration-color: var(--contorno); color: var(--fg3); }
 .cal-tar.cal-comp { background: var(--f); }
+.cal-tars .cal-comp.vem { width: calc(100% + var(--esp-2)); margin-left: calc(var(--esp-2) * -1); padding-left: calc(var(--esp-1) + var(--esp-2)); border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cal-tars .cal-comp.vai { width: calc(100% + var(--esp-2)); margin-right: calc(var(--esp-2) * -1); border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cal-tars .cal-comp.vem.vai { width: calc(100% + var(--esp-2) * 2); }
 .cal-comp .cal-hora { color: var(--fg2); }
 @media (hover: hover) { .cal-tar.cal-comp:hover { background: color-mix(in srgb, var(--f), var(--fg) 6%); } }
 .cal-mais { align-self: flex-start; height: 20px; padding: 0 var(--esp-1); border: 0; border-radius: var(--raio-xs); background: none; color: var(--fg2); font: inherit; font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
@@ -76,8 +79,8 @@
   .cal-dia.aberto .cal-num { box-shadow: inset 0 0 0 1.5px var(--acento); }
   .cal-dia.hoje.aberto .cal-num { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--acento); }
   .cal-tars, .cal-vazio-mes { display: none; }
-  .cal-pontos { display: flex; justify-content: center; gap: 3px; height: 6px; }
-  .cal-pontos i.comp { width: 14px; border-radius: 3px; }
+  .cal-pontos { display: flex; justify-content: center; gap: 3px; width: 100%; max-width: 38px; height: 6px; }
+  .cal-pontos i.comp { flex: 0 1 14px; min-width: 0; border-radius: 3px; }
   .cal-lista { margin-top: var(--esp-4); }
   .cal-lista-cab h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cal-novo { flex: none; }

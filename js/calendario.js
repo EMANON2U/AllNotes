@@ -1,7 +1,10 @@
 (function () {
   'use strict';
   const { esc, iso, hoje, icone, T, movel } = App.u;
-  Object.assign(App.I18N.en, { 'Ver mais {n}': '{n} more', 'feita': 'done', 'Nada marcado neste mês.': 'Nothing planned this month.' });
+  Object.assign(App.I18N.en, {
+    'Ver mais {n}': '{n} more', 'feita': 'done', 'Nada marcado neste mês.': 'Nothing planned this month.',
+    'Dia {n} de {total}': 'Day {n} of {total}', 'Início {hora}': 'Starts {hora}', 'Fim {hora}': 'Ends {hora}'
+  });
   const MAX_CHIPS = 3;
 
   let mes = null;
@@ -21,12 +24,19 @@
     const m = new Map();
     const por = (dia, it) => { if (!m.has(dia)) m.set(dia, []); m.get(dia).push(it); };
     for (const it of App.itens.tarefas()) if (it.data && it.data >= de && it.data <= ate) por(it.data, it);
-    for (const it of App.itens.compromissos()) for (const dia of App.recorrencia.ocorrencias(it, de, ate)) por(dia, it);
-    for (const lista of m.values()) lista.sort((a, b) => (a.hora || '').localeCompare(b.hora || '') || ehCompromisso(b) - ehCompromisso(a) || (a.ordem || 0) - (b.ordem || 0));
+    for (const it of App.itens.compromissos()) for (const dia of App.recorrencia.dias(it, de, ate)) por(dia, it);
+    const { longo } = App.recorrencia;
+    for (const lista of m.values()) lista.sort((a, b) => longo(b) - longo(a) || (longo(a) ? a.data.localeCompare(b.data) || a.id.localeCompare(b.id) : 0) || (a.hora || '').localeCompare(b.hora || '') || ehCompromisso(b) - ehCompromisso(a) || (a.ordem || 0) - (b.ordem || 0));
     return m;
   }
   const tarefasDoDia = dia => porDia.get(dia) || [];
-  App.calendario = { doDia: dia => agruparPorDia(dia, dia).get(dia) || [], corDe, fundoDe, seta: chevron, diaVisto: null };
+  function quandoNoDia(it, dia) {
+    const t = App.recorrencia.trecho(it, dia);
+    if (!t || t.total === 1) return App.u.faixaHora(it);
+    return [App.t('Dia {n} de {total}', t), t.n === 1 && it.hora && App.t('Início {hora}', { hora: App.u.fmtHora(it.hora) }),
+      t.n === t.total && it.horaFim && App.t('Fim {hora}', { hora: App.u.fmtHora(it.horaFim) })].filter(Boolean).join(' · ');
+  }
+  App.calendario = { doDia: dia => agruparPorDia(dia, dia).get(dia) || [], quandoNoDia, contagem, corDe, fundoDe, seta: chevron, diaVisto: null };
   const corCategoria = it => (it.categoria && App.u.tem(App.estado.categorias, it.categoria) ? App.estado.categorias[it.categoria].cor : null);
   function corDe(it) { return App.u.cv(corCategoria(it)); }
   function fundoDe(it) { return App.u.pastel(corCategoria(it)); }
@@ -35,10 +45,12 @@
     return [n && App.u.pl(n, 'tarefa', 'tarefas'), c && App.u.pl(c, 'compromisso', 'compromissos')].filter(Boolean).join(', ');
   }
   function chip(it, tab, prefixo, dia) {
-    const hora = `<span class="cal-hora">${it.hora ? esc(App.u.fmtHora(it.hora)) : ''}</span>`;
+    const trecho = ehCompromisso(it) && App.recorrencia.longo(it) ? App.recorrencia.trecho(it, dia) : null;
+    const parte = trecho ? App.t('Dia {n} de {total}', trecho) : '';
+    const hora = `<span class="cal-hora">${esc(trecho && prefixo === 'c' ? parte : it.hora && (!trecho || trecho.n === 1) ? App.u.fmtHora(it.hora) : '')}</span>`;
     const feito = it.feito ? `<span class="visually-hidden"> (${T('feita')})</span>` : '';
-    if (ehCompromisso(it)) return `<button type="button" class="cal-tar cal-comp" data-id="${esc(it.id)}" data-foco="${prefixo}:${dia}:${esc(it.id)}" style="--f:${esc(fundoDe(it))}" tabindex="${tab ? 0 : -1}">
-      <span class="visually-hidden">${T('Compromisso')}: </span>${hora}<span class="cal-tit">${esc(it.titulo)}</span></button>`;
+    if (ehCompromisso(it)) return `<button type="button" class="cal-tar cal-comp${trecho && trecho.n > 1 ? ' vem' : ''}${trecho && trecho.n < trecho.total ? ' vai' : ''}" data-id="${esc(it.id)}" data-foco="${prefixo}:${dia}:${esc(it.id)}" style="--f:${esc(fundoDe(it))}" tabindex="${tab ? 0 : -1}">
+      <span class="visually-hidden">${T('Compromisso')}: </span>${hora}<span class="cal-tit">${esc(it.titulo)}</span>${trecho && prefixo !== 'c' ? `<span class="visually-hidden">, ${esc(parte)}</span>` : ''}</button>`;
     return `<button type="button" class="cal-tar${it.feito ? ' feito' : ''}" data-id="${esc(it.id)}" data-foco="${prefixo}:${dia}:${esc(it.id)}" style="--c:${esc(corDe(it))}" tabindex="${tab ? 0 : -1}">
       <span class="cal-ponto" aria-hidden="true"></span>${hora}<span class="cal-tit">${esc(it.titulo)}</span>${feito}</button>`;
   }
