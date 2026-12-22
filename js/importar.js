@@ -1,8 +1,6 @@
 (function () {
   'use strict';
-  const { esc, T } = App.u;
-
-  const MAX_BYTES = 5 * 1024 * 1024, MAX_TAREFAS = 5000, MAX_TITULO = 300, MAX_NOTAS = 10000, MAX_CATEGORIA = 100;
+  const MAX_BYTES = 5 * 1024 * 1024, MAX_TAREFAS = 5000, MAX_TITULO = 300, MAX_NOTAS = 50000, MAX_CATEGORIA = 60;
   const PROIBIDAS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'].map(k => k.toLowerCase()));
   const NOME_FORMATO = { csv: 'CSV', tsv: 'TSV', todoist: 'Todoist (CSV)', ticktick: 'TickTick (CSV)', trello: 'Trello (JSON)', google: 'Google Tasks (JSON)', texto: 'Texto simples' };
 
@@ -55,28 +53,39 @@
     else r.tarefas.push(t);
   }
 
-  function lerCsv(texto, sep, maxLinhas) {
-    const linhas = [], n = texto.length;
-    let linha = [], cel = '', aspas = false, i = 0;
-    const fecha = () => { linha.push(cel); cel = ''; if (linha.length > 1 || linha[0] !== '') linhas.push(linha); linha = []; };
-    while (i < n) {
-      const c = texto[i];
-      if (aspas) {
-        if (c === '"') {
-          if (texto[i + 1] === '"') { cel += '"'; i += 2; continue; }
-          aspas = false;
-        } else cel += c;
+  function* csv(texto, sep) {
+    const n = texto.length, solto = new RegExp(`[^${sep === '\t' ? '\\t' : sep}\\r\\n]*`, 'y');
+    let linha = [], cel = '', i = 0, abriu = false;
+    while (i <= n) {
+      if (texto[i] === '"' && cel === '' && !abriu) {
+        abriu = true;
         i++;
-      } else if (c === '"' && cel === '') { aspas = true; i++; }
-      else if (c === sep) { linha.push(cel); cel = ''; i++; }
-      else if (c === '\n' || c === '\r') {
-        if (c === '\r' && texto[i + 1] === '\n') i++;
-        i++;
-        fecha();
-        if (maxLinhas && linhas.length >= maxLinhas) return linhas;
-      } else { cel += c; i++; }
+        for (;;) {
+          const f = texto.indexOf('"', i);
+          if (f < 0) { cel += texto.slice(i); i = n; break; }
+          cel += texto.slice(i, f);
+          i = f + 1;
+          if (texto[i] !== '"') break;
+          cel += '"';
+          i++;
+        }
+      }
+      solto.lastIndex = i;
+      cel += solto.exec(texto)[0];
+      i = solto.lastIndex;
+      linha.push(cel);
+      cel = '';
+      abriu = false;
+      if (i < n && texto[i] === sep) { i++; continue; }
+      if (linha.length > 1 || linha[0] !== '') yield linha;
+      linha = [];
+      if (i >= n) return;
+      i += texto[i] === '\r' && texto[i + 1] === '\n' ? 2 : 1;
     }
-    if (cel !== '' || linha.length) fecha();
+  }
+  function lerCsv(texto, sep, maxLinhas) {
+    const linhas = [];
+    for (const l of csv(texto, sep)) { linhas.push(l); if (maxLinhas && linhas.length >= maxLinhas) break; }
     return linhas;
   }
 
@@ -198,144 +207,5 @@
     return { formato, tarefas: r.tarefas, ignoradas: r.ignoradas, cortadas: r.cortadas };
   }
 
-  function aplicar(res, lista, kanban) {
-    const e = App.estado;
-    const existentes = new Map(Object.keys(e.categorias).map(n => [norm(n), n]));
-    const novas = Object.create(null);
-    const cores = App.CORES.filter(c => c !== 'gray');
-    let contador = existentes.size;
-    const itens = [];
-    for (const t of res.tarefas) {
-      let cat = '';
-      if (t.categoria) {
-        const k = norm(t.categoria);
-        if (existentes.has(k)) cat = existentes.get(k);
-        else { cat = t.categoria; existentes.set(k, cat); novas[cat] = cores[contador++ % cores.length]; }
-      }
-      const it = App.registros.validar('item', { janelaId: 'tarefas', titulo: t.titulo, notas: t.notas, categoria: cat, subcategoria: '',
-        data: t.data, prioridade: t.prioridade, feito: t.feito, noLista: lista, noKanban: kanban });
-      if (it) itens.push(it);
-    }
-    const lote = App.itens.criarLote(itens, { categorias: novas });
-    const n = lote.ids.length;
-    App.toast(App.t(n === 1 ? '{n} tarefa importada' : '{n} tarefas importadas', { n }), {
-      ms: 12000,
-      acao: { rotulo: App.t('Desfazer'), fn: () => { App.itens.removerLote(lote); App.toast(App.t('Importação desfeita')); } }
-    });
-  }
-
-  function novasCategorias(res) {
-    const existentes = new Set(Object.keys(App.estado.categorias).map(norm)), vistas = new Set();
-    for (const t of res.tarefas) if (t.categoria) { const k = norm(t.categoria); if (!existentes.has(k)) vistas.add(k); }
-    return vistas.size;
-  }
-
-  function abrir() {
-    const dest = App.estado.prefs.destinoNovo;
-    let res = null, lista = dest !== 'kanban', kanban = dest !== 'lista', seq = 0, timer = 0;
-    const html = `
-      <div class="grupo imp-bloco" data-imp-zona>
-        <p class="imp-dica" id="imp-dica">${T('Escolha um arquivo (CSV, TSV, JSON ou texto) ou cole o texto. As tarefas só são adicionadas: nada é trocado nem apagado.')}</p>
-        <div class="imp-linha"><button type="button" class="botao" data-imp-arq>${T('Escolher arquivo')}</button><span class="imp-nome" data-imp-nome></span></div>
-        <input type="file" hidden accept=".csv,.tsv,.txt,.md,.json,text/plain,text/csv,application/json" data-imp-file>
-        <textarea class="imp-texto" rows="4" placeholder="${T('Ou cole o texto aqui')}" aria-label="${T('Ou cole o texto aqui')}" data-imp-texto></textarea>
-      </div>
-      <p class="imp-msg" role="alert" data-imp-msg></p>
-      <div class="grupo imp-bloco" data-imp-previa hidden></div>`;
-    App.folha({
-      titulo: App.t('Importar de outro app'), salvar: App.t('Importar'), html, classe: 'folha-importar',
-      aoMontar(dlg, form) {
-        const corpo = dlg.corpo, previa = corpo.querySelector('[data-imp-previa]'), msg = corpo.querySelector('[data-imp-msg]');
-        const enviar = form.querySelector('button[type="submit"]'), arquivo = corpo.querySelector('[data-imp-file]'), texto = corpo.querySelector('[data-imp-texto]');
-        enviar.disabled = true;
-        const desenhar = () => {
-          const n = res.tarefas.length, cats = novasCategorias(res);
-          previa.hidden = false;
-          previa.innerHTML = `<p class="imp-formato">${T('Formato detectado')}: <strong>${T(NOME_FORMATO[res.formato])}</strong> · ${esc(App.u.pl(n, 'tarefa', 'tarefas'))}</p>
-            <ol class="imp-lista">${res.tarefas.slice(0, 5).map(t => `<li>${esc(t.titulo)}</li>`).join('')}</ol>
-            <p class="imp-detalhe">${esc(App.u.pl(cats, 'categoria nova', 'categorias novas'))} · ${esc(App.u.pl(res.ignoradas, 'linha ignorada', 'linhas ignoradas'))}</p>
-            ${res.cortadas ? `<p class="imp-detalhe imp-alerta">${T('Só as primeiras {n} tarefas serão importadas.', { n: MAX_TAREFAS })}</p>` : ''}
-            <div class="campo onde-fica" role="group" aria-label="${T('Onde criar')}">
-              <span>${T('Onde criar')}</span>
-              <span class="onde-ops">
-                <label class="onde-op"><input type="checkbox" data-imp-lugar="lista"${lista ? ' checked' : ''}><span>${T('Lista')}</span></label>
-                <label class="onde-op"><input type="checkbox" data-imp-lugar="kanban"${kanban ? ' checked' : ''}><span>${T('Kanban')}</span></label>
-              </span>
-            </div>`;
-          enviar.textContent = App.t(n === 1 ? 'Importar {n} tarefa' : 'Importar {n} tarefas', { n });
-          enviar.disabled = false;
-        };
-        const analisar = (conteudo, nome) => {
-          res = null;
-          previa.removeAttribute('aria-busy');
-          enviar.disabled = true;
-          enviar.textContent = App.t('Importar');
-          previa.hidden = true;
-          msg.textContent = '';
-          if (!conteudo.trim()) return;
-          const r = ler(conteudo, nome);
-          if (r.grande) msg.textContent = App.t('Arquivo grande demais (máximo 5 MB).');
-          else if (!r.formato) msg.textContent = App.t('Não reconheci este arquivo. Use CSV, TSV, JSON do Trello ou do Google Tasks, ou um texto com uma tarefa por linha.');
-          else if (!r.tarefas.length) msg.textContent = App.t('Reconheci o formato ({formato}), mas não achei tarefas.', { formato: App.t(NOME_FORMATO[r.formato]) });
-          else { res = r; desenhar(); }
-        };
-        corpo.querySelector('[data-imp-arq]').addEventListener('click', () => arquivo.click());
-        enviar.setAttribute('aria-describedby', 'imp-dica');
-        const zona = corpo.querySelector('[data-imp-zona]');
-        let fundo = 0;
-        zona.addEventListener('dragenter', ev => { if (!ev.dataTransfer || ![...ev.dataTransfer.types].includes('Files')) return; ev.preventDefault(); fundo++; zona.dataset.arrastando = ''; });
-        zona.addEventListener('dragover', ev => { if (zona.hasAttribute('data-arrastando')) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'copy'; } });
-        zona.addEventListener('dragleave', () => { if (--fundo <= 0) { fundo = 0; delete zona.dataset.arrastando; } });
-        zona.addEventListener('drop', ev => {
-          if (!zona.hasAttribute('data-arrastando')) return;
-          ev.preventDefault();
-          fundo = 0;
-          delete zona.dataset.arrastando;
-          const f = ev.dataTransfer.files && ev.dataTransfer.files[0];
-          if (f) lerArquivo(f);
-        });
-        arquivo.addEventListener('change', () => { const f = arquivo.files[0]; if (f) lerArquivo(f); });
-        const lerArquivo = async f => {
-          const meu = ++seq;
-          corpo.querySelector('[data-imp-nome]').textContent = f.name;
-          texto.value = '';
-          if (f.size > MAX_BYTES) { analisar('', ''); msg.textContent = App.t('Arquivo grande demais (máximo 5 MB).'); arquivo.value = ''; return; }
-          analisar('', '');
-          previa.hidden = false;
-          previa.innerHTML = `<span class="esq esq-linha" aria-hidden="true"></span><span class="esq esq-linha curta" aria-hidden="true"></span><p class="visually-hidden">${T('Lendo arquivo…')}</p>`;
-          previa.setAttribute('aria-busy', 'true');
-          try {
-            const conteudo = await f.text();
-            await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-            if (meu === seq) analisar(conteudo, f.name);
-          } catch (err) {
-            if (meu === seq) { analisar('', ''); msg.textContent = App.t('Não foi possível ler o arquivo.'); }
-          }
-          arquivo.value = '';
-        };
-        texto.addEventListener('input', () => {
-          seq++;
-          corpo.querySelector('[data-imp-nome]').textContent = '';
-          clearTimeout(timer);
-          timer = setTimeout(() => analisar(texto.value, ''), 300);
-        });
-        corpo.addEventListener('change', ev => {
-          const c = ev.target.closest('[data-imp-lugar]');
-          if (c) {
-            if (c.dataset.impLugar === 'lista') lista = c.checked; else kanban = c.checked;
-            if (!lista && !kanban) { c.checked = true; if (c.dataset.impLugar === 'lista') lista = true; else kanban = true; }
-          }
-          ev.stopPropagation();
-        });
-        corpo.addEventListener('input', ev => ev.stopPropagation());
-        texto.focus();
-      },
-      aoSalvar() {
-        if (!res || !res.tarefas.length || (!lista && !kanban)) return false;
-        aplicar(res, lista, kanban);
-      }
-    });
-  }
-
-  App.importador = { ler, abrir };
+  App.importador = { ler, base: { norm, str, limpaTitulo, limpaNotas, limpaCategoria, lerData, csv, coluna, ALIAS, NOME_FORMATO, PRIO_TODOIST, prioDe, feitoDe, MAX_BYTES } };
 })();

@@ -22,7 +22,9 @@
     'Restaurar': 'Restore', 'O tema Automático segue o claro ou escuro do seu aparelho.': 'Automatic follows the light or dark setting of your device.',
     'Densidade, fonte e cantos voltam ao original. O tema não muda.': 'Density, font and corners go back to the original. The theme does not change.',
     'Exportar dados': 'Export data', 'Baixa um arquivo com tudo. As notas do Vault vão só como texto cifrado.': 'Downloads a file with everything. Vault notes go only as ciphertext.',
-    'Todoist, TickTick, Trello, Google Tasks, CSV ou texto. Só adiciona tarefas.': 'Todoist, TickTick, Trello, Google Tasks, CSV or text. Only adds tasks.',
+    'Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist e outros. Só adiciona: nada daqui é trocado.': 'Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist and others. Only adds: nothing here is replaced.',
+    'Desfazer a importação?': 'Undo the import?', 'Saem daqui {n} registros que vieram de {app}. O que você alterou depois continua.': '{n} records from {app} leave here. What you changed later stays.',
+    'Vale em todos os seus aparelhos.': 'It applies to all your devices.', '{app}, {data}: {n} registros.': '{app}, {data}: {n} records.',
     'Troca tudo o que há aqui pelo conteúdo de um arquivo exportado. Você vê as contagens antes de confirmar.': 'Replaces everything here with the contents of an exported file. You see the counts before confirming.',
     'Escolher arquivo': 'Choose file', 'Importar': 'Import',
     'Volta ao estado guardado antes da última troca de dados.': 'Goes back to the state saved before the last data swap.',
@@ -262,7 +264,7 @@
   let secao = 'conta';
   let secaoAberta = false;
   let confirmando = false;
-  let importacao = null;
+  let importacao = null, desfazendo = false;
   const LIMITE_IMPORTACAO = 25 * 1024 * 1024;
   const EXEMPLO_DATA = '2026-12-25';
   const camposRegiao = () => {
@@ -330,9 +332,13 @@
       if (importacao) return blocoImportacao();
       const l = [
         acaoLinha(T('Exportar dados'), T('Baixa um arquivo com tudo. As notas do Vault vão só como texto cifrado.'), `<button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>`),
-        acaoLinha(T('Importar de outro app'), T('Todoist, TickTick, Trello, Google Tasks, CSV ou texto. Só adiciona tarefas.'), `<button type="button" class="botao" data-aj="importar-outro">${T('Importar')}</button>`),
+        acaoLinha(T('Importar de outro app'), T('Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist e outros. Só adiciona: nada daqui é trocado.'), `<button type="button" class="botao" data-aj="importar-outro">${T('Importar')}</button>`),
         acaoLinha(T('Restaurar backup'), T('Troca tudo o que há aqui pelo conteúdo de um arquivo exportado. Você vê as contagens antes de confirmar.'), `<button type="button" class="botao" data-aj="importar">${T('Escolher arquivo')}</button>`)
       ];
+      const ultima = App.importador.ultima();
+      if (ultima) l.splice(2, 0, desfazendo
+        ? `<div class="aj-linha aj-confirma" role="alertdialog" aria-label="${T('Desfazer a importação?')}"><span class="aj-linha-txt"><span class="aj-rotulo">${T('Desfazer a importação?')}</span><span class="aj-dica">${T('Saem daqui {n} registros que vieram de {app}. O que você alterou depois continua.', { n: ultima.restam, app: ultima.app })}${App.contaAtiva ? ' ' + T('Vale em todos os seus aparelhos.') : ''}</span></span><span class="aj-ctl"><button type="button" class="botao perigo" data-aj="desimportar-sim">${T('Desfazer')}</button><button type="button" class="botao" data-aj="desimportar-nao">${T('Cancelar')}</button></span></div>`
+        : acaoLinha(T('Desfazer importação'), T('{app}, {data}: {n} registros.', { app: ultima.app, data: App.u.fmtData(App.u.iso(new Date(ultima.em))), n: ultima.restam }), `<button type="button" class="botao" data-aj="desimportar">${T('Desfazer')}</button>`));
       if (temCopia) l.push(acaoLinha(T('Restaurar cópia'), T('Volta ao estado guardado antes da última troca de dados.'), `<button type="button" class="botao" data-aj="restaurar-copia">${T('Restaurar')}</button>`));
       if (!App.contaAtiva) {
         l.push(confirmando
@@ -390,6 +396,7 @@
       secaoAberta = false;
       confirmando = false;
       importacao = null;
+      desfazendo = false;
       confirmandoCat = null;
       confirmandoPadrao = false;
       const raiz = document.createElement('div');
@@ -476,6 +483,15 @@
           setTimeout(() => URL.revokeObjectURL(link.href), 1000);
           App.toast(App.t('Arquivo exportado'));
         } else if (a === 'importar-outro') App.importador.abrir();
+        else if (a === 'desimportar') { desfazendo = true; redesenhar(); raiz.querySelector('[data-aj="desimportar-nao"]').focus(); }
+        else if (a === 'desimportar-nao') { desfazendo = false; redesenhar(); raiz.querySelector('[data-aj="desimportar"]').focus(); }
+        else if (a === 'desimportar-sim') {
+          desfazendo = false;
+          const lote = App.importador.ultima();
+          if (lote) App.importador.desfazer(lote, { copiar: true });
+          redesenhar();
+          raiz.querySelector('[data-aj="importar-outro"]').focus();
+        }
         else if (a === 'importar') raiz.querySelector('[data-aj-arquivo]').click();
         else if (a === 'restaurar-copia') {
           const c = App.copiaAnterior(), p = c && App.prepararImportacao(c.dados);

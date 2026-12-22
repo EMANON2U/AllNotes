@@ -1107,39 +1107,6 @@
       if (it.feito && u.ehTarefa(it)) App.emit('item:concluido', { item: it });
       return it;
     },
-    criarLote(lista, { categorias = {} } = {}) {
-      const e = App.estado, criadas = [], ids = [];
-      for (const nome of Object.keys(categorias)) {
-        if (PROIBIDAS.has(nome) || u.tem(e.categorias, nome)) continue;
-        e.categorias[nome] = { cor: typeof categorias[nome] === 'string' && COR_OK.test(categorias[nome]) ? categorias[nome] : 'gray', subs: [] };
-        criadas.push(nome);
-      }
-      const ordemMax = new Map(), listaMax = new Map(), usados = new Set(e.itens.map(x => x.id));
-      const idLivre = () => { let id = u.id('t'); while (usados.has(id)) id = u.id('t'); usados.add(id); return id; };
-      for (const x of e.itens) {
-        const c = x.janelaId + '|' + x.coluna;
-        ordemMax.set(c, Math.max(ordemMax.get(c) || 0, x.ordem || 0));
-        listaMax.set(x.janelaId, Math.max(listaMax.get(x.janelaId) || 0, x.ordemLista || 0));
-      }
-      for (const dados of lista) {
-        const j = App.janela(dados.janelaId) || App.janela('tarefas');
-        const it = { ...dados, id: idLivre(), janelaId: j.id, titulo: String(dados.titulo || '').trim(), ordem: 0, ordemLista: 0, criadoEm: u.agora(), atualizadoEm: u.agora(), excluidoEm: null };
-        normalizarItem(it);
-        const c = it.janelaId + '|' + it.coluna;
-        it.ordem = (ordemMax.get(c) || 0) + 1; ordemMax.set(c, it.ordem);
-        it.ordemLista = (listaMax.get(it.janelaId) || 0) + 1; listaMax.set(it.janelaId, it.ordemLista);
-        e.itens.push(it);
-        ids.push(it.id);
-      }
-      App.salvar();
-      return { ids, categorias: criadas };
-    },
-    removerLote({ ids = [], categorias = [] } = {}) {
-      const fora = new Set(ids);
-      App.estado.itens = App.estado.itens.filter(x => !fora.has(x.id));
-      for (const nome of categorias) if (u.tem(App.estado.categorias, nome) && !App.estado.itens.some(x => x.categoria === nome)) delete App.estado.categorias[nome];
-      App.salvar();
-    },
     atualizar: (id, patch) => App.itens.atualizarLote([{ id, patch }])[0] || null,
     atualizarLote(lista) {
       const feitos = [];
@@ -1217,6 +1184,67 @@
     apagar(id) {
       App.estado.itens = App.estado.itens.filter(x => x.id !== id);
       App.salvar();
+    }
+  };
+
+  const NO_LOTE = [['itens', 't'], ['notas', 'n'], ['projetos', 'p'], ['pastas', 'f'], ['janelas', 'j']];
+  App.lote = {
+    criar({ janelas = [], projetos = [], pastas = [], notas = [], itens = [], categorias = {} }) {
+      const e = App.estado, criadas = [], em = u.agora();
+      let de = ms(em), ate = de, n = 0;
+      const juntar = (lista, novos, antes = () => {}) => {
+        const tem = new Set(lista.map(x => x.id));
+        for (const dados of novos) {
+          if (!dados || !dados.id || tem.has(dados.id)) continue;
+          tem.add(dados.id);
+          const x = { ...dados, criadoEm: dados.criadoEm || em, atualizadoEm: dados.atualizadoEm || em, excluidoEm: null };
+          de = Math.min(de, ms(x.atualizadoEm));
+          ate = Math.max(ate, ms(x.atualizadoEm));
+          antes(x);
+          lista.push(x);
+          n++;
+        }
+      };
+      let ordemCat = Object.values(e.categorias).reduce((m, c) => Math.max(m, Number.isFinite(c.ordem) ? c.ordem + 1 : 0), Object.keys(e.categorias).length);
+      for (const nome of Object.keys(categorias)) {
+        if (PROIBIDAS.has(nome) || u.tem(e.categorias, nome)) continue;
+        e.categorias[nome] = { cor: App.CORES.includes(categorias[nome]) ? categorias[nome] : 'gray', subs: [], ordem: ordemCat++ };
+        criadas.push(nome);
+      }
+      let ordem = e.janelas.reduce((m, x) => Math.max(m, x.ordem || 0), 0);
+      juntar(e.janelas, janelas, j => { j.ordem = ++ordem; });
+      ordem = e.projetos.reduce((m, x) => Math.max(m, x.ordem || 0), 0);
+      juntar(e.projetos, projetos, p => { p.ordem = ++ordem; normalizarProjeto(p); });
+      ordem = e.pastas.reduce((m, x) => Math.max(m, x.ordem || 0), 0);
+      juntar(e.pastas, pastas, p => { p.ordem = ++ordem; normalizarSolta('pasta', p, ordem); });
+      juntar(e.notas, notas, x => normalizarSolta('nota', x));
+      const naColuna = new Map(), naLista = new Map(), somar = (m, k, v) => m.set(k, Math.max(m.get(k) || 0, v || 0));
+      for (const x of e.itens) { somar(naColuna, x.janelaId + '|' + x.coluna, x.ordem); somar(naLista, x.janelaId, x.ordemLista); }
+      juntar(e.itens, itens, it => {
+        normalizarItem(it);
+        const c = it.janelaId + '|' + it.coluna;
+        it.ordem = (naColuna.get(c) || 0) + 1; naColuna.set(c, it.ordem);
+        it.ordemLista = (naLista.get(it.janelaId) || 0) + 1; naLista.set(it.janelaId, it.ordemLista);
+      });
+      App.salvar();
+      return { em: new Date(de).toISOString(), ate: new Date(ate).toISOString(), n, categorias: criadas };
+    },
+    alvos(lote) {
+      const de = ms(lote && lote.em), ate = ms(lote && lote.ate), r = {};
+      const doLote = (x, letra) => !!de && x.id.startsWith(`i${letra}-`) && ms(x.atualizadoEm) >= de && ms(x.atualizadoEm) <= ate;
+      for (const [c, letra] of NO_LOTE) r[c] = new Set(App.estado[c].filter(x => doLote(x, letra)).map(x => x.id));
+      const ficam = App.estado.itens.filter(x => !r.itens.has(x.id));
+      for (const x of ficam) { r.projetos.delete(x.projetoId); r.janelas.delete(x.janelaId); }
+      for (const x of App.estado.notas) if (!r.notas.has(x.id)) r.pastas.delete(x.pastaId);
+      return r;
+    },
+    desfazer(lote) {
+      const e = App.estado, alvos = App.lote.alvos(lote);
+      let n = 0;
+      for (const [c] of NO_LOTE) { n += alvos[c].size; e[c] = e[c].filter(x => !alvos[c].has(x.id)); }
+      for (const nome of Array.isArray(lote.categorias) ? lote.categorias : []) if (u.tem(e.categorias, nome) && !e.itens.some(x => x.categoria === nome)) delete e.categorias[nome];
+      App.salvar();
+      return { n, mantidos: Math.max(0, (lote.n || 0) - n) };
     }
   };
 

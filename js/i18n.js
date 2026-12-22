@@ -386,23 +386,7 @@ Object.assign(App.I18N.en, {
   'mais {n}': '{n} more',
   'Importar de outro app': 'Import from another app',
   'Restaurar backup': 'Restore backup',
-  'Escolha um arquivo (CSV, TSV, JSON ou texto) ou cole o texto. As tarefas só são adicionadas: nada é trocado nem apagado.': 'Choose a file (CSV, TSV, JSON or text) or paste the text. Tasks are only added: nothing is replaced or deleted.',
-  'Escolher arquivo': 'Choose file',
-  'Ou cole o texto aqui': 'Or paste the text here',
-  'Arquivo grande demais (máximo 5 MB).': 'File too large (5 MB maximum).',
-  'Não reconheci este arquivo. Use CSV, TSV, JSON do Trello ou do Google Tasks, ou um texto com uma tarefa por linha.': 'I did not recognize this file. Use CSV, TSV, Trello or Google Tasks JSON, or text with one task per line.',
-  'Reconheci o formato ({formato}), mas não achei tarefas.': 'I recognized the format ({formato}) but found no tasks.',
-  'Não foi possível ler o arquivo.': 'Could not read the file.',
-  'Formato detectado': 'Detected format',
-  'Texto simples': 'Plain text',
-  'categoria nova': 'new category', 'categorias novas': 'new categories',
-  'linha ignorada': 'ignored line', 'linhas ignoradas': 'ignored lines',
-  'Só as primeiras {n} tarefas serão importadas.': 'Only the first {n} tasks will be imported.',
-  'Importar {n} tarefa': 'Import {n} task',
-  'Importar {n} tarefas': 'Import {n} tasks',
-  '{n} tarefa importada': '{n} task imported',
-  '{n} tarefas importadas': '{n} tasks imported',
-  'Importação desfeita': 'Import undone'
+  'Escolher arquivo': 'Choose file'
 });
 
 Object.assign(App.I18N.en, {
