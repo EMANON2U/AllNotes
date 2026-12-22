@@ -469,6 +469,85 @@ begin
 end;
 $$;
 
+-- ---------- Notas: tipos 'pasta' e 'nota' aceitos e isolados como os outros ----------
+-- G e H são usuários novos. O bloco do Vault terminou com reset role: este começa como administrador.
+do $$
+declare
+  ug uuid := '00000000-0000-4000-8000-000000000010';
+  uh uuid := '00000000-0000-4000-8000-000000000011';
+  claims_g text := json_build_object('sub', ug, 'role', 'authenticated')::text;
+  claims_h text := json_build_object('sub', uh, 'role', 'authenticated')::text;
+  n int;
+begin
+  select count(*) into n from pg_constraint
+    where conrelid = 'public.registros'::regclass and conname = 'registros_tipo_valido'
+      and pg_get_constraintdef(oid) like '%''pasta''%' and pg_get_constraintdef(oid) like '%''nota''%';
+  if n <> 1 then raise exception 'FALHA: registros_tipo_valido sem os tipos pasta e nota: rode schema.sql de novo'; end if;
+
+  insert into auth.users (id, aud, role, email) values
+    (ug, 'authenticated', 'authenticated', 'teste-rls-g@exemplo.invalid'),
+    (uh, 'authenticated', 'authenticated', 'teste-rls-h@exemplo.invalid');
+
+  -- G grava e lê a pasta e as notas dela.
+  perform set_config('request.jwt.claims', claims_g, true);
+  set local role authenticated;
+  insert into public.registros (tipo, id, dados, atualizado_em) values
+    ('pasta', 'p1', '{"nome":"Pasta de G","cor":"blue","icone":"pasta","ordem":1}', now()),
+    ('nota', 'n1', '{"pastaId":"p1","titulo":"Nota de G","texto":"TEXTO-DE-G","fixada":false,"ligacoes":[]}', now()),
+    ('nota', 'n2', '{"pastaId":null,"titulo":"","texto":"solta","fixada":true,"ligacoes":[]}', now());
+  select count(*) into n from public.registros where tipo in ('pasta', 'nota');
+  if n <> 3 then raise exception 'FALHA: G devia ver as 3 linhas dela, viu %', n; end if;
+
+  -- H não lê, não altera, não apaga, não insere e não sobrescreve nada de G.
+  perform set_config('request.jwt.claims', claims_h, true);
+  select count(*) into n from public.registros where tipo in ('pasta', 'nota') or user_id = ug;
+  if n <> 0 then raise exception 'FALHA: H leu % linha(s) das notas de G', n; end if;
+  update public.registros set dados = '{}' where user_id = ug and tipo in ('pasta', 'nota');
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FALHA: H alterou % linha(s) das notas de G', n; end if;
+  delete from public.registros where user_id = ug and tipo in ('pasta', 'nota');
+  get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FALHA: H apagou % linha(s) das notas de G', n; end if;
+  begin
+    insert into public.registros (user_id, tipo, id, dados, atualizado_em) values (ug, 'nota', 'n3', '{}', now());
+    raise exception 'FALHA: H inseriu nota na conta de G';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.registros (user_id, tipo, id, dados, atualizado_em) values (ug, 'nota', 'n1', '{"texto":"INVASOR"}', now() + interval '1 minute')
+      on conflict (user_id, tipo, id) do update set dados = excluded.dados, atualizado_em = excluded.atualizado_em;
+    raise exception 'FALHA: H sobrescreveu a nota de G';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- anon não alcança, nem fingindo ser G.
+  perform set_config('request.jwt.claims', claims_g, true);
+  set local role anon;
+  begin
+    select count(*) into n from public.registros where tipo in ('pasta', 'nota');
+    raise exception 'FALHA: anon consultou as notas (% linhas)', n;
+  exception when insufficient_privilege then null;
+  end;
+
+  -- O limite por registro vale para a nota, e a lápide também.
+  perform set_config('request.jwt.claims', claims_g, true);
+  set local role authenticated;
+  begin
+    insert into public.registros (tipo, id, dados, atualizado_em) values ('nota', 'grande', jsonb_build_object('texto', repeat('x', 262144)), now());
+    raise exception 'FALHA: o banco aceitou uma nota acima do limite';
+  exception when check_violation then null;
+  end;
+  update public.registros set dados = '{}', apagado = true, atualizado_em = now() + interval '1 second' where tipo = 'nota' and id = 'n2';
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'FALHA: G não conseguiu gravar a lápide da própria nota'; end if;
+  select count(*) into n from public.registros where tipo in ('pasta', 'nota') and not apagado;
+  if n <> 2 then raise exception 'FALHA: G devia ter 2 linhas ativas, tem %', n; end if;
+  select count(*) into n from public.registros where tipo = 'nota' and id = 'n1' and dados->>'texto' = 'TEXTO-DE-G';
+  if n <> 1 then raise exception 'FALHA: a nota de G não está intacta'; end if;
+  reset role;
+end;
+$$;
+
 -- Numa transação com erro este select também falha: ele não mostra sucesso falso.
 select 'Todos os testes de RLS passaram.' as resultado;
 
