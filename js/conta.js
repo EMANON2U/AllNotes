@@ -501,5 +501,5 @@
     await encerrar();
   }
 
-  App.conta = { iniciar, montarAjustes, verificarSessao, sessao: () => (cliente && usuario ? { cliente, uid: usuario.id } : null) };
+  App.conta = { iniciar, montarAjustes, verificarSessao };
 })();

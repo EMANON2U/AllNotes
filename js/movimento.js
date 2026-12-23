@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const LISTAS = 'li.tarefa, .nt-pasta, .nt-linha, .kb-coluna, .proj, .vazio';
+  const LISTAS = 'li.tarefa, .nt-pasta, .nt-linha, .vazio';
   const DISPARO = 96, INICIO = 14;
   const calmo = () => App.u.reduzMovimento();
   const token = (nome, padrao) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim() || padrao;

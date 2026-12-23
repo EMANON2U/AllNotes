@@ -168,13 +168,13 @@ App.u = { pad, ms, agendaOk, gcalIdOk, esc, T, norm, pl, iso, parse, hoje, dias,
 // id(prefixo): prefixo + milissegundo + contador da aba + 6 caracteres aleatórios (crypto); nunca repete dentro da mesma aba.
 App.ativos(lista)                              // sem excluidoEm
 App.janela(id); App.janelas()                  // ordenadas
-App.itens.criar(dados) / atualizar(id, patch) / concluir(id, bool) / mover(id, colunaId, ordem) / excluir(id) / restaurar(id) / apagar(id)
+App.itens.criar(dados) / atualizar(id, patch) / concluir(id, bool) / excluir(id) / restaurar(id) / apagar(id)
 App.lote.criar({ janelas, projetos, pastas, notas, itens, categorias: { nome: cor } })  // várias criações com uma gravação e um redesenho; mantém id, criadoEm e atualizadoEm dados e pula id que já existe; devolve { em, ate, n, categorias: [criadas] }
 App.lote.alvos(lote) / App.lote.desfazer(lote)  // o lote é reconhecido pelo prefixo do id (i<letra>-) e por atualizadoEm entre em e ate: registro alterado depois fica, e o recipiente em uso também. desfazer devolve { n, mantidos }
 App.importador = { ler, base, analisar, contar, montar, abrir, ultima, desfazer }  // ler(texto, nome) é puro e cobre os formatos simples; analisar(arquivos, { vivo, texto }) devolve o plano { origens, notas, tarefas, janelas, projetos, pastas, fora: Map(motivo → n) } ou lança App.zip.Recusa (motivo); contar(plano) e montar(plano, { notas, tarefas, gastos, caixas, arquivados }) não gravam; abrir mostra a folha e já abre o seletor; ultima() é o lote que ainda dá para desfazer, ou null
 App.zip = { abrir(blob, orcamento), orcamento(total, entradas), suportado(), texto(bytes), Recusa }  // Recusa.motivo: corrompido, grande, bomba, entradas, senha, metodo, zip64, partes
 App.itens.definirLugar(id, 'lista'|'kanban', bool)  // tirar do último lugar: toast e false; ir ao Kanban: fim da primeira coluna aberta, salvo item feito
-App.projetos.criar / atualizar / mover / excluir / restaurar / apagar   // mesmas assinaturas
+App.projetos.criar / atualizar / mover / excluir / restaurar   // mesmas assinaturas
 App.janelas.criar(dados) / atualizar(id, patch) / excluir(id)           // excluir janela leva itens para a lixeira
 App.kanbanAtivo(janela)                        // false só se janela.kanbanAtivo === false
 App.categorias = { nomes(), criar(nome, { cor, icone }), atualizar(nome, { cor, icone }), renomear(nome, novo), uso(nome), remover(nome), mover(nome, posicao), garantir(nome, sub), resumoPadrao(), redefinirPadrao(), restaurar(foto) }
@@ -217,7 +217,7 @@ Visões re-renderizam ouvindo `'mudou'`. Nenhum módulo mexe no DOM de outro.
 ## Visão do dia (`js/dia.js`)
 
 - Rota `#/calendario/AAAA-MM-DD`, visão `dia`; na navegação conta como Calendário. Dia anterior, Hoje e próximo dia trocam o endereço com `location.replace`: o botão voltar do navegador sai do dia para o mês, sem passar por cada dia visto. Setas esquerda e direita fazem o mesmo (fora de campo, folha e menu), e no celular deslizar na horizontal.
-- `App.calendario = { doDia(dia), quandoNoDia(item, dia), contagem(itens), corDe(item), fundoDe(item), seta(direção), diaVisto }` (`calendario.js`): `doDia` é a única fonte do que aparece num dia, no mês, na linha do tempo e nos compromissos do Início. `quandoNoDia` é o texto daquele dia ('14:00 – 15:00', 'Dia 3 de 8', 'Dia 8 de 8 · Fim 15:00'). `diaVisto` é o último dia aberto; o mês volta nele, e sair do Calendário o apaga.
+- `App.calendario = { doDia(dia), quandoNoDia(item, dia), corDe(item), fundoDe(item), seta(direção), diaVisto }` (`calendario.js`): `doDia` é a única fonte do que aparece num dia, no mês, na linha do tempo e nos compromissos do Início. `quandoNoDia` é o texto daquele dia ('14:00 – 15:00', 'Dia 3 de 8', 'Dia 8 de 8 · Fim 15:00'). `diaVisto` é o último dia aberto; o mês volta nele, e sair do Calendário o apaga.
 - Uma hora mede `--dia-hora` (60 px no computador, 72 no celular). A posição dos blocos vai em propriedades CSS (`--ini` e `--dur` em minutos, `--col`, `--larg`, `--total`), e a conta em pixel fica só em `css/dia.css`.
 - Compromisso é bloco preenchido com o fundo da categoria, hora e local, sem caixa; tarefa é contorno com o círculo de concluir e o ponto da categoria. No mês vale o mesmo (etiqueta preenchida contra ponto; no celular, barra contra ponto).
 - Tarefa não tem duração: ocupa 30 minutos, os mesmos do evento criado no Google. No celular nenhum bloco ocupa menos de 40 minutos na conta de espaço, para o alvo de toque ficar em 44 px; a hora escrita é sempre a real. Bloco que passaria do fim do dia sobe até caber.
@@ -234,7 +234,7 @@ item = { tipo: 'compromisso', titulo, notas, categoria, data, dataFim /*'AAAA-MM
          lembrete, lembreteModo, recorrencia /*null | { freq: 'mensal'|'anual', intervalo: 1 }*/ }
 App.itens.compromissos()                         // ativos, só compromissos
 App.u.ehCompromisso(item); App.u.viraNoite(item) /*sem dataFim, termina no dia seguinte*/; App.u.noites(de, ate) /*dias entre duas datas*/; App.u.faixaHora(item) /*'14:00 – 15:00'*/
-App.recorrencia = { ocorrencias(item, de, ate) /*datas de início*/, ultima(item, ate), dias(item, de, ate) /*todo dia tocado*/, trecho(item, dia) /*{ inicio, n, total }|null*/,
+App.recorrencia = { ocorrencias(item, de, ate) /*datas de início*/, dias(item, de, ate) /*todo dia tocado*/, trecho(item, dia) /*{ inicio, n, total }|null*/,
                     daVez(item) /*ocorrência atual ou próxima; se já acabou, a data*/, quando(item, inicio) /*textos*/, longo(item) /*mais de um dia*/, fim(item, inicio) }   // recorrencia.js
 ```
 
@@ -262,7 +262,7 @@ App.registros = { NUNCA, TIPOS, validar(tipo, dados), paraEnvio(tipo, dados), ma
                   abrir(uid), recarregar(), gravacaoFalhou(), aplicar(lista), carimbar(chave, t) | carimbar([[chave, t], …]), idValido(tipo, id), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js; carimbar em lista faz um só rastreio e uma só gravação; idValido diz se o id serve para aquele tipo (usada em sync.js)
 App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), puxarAgora(), temPendencias(), cotaExcedida(), vaultRecusado(), tiposRecusados(),
              situacao(), definir(s), anonimoPendente(), responderAnonimo(anon, sim) }  // sync.js
-App.conta = { iniciar(), montarAjustes(secaoConta), verificarSessao(), sessao() }   // conta.js
+App.conta = { iniciar(), montarAjustes(secaoConta), verificarSessao() }   // conta.js
 App.lixeira = { purgar() }                                                             // lixeira.js; conta.js chama em executarPosPull
 App.prepararImportacao(obj)                    // { ok, novo, resumo: { itens, projetos, janelas: { apaga, mantem, novos }, descartados } } ou { ok: false, erro }; não troca nada
 App.aplicarImportacao(pronto)                  // troca o estado; { ok, copia } (copia = false: a cópia de segurança não coube)

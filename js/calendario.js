@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, iso, hoje, icone, T, movel } = App.u;
+  const { esc, iso, hoje, icone, T, movel, maiuscula } = App.u;
   Object.assign(App.I18N.en, {
     'Ver mais {n}': '{n} more', 'feita': 'done', 'Nada marcado neste mês.': 'Nothing planned this month.',
     'Dia {n} de {total}': 'Day {n} of {total}', 'Início {hora}': 'Starts {hora}', 'Fim {hora}': 'Ends {hora}'
@@ -15,7 +15,6 @@
 
   const primeiroDoMes = d => new Date(d.getFullYear(), d.getMonth(), 1);
   const comecoSemana = () => (App.idioma() === 'pt' ? 1 : 0);
-  const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
   const chevron = dir => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'M12 5l-5 5 5 5' : 'M8 5l5 5-5 5'}"/></svg>`;
 
   let porDia = new Map();
@@ -36,7 +35,7 @@
     return [App.t('Dia {n} de {total}', t), t.n === 1 && it.hora && App.t('Início {hora}', { hora: App.u.fmtHora(it.hora) }),
       t.n === t.total && it.horaFim && App.t('Fim {hora}', { hora: App.u.fmtHora(it.horaFim) })].filter(Boolean).join(' · ');
   }
-  App.calendario = { doDia: dia => agruparPorDia(dia, dia).get(dia) || [], quandoNoDia, contagem, corDe, fundoDe, seta: chevron, diaVisto: null };
+  App.calendario = { doDia: dia => agruparPorDia(dia, dia).get(dia) || [], quandoNoDia, corDe, fundoDe, seta: chevron, diaVisto: null };
   const corCategoria = it => (it.categoria && App.u.tem(App.estado.categorias, it.categoria) ? App.estado.categorias[it.categoria].cor : null);
   function corDe(it) { return App.u.cv(corCategoria(it)); }
   function fundoDe(it) { return App.u.pastel(corCategoria(it)); }
@@ -135,20 +134,7 @@
     if (c) c.focus();
   }
 
-  function ligarDeslize(raiz) {
-    let ini = null;
-    raiz.addEventListener('touchstart', ev => {
-      ini = ev.touches.length === 1 && ev.target.closest('.cal-grade') ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null;
-    }, { passive: true });
-    raiz.addEventListener('touchend', ev => {
-      if (!ini || !movel()) { ini = null; return; }
-      const t = ev.changedTouches[0], dx = t.clientX - ini.x, dy = t.clientY - ini.y;
-      ini = null;
-      if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      irParaMes(new Date(mes.getFullYear(), mes.getMonth() + (dx < 0 ? 1 : -1), 1));
-    }, { passive: true });
-    raiz.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
-  }
+  const ligarDeslize = raiz => App.u.deslize(raiz, ev => ev.target.closest('.cal-grade'), s => irParaMes(new Date(mes.getFullYear(), mes.getMonth() + s, 1)));
 
   function clicar(ev) {
     const bt = ev.target.closest('[data-cal]');

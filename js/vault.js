@@ -20,7 +20,6 @@
     'Marque a caixa para confirmar que entendeu.': 'Tick the box to confirm you understand.',
     'Aguarde a primeira sincronização: este Vault pode já existir em outro aparelho.': 'Wait for the first sync: this Vault may already exist on another device.',
     'Não foi possível concluir. Nada foi alterado.': 'Could not finish. Nothing was changed.',
-    'Vault travado': 'Vault locked',
     'Senha': 'Passphrase',
     'Destravar': 'Unlock',
     'Abrindo…': 'Opening…',

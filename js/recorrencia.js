@@ -57,7 +57,8 @@
     const lista = ocorrencias(item, iso(new Date(d.getFullYear() - 1, d.getMonth(), 1)), ate);
     return lista.length ? lista[lista.length - 1] : item.data;
   }
-  const andar = (data, n) => { const d = parse(data); return iso(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+  const andar = App.u.somarDias;
+  const SO_REGISTRO = ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm', 'lembreteAdiadoAte'];
   const { noites } = App.u;
   const diasAMais = item => (App.u.ehCompromisso(item) && item.dataFim ? noites(item.data, item.dataFim) - (item.horaFim === '00:00' ? 1 : 0) : 0);
   const recuar = (item, de, n) => (de <= item.data ? de : n >= noites(item.data, de) ? item.data : andar(de, -n));
@@ -82,15 +83,14 @@
     const fim = App.u.fmtData(andar(inicio, noites(item.data, item.dataFim)));
     return [[[dia, item.hora], [fim, item.horaFim]].map(([d, h]) => (h ? `${d}, ${App.u.fmtHora(h)}` : d)).join(' – ')];
   }
-  App.recorrencia = { ocorrencias, ultima: ultimaOcorrencia, dias, trecho, daVez, quando: quandoCai, longo: item => diasAMais(item) > 0, fim: (item, inicio) => andar(inicio, diasAMais(item)) };
+  App.recorrencia = { ocorrencias, dias, trecho, daVez, quando: quandoCai, longo: item => diasAMais(item) > 0, fim: (item, inicio) => andar(inicio, diasAMais(item)) };
 
   function prazoDaProxima(item, dataNova) {
     if (!item.prazo) return null;
     if (!dataNova) return null;
     if (!item.data) return item.prazo;
     const folga = Math.round((parse(item.prazo) - parse(item.data)) / 864e5);
-    const base = parse(dataNova);
-    const r = iso(new Date(base.getFullYear(), base.getMonth(), base.getDate() + folga));
+    const r = andar(dataNova, folga);
     return dataValida(r) ? r : null;
   }
 
@@ -108,7 +108,7 @@
         return;
       }
       const dados = JSON.parse(JSON.stringify(item));
-      for (const k of ['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'gcalId']) delete dados[k];
+      for (const k of [...SO_REGISTRO, 'gcalId']) delete dados[k];
       Object.assign(dados, {
         data: dataNova,
         prazo: prazoDaProxima(item, dataNova),
@@ -127,7 +127,7 @@
     }
   }
 
-  const IGNORA_USO = new Set(['id', 'ordem', 'ordemLista', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'recorrenciaProx', 'recorrenciaOrig', 'lembreteDisparadoEm', 'lembreteAdiadoAte',
+  const IGNORA_USO = new Set([...SO_REGISTRO,
     'data', 'prazo', 'recorrenciaDia', 'feito', 'coluna', 'valorPago', 'pago', 'subtarefas', 'recorrencia']);
   function emUso(prox, item) {
     if (prox.feito || prox.pago || prox.valorPago != null) return true;

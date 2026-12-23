@@ -32,7 +32,6 @@
     App.salvar();
   }
   function padrao() {
-    for (const k of ['opcoesModo', 'opcoesOrdem', 'opcoesFixas']) delete App.estado.prefs[k];
     App.estado.prefs.opcoesModo = 'mais';
     App.estado.prefs.opcoesOrdem = ORDEM.join(',');
     App.estado.prefs.opcoesFixas = FIXAS.join(',');

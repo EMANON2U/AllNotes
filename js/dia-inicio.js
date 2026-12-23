@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, hoje, iso, parse, pl, T, pesoPrioridade: peso } = App.u;
+  const { esc, hoje, iso, parse, pl, T, pesoPrioridade: peso, maiuscula: cap } = App.u;
 
   const EN = {
     'Seu dia': 'Your day',
@@ -18,7 +18,6 @@
   const INI_H = 8, FIM_H = 19;
   const sv = p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const VISTO = sv('<path d="M5.5 10.5l3 3L14.5 7"/>');
-  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const fmt = (dia, opc) => parse(dia).toLocaleDateString(App.u.locale, opc);
   const nomeDia = dia => cap(fmt(dia, { weekday: 'long' }).replace(/-feira$/, ''));
   const diaLongo = dia => `${dia === hoje() ? App.t('Hoje') : nomeDia(dia)}, ${fmt(dia, { day: 'numeric', month: 'long' })}`;
@@ -132,7 +131,7 @@
     s.agenda.innerHTML = linhaHtml(d);
     s.fila.innerHTML = filaHtml(d);
     s.fila.hidden = !d.semHora.length;
-    s.total.textContent = App.gastoRapido.lerValor ? 'R$ ' + gastoDoDia(sel).toLocaleString(App.u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    s.total.textContent = App.gastoRapido.reais(gastoDoDia(sel));
     s.nota.hidden = sel === d.h;
     const anim = anima && !App.u.reduzMovimento();
     for (const el of [s.foco, s.agenda, s.fila]) {

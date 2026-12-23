@@ -30,7 +30,6 @@
     lixeira: svg('<path d="M4 6h12M8 6V4.2c0-.4.3-.7.7-.7h2.6c.4 0 .7.3.7.7V6M5.5 6l.7 9.5c0 .8.7 1.5 1.5 1.5h4.6c.8 0 1.5-.7 1.5-1.5L14.5 6M8.5 9v5M11.5 9v5"/>'),
     ajustes: svg('<path d="M4 6h7M15 6h1M4 14h1M9 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/>'),
     gastos: svg('<path d="M10 2.5v15"/><path d="M13.6 6.2c-.5-1.3-1.9-2.1-3.6-2.1-2.1 0-3.6 1.1-3.6 2.7 0 3.8 7.4 1.9 7.4 5.9 0 1.7-1.6 2.9-3.8 2.9-1.9 0-3.3-.9-3.8-2.3"/>'),
-    enviar: svg('<path d="M10 16V4.5M5 9.5l5-5 5 5"/>', 2),
     plus: svg('<path d="M10 4.5v11M4.5 10h11"/>', 2.2),
     mais: svg('<path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/>', 3),
     x: svg('<path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/>', 2),
@@ -40,7 +39,6 @@
     copy: svg('<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 4.5V4a1.5 1.5 0 0 0-1.5-1.5h-7A1.5 1.5 0 0 0 3 4v7.5A1.5 1.5 0 0 0 4.5 13H5"/>'),
     ext: svg('<path d="M11 3.5h5.5V9M16.5 3.5 9 11"/><path d="M14 12v3a1.5 1.5 0 0 1-1.5 1.5h-7.5A1.5 1.5 0 0 1 3.5 15V7.5A1.5 1.5 0 0 1 5 6h3"/>'),
     cal: svg('<rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 2.5v3.5M13 2.5v3.5"/>'),
-    clock: svg('<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.6 1.8"/>'),
     lista: LISTA_SVG,
     kanban: svg('<rect x="3" y="3.5" width="4.2" height="13" rx="1.3"/><rect x="8" y="3.5" width="4.2" height="8" rx="1.3"/><rect x="13" y="3.5" width="4" height="10.5" rx="1.3"/>'),
     grade: svg('<rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.6"/>'),
@@ -193,6 +191,33 @@
       return new Intl.DateTimeFormat(u.locale, o).format(d);
     },
     tem: (obj, k) => typeof k === 'string' && Object.hasOwn(obj, k),
+    CHECK: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3 6-6.5"/></svg>',
+    BANDEIRA: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V3.5M5 4h9l-2 3.2 2 3.3H5"/></svg>',
+    seloPrioridade: () => `<span class="prio">${u.BANDEIRA}${u.T('Alta')}<span class="visually-hidden"> ${u.T('Prioridade alta')}</span></span>`,
+    classeQuando(i) {
+      const d = i.data ? u.dias(i.data) : 1;
+      return i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : '';
+    },
+    textoItem: i => [i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)],
+    somarDias(data, n) { const d = u.parse(data); d.setDate(d.getDate() + n); return u.iso(d); },
+    maiuscula: s => s.charAt(0).toUpperCase() + s.slice(1),
+    opcoes: (lista, sel) => lista.map(([v, t]) => `<option value="${u.esc(v)}"${v === sel ? ' selected' : ''}>${u.esc(t)}</option>`).join(''),
+    anunciar(a, texto) {
+      if (!a) return;
+      a.textContent = '';
+      setTimeout(() => { a.textContent = texto; }, 30);
+    },
+    deslize(raiz, aceita, ir) {
+      let ini = null;
+      raiz.addEventListener('touchstart', ev => { ini = ev.touches.length === 1 && aceita(ev) ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null; }, { passive: true });
+      raiz.addEventListener('touchend', ev => {
+        if (!ini || !u.movel()) { ini = null; return; }
+        const t = ev.changedTouches[0], dx = t.clientX - ini.x, dy = t.clientY - ini.y;
+        ini = null;
+        if (Math.abs(dx) >= 50 && Math.abs(dx) >= Math.abs(dy) * 1.5) ir(dx < 0 ? 1 : -1);
+      }, { passive: true });
+      raiz.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
+    },
     chaveFoco: raiz => { const a = document.activeElement; return a && raiz.contains(a) ? a.dataset.foco : null; },
     focarChave: (raiz, chave, opc) => { const a = chave ? raiz.querySelector(`[data-foco="${CSS.escape(chave)}"]`) : null; if (a) a.focus(opc); return a; },
     travasLimpas: v => travasLimpas(v),
@@ -1171,13 +1196,6 @@
       App.itens.atualizar(id, patch);
       return true;
     },
-    mover(id, colunaId, ordem) {
-      const it = achar(App.estado.itens, id);
-      if (!it || !u.ehTarefa(it)) return null;
-      const patch = { coluna: colunaId };
-      patch.ordem = ordem != null ? ordem : proximaOrdem(App.estado.itens, x => x.janelaId === it.janelaId && x.coluna === colunaId && x !== it);
-      return App.itens.atualizar(id, patch);
-    },
     excluir(id, opc = {}) {
       const it = achar(App.estado.itens, id);
       if (!it || it.excluidoEm) return;
@@ -1308,10 +1326,6 @@
       if (!p) return;
       p.excluidoEm = null;
       toque(p);
-      App.salvar();
-    },
-    apagar(id) {
-      App.estado.projetos = App.estado.projetos.filter(x => x.id !== id);
       App.salvar();
     },
     andamento() {
@@ -1477,7 +1491,7 @@
       const padrao = nomesPadrao();
       const sai = daTarefa().filter(([n]) => !padrao.has(n));
       const semCasa = App.ativos(App.estado.itens).filter(i => i.categoria && !padrao.has(i.categoria));
-      return { categorias: sai.length, tarefas: semCasa.filter(u.ehTarefa).length, gastos: 0, compromissos: semCasa.filter(u.ehCompromisso).length };
+      return { categorias: sai.length, tarefas: semCasa.filter(u.ehTarefa).length, compromissos: semCasa.filter(u.ehCompromisso).length };
     },
     redefinirPadrao() {
       const foto = fotoCategorias(), velhas = App.estado.categorias;

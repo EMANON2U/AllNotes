@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, dias, hoje, iso, faixa, cv, norm, pl, T, reduzMovimento, alfa, pesoPrioridade: peso } = App.u;
+  const { esc, icone, dias, hoje, faixa, cv, norm, pl, T, reduzMovimento, alfa, pesoPrioridade: peso, CHECK } = App.u;
 
   Object.assign(App.I18N.en, {
     'Crie a primeira tarefa para ver o seu dia aqui.': 'Create your first task to see your day here.',
@@ -10,8 +10,6 @@
 
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
   const ALCA = icone('alca');
-  const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3 6-6.5"/></svg>';
-  const BANDEIRA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V3.5M5 4h9l-2 3.2 2 3.3H5"/></svg>';
   const TEMPO_FEITO = 520;
   const FILTROS = [
     { id: 'todas', nome: 'Todas', f: () => true },
@@ -25,7 +23,6 @@
     const nome = esc(App.u.nomeJanela(j));
     return `<nav class="migalhas" aria-label="${T('Você está em')}">${pai ? `<a href="${esc(pai)}">${nome}</a>` : `<span>${nome}</span>`}<span class="sep" aria-hidden="true">/</span><span aria-current="page">${T(nomeVisao)}</span></nav>`;
   };
-  const lembrar = v => App.lembrarVisao(v);
 
   const estados = Object.create(null);
   let atual = null;
@@ -103,12 +100,11 @@
     let quando = '';
     const rotulo = App.u.rotuloQuando(i, i.data && !i.feito ? i.lembrete : null);
     if (rotulo) {
-      const d = i.data ? dias(i.data) : 1;
-      quando = `<span class="quando ${i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${esc(rotulo)}</span>`;
+      quando = `<span class="quando ${App.u.classeQuando(i)}">${esc(rotulo)}</span>`;
     }
     const prazo = App.u.etiquetaPrazo(i);
     const cat = i.categoria && App.u.tem(e.categorias, i.categoria) ? e.categorias[i.categoria] : null;
-    const prio = i.prioridade === 'alta' && !i.feito ? `<span class="prio">${BANDEIRA}${T('Alta')}<span class="visually-hidden"> ${T('Prioridade alta')}</span></span>` : '';
+    const prio = i.prioridade === 'alta' && !i.feito ? App.u.seloPrioridade() : '';
     const catHtml = i.categoria ? `<span class="cat"><i aria-hidden="true"></i><span class="cat-nome">${esc(i.categoria)}</span></span>` : '';
     const metaDe = () => {
       const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
@@ -177,7 +173,7 @@
     const todos = App.itens.tarefas().filter(i => i.janelaId === j.id && (i.noLista || i.noKanban && !App.kanbanAtivo(j)));
     const q = norm(App.busca);
     const noContexto = todos
-      .filter(i => !q || norm([i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)].join(' ')).includes(q))
+      .filter(i => !q || norm(App.u.textoItem(i).join(' ')).includes(q))
       .filter(i => !st.cat || (i.categoria === st.cat && (!st.sub || i.subcategoria === st.sub)));
     const filtro = FILTROS.find(f => f.id === st.filtro);
     const lista = noContexto.filter(filtro.f).sort(ordenar);
@@ -251,7 +247,7 @@
       </div>
       <div class="duas-colunas">
         <div class="principal">${App.compromissosAchados.html(achados)}${corpo}</div>
-        ${painelListas(q ? todos.filter(i => norm([i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)].join(' ')).includes(q)) : todos, st)}
+        ${painelListas(q ? todos.filter(i => norm(App.u.textoItem(i).join(' ')).includes(q)) : todos, st)}
       </div>`;
     App.u.focarChave(raiz, foco);
     if (st.focarMenu) { st.focarMenu = false; const o = raiz.querySelector('[role=menuitemradio][aria-checked=true]'); if (o) o.focus(); }
@@ -294,12 +290,7 @@
     desenhar();
   }
 
-  function anunciar(texto) {
-    const a = atual && atual.aviso;
-    if (!a) return;
-    a.textContent = '';
-    setTimeout(() => { a.textContent = texto; }, 30);
-  }
+  const anunciar = texto => App.u.anunciar(atual && atual.aviso, texto);
 
   function moverTeclado(alca, tecla) {
     const li = alca.closest('.tarefa');
@@ -391,21 +382,16 @@
     const { janelaId } = atual;
     const j = App.janela(janelaId), st = ui(janelaId);
     const vis = ev.target.closest('[data-visao]');
-    if (vis) return lembrar(vis.dataset.visao);
+    if (vis) return App.lembrarVisao(vis.dataset.visao);
     const el = ev.target.closest('[data-acao]');
     if (!el) return;
     const acao = el.dataset.acao;
     const li = el.closest('.tarefa');
     const item = li && App.estado.itens.find(x => x.id === li.dataset.id);
     if (acao === 'filtro') { st.filtro = el.dataset.f; return desenhar(); }
-    if (acao === 'limpar-busca') {
+    if (acao === 'limpar-busca' || acao === 'limpar') {
+      if (acao === 'limpar') { st.filtro = 'todas'; st.cat = st.sub = null; }
       App.busca = '';
-      const campo = document.getElementById('busca');
-      if (campo) campo.value = '';
-      return desenhar();
-    }
-    if (acao === 'limpar') {
-      st.filtro = 'todas'; st.cat = st.sub = null; App.busca = '';
       const campo = document.getElementById('busca');
       if (campo) campo.value = '';
       return desenhar();
@@ -463,7 +449,7 @@
       return;
     }
     if (acao === 'editar') return App.abrirItem(item);
-    if (acao === 'amanha') { const d = new Date(); d.setDate(d.getDate() + 1); return App.itens.atualizar(item.id, { data: iso(d) }); }
+    if (acao === 'amanha') return App.itens.atualizar(item.id, { data: App.u.somarDias(hoje(), 1) });
     if (acao === 'kanban') return App.itens.definirLugar(item.id, 'kanban', !item.noKanban);
     if (acao === 'excluir') return App.itens.excluir(item.id);
   }

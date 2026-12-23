@@ -2,7 +2,6 @@
   'use strict';
   const MAX_BYTES = 5 * 1024 * 1024, MAX_TAREFAS = 5000, MAX_TITULO = 300, MAX_NOTAS = 50000, MAX_CATEGORIA = 60;
   const PROIBIDAS = new Set([...Object.getOwnPropertyNames(Object.prototype), 'prototype'].map(k => k.toLowerCase()));
-  const NOME_FORMATO = { csv: 'CSV', tsv: 'TSV', todoist: 'Todoist (CSV)', ticktick: 'TickTick (CSV)', trello: 'Trello (JSON)', google: 'Google Tasks (JSON)', texto: 'Texto simples' };
 
   const norm = s => App.u.norm(s).replace(/[_\-\s]+/g, ' ').trim();
   const str = v => typeof v === 'string' ? v : '';
@@ -207,5 +206,5 @@
     return { formato, tarefas: r.tarefas, ignoradas: r.ignoradas, cortadas: r.cortadas };
   }
 
-  App.importador = { ler, base: { norm, str, limpaTitulo, limpaNotas, limpaCategoria, lerData, csv, coluna, ALIAS, NOME_FORMATO, PRIO_TODOIST, prioDe, feitoDe, MAX_BYTES } };
+  App.importador = { ler, base: { norm, str, limpaTitulo, limpaCategoria, lerData, csv, coluna, PRIO_TODOIST, prioDe, feitoDe, MAX_BYTES } };
 })();

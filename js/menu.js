@@ -5,7 +5,7 @@
   Object.assign(App.I18N.en, {
     'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Reabrir': 'Reopen',
     'Nova tarefa nesta coluna': 'New task in this column', 'Novo compromisso neste dia': 'New appointment on this day',
-    'Opções da coluna': 'Column options', 'Concluir personalização': 'Finish customizing', 'Remover widget': 'Remove widget',
+    'Opções da coluna': 'Column options', 
     'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
   });
 

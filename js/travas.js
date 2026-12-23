@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, T } = App.u;
+  const { icone, T } = App.u;
 
   Object.assign(App.I18N.en, {
     'Travas': 'Locks',
@@ -9,8 +9,6 @@
     'Mantém colunas no lugar.': 'Keeps columns in place.',
     'Mantém cards e tarefas no lugar.': 'Keeps cards and tasks in place.',
     'Nesta janela: {nome}': 'In this window: {nome}',
-    'Destrave o layout no cadeado para personalizar': 'Unlock the layout with the padlock to customize',
-    'Travas por área': 'Locks per area',
     'Cada janela tem as suas travas.': 'Each window has its own locks.',
     'Layout': 'Layout',
     'Cards': 'Cards'

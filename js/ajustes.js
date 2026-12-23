@@ -42,16 +42,15 @@
     'Excluir a categoria “{nome}”?': 'Delete the category “{nome}”?',
     'Nenhuma tarefa usa esta categoria.': 'No task uses this category.',
     '{n} tarefa ficará Sem categoria.': '{n} task will become Uncategorized.', '{n} tarefas ficarão Sem categoria.': '{n} tasks will become Uncategorized.',
-    'Categoria excluída': 'Category deleted',
     'Redefinir categorias': 'Reset categories', 'Voltar às categorias padrão?': 'Go back to the default categories?',
     '{n} categoria será removida.': '{n} category will be removed.', '{n} categorias serão removidas.': '{n} categories will be removed.',
     'Categorias redefinidas': 'Categories reset',
-    'Ícone da biblioteca': 'Library icon', 'Emoji': 'Emoji', 'Imagem PNG ou JPEG': 'PNG or JPEG image', 'Sem ícone próprio': 'No custom icon',
+    'Ícone da biblioteca': 'Library icon', 'Emoji': 'Emoji', 'Imagem PNG ou JPEG': 'PNG or JPEG image', 
     'Emoji inválido.': 'Invalid emoji.', 'Só imagens PNG ou JPEG.': 'Only PNG or JPEG images.', 'A imagem é grande demais.': 'The image is too large.',
     'Não foi possível ler a imagem.': 'Could not read the image.',
     'Lista': 'List',
     'Carro': 'Car', 'Pessoas': 'People', 'Saúde': 'Health', 'Chip': 'Chip', 'Etiqueta': 'Tag', 'Sino': 'Bell', 'Marcador': 'Marker', 'Sol': 'Sun', 'Dinheiro': 'Money',
-    'Travas do workspace': 'Workspace locks', 'Atalhos de teclado': 'Keyboard shortcuts',
+    'Atalhos de teclado': 'Keyboard shortcuts',
     'Os atalhos não funcionam enquanto você digita num campo.': 'Shortcuts do not work while you are typing in a field.',
     'Abre em outra aba.': 'Opens in another tab.',
     'Habilitar Kanban': 'Enable Kanban',
@@ -219,7 +218,6 @@
     });
   }
 
-  const gastosSemCategoria = n => (n ? ' ' + T(n === 1 ? '{n} gasto ficará Sem categoria.' : '{n} gastos ficarão Sem categoria.', { n }) : '');
   const compromissosSemCategoria = n => (n ? ' ' + T(n === 1 ? '{n} compromisso ficará Sem categoria.' : '{n} compromissos ficarão Sem categoria.', { n }) : '');
   function blocoCategorias() {
     const nomes = App.categorias.nomes(), cats = App.estado.categorias;
@@ -234,8 +232,8 @@
         ${c.icone ? `<span class="aj-cat-ic" aria-hidden="true">${App.u.iconeHtml(c.icone)}</span>` : ''}
         <span class="aj-cat-nome"><i class="aj-ponto" aria-hidden="true"></i><span>${q}</span></span><span class="aj-cat-n">${n}</span>
         <span class="aj-cat-acoes">
-          <button type="button" class="botao-icone" data-cat-acao="sobe" data-cat="${q}" aria-label="${T('Subir')}: ${q}" title="${T('Subir')}"${i === 0 ? ' disabled' : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 5-5 5 5"/></svg></button>
-          <button type="button" class="botao-icone" data-cat-acao="desce" data-cat="${q}" aria-label="${T('Descer')}: ${q}" title="${T('Descer')}"${i === nomes.length - 1 ? ' disabled' : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg></button>
+          <button type="button" class="botao-icone" data-cat-acao="sobe" data-cat="${q}" aria-label="${T('Subir')}: ${q}" title="${T('Subir')}"${i === 0 ? ' disabled' : ''}>${SETA('m5 12.5 5-5 5 5')}</button>
+          <button type="button" class="botao-icone" data-cat-acao="desce" data-cat="${q}" aria-label="${T('Descer')}: ${q}" title="${T('Descer')}"${i === nomes.length - 1 ? ' disabled' : ''}>${SETA('m5 7.5 5 5 5-5')}</button>
           <button type="button" class="botao-icone" data-cat-acao="editar" data-cat="${q}" aria-label="${T('Editar')}: ${q}" title="${T('Editar')}">${icone('ajustes')}</button>
           <button type="button" class="botao-icone perigo" data-cat-acao="excluir" data-cat="${q}" aria-label="${T('Excluir')}: ${q}" title="${T('Excluir')}">${icone('lixeira')}</button>
         </span></div>${confirma}</li>`;
@@ -247,6 +245,7 @@
         <button type="button" class="botao" data-cat-acao="padrao">${T('Redefinir categorias')}</button></div>
       ${confirmandoPadrao ? blocoRedefinir() : ''}</section>`;
   }
+  const avisoFalha = err => `<p class="aviso" role="alert">${esc(App.t('Esta seção falhou: {msg}', { msg: String((err && err.message) || err) }))}</p>`;
   let confirmandoGasto = null;
   const SETA = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   function blocoCategoriasGasto() {
@@ -276,7 +275,7 @@
     const r = App.categorias.resumoPadrao();
     return `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Redefinir categorias')}">
       <p><strong>${T('Voltar às categorias padrão?')}</strong></p>
-      <p>${T(r.categorias === 1 ? '{n} categoria será removida.' : '{n} categorias serão removidas.', { n: r.categorias })} ${T(r.tarefas === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n: r.tarefas })}${compromissosSemCategoria(r.compromissos)}${gastosSemCategoria(r.gastos)}</p>
+      <p>${T(r.categorias === 1 ? '{n} categoria será removida.' : '{n} categorias serão removidas.', { n: r.categorias })} ${T(r.tarefas === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n: r.tarefas })}${compromissosSemCategoria(r.compromissos)}</p>
       <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="padrao-sim">${T('Redefinir categorias')}</button>
         <button type="button" class="botao" data-cat-acao="padrao-nao">${T('Cancelar')}</button></div></div>`;
   }
@@ -349,7 +348,7 @@
       let html;
       try { html = typeof montar === 'function' ? montar() : montar; } catch (err) {
         console.error(err);
-        html = `<p class="aviso" role="alert">${esc(App.t('Esta seção falhou: {msg}', { msg: String((err && err.message) || err) }))}</p>`;
+        html = avisoFalha(err);
       }
       return `<div class="aj-painel" data-painel="${id}"${id === secao ? '' : ' hidden'}>${html}</div>`;
     };
@@ -409,7 +408,7 @@
       </div>`;
     const falhou = (alvo, err) => {
       console.error(err);
-      alvo.innerHTML = `<p class="aviso" role="alert">${esc(App.t('Esta seção falhou: {msg}', { msg: String((err && err.message) || err) }))}</p>`;
+      alvo.innerHTML = avisoFalha(err);
     };
     const conta = el.querySelector('[data-aj-conta]');
     if (conta) { try { App.conta.montarAjustes(conta); } catch (err) { falhou(conta, err); } }
@@ -444,6 +443,8 @@
         const nav = raiz.querySelector(`[data-aj-sec="${secao}"]`);
         if (nav && document.activeElement === document.body) nav.focus();
       };
+
+      const comDesfazer = foto => ({ acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
 
       raiz.addEventListener('click', ev => {
         const nav = ev.target.closest('[data-aj-sec]');
@@ -484,7 +485,7 @@
             const b = raiz.querySelector('[data-gcat-acao="padrao"]');
             if (b) b.focus();
             if (!n) App.toast(App.t('Todas as categorias padrão já estão aqui'));
-            else App.toast(App.t('Categorias padrão restauradas'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
+            else App.toast(App.t('Categorias padrão restauradas'), comDesfazer(foto));
           }
           else if (a === 'nova') abrirCategoria(null, 'gasto');
           else if (a === 'editar') abrirCategoria(nome, 'gasto');
@@ -499,7 +500,7 @@
             const foto = App.categorias.foto();
             App.categoriasGasto.remover(nome);
             redesenhar();
-            App.toast(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
+            App.toast(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), comDesfazer(foto));
           }
           return;
         }
@@ -512,7 +513,7 @@
             confirmandoPadrao = false;
             const foto = App.categorias.redefinirPadrao();
             redesenhar();
-            App.toast(App.t('Categorias redefinidas'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
+            App.toast(App.t('Categorias redefinidas'), comDesfazer(foto));
           }
           else if (a === 'nova') abrirCategoria(null);
           else if (a === 'editar') abrirCategoria(nome);
@@ -525,10 +526,10 @@
           else if (a === 'excluir-nao') { confirmandoCat = null; redesenhar(); focarCat('excluir', nome); }
           else if (a === 'excluir-sim') {
             confirmandoCat = null;
-            const foto = { categorias: JSON.parse(JSON.stringify(App.estado.categorias)), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]) };
+            const foto = App.categorias.foto();
             App.categorias.remover(nome);
             redesenhar();
-            App.toast(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
+            App.toast(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), comDesfazer(foto));
           }
           return;
         }

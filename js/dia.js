@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, iso, hoje, parse, icone, T, movel, pad } = App.u;
+  const { esc, iso, hoje, parse, T, movel, pad, maiuscula } = App.u;
   Object.assign(App.I18N.en, {
     'Dia anterior': 'Previous day', 'Próximo dia': 'Next day', 'Linha do tempo': 'Timeline', 'Sem hora': 'No time', 'Agora, {hora}': 'Now, {hora}',
     'Continua de ontem': 'Continues from yesterday', 'até {hora}': 'until {hora}', '{faixa} do dia seguinte': '{faixa} the next day',
@@ -15,7 +15,6 @@
   const { ehCompromisso, viraNoite } = App.u;
   const minutos = h => { const [a, b] = h.split(':').map(Number); return a * 60 + b; };
   const horaDe = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
-  const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
   const rota = dia => '#/calendario/' + dia;
   const minimoVisual = () => (movel() ? 40 : 30);
   const maxColunas = () => (movel() ? 3 : 5);
@@ -199,17 +198,7 @@
     App.abrirItem(null, { janelaId: 'tarefas', data: atual.dia, hora: horaDe(Math.max(0, Math.min(DIA_MIN - PASSO_MIN, m))) });
   }
 
-  function ligarDeslize(raiz) {
-    let ini = null;
-    raiz.addEventListener('touchstart', ev => { ini = ev.touches.length === 1 ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null; }, { passive: true });
-    raiz.addEventListener('touchend', ev => {
-      if (!ini || !movel()) { ini = null; return; }
-      const t = ev.changedTouches[0], dx = t.clientX - ini.x, dy = t.clientY - ini.y;
-      ini = null;
-      if (Math.abs(dx) >= 50 && Math.abs(dx) >= Math.abs(dy) * 1.5) navegar(dx < 0 ? 1 : -1);
-    }, { passive: true });
-    raiz.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
-  }
+  const ligarDeslize = raiz => App.u.deslize(raiz, () => true, s => navegar(s));
 
   App.registrarVisao('dia', {
     titulo: 'Calendário',

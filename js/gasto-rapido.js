@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, norm, T, tem, movel } = App.u;
+  const { norm, T, tem, movel } = App.u;
 
   Object.assign(App.I18N.en, {
     'Gasto': 'Expense', 'Gasto rápido': 'Quick expense', 'Anotar': 'Add', '25 mercado': '25 groceries', 'Lançar gasto': 'Add expense',
@@ -33,7 +33,7 @@
     'compra compras conta contas pagamento parcela parcelas gasto gastos vez vezes kg quilo quilos litro litros the of for my and').split(' '));
 
   const isoDe = d => App.u.iso(d);
-  const somarDias = (hoje, n) => { const d = App.u.parse(hoje); d.setDate(d.getDate() + n); return isoDe(d); };
+  const somarDias = (data, n) => App.u.somarDias(data, n);
   const dataReal = (a, m, d) => { const x = new Date(a, m - 1, d); return x.getFullYear() === a && x.getMonth() === m - 1 && x.getDate() === d ? isoDe(x) : null; };
 
   function centavosDe(txt) {
@@ -188,8 +188,7 @@
   const rascunho = { texto: '', categoria: null };
   let campo = null, timer = 0, assinatura = '';
 
-  const opcoes = sel => [['', App.t('Sem categoria')], ...App.categoriasGasto.nomes().map(n => [n, n])]
-    .map(([v, n]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  const opcoes = sel => App.u.opcoes([['', App.t('Sem categoria')], ...App.categoriasGasto.nomes().map(n => [n, n])], sel);
   const assinar = () => JSON.stringify([App.idioma(), ...App.categoriasGasto.nomes()]);
   const quando = data => { const r = App.u.rotuloData(data); return Math.abs(App.u.dias(data)) <= 1 ? r.toLowerCase() : r; };
   function ler() {

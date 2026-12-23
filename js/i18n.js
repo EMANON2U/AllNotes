@@ -28,7 +28,7 @@ Object.assign(App.I18N.en, {
   'etapas': 'steps',
   'pendente': 'pending', 'pendentes': 'pending',
   'concluída': 'completed', 'concluídas': 'completed',
-  'subtarefa': 'subtask', 'subtarefas': 'subtasks',
+  'subtarefas': 'subtasks',
   'atrasada': 'overdue', 'atrasadas': 'overdue',
 
   'Hoje': 'Today',
@@ -45,9 +45,6 @@ Object.assign(App.I18N.en, {
   'Repete anualmente': 'Repeats yearly',
   'Repete a cada {n} anos': 'Repeats every {n} years',
 
-  'Item excluído': 'Item deleted',
-  'Tarefa excluída': 'Task deleted',
-  'Projeto excluído': 'Project deleted',
   'Janela excluída': 'Window deleted',
   'Arquivo inválido.': 'Invalid file.',
   'Copiado': 'Copied',
@@ -80,10 +77,8 @@ Object.assign(App.I18N.en, {
   'Seus dados ficam neste navegador e sincronizam com a sua conta. Restaurar um backup substitui tudo, em todos os seus aparelhos.': 'Your data stays in this browser and syncs with your account. Restoring a backup replaces everything, on all your devices.',
 
   'Conta': 'Account',
-  'Entrar': 'Sign in',
   'E-mail': 'Email',
   'voce@exemplo.com': 'you@example.com',
-  'Enviamos um link de acesso para o seu e-mail. Sem senha.': 'We send a sign-in link to your email. No password.',
   'Enviar link de acesso': 'Send sign-in link',
   'Beta por convite': 'Invite-only beta', 'Fotos': 'Photos',
   'Seu dia inteiro num lugar só': 'Your whole day in one place', 'Revisar contrato': 'Review contract', 'Ligar para o encanador': 'Call the plumber', 'Pagar o condomínio': 'Pay the building fee', 'Gastos de {mes}': '{mes} expenses', 'Nota · Viagem': 'Note · Trip', 'Levar adaptador, reservar o hotel perto da praça e conferir o seguro.': 'Pack an adapter, book the hotel near the square and check the insurance.', 'Enviar orçamento': 'Send the quote', 'Mercado': 'Groceries', 'Dentista': 'Dentist', 'Nota: presente da Marina': "Note: Marina's gift", 'Pagar internet': 'Pay the internet bill', 'Reunião do projeto': 'Project meeting', 'Suas': 'Your', 'contas': 'bills', 'notas': 'notes', 'ideias': 'ideas', 'em ordem.': 'in order.',
@@ -91,7 +86,6 @@ Object.assign(App.I18N.en, {
   'Li e aceito os {termos} e a {privacidade}': 'I have read and accept the {termos} and the {privacidade}',
   'Termos de Uso': 'Terms of Use',
   'Política de Privacidade': 'Privacy Policy',
-  'Digite um e-mail válido.': 'Enter a valid email.',
   'Para continuar, aceite os Termos de Uso e a Política de Privacidade.': 'To continue, accept the Terms of Use and the Privacy Policy.',
   'Muitas tentativas. Aguarde alguns minutos e tente de novo.': 'Too many attempts. Wait a few minutes and try again.',
   'Sem conexão. Verifique a internet e tente de novo.': 'No connection. Check your internet and try again.',
@@ -157,9 +151,6 @@ Object.assign(App.I18N.en, {
   'Remover {nome}': 'Remove {nome}',
   'Título': 'Title',
   'Data': 'Date',
-  'Mais detalhes': 'More details',
-  'Menos detalhes': 'Fewer details',
-  'Campos extras': 'Extra fields',
   'Nenhuma': 'None',
   'Nenhum': 'None',
   'Nova categoria…': 'New category…',
@@ -226,9 +217,6 @@ Object.assign(App.I18N.en, {
   'busca': 'search',
   'Nada em {onde}': 'Nothing in {onde}',
   'Limpar filtros': 'Clear filters',
-  'Nenhuma tarefa': 'No tasks',
-  'Itens apagados aparecem aqui até você restaurá-los ou excluí-los.': 'Deleted items show up here until you restore or delete them.',
-  'Nada por aqui. Use o + para criar uma tarefa.': 'Nothing here. Use + to create a task.',
   'Filtros': 'Filters',
 
   '{n} em andamento': '{n} in progress',
@@ -246,13 +234,9 @@ Object.assign(App.I18N.en, {
   'Adicionar etapa': 'Add step',
 
   'Semana': 'Week',
-  'Bom dia': 'Good morning',
-  'Boa tarde': 'Good afternoon',
-  'Boa noite': 'Good evening',
   'Atrasada · {data}': 'Overdue · {data}',
   'Semana anterior': 'Previous week',
   'Próxima semana': 'Next week',
-  'Nada para este dia.': 'Nothing for this day.',
   'Personalizar': 'Customize',
 
   'A pagar': 'To pay',
@@ -262,12 +246,9 @@ Object.assign(App.I18N.en, {
   'Previsto': 'Expected',
   'Marcar como pago': 'Mark as paid',
   'Falta pagar': 'Left to pay',
-  'Por categoria': 'By category',
   'pago': 'paid',
   'Itens': 'Items',
   'Nada em {filtro}': 'Nothing in {filtro}',
-  '{n} item com valor': '{n} item with an amount',
-  '{n} itens com valor': '{n} items with an amount',
 
   'Tarefas e itens': 'Tasks and items',
   'Sem nome': 'Unnamed',
@@ -275,9 +256,7 @@ Object.assign(App.I18N.en, {
   'Some hoje': 'Disappears today',
   '{n} dia restante': '{n} day left',
   '{n} dias restantes': '{n} days left',
-  'Excluir para sempre?': 'Delete forever?',
   'Excluir para sempre': 'Delete forever',
-  'Excluir para sempre {n}?': 'Delete {n} forever?',
   '{n} item': '{n} item',
   '{n} itens': '{n} items',
   'Excluir tudo': 'Delete all',
@@ -361,7 +340,7 @@ Object.assign(App.I18N.en, {
 });
 
 Object.assign(App.I18N.en, {
-  'Abrir {dia}': 'Open {dia}', 'Calendário': 'Calendar', 'Mês anterior': 'Previous month', 'Próximo mês': 'Next month', 'Nenhuma tarefa neste dia.': 'No tasks on this day.',
+  'Abrir {dia}': 'Open {dia}', 'Calendário': 'Calendar', 'Mês anterior': 'Previous month', 'Próximo mês': 'Next month', 
   'tarefas': 'tasks', 'Nova tarefa': 'New task', 'Nova tarefa neste dia': 'New task on this day',
   'Google Calendar': 'Google Calendar', 'Conectar Google Calendar': 'Connect Google Calendar', 'Reconectar Google Calendar': 'Reconnect Google Calendar',
   'Reconectar': 'Reconnect', 'Desconectar': 'Disconnect', 'Google Calendar: {erro}': 'Google Calendar: {erro}', 'sem conexão': 'no connection',
@@ -377,10 +356,10 @@ Object.assign(App.I18N.en, {
 });
 
 Object.assign(App.I18N.en, {
-  'Fechar aviso': 'Close notice', 'Lendo arquivo…': 'Reading file…',
+  'Fechar aviso': 'Close notice', 
   'Criando o Vault…': 'Creating the Vault…', 'Conferindo a senha…': 'Checking the password…',
   'Nada marcado para este dia.': 'Nothing planned for this day.',
-  'Nenhuma tarefa neste mês.': 'No tasks this month.', 'Nada encontrado para “{termo}”.': 'Nothing found for “{termo}”.',
+  'Nada encontrado para “{termo}”.': 'Nothing found for “{termo}”.',
   'Confira a grafia ou busque em outra janela.': 'Check the spelling or search another window.', 'Limpar busca': 'Clear search',
   'resultado': 'result', 'resultados': 'results', 'Nenhuma tarefa ainda.': 'No tasks yet.',
   'Nenhum projeto ainda.': 'No projects yet.', 'Pular para o conteúdo': 'Skip to content',

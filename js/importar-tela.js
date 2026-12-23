@@ -20,7 +20,7 @@
     'Ou cole uma lista, com uma tarefa por linha': 'Or paste a list, one task per line', 'Ver lista colada': 'Review pasted list',
     'Lendo o arquivo…': 'Reading the file…', 'Lendo os arquivos…': 'Reading the files…', 'Importando…': 'Importing…', 'Parar': 'Stop',
     'Caixas de marcar viram tarefas': 'Checkboxes become tasks', 'Cada tarefa fica ligada à nota.': 'Each task stays linked to its note.',
-    'Arquivados no outro app': 'Archived in the other app', 'O que importar': 'What to import', 'Exemplos: {lista}': 'Examples: {lista}',
+    'Arquivados no outro app': 'Archived in the other app', 'O que importar': 'What to import', 
     'Fica de fora': 'Left out', 'Muda ao importar': 'Changes when imported',
     'imagem ou anexo': 'image or attachment', 'imagens e anexos': 'images and attachments',
     'item na lixeira do outro app': 'item in the other app’s trash', 'itens na lixeira do outro app': 'items in the other app’s trash',

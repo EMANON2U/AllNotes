@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, hoje, T } = App.u;
+  const { esc, icone, T } = App.u;
   Object.assign(App.I18N.en, { 'Planejar': 'Plan' });
 
   const rail = document.getElementById('rail');

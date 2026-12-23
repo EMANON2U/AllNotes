@@ -7,7 +7,6 @@
     'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.': 'The window and its deleted items will be deleted forever. This cannot be undone.',
     '{n} serão excluídos para sempre. Não dá para desfazer.': '{n} will be deleted forever. This cannot be undone.',
     'Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.': 'Deleted items stay here for {n} days, then disappear. You can restore them until then.',
-    'Tudo o que você excluir aparece aqui.': 'Anything you delete shows up here.',
     '{n} itens da Lixeira foram excluídos de vez': '{n} items were permanently deleted from the Trash',
     'Não foi possível restaurar a cópia': 'Could not restore the copy', 'Gasto restaurado': 'Expense restored',
     'Compromissos': 'Appointments', 'Compromisso restaurado': 'Appointment restored',
@@ -140,7 +139,7 @@
     const corpo = total
       ? grupos.map(g => `<section class="lx-grupo" aria-label="${esc(t(g.nome))}"><h2>${esc(t(g.nome))}<span class="c">${g.itens.length}</span></h2>
           <ul class="lx-lista">${g.itens.map(x => linha(g, x, st)).join('')}</ul></section>`).join('')
-      : `<div class="vazio">${App.u.icone('lixeira')}<p class="vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p class="vazio-txt">${esc(t('Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.', { n: PRAZO_DIAS }))}</p></div>`;
+      : `<div class="vazio">${icone('lixeira')}<p class="vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p class="vazio-txt">${esc(t('Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.', { n: PRAZO_DIAS }))}</p></div>`;
 
     const foco = App.u.chaveFoco(raiz);
     raiz.innerHTML = `

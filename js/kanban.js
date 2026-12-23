@@ -1,13 +1,10 @@
 (function () {
   'use strict';
-  const { esc, icone, cv, norm, dias, T, reduzMovimento, alfa } = App.u;
-  const lembrar = v => App.lembrarVisao(v);
+  const { esc, icone, cv, norm, T, reduzMovimento, alfa, CHECK } = App.u;
   const nomeCol = (j, c) => App.u.nomeColuna(j, c);
 
   const MAIS = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>';
   const ALCA = icone('alca');
-  const CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5.5 10.5l3 3 6-6.5"/></svg>';
-  const BANDEIRA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17V3.5M5 4h9l-2 3.2 2 3.3H5"/></svg>';
   const PALETA =['blue', 'purple', 'pink', 'orange', 'yellow', 'teal', 'indigo', 'red'];
   const MARGEM = 8;
 
@@ -35,7 +32,7 @@
   const colDe = (j, x) => j.colunas.some(c => c.id === x.coluna) ? x.coluna : j.colunas[0].id;
   const ordenados = (j, lista) => lista.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || alfa(nomeDe(j, a), nomeDe(j, b)));
   const textoBusca = (j, x) => ehProjetos(j) ? [x.nome, x.descricao, x.ferramenta, x.notas]
-    : [x.titulo, x.notas, x.categoria, x.subcategoria, ...(x.subtarefas || []).map(s => s.t)];
+    : App.u.textoItem(x);
   const casa = (j, x, q) => !q || norm(textoBusca(j, x).join(' ')).includes(q);
   const visiveis = (j, colId) => {
     const q = norm(App.busca);
@@ -77,12 +74,7 @@
     renumerar(j, [noDestino, destino], ...(noOrigem ? [[noOrigem, origem]] : []));
   }
 
-  function anunciar(texto) {
-    const a = atual && atual.aviso;
-    if (!a) return;
-    a.textContent = '';
-    setTimeout(() => { a.textContent = texto; }, 30);
-  }
+  const anunciar = texto => App.u.anunciar(atual && atual.aviso, texto);
   const textoMovido = (j, id, colId, idx, total) => {
     const x = cartoesDa(j).find(i => i.id === id), c = j.colunas.find(k => k.id === colId);
     return App.t('{titulo} movido para {coluna}, posição {pos} de {total}', { titulo: x ? nomeDe(j, x) : '', coluna: c ? nomeCol(j, c) : '', pos: idx + 1, total });
@@ -162,11 +154,10 @@
     const subs = x.subtarefas || [];
     const cat = x.categoria && App.u.tem(e.categorias, x.categoria) ? e.categorias[x.categoria] : null;
     const meta = [];
-    if (x.prioridade === 'alta' && !x.feito) meta.push(`<span class="prio">${BANDEIRA}${T('Alta')}<span class="visually-hidden"> ${T('Prioridade alta')}</span></span>`);
+    if (x.prioridade === 'alta' && !x.feito) meta.push(App.u.seloPrioridade());
     const rotulo = App.u.rotuloQuando(x);
     if (rotulo) {
-      const d = x.data ? dias(x.data) : 1;
-      meta.push(`<span class="kb-quando ${x.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : ''}">${esc(rotulo)}</span>`);
+      meta.push(`<span class="kb-quando ${App.u.classeQuando(x)}">${esc(rotulo)}</span>`);
     }
     if (x.prazo) meta.push(App.u.etiquetaPrazo(x));
     if (subs.length) meta.push(`<span class="kb-sub">${icone('check')}${subs.filter(s => s.feito).length}/${subs.length}</span>`);
@@ -677,7 +668,7 @@
     const ctx = atual, j = App.janela(ctx.janelaId);
     if (!j) return;
     const vis = ev.target.closest('[data-visao]');
-    if (vis) return lembrar(vis.dataset.visao);
+    if (vis) return App.lembrarVisao(vis.dataset.visao);
     if (ctx.semClique) return;
     const st = ui(j.id);
     const el = ev.target.closest('[data-acao]');

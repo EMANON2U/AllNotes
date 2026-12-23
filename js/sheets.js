@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, cv, hoje, T, alfa } = App.u;
+  const { esc, icone, cv, hoje, T, alfa, opcoes } = App.u;
   const movel = App.u.movel;
 
   App.folha = function (opc) {
@@ -190,7 +190,6 @@
     return dlg;
   };
 
-  const opcoes = (lista, sel) => lista.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`).join('');
   const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${T(rotulo)}</span>${ctl}</label>`;
   const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}">${esc(v || '')}</textarea></label>`;
   Object.assign(App.I18N.en, { 'Há alterações não salvas.': 'There are unsaved changes.', 'Salvar e abrir': 'Save and open' });
@@ -217,7 +216,6 @@
     validar();
   };
   const NOME_COR = { blue: 'Azul', indigo: 'Índigo', purple: 'Roxo', pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', yellow: 'Amarelo', green: 'Verde', teal: 'Verde-água', gray: 'Cinza' };
-  const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio' };
 
   const fmtData = s => !s ? '' : App.u.fmtData(s);
   const lerData = t => App.u.lerData(t);
@@ -244,10 +242,11 @@
     nat.addEventListener('change', () => { txt.value = fmtData(nat.value); validar(); });
     validar();
   });
+  const nomeCor = c => T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c);
   const swatches = (sel) => `<div class="swatches" role="radiogroup" aria-label="${T('Cor')}">${(sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES).map(c =>
-    `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}</div>`;
+    `<label style="--c:${cv(c)}" title="${nomeCor(c)}"><input type="radio" name="cor" value="${esc(c)}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${nomeCor(c)}</span></label>`).join('')}</div>`;
   Object.assign(App.I18N.en, { 'Mais cores': 'More colors', 'Saturação e brilho': 'Saturation and brightness', 'Matiz': 'Hue',
-    'Cores recentes': 'Recent colors', 'Aplicar': 'Apply', 'Escolher cor': 'Pick color', 'Cor atual': 'Current color' });
+    'Cores recentes': 'Recent colors', 'Aplicar': 'Apply', 'Cor atual': 'Current color' });
   const maisSwatch = (hex, base, attrs = '', rotulo = '') => {
     const h = App.u.hex(hex);
     return `<span class="sw-mais${h ? ' on' : ''}" style="--c:${h || base}" title="${T('Mais cores')}"><button type="button" class="sw-mais-btn" aria-haspopup="dialog" aria-label="${rotulo ? esc(rotulo) : T('Mais cores')}"></button><input type="hidden" value="${h || base}" ${attrs}></span>`;
@@ -374,7 +373,7 @@
       const h = App.u.hex(sel);
       const pal = !h && sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES;
       return `<div class="swatches seletor-cor" role="radiogroup" aria-label="${T('Cor')}">${pal.map(c =>
-        `<label style="--c:${cv(c)}" title="${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}"><input type="radio" name="cor" value="${esc(c)}"${!h && c === sel ? ' checked' : ''}><span class="visually-hidden">${T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c)}</span></label>`).join('')}${maisSwatch(h, azulDoTema(), 'name="cor-livre"')}<input type="hidden" name="cor-hex" value="${h || ''}"></div>`;
+        `<label style="--c:${cv(c)}" title="${nomeCor(c)}"><input type="radio" name="cor" value="${esc(c)}"${!h && c === sel ? ' checked' : ''}><span class="visually-hidden">${nomeCor(c)}</span></label>`).join('')}${maisSwatch(h, azulDoTema(), 'name="cor-livre"')}<input type="hidden" name="cor-hex" value="${h || ''}"></div>`;
     },
     ligar(raiz) {
       const cor = raiz.querySelector('input[name=cor-livre]'), oculto = raiz.querySelector('input[name=cor-hex]');
@@ -730,7 +729,7 @@
             tipo: 'compromisso', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(), data: lerData(f.data.value), dataFim: lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(),
             categoria, subcategoria, lembrete: f.lembrete.value || null, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value, projetoId: f.projetoId.value || null,
             valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value), valorPago: f.pago.checked ? num(f.valorPago.value) : null, pago: f.pago.checked,
-            subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []).map(s => ({ t: s.t, feito: s.feito })),
+            subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []),
             recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
           };
           const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);
@@ -760,7 +759,7 @@
           valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value),
           valorPago: f.pago.checked ? num(f.valorPago.value) : null, pago: f.pago.checked,
           recorrencia: freq ? { freq, intervalo: Math.min(999, Math.max(1, parseInt(f.intervalo.value, 10) || 1)) } : null,
-          subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []).map(s => ({ t: s.t, feito: s.feito }))
+          subtarefas: comEstado(f.subtarefas.value, v.subtarefas || [])
         };
         const salvo = item ? (App.itens.atualizar(item.id, patch), item) : App.itens.criar(patch);
         if (antes) avisarTroca(); else App.toast(App.t(item ? 'Alterações salvas' : 'Tarefa criada'));
