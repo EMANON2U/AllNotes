@@ -11,6 +11,21 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .ct-cartao h1 { margin: 0 0 var(--esp-2); font-size: var(--t-4xl); line-height: 32px; font-weight: 500; letter-spacing: var(--trk-titulo); text-wrap: balance; outline: 0; }
 .ct-texto { margin: 0; color: var(--fg2); font-size: var(--t-l); line-height: 22px; overflow-wrap: anywhere; }
 .ct-carregando { text-align: center; }
+.ct-cartao:has(.ct-espera) { display: flex; flex-direction: column; align-items: center; animation: ct-surge .3s .12s var(--ease) both; }
+.ct-espera { display: grid; justify-items: center; gap: var(--esp-6); }
+.ct-linhas { display: grid; gap: var(--esp-3); width: 220px; }
+.ct-linhas > div { display: flex; align-items: center; gap: var(--esp-3); padding: 14px var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); }
+.ct-linhas i { position: relative; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--fg3); border-radius: 50%; animation: ct-marca 2.4s var(--ease) infinite; }
+.ct-linhas i::after { content: ""; position: absolute; left: 5px; top: 2px; width: 4px; height: 8px; border: solid var(--sobre-acento); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.ct-linhas b { height: 8px; width: 78%; border-radius: 999px; background: var(--acento-suave); transform-origin: left; animation: ct-risca 2.4s var(--ease) infinite; }
+.ct-linhas > div:nth-child(2) b { width: 56%; }
+.ct-linhas > div:nth-child(3) b { width: 68%; }
+.ct-linhas > div:nth-child(2) * { animation-delay: .3s; }
+.ct-linhas > div:nth-child(3) * { animation-delay: .6s; }
+@keyframes ct-surge { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ct-marca { 0%, 15% { background: transparent; transform: scale(1); } 30% { background: var(--acento); border-color: var(--acento); transform: scale(1.18); } 40%, 80% { background: var(--acento); border-color: var(--acento); transform: scale(1); } 95%, 100% { background: transparent; transform: scale(1); } }
+@keyframes ct-risca { 0%, 20% { opacity: 1; transform: none; } 45%, 80% { opacity: .5; transform: scaleX(.92); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ct-cartao:has(.ct-espera), .ct-linhas i, .ct-linhas b { animation: none; } }
 
 .ct-form { display: flex; flex-direction: column; gap: var(--esp-4); margin-top: var(--esp-5); }
 .ct-campo { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-m); font-weight: 500; }

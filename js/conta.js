@@ -78,7 +78,7 @@
     return t;
   }
   const telaErro = texto => { tela(`<h1>${T('Não foi possível abrir')}</h1><p class="ct-texto" role="alert">${T(texto)}</p>`); };
-  const telaCarregando = () => { tela(`<p class="ct-texto ct-carregando" role="status">${T('Carregando seus dados…')}</p>`); };
+  const telaCarregando = () => { tela(`<div class="ct-espera" role="status"><div class="ct-linhas" aria-hidden="true">${'<div><i></i><b></b></div>'.repeat(3)}</div><p class="ct-texto ct-carregando">${T('Carregando seus dados…')}</p></div>`); };
 
   function fecharTela() {
     clearInterval(timerReenvio);
