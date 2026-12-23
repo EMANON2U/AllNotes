@@ -398,7 +398,12 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
   display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 var(--esp-4); border: 0; background: none;
   color: var(--fg); text-decoration: none; font: inherit; font-size: 16px; text-align: left;
 }
-.mais-item + .mais-item { border-top: 1px solid var(--linha); }
+.mais-lista .mais-item + .mais-item { border-top: 1px solid var(--linha); }
+.mais-grupos { display: flex; flex-direction: column; gap: var(--esp-3); }
+.mais-par { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }
+.mais-par .mais-item { background: var(--card); border-radius: var(--raio-in); }
+.mais-nova { display: flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: 52px; margin-top: var(--esp-2); border: 1px solid var(--linha); border-radius: 999px; background: none; color: var(--acento-texto); font-weight: 500; }
+.mais-nova svg { width: 20px; height: 20px; flex: none; }
 .mais-item svg { width: 22px; height: 22px; flex: none; color: var(--fg2); }
 .mais-item[aria-current="page"], .mais-item[aria-current="page"] svg { color: var(--acento-texto); }
 .heroi { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--esp-2); padding: var(--esp-1) 0 2px; }

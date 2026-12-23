@@ -45,16 +45,14 @@
     const janelas = App.janelas().slice(2);
     const ativa = chaveAtiva();
     const linha = (chave, href, nome, ico) => `<a class="mais-item" href="${esc(href)}" data-chave="${esc(chave)}"${chave === ativa ? ' aria-current="page"' : ''}>${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
+    const conteudo = [...janelas.map(j => linha('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)),
+      linha('notas', '#/notas', App.t('Notas'), 'doc'), linha('gastos', '#/gastos', App.t('Gastos'), 'gastos'), linha('vault', '#/vault', App.t('Vault'), 'cadeado')];
     const dlg = App.folha({
       titulo: App.t('Mais'), salvar: null, classe: 'folha-mais',
-      html: `<nav class="mais-lista" aria-label="${T('Mais')}">
-        ${janelas.map(j => linha('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
-        ${linha('notas', '#/notas', App.t('Notas'), 'doc')}
-        ${linha('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
-        ${linha('vault', '#/vault', App.t('Vault'), 'cadeado')}
-        ${linha('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
-        ${linha('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
-        <button type="button" class="mais-item" data-mais-nova>${icone('plus')}<span>${T('Nova janela')}</span></button>
+      html: `<nav class="mais-grupos" aria-label="${T('Mais')}">
+        <div class="mais-lista">${conteudo.join('')}</div>
+        <div class="mais-par">${linha('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}${linha('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}</div>
+        <button type="button" class="mais-nova" data-mais-nova>${icone('plus')}<span>${T('Nova janela')}</span></button>
       </nav>`
     });
     dlg.corpo.addEventListener('click', e => {
