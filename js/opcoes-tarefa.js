@@ -67,9 +67,8 @@
     function ordenar() {
       const c = ler(), meus = c.ordem.filter(id => chips.has(id));
       const frente = meus.filter(id => c.fixas.has(id)), resto = meus.filter(id => !c.fixas.has(id));
-      for (const id of frente) grade.append(chips.get(id));
+      for (const id of [...frente, ...resto]) grade.append(chips.get(id));
       grade.append(mais);
-      for (const id of resto) grade.append(chips.get(id));
       atualizar();
     }
     mais.addEventListener('click', () => { aberto = !aberto; atualizar(); });
