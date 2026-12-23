@@ -968,9 +968,31 @@
     desenhar();
   });
 
-  App.registrarVisao('inicio', {
-    titulo: 'Início',
-    render(el) {
+  const CHAVE_MODO = 'organizador-inicio-modo';
+  const lerModo = () => { try { return localStorage.getItem(CHAVE_MODO) === 'painel' ? 'painel' : 'dia'; } catch (e) { return 'dia'; } };
+  let modo = lerModo();
+
+  function mostrar(el) {
+    el.textContent = '';
+    clearInterval(relogio); relogio = null; atual = null;
+    const casca = document.createElement('div');
+    casca.className = 'ini-casca';
+    casca.innerHTML = `<div class="ini-modo" role="group" aria-label="${T('Visão do início')}">${[['dia', 'Dia'], ['painel', 'Painel']].map(([v, n]) =>
+      `<button type="button" data-modo="${v}" aria-pressed="${modo === v}">${T(n)}</button>`).join('')}</div>`;
+    casca.firstElementChild.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-modo]');
+      if (!b || b.dataset.modo === modo) return;
+      modo = b.dataset.modo;
+      try { localStorage.setItem(CHAVE_MODO, modo); } catch (e) {}
+      mostrar(el);
+      el.querySelector(`[data-modo="${modo}"]`).focus();
+    });
+    el.append(casca);
+    if (modo === 'dia') { App.fotos.liberar(); return App.diaInicio.montar(casca); }
+    painelNaTela(casca);
+  }
+
+  function painelNaTela(el) {
       const raiz = document.createElement('div');
       raiz.className = 'visao-inicio';
       raiz.innerHTML = '<div class="visually-hidden" role="status" aria-live="polite"></div><div data-conteudo></div>';
@@ -997,7 +1019,11 @@
       desenhar();
       clearInterval(relogio);
       relogio = setInterval(tick, 1000);
-    }
+  }
+
+  App.registrarVisao('inicio', {
+    titulo: 'Início',
+    render: mostrar
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
   let diaVisto = hoje();

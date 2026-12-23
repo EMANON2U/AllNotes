@@ -1,0 +1,103 @@
+.ini-modo { display: inline-flex; gap: var(--esp-1); margin: 0 0 var(--esp-4); padding: var(--esp-1); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); }
+.ini-modo button { min-width: 88px; min-height: 44px; padding: 0 var(--esp-4); border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-m); font-weight: 500; }
+.ini-modo button[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento-texto); }
+
+.ini-casca { width: 100%; min-width: 0; }
+.hj-vista { display: flex; flex-direction: column; gap: var(--esp-4); }
+.hj-vista h1, .hj-vista h2, .hj-vista p, .hj-vista ul { margin: 0; padding: 0; }
+.hj-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+.hj-topo h1 { font-size: var(--t-4xl); line-height: 1.2; font-weight: 500; letter-spacing: var(--trk-display); }
+.hj-nav { display: flex; gap: var(--esp-2); }
+.hj-nav .botao-icone { width: 44px; height: 44px; }
+.hj-nav .botao { min-height: 44px; }
+.hj-nav [hidden] { display: none; }
+
+.hj-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--esp-2); }
+.hj-d { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 76px; padding: var(--esp-1) 0; border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); color: var(--fg); }
+.hj-d > span:first-child { font-size: var(--t-xs); color: var(--fg3); }
+.hj-d strong { font-size: var(--t-2xl); line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
+.hj-d.hoje strong { color: var(--a-tarefa); }
+.hj-d.on { border-color: var(--a-tarefa); background: color-mix(in srgb, var(--a-tarefa) 14%, var(--card)); }
+.hj-d.on > span:first-child { color: var(--fg2); }
+.hj-pontos { display: flex; gap: 3px; height: 6px; }
+.hj-pontos i { width: 5px; height: 5px; border-radius: 50%; background: var(--a-tarefa); }
+.hj-pontos i.c { background: var(--a-comp); }
+
+.hj-grade { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "foco" "agenda" "fila" "gastos"; gap: var(--esp-4); align-items: start; }
+.hj-cartao { padding: var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); min-width: 0; }
+.hj-foco { grid-area: foco; display: flex; flex-direction: column; gap: var(--esp-2); border-color: var(--a-tarefa); }
+.hj-agenda { grid-area: agenda; }
+.hj-fila { grid-area: fila; min-width: 0; }
+.hj-fila[hidden] { display: none; }
+.hj-gastos { grid-area: gastos; }
+@media (min-width: 1024px) {
+  .hj-grade { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto 1fr; grid-template-areas: "agenda foco" "agenda fila" "agenda gastos" "agenda ."; }
+}
+
+.hj-rot { font-size: var(--t-s); font-weight: 500; color: var(--a-tarefa); }
+.hj-vista .hj-foco-t { font-size: var(--t-3xl); line-height: 1.2; font-weight: 500; overflow-wrap: anywhere; }
+.hj-foco-t button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }
+.hj-sub { color: var(--fg2); font-size: var(--t-m); }
+.hj-acoes { display: flex; gap: var(--esp-2); margin-top: var(--esp-2); }
+.hj-acoes .botao { min-height: 44px; justify-content: center; }
+.hj-vista .hj-concluir { flex: 1; background: var(--a-tarefa); border-color: transparent; color: var(--bg); }
+.hj-vista .hj-concluir:hover:not(:disabled) { background: var(--a-tarefa); filter: brightness(1.08); }
+
+.hj-vista .hj-tit { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-3); font-size: var(--t-xl); line-height: 24px; font-weight: 500; }
+.hj-tit span { margin-left: auto; font-size: var(--t-m); font-weight: 400; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.hj-tit i { width: 10px; height: 10px; border-radius: 3px; background: var(--a-gasto); }
+.hj-vista .hj-vazio { color: var(--fg3); font-size: var(--t-s); line-height: 20px; }
+
+.hj-h { display: flex; gap: var(--esp-3); min-height: 44px; border-top: 1px solid var(--linha); padding: var(--esp-1) 0; }
+.hj-h:first-child { border-top: 0; }
+.hj-hl { flex: none; width: 56px; padding-top: var(--esp-1); color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+.hj-hc { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
+.hj-bloco { --cor: var(--a-tarefa); display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-height: 44px; padding: var(--esp-2) var(--esp-3); border: 1px solid color-mix(in srgb, var(--cor) 55%, transparent); border-radius: var(--raio-s); background: color-mix(in srgb, var(--cor) 13%, var(--card)); color: var(--fg); text-align: left; }
+.hj-bloco.comp { --cor: var(--a-comp); }
+.hj-bloco.foco { border-color: var(--cor); box-shadow: 0 0 0 1px var(--cor); }
+.hj-bloco b { flex: none; min-width: 46px; font-size: var(--t-s); font-weight: 500; color: var(--cor); font-variant-numeric: tabular-nums; }
+.hj-bloco span { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.hj-bloco.feito span { text-decoration: line-through; color: var(--fg3); }
+@media (max-width: 720px) {
+  .hj-h { min-height: 0; border-top: 0; padding: 0; margin-top: var(--esp-2); }
+  .hj-h.vaga, .hj-hl { display: none; }
+  .hj-semana { gap: var(--esp-1); }
+  .hj-d { min-height: 64px; }
+  .hj-d strong { font-size: var(--t-xl); }
+}
+
+.hj-fila ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.hj-fila li { display: flex; align-items: center; gap: var(--esp-1); border-radius: var(--raio-s); }
+.hj-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+.hj-check span { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--contorno); border-radius: var(--raio-xs); }
+.hj-check svg { width: 16px; height: 16px; color: var(--a-tarefa); opacity: 0; }
+.hj-check:focus-visible svg { opacity: .6; }
+.hj-item { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 52px; padding: var(--esp-1) var(--esp-2); border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-align: left; }
+.hj-item span { overflow-wrap: anywhere; font-weight: 500; }
+.hj-item small { font-size: var(--t-s); color: var(--fg3); }
+.hj-item small.atrasada { color: var(--erro); }
+
+.visao-inicio .hj-gastos .gr { position: static; z-index: auto; display: flex; flex-direction: column; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; transform: none; }
+.visao-inicio .hj-gastos .gr-rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.visao-inicio .hj-gastos .gr-pe { order: 0; flex-wrap: wrap; }
+.visao-inicio .hj-gastos .gr-erro { order: 0; margin: var(--esp-2) 0 0; }
+.hj-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--acento-texto); font-size: var(--t-m); }
+
+@media (hover: hover) {
+  .ini-modo button:hover { color: var(--fg); }
+  .hj-d:hover, .hj-item:hover, .hj-check:hover span { background: var(--card-hover); }
+  .hj-check:hover svg { opacity: .6; }
+  .hj-bloco:hover { filter: brightness(1.08); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hj-d, .hj-bloco, .ini-modo button { transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--mola); }
+  .hj-d:active, .hj-bloco:active { transform: scale(.97); }
+  .hj-d.on { animation: hj-pop var(--dur-entra) var(--mola); }
+  .hj-foco.entra > *, .hj-fila.entra li { animation: hj-sobe var(--dur-entra) var(--ease) backwards; }
+  .hj-agenda.entra .hj-h:not(.vaga), .hj-agenda.entra .hj-tit { animation: hj-sobe var(--dur-entra) var(--ease) backwards; }
+  .hj-foco.entra > :nth-child(2), .hj-fila.entra li:nth-child(2), .hj-agenda.entra .hj-h:nth-child(2n) { animation-delay: var(--passo); }
+  .hj-foco.entra > :nth-child(3), .hj-fila.entra li:nth-child(3), .hj-agenda.entra .hj-h:nth-child(3n) { animation-delay: calc(var(--passo) * 2); }
+  .hj-foco.entra > :nth-child(4), .hj-fila.entra li:nth-child(n+4) { animation-delay: calc(var(--passo) * 3); }
+  @keyframes hj-sobe { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes hj-pop { from { transform: scale(.92); } }
+}
