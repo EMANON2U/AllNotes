@@ -142,8 +142,8 @@
     const novo = fab && !fab.hidden ? { rotulo: fab.getAttribute('aria-label') || tx('Nova tarefa'), fn: () => fab.click() } : null;
     const alterna = j && App.kanbanAtivo(j) && (v === 'lista' || v === 'projetos' || v === 'kanban')
       ? { rotulo: tx(v === 'kanban' ? (j.tipo === 'projetos' ? 'Ver em grade' : 'Ver na Lista') : 'Ver no Kanban'), fn: () => App.ir(`#/janela/${encodeURIComponent(j.id)}${v === 'kanban' ? '' : '/kanban'}`) } : null;
-    const trava = v === 'inicio' || v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
-    const edita = v === 'inicio' && !App.travas.layout() ? { rotulo: tx('Personalizar'), fn: () => abrirEdicao(document, '.visao-inicio ') } : null;
+    const trava = (v === 'inicio' && document.querySelector('.visao-inicio .ini-mais')) || v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
+    const edita = v === 'inicio' && !App.travas.layout() && document.querySelector('.visao-inicio .ini-mais') ? { rotulo: tx('Personalizar'), fn: () => abrirEdicao(document, '.visao-inicio ') } : null;
     const rapido = App.rota && v !== 'vault' ? { rotulo: tx('Gasto rápido'), fn: () => App.gastoRapido.abrir() } : null;
     return [novo, rapido, alterna, edita, trava, excluirJanela(j)];
   }

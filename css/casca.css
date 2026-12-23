@@ -1,0 +1,56 @@
+.rail-rotulo { padding: 0 var(--esp-2) var(--esp-1); color: var(--fg3); font-size: var(--t-xs); }
+.rail-item[data-chave], .aba[data-chave] { --area: var(--a-tarefa); }
+.rail-item[data-chave="calendario"], .aba[data-chave="calendario"] { --area: var(--a-comp); }
+.rail-item[data-chave="notas"] { --area: var(--a-nota); }
+.rail-item[data-chave="gastos"] { --area: var(--a-gasto); }
+.rail-item[data-chave="j:projetos"], .aba[data-chave="j:projetos"] { --area: var(--a-projeto); }
+.rail-item[data-chave="vault"], .rail-item[data-chave="lixeira"], .rail-item[data-chave="ajustes"] { --area: var(--fg2); }
+.rail-item[data-chave] svg { color: var(--area); }
+.rail-item[data-chave][aria-current="page"] { background: color-mix(in srgb, var(--area) 14%, transparent); font-weight: 600; }
+.rail-item[data-chave][aria-current="page"] svg { color: var(--area); }
+@media (hover: hover) { .rail-item[data-chave]:hover svg { color: var(--area); } }
+.rail-item svg { transition: transform var(--dur) var(--mola); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .rail-item:hover svg { transform: scale(1.15); } }
+
+li.tarefa { touch-action: pan-y; }
+li.tarefa.arrasta { background: color-mix(in srgb, var(--a-tarefa) 10%, var(--card)); border-radius: var(--raio-s); }
+li.tarefa.arrasta-ok { background: color-mix(in srgb, var(--a-tarefa) 24%, var(--card)); }
+@media (prefers-reduced-motion: no-preference) {
+  li.tarefa.feita .check-c { animation: marca-pula .32s var(--mola); }
+}
+@keyframes marca-pula { from { transform: scale(.6); } }
+
+.vazio:has(> svg[data-ic="tarefas"])::before, .vazio:has(> svg[data-ic="doc"])::before, .vazio:has(> svg[data-ic="gastos"])::before {
+  content: ""; width: min(240px, 70vw); aspect-ratio: 4 / 3; margin-bottom: var(--esp-2); background: center / contain no-repeat;
+}
+.vazio:has(> svg[data-ic="tarefas"])::before { background-image: url("../assets/il/tarefas.svg"); }
+.vazio:has(> svg[data-ic="doc"])::before { background-image: url("../assets/il/notas.svg"); }
+.vazio:has(> svg[data-ic="gastos"])::before { background-image: url("../assets/il/gastos.svg"); }
+:root[data-tema="claro"] .vazio:has(> svg[data-ic="tarefas"])::before { background-image: url("../assets/il/tarefas-claro.svg"); }
+:root[data-tema="claro"] .vazio:has(> svg[data-ic="doc"])::before { background-image: url("../assets/il/notas-claro.svg"); }
+:root[data-tema="claro"] .vazio:has(> svg[data-ic="gastos"])::before { background-image: url("../assets/il/gastos-claro.svg"); }
+.vazio > svg[data-ic="tarefas"], .vazio > svg[data-ic="doc"], .vazio > svg[data-ic="gastos"] { display: none; }
+
+
+.gs-il { width: min(260px, 70vw); aspect-ratio: 4 / 3; margin: var(--esp-6) auto 0; background: url("../assets/il/gastos.svg") center / contain no-repeat; }
+:root[data-tema="claro"] .gs-il { background-image: url("../assets/il/gastos-claro.svg"); }
+.ct-logo { background: url("../favicon.svg") center / contain no-repeat; }
+.ct-logo::after { content: none; }
+
+@media (max-width: 720px) {
+  :root { --abas-h: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .abas {
+    left: var(--esp-3); right: var(--esp-3); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 62px;
+    padding: 0 var(--esp-2); border: 1px solid var(--linha); border-radius: 40px; background: var(--card); box-shadow: var(--sombra-m);
+  }
+  .aba svg { box-sizing: content-box; width: 22px; height: 22px; padding: 2px 13px; border-radius: 999px; color: var(--fg3); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+  .aba[aria-current="page"], .aba.on { color: var(--fg); font-weight: 600; }
+  .aba[aria-current="page"] svg, .aba.on svg { color: var(--area, var(--a-tarefa)); background: color-mix(in srgb, var(--area, var(--a-tarefa)) 16%, transparent); }
+  body:not(.teclado-aberto):not(.ct-bloqueado)::after {
+    content: ""; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: var(--abas-h); pointer-events: none;
+    background: linear-gradient(to top, var(--bg) 55%, transparent);
+  }
+}
+
+html:has(> body.ct-bloqueado) { scrollbar-gutter: auto; }
+li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.arrastando) { content-visibility: auto; contain-intrinsic-size: auto 56px; }

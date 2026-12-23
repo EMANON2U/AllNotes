@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   const { esc, icone, hoje, T } = App.u;
+  Object.assign(App.I18N.en, { 'Planejar': 'Plan' });
 
   const rail = document.getElementById('rail');
   let assinatura = '';
@@ -78,13 +79,14 @@
         <div class="rail-topo"><a class="rail-marca" href="#/inicio"><span class="marca" aria-hidden="true">${icone('marca')}</span><span>${esc(App.t('AllNotes'))}</span></a></div>
         <button type="button" class="rail-nova" data-nova-item>${icone('plus')}<span id="railNovaRot">${T('Nova tarefa')}</span></button>
         <div class="rail-grupo">
+          <span class="rail-rotulo">${T('Planejar')}</span>
           ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}
           ${itemRail('calendario', '#/calendario', App.t('Calendário'), 'cal')}
-          ${itemRail('notas', '#/notas', App.t('Notas'), 'doc')}
           ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
           <button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>
         </div>
         <div class="rail-grupo rodape">
+          ${itemRail('notas', '#/notas', App.t('Notas'), 'doc')}
           ${itemRail('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
           ${itemRail('vault', '#/vault', App.t('Vault'), 'cadeado')}
           ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}

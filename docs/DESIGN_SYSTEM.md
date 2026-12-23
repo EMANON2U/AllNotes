@@ -23,13 +23,13 @@ Neutros em rampa quente de saturação muito baixa. Nenhuma superfície lê como
 
 | Papel | Claro | Escuro |
 |---|---|---|
-| Fundo da página | `#f8f6f2` | `#141413` |
-| Superfície (card) | `#fdfcfa` | `#1a1a18` |
-| Superfície elevada (campo, linha ativa) | `#f0ede7` | `#232321` |
+| Fundo da página | `#f8f6f2` | `#10100f` |
+| Superfície (card) | `#fdfcfa` | `#1c1c1a` |
+| Superfície elevada (campo, linha ativa) | `#f0ede7` | `#272724` |
 | Linha fina | texto 1 a 8% | texto 1 a 8% |
-| Texto 1 | `#1d1b18` (15,9) | `#ececea` (15,6) |
-| Texto 2 | `#57524a` (7,2) | `#a3a29d` (7,2) |
-| Texto discreto (só meta e legenda) | `#756f66` (4,6) | `#8a8984` (5,3) |
+| Texto 1 | `#1d1b18` (15,9) | `#f2f1ec` |
+| Texto 2 | `#57524a` (7,2) | `#c2c0b8` |
+| Texto discreto (só meta e legenda) | `#756f66` (4,6) | `#9b998f` |
 
 **Acento (aprovado):** verde-cipreste, usado em no máximo uns poucos por cento da tela: ação principal, seleção e o número que importa.
 
@@ -42,9 +42,9 @@ Cores de estado, sempre acompanhadas de rótulo ou ícone, nunca sozinhas:
 
 | Estado | Claro | Escuro |
 |---|---|---|
-| Atrasada, erro | `#b42318` (6,1) | `#f0706a` (6,4) |
+| Atrasada, erro | `#b42318` (6,1) | `#f08a80` |
 | Pago, sucesso | `#1f7a4d` (4,9) | `#5cc08f` (8,2) |
-| Atenção | `#8a5a00` (5,5) | `#e0a84a` (8,7) |
+| Atenção | `#8a5a00` (5,5) | `#e8b266` |
 
 Categorias das tarefas usam uma paleta de **seis** tons apagados, com a mesma luminosidade, ligados a um nome e a um ponto pequeno. Cor da categoria nunca é o único sinal.
 

@@ -12,7 +12,7 @@
   window.aplicarTema = function (tema) {
     var escuro = tema === 'escuro' || (tema !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-tema', escuro ? 'escuro' : 'claro');
-    document.querySelector('meta[name="theme-color"]').setAttribute('content', escuro ? '#141413' : '#f8f6f2');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', escuro ? '#10100f' : '#f8f6f2');
     document.querySelector('meta[name="color-scheme"]').setAttribute('content', escuro ? 'dark' : 'light');
   };
   var tema;
