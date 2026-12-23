@@ -110,30 +110,13 @@
     if (!p) return null;
     return [{ rotulo: tx('Abrir'), fn: () => App.abrirProjeto(p) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.projetos.excluir(p.id) }];
   }
-  const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: tx('Mantém widgets e colunas no lugar.'), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
+  const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: tx('Mantém colunas no lugar.'), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
   const travaCards = () => ({ rotulo: tx(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: tx('Mantém cards e tarefas no lugar.'), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
 
-  const abrirEdicao = (raiz, pre = '') => { clicar(raiz, `${pre}[data-acao="menu"]`); clicar(raiz, `${pre}[data-acao="editar"]`); };
   function acoesColuna(col) {
     return [
       col.querySelector('[data-acao="novo"]') ? { rotulo: tx('Nova tarefa nesta coluna'), fn: () => clicar(col, '[data-acao="novo"]') } : null,
       col.querySelector('[data-acao="menu"]') ? { rotulo: tx('Opções da coluna'), fn: () => clicar(col, '[data-acao="menu"]') } : null,
-      'sep', travaLayout()
-    ];
-  }
-  function acoesWidget(w) {
-    const raiz = w.closest('.visao-inicio') || document;
-    const editando = !!w.querySelector('.ini-rm');
-    const cel = editando && w.querySelector('.ini-cel-bar') && App.inicioCel ? App.inicioCel : null;
-    const tamanho = cel && cel.tamanhoDe(w.dataset.id);
-    const irmaos = cel ? [...w.parentElement.querySelectorAll(':scope > .ini-w')] : [];
-    const i = irmaos.indexOf(w);
-    return [
-      !App.travas.layout() ? { rotulo: tx(editando ? 'Concluir personalização' : 'Personalizar'), fn: () => abrirEdicao(raiz) } : null,
-      cel && i > 0 ? { rotulo: tx('Mover para cima'), fn: () => cel.mover(w.dataset.id, -1) } : null,
-      cel && i >= 0 && i < irmaos.length - 1 ? { rotulo: tx('Mover para baixo'), fn: () => cel.mover(w.dataset.id, 1) } : null,
-      tamanho && !tamanho.fixo ? { rotulo: tx(tamanho.tam === 'meio' ? 'Tamanho: cheio' : 'Tamanho: meio'), fn: () => cel.tamanho(w.dataset.id, tamanho.tam === 'meio' ? 'cheio' : 'meio') } : null,
-      editando ? { rotulo: tx('Remover widget'), perigo: true, fn: () => clicar(w, '.ini-rm') } : null,
       'sep', travaLayout()
     ];
   }
@@ -142,10 +125,8 @@
     const novo = fab && !fab.hidden ? { rotulo: fab.getAttribute('aria-label') || tx('Nova tarefa'), fn: () => fab.click() } : null;
     const alterna = j && App.kanbanAtivo(j) && (v === 'lista' || v === 'projetos' || v === 'kanban')
       ? { rotulo: tx(v === 'kanban' ? (j.tipo === 'projetos' ? 'Ver em grade' : 'Ver na Lista') : 'Ver no Kanban'), fn: () => App.ir(`#/janela/${encodeURIComponent(j.id)}${v === 'kanban' ? '' : '/kanban'}`) } : null;
-    const trava = (v === 'inicio' && document.querySelector('.visao-inicio .ini-mais')) || v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
-    const edita = v === 'inicio' && !App.travas.layout() && document.querySelector('.visao-inicio .ini-mais') ? { rotulo: tx('Personalizar'), fn: () => abrirEdicao(document, '.visao-inicio ') } : null;
-    const rapido = App.rota && v !== 'vault' ? { rotulo: tx('Gasto rápido'), fn: () => App.gastoRapido.abrir() } : null;
-    return [novo, rapido, alterna, edita, trava, excluirJanela(j)];
+    const trava = v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
+    return [novo, alterna, trava, excluirJanela(j)];
   }
   const excluivel = j => !!j && j.id !== 'tarefas' && j.id !== 'projetos';
   const excluirJanela = j => excluivel(j) ? { rotulo: tx('Excluir janela'), perigo: true, fn: () => App.janelas.excluir(j.id) } : null;
@@ -158,7 +139,7 @@
   function contexto(alvo) {
     let el;
     if ((el = alvo.closest('#rail a[data-chave^="j:"]'))) return acoesRail(el);
-    if ((el = alvo.closest('.tarefa[data-id], .ini-row[data-id], .gs-linha[data-id], .cal-tar[data-id], .dia-item[data-id], .achado[data-id]'))) return acoesItem(el.dataset.id);
+    if ((el = alvo.closest('.tarefa[data-id], .gs-linha[data-id], .cal-tar[data-id], .dia-item[data-id], .achado[data-id]'))) return acoesItem(el.dataset.id);
     if ((el = alvo.closest('.cal-dia[data-dia]'))) return acoesDia(el.dataset.dia);
     if (alvo.closest('.visao-dia')) return acoesDia(App.rota.params.dia);
     if ((el = alvo.closest('.kb-cartao[data-id]'))) { const j = janelaAtual(); return j && j.tipo === 'projetos' ? acoesProjeto(el.dataset.id) : acoesItem(el.dataset.id); }
@@ -166,7 +147,6 @@
     if ((el = alvo.closest('.nt-pasta[data-id]'))) return App.notas.menuPasta(el.dataset.id);
     if ((el = alvo.closest('.nt-linha[data-id]'))) return App.notas.menuNota(el.dataset.id);
     if ((el = alvo.closest('.kb-col'))) return acoesColuna(el);
-    if ((el = alvo.closest('.ini-w'))) return acoesWidget(el);
     return null;
   }
   const temAcao = l => !!l && l.some(x => x && x !== 'sep');
@@ -207,7 +187,7 @@
   const cancelarToque = () => { if (toque) { clearTimeout(toque.t); toque = null; } };
   document.addEventListener('pointerdown', ev => {
     cancelarToque();
-    if (ev.pointerType !== 'touch' || !ev.isPrimary || !(ev.target instanceof Element) || nativo(ev.target) || ev.target.closest('.ini-cel-alca')) return;
+    if (ev.pointerType !== 'touch' || !ev.isPrimary || !(ev.target instanceof Element) || nativo(ev.target)) return;
     const alvo = ev.target, x = ev.clientX, y = ev.clientY;
     toque = { x, y, t: setTimeout(() => {
       toque = null;

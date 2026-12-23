@@ -296,13 +296,9 @@
     pintar();
     focar();
   }
-  function abrir() {
-    if (App.rota && App.rota.visao === 'gastos') focar(); else App.ir('#/gastos?rapido');
-  }
-
   const caixaAvisos = document.getElementById('toast');
   if (caixaAvisos) caixaAvisos.addEventListener('mousedown', ev => { if (campo && document.activeElement === campo.input) ev.preventDefault(); });
 
   App.on('mudou', atualizarOpcoes);
-  App.gastoRapido = { interpretar, lerValor, reais, aprender, palavraPrincipal, montar, focar, preencher, abrir };
+  App.gastoRapido = { interpretar, lerValor, reais, aprender, palavraPrincipal, montar, focar, preencher };
 })();

@@ -49,7 +49,6 @@
       titulo: App.t('Mais'), salvar: null, classe: 'folha-mais',
       html: `<nav class="mais-lista" aria-label="${T('Mais')}">
         ${janelas.map(j => linha('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
-        ${linha('rapido', '#/gastos?rapido', App.t('Gasto rápido'), 'raio')}
         ${linha('notas', '#/notas', App.t('Notas'), 'doc')}
         ${linha('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
         ${linha('vault', '#/vault', App.t('Vault'), 'cadeado')}
@@ -65,7 +64,7 @@
   }
   abas.addEventListener('click', e => { if (e.target.closest('[data-aba-mais]')) abrirMais(); });
   const campoTexto = el => !!el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select');
-  const marcarTeclado = () => document.body.classList.toggle('teclado-aberto', campoTexto(document.activeElement));
+  const marcarTeclado = () => document.body.classList.toggle('teclado-aberto', campoTexto(document.activeElement) && matchMedia('(pointer: coarse)').matches);
   document.addEventListener('focusin', marcarTeclado);
   document.addEventListener('focusout', () => setTimeout(marcarTeclado, 0));
 
@@ -130,7 +129,7 @@
     const pasta = escopo === ESCOPO_NOTAS && App.rota && App.rota.visao === 'notas' ? App.pastas.ativa(App.rota.params.pastaId) : null;
     const nome = escopo === GASTOS ? App.t('Gastos') : escopo === ESCOPO_NOTAS ? (pasta ? pasta.nome : App.t('Notas')) : j ? App.u.nomeJanela(j) : '';
     const rotulo = nome ? App.t('Buscar em {nome}', { nome }) : App.t('Buscar');
-    busca.placeholder = rotulo;
+    busca.placeholder = App.u.movel() ? App.t('Buscar') : rotulo;
     busca.setAttribute('aria-label', rotulo);
   }
   function irParaEscopo() {

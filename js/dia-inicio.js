@@ -3,7 +3,7 @@
   const { esc, hoje, iso, parse, pl, T, pesoPrioridade: peso } = App.u;
 
   const EN = {
-    'Seu dia': 'Your day', 'Dia': 'Day', 'Painel': 'Dashboard', 'Visão do início': 'Home view',
+    'Seu dia': 'Your day',
     'Semana anterior': 'Previous week', 'Próxima semana': 'Next week', 'Ir para hoje': 'Go to today',
     'Agora': 'Now', 'Primeiro do dia': 'First of the day', 'Ficou pendente': 'Left pending', 'Depois': 'Later',
     'Nada pendente': 'Nothing pending', 'Aproveite o dia.': 'Enjoy your day.', 'Atrasada · {data}': 'Overdue · {data}',
@@ -168,6 +168,7 @@
   }
 
   function montar(el) {
+    el.textContent = '';
     const raiz = document.createElement('div');
     raiz.className = 'visao-inicio hj-vista';
     raiz.innerHTML = `<header class="hj-topo"><h1>${T('Seu dia')}</h1><div class="hj-nav">
@@ -202,5 +203,14 @@
     desenhar(false);
   });
 
-  App.diaInicio = { montar };
+  App.registrarVisao('inicio', { titulo: 'Início', render: montar });
+  let diaVisto = hoje();
+  const verificarDia = () => {
+    const h = hoje();
+    if (h === diaVisto) return;
+    diaVisto = h;
+    App.emit('dia', { dia: h });
+  };
+  setInterval(verificarDia, 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verificarDia(); });
 })();

@@ -6,7 +6,7 @@
     'Travas': 'Locks',
     'Travas: layout e cards': 'Locks: layout and cards',
     'Travar layout': 'Lock layout', 'Travar cards': 'Lock cards',
-    'Mantém widgets e colunas no lugar.': 'Keeps widgets and columns in place.',
+    'Mantém colunas no lugar.': 'Keeps columns in place.',
     'Mantém cards e tarefas no lugar.': 'Keeps cards and tasks in place.',
     'Nesta janela: {nome}': 'In this window: {nome}',
     'Destrave o layout no cadeado para personalizar': 'Unlock the layout with the padlock to customize',
@@ -22,11 +22,10 @@
   function escopoAtual() {
     const r = App.rota;
     if (!r) return null;
-    if (r.visao === 'inicio') return 'inicio';
     return r.params && typeof r.params.janelaId === 'string' ? r.params.janelaId : null;
   }
-  const janelaDe = esc_ => (esc_ && esc_ !== 'inicio' ? App.janela(esc_) : null);
-  const nomeDe = escopo => (escopo === 'inicio' ? App.t('Início') : janelaDe(escopo) ? App.u.nomeJanela(janelaDe(escopo)) : '');
+  const janelaDe = esc_ => (esc_ ? App.janela(esc_) : null);
+  const nomeDe = escopo => (janelaDe(escopo) ? App.u.nomeJanela(janelaDe(escopo)) : '');
 
   const registro = escopo => {
     const t = App.estado && App.estado.prefs && App.estado.prefs.travas;
@@ -35,14 +34,13 @@
   const ler = (k, escopo = escopoAtual()) => { const r = registro(escopo); return !!r && App.u.tem(r, k) && r[k] === true; };
 
   function aplicaveis(escopo = escopoAtual()) {
-    if (escopo === 'inicio') return ['layout'];
     const j = janelaDe(escopo);
     if (!j) return [];
     return App.kanbanAtivo(j) ? ['layout', 'cards'] : ['cards'];
   }
 
   const rotulo = k => (k === 'layout' ? 'Travar layout' : 'Travar cards');
-  const descricao = k => (k === 'layout' ? 'Mantém widgets e colunas no lugar.' : 'Mantém cards e tarefas no lugar.');
+  const descricao = k => (k === 'layout' ? 'Mantém colunas no lugar.' : 'Mantém cards e tarefas no lugar.');
 
   const menuHtml = () => {
     const escopo = escopoAtual();
@@ -92,8 +90,7 @@
 
   function escopos() {
     const js = App.estado.janelas.filter(j => !j.excluidoEm).slice().sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
-    return [{ id: 'inicio', nome: nomeDe('inicio'), aplica: aplicaveis('inicio') }]
-      .concat(js.map(j => ({ id: j.id, nome: App.u.nomeJanela(j), aplica: aplicaveis(j.id) })));
+    return js.map(j => ({ id: j.id, nome: App.u.nomeJanela(j), aplica: aplicaveis(j.id) }));
   }
 
   App.on('rota', () => { aberto = false; });

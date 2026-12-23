@@ -17,9 +17,9 @@
 .menu-app-sep { height: 1px; margin: var(--esp-1) 6px; background: var(--linha); }
 @media (pointer: coarse) { .menu-app-i { min-height: 46px; font-size: var(--t-l); } }
 
-.tarefa, .kb-cartao, .cartao-projeto, .ini-w, .kb-col, .ini-row { -webkit-touch-callout: none; }
+.tarefa, .kb-cartao, .cartao-projeto, .kb-col { -webkit-touch-callout: none; }
 @media (hover: none) {
-  .tarefa, .kb-cartao, .cartao-projeto, .ini-w, .kb-col, .ini-row, .cal-dia, .cal-tar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .tarefa, .kb-cartao, .cartao-projeto, .kb-col, .cal-dia, .cal-tar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 }
 
 .menu-app-veu { display: none; }

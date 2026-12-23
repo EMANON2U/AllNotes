@@ -35,7 +35,7 @@ O que essas pessoas querem, em uma frase: saber o que precisam fazer hoje e ter 
 
 Já existe no código e entra na versão para convidados:
 
-- **Início** com widgets que a pessoa monta (data, semana, estatísticas, projetos).
+- **Início** com o dia: semana, a tarefa em foco, a linha do tempo, o que não tem horário e os gastos do dia.
 - **Tarefas** em lista e em Kanban, com categorias, prioridade, repetição e lembretes.
 - **Calendário** do mês com as tarefas que têm data e os compromissos (início e fim, de uma hora a vários dias, local, repetição mensal ou anual), que também aparecem no Início e na busca, e a linha do tempo de cada dia.
 - **Gastos** com previsto, pago e falta pagar.

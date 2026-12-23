@@ -1,8 +1,4 @@
-.ini-modo { display: inline-flex; gap: var(--esp-1); margin: 0 0 var(--esp-4); padding: var(--esp-1); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); }
-.ini-modo button { min-width: 88px; min-height: 44px; padding: 0 var(--esp-4); border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-m); font-weight: 500; }
-.ini-modo button[aria-pressed="true"] { background: var(--acento-suave); color: var(--acento-texto); }
-
-.ini-casca { width: 100%; min-width: 0; }
+.visao-inicio { width: 100%; max-width: none; font-family: inherit; }
 .hj-vista { display: flex; flex-direction: column; gap: var(--esp-4); }
 .hj-vista h1, .hj-vista h2, .hj-vista p, .hj-vista ul { margin: 0; padding: 0; }
 .hj-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3); }
@@ -84,13 +80,12 @@
 .hj-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--acento-texto); font-size: var(--t-m); }
 
 @media (hover: hover) {
-  .ini-modo button:hover { color: var(--fg); }
   .hj-d:hover, .hj-item:hover, .hj-check:hover span { background: var(--card-hover); }
   .hj-check:hover svg { opacity: .6; }
   .hj-bloco:hover { filter: brightness(1.08); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .hj-d, .hj-bloco, .ini-modo button { transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--mola); }
+  .hj-d, .hj-bloco { transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--mola); }
   .hj-d:active, .hj-bloco:active { transform: scale(.97); }
   .hj-d.on { animation: hj-pop var(--dur-entra) var(--mola); }
   .hj-foco.entra > *, .hj-fila.entra li { animation: hj-sobe var(--dur-entra) var(--ease) backwards; }
@@ -101,3 +96,4 @@
   @keyframes hj-sobe { from { opacity: 0; transform: translateY(10px); } }
   @keyframes hj-pop { from { transform: scale(.92); } }
 }
+@media (prefers-reduced-motion: reduce) { .visao-inicio *, .visao-inicio *::before, .visao-inicio *::after { animation: none !important; transition: none !important; } }

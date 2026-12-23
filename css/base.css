@@ -98,7 +98,7 @@ a { color: var(--acento-texto); }
 }
 .pular:focus { transform: none; }
 .rail .rail-nova[hidden] { display: flex !important; visibility: hidden; }
-.rail, .abas, .alca, .kb-cartao, .ini-w-topo, .pilula, .botao, .toast-acao { -webkit-user-select: none; user-select: none; }
+.rail, .abas, .alca, .kb-cartao, .pilula, .botao, .toast-acao { -webkit-user-select: none; user-select: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 body:has(dialog[open]) { overflow: hidden; }
 
@@ -229,7 +229,6 @@ form[aria-busy="true"] { cursor: progress; }
 .esq-linha { height: 12px; border-radius: var(--raio-xs); }
 .esq-linha + .esq-linha { margin-top: var(--esp-3); }
 .esq-linha.curta { width: 60%; }
-.esq-foto { position: absolute; inset: 0; border-radius: inherit; }
 @keyframes esq-entra { to { opacity: 1; } }
 .realce-novo { animation: realce-novo var(--dur-realce) var(--ease); }
 @keyframes realce-novo { from { background-color: var(--acento-suave); } }

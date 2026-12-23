@@ -302,7 +302,7 @@
 
   App.registrarVisao('gastos', {
     titulo: 'Gastos',
-    render(el, params) {
+    render(el) {
       const raiz = document.createElement('div');
       raiz.className = 'visao-gastos';
       raiz.innerHTML = '<div class="cabeca"></div><div class="gs-cima"><div class="gs-total"></div><div class="gs-rapido"></div></div><div class="gs-tela"></div>';
@@ -316,7 +316,6 @@
       raiz.addEventListener('keydown', teclar);
       App.gastoRapido.montar(rapido);
       desenhar();
-      if (params && params.rapido) App.gastoRapido.focar();
     }
   });
   App.on('gasto', ({ item }) => {
