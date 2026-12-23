@@ -267,9 +267,10 @@
     return `<section class="aj-grupo"><h2 class="aj-grupo-tit">${T('Categorias de gastos')}</h2>
       ${nomes.length ? `<ul class="aj-lista aj-cats">${nomes.map(linha).join('')}</ul>` : `<div class="aj-lista"><p class="aj-vazio">${T('Nenhuma categoria ainda.')}</p></div>`}
       <p class="aj-grupo-desc">${T('Usadas só na aba Gastos. Mudar aqui não muda as categorias de tarefas e notas.')}</p>
-      <div class="ajustes-acoes"><button type="button" class="botao" data-gcat-acao="nova">${icone('plus')} ${T('Nova categoria de gasto')}</button></div></section>`;
+      <div class="ajustes-acoes"><button type="button" class="botao" data-gcat-acao="nova">${icone('plus')} ${T('Nova categoria de gasto')}</button>
+        <button type="button" class="botao" data-gcat-acao="padrao">${T('Restaurar padrão')}</button></div></section>`;
   }
-  Object.assign(App.I18N.en, { 'Categorias de gastos': 'Expense categories', 'Nova categoria de gasto': 'New expense category', 'Nenhum gasto usa esta categoria.': 'No expense uses this category.',
+  Object.assign(App.I18N.en, { 'Categorias de gastos': 'Expense categories', 'Nova categoria de gasto': 'New expense category', 'Todas as categorias padrão já estão aqui': 'All default categories are already here', 'Categorias padrão restauradas': 'Default categories restored', 'Nenhum gasto usa esta categoria.': 'No expense uses this category.',
     'Os gastos não são apagados.': 'Expenses are not deleted.', 'Usadas só na aba Gastos. Mudar aqui não muda as categorias de tarefas e notas.': 'Used only on the Expenses tab. Changes here do not affect task and note categories.' });
   function blocoRedefinir() {
     const r = App.categorias.resumoPadrao();
@@ -477,7 +478,15 @@
         if (gb) {
           const a = gb.dataset.gcatAcao, nome = gb.dataset.cat;
           const focarG = (acao, n) => { const b = [...raiz.querySelectorAll(`[data-gcat-acao="${acao}"]`)].find(x => x.dataset.cat === n && !x.disabled) || raiz.querySelector('[data-gcat-acao="nova"]'); if (b) b.focus(); };
-          if (a === 'nova') abrirCategoria(null, 'gasto');
+          if (a === 'padrao') {
+            const foto = App.categorias.foto(), n = App.categoriasGasto.restaurarPadrao();
+            redesenhar();
+            const b = raiz.querySelector('[data-gcat-acao="padrao"]');
+            if (b) b.focus();
+            if (!n) App.toast(App.t('Todas as categorias padrão já estão aqui'));
+            else App.toast(App.t('Categorias padrão restauradas'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
+          }
+          else if (a === 'nova') abrirCategoria(null, 'gasto');
           else if (a === 'editar') abrirCategoria(nome, 'gasto');
           else if (a === 'sobe' || a === 'desce') {
             App.categoriasGasto.mover(nome, App.categoriasGasto.nomes().indexOf(nome) + (a === 'sobe' ? -1 : 1));

@@ -1531,7 +1531,8 @@
     }
   };
 
-  const GASTO_SUGERIDAS = [['Mercado', 'green', 'gastos'], ['Alimentação', 'orange'], ['Transporte', 'blue', 'carro'], ['Casa', 'purple', 'casa'], ['Saúde', 'red', 'saude'], ['Lazer', 'pink', 'estrela']];
+  const GASTO_SUGERIDAS = [['Mercado', 'green', 'carrinho'], ['Alimentação', 'orange', 'gastos'], ['Contas fixas', 'yellow', 'raio'], ['Assinaturas', 'indigo', 'cal'], ['Transporte', 'blue', 'carro'],
+    ['Casa', 'purple', 'casa'], ['Saúde', 'red', 'saude'], ['Educação', 'teal', 'livro'], ['Compras', 'graphite', 'tag'], ['Lazer', 'pink', 'estrela']];
   const gravadas = () => Object.entries(App.estado.categorias).filter(([, c]) => c.gasto);
   const virtuais = () => !App.estado.prefs.catGasto && !gravadas().length;
   function ladosGasto() {
@@ -1573,6 +1574,12 @@
       sub = String(sub ?? '').trim();
       if (sub && !cats[nome].gasto.subs.includes(sub)) cats[nome].gasto.subs.push(sub);
       return nome;
+    },
+    restaurarPadrao() {
+      const tem = new Set(App.categoriasGasto.nomes().map(u.norm));
+      const faltam = GASTO_SUGERIDAS.filter(([nome]) => !tem.has(u.norm(nome)));
+      for (const [nome, cor, icone] of faltam) App.categoriasGasto.criar(nome, { cor, icone });
+      return faltam.length;
     },
     criar(nome, dados = {}) {
       nome = nomeLimpo(nome);
