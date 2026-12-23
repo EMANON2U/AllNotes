@@ -505,7 +505,8 @@
             <label class="onde-op"><input type="checkbox" name="noKanban"${noKanban ? ' checked' : ''}><span>${T('Kanban')}</span></label>
           </span>
         </div>
-        <p class="onde-erro" role="alert" data-onde-erro hidden>${T('Escolha Lista, Kanban ou os dois.')}</p>
+        <p class="onde-erro" role="alert" data-onde-erro hidden>${T('Sem data, escolha Lista, Kanban ou os dois.')}</p>
+        <p class="dica-campo onde-solto" data-so="tarefa" data-solto hidden>${T('Fica só no calendário.')}</p>
         <div class="so-compromisso" data-so="compromisso" hidden>
           <div class="campos-par">
             ${campoData('Data final', 'dataFim', v.dataFim || '')}
@@ -602,8 +603,11 @@
         const aplicarOnde = () => {
           chipStatus.hidden = !f.noKanban.checked;
           blocoStatus.hidden = !f.noKanban.checked || chipStatus.getAttribute('aria-pressed') !== 'true';
-          if (f.noLista.checked || f.noKanban.checked) ondeErro.hidden = true;
+          const temLugar = f.noLista.checked || f.noKanban.checked, temData = !!(lerData(f.data.value) || f.freq.value);
+          if (temLugar || temData) ondeErro.hidden = true;
+          solto.hidden = temLugar || !temData || f.tipoItem.value === 'compromisso';
         };
+        const solto = dlg.querySelector('[data-solto]');
         aplicarOnde();
         f.noLista.addEventListener('change', aplicarOnde);
         f.noKanban.addEventListener('change', () => {
@@ -702,6 +706,8 @@
         if (f.janelaId) f.janelaId.addEventListener('change', () => { f.coluna.innerHTML = colunasHtml(f.janelaId.value); });
         const ex = dlg.querySelector('[data-excluir]');
         if (ex) ex.addEventListener('click', () => { dlg.close(); App.itens.excluir(item.id); });
+        for (const ev of ['input', 'change', 'focusout']) f.data.closest('.campo-data').addEventListener(ev, aplicarOnde);
+        f.freq.addEventListener('change', aplicarOnde);
         aplicarTipo();
         if (!item && !movel()) f.titulo.focus();
       },
@@ -724,7 +730,7 @@
           if (salvo) App.realcar(salvo.id);
           return;
         }
-        if (!f.noLista.checked && !f.noKanban.checked) {
+        if (!f.noLista.checked && !f.noKanban.checked && !lerData(f.data.value) && !f.freq.value) {
           dlg.querySelector('[data-onde-erro]').hidden = false;
           f.noLista.focus();
           return false;

@@ -173,7 +173,7 @@
     const j = App.janela(janelaId);
     if (!j) return;
     const e = App.estado, st = ui(janelaId);
-    const todos = App.itens.tarefas().filter(i => i.janelaId === j.id && (i.noLista || !App.kanbanAtivo(j)));
+    const todos = App.itens.tarefas().filter(i => i.janelaId === j.id && (i.noLista || i.noKanban && !App.kanbanAtivo(j)));
     const q = norm(App.busca);
     const noContexto = todos
       .filter(i => !q || norm([i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)].join(' ')).includes(q))

@@ -359,7 +359,8 @@ Object.assign(App.I18N.en, {
 
   'Hora': 'Time',
   'Onde fica': 'Where it goes',
-  'Escolha Lista, Kanban ou os dois.': 'Choose List, Kanban or both.',
+  'Sem data, escolha Lista, Kanban ou os dois.': 'Without a date, choose List, Kanban or both.',
+  'Fica só no calendário.': 'Stays only in the calendar.',
   'Prazo': 'Deadline',
   'Prazo {data}': 'Deadline {data}',
   'Horário': 'Time',
@@ -367,7 +368,7 @@ Object.assign(App.I18N.en, {
   'Tirar do Kanban': 'Remove from Kanban',
   'Enviar à Lista': 'Send to List',
   'Tirar da Lista': 'Remove from List',
-  'A tarefa precisa ficar na Lista ou no Kanban': 'The task must stay in the List or the Kanban',
+  'Sem data, a tarefa precisa ficar na Lista ou no Kanban': 'Without a date, the task must stay in the List or the Kanban',
   'Onde criar': 'Where to create',
   'Só na Lista': 'List only',
   'Só no Kanban': 'Kanban only',

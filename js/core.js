@@ -591,7 +591,7 @@
       it.noLista = !!it.noLista;
       it.noKanban = !!it.noKanban;
     }
-    if (!it.noLista && !it.noKanban) it.noLista = true;
+    if (!it.noLista && !it.noKanban && !it.data) it.noLista = true;
     return it;
   }
 
@@ -1138,7 +1138,7 @@
           continue;
         }
         soltarCompromisso(it);
-        if (!it.noLista && !it.noKanban) it.noLista = true;
+        if (!it.noLista && !it.noKanban && !it.data) it.noLista = true;
         if ('janelaId' in patch && !App.janela(it.janelaId)) it.janelaId = 'tarefas';
         reconciliar(it, 'coluna' in patch ? 'coluna' : 'feito' in patch ? 'feito' : null);
         if (!('ordem' in patch) && it.janelaId + '|' + it.coluna !== lugarAntes) it.ordem = proximaOrdem(App.estado.itens, x => x !== it && x.janelaId === it.janelaId && x.coluna === it.coluna);
@@ -1162,7 +1162,7 @@
       if (!it || !u.ehTarefa(it)) return false;
       const campo = lugar === 'kanban' ? 'noKanban' : 'noLista', outro = lugar === 'kanban' ? 'noLista' : 'noKanban';
       if (!!it[campo] === !!on) return true;
-      if (!on && !it[outro]) { App.toast(App.t('A tarefa precisa ficar na Lista ou no Kanban')); return false; }
+      if (!on && !it[outro] && !it.data) { App.toast(App.t('Sem data, a tarefa precisa ficar na Lista ou no Kanban')); return false; }
       const patch = { [campo]: !!on };
       if (on && lugar === 'kanban' && !it.feito) {
         const j = App.janela(it.janelaId), col = j && colunaAberta(j);

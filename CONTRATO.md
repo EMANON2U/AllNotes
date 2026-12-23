@@ -85,7 +85,7 @@ categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …], icone?, ordem? }
 
 // categoria pode ser '' (sem categoria): nunca é forçada a um padrão e '' não vira entrada em estado.categorias.
 item = { id, tipo: 'tarefa'|'compromisso'|'gasto' /*ausente ou desconhecido = 'tarefa'*/, janelaId, titulo, notas, categoria /*'' = sem categoria*/, subcategoria, data /*YYYY-MM-DD|null*/, hora /*'HH:MM'|null*/, prazo /*YYYY-MM-DD|null*/,
-         noLista, noKanban /*bool; onde a tarefa aparece, nunca os dois false; em gasto e compromisso, sempre os dois false*/, prioridade: 'alta'|'media'|'baixa'|'nenhuma' /*padrão; valor desconhecido vira 'nenhuma'*/,
+         noLista, noKanban /*bool; onde a tarefa aparece, os dois false só em tarefa com data (fica só no calendário); em gasto e compromisso, sempre os dois false*/, prioridade: 'alta'|'media'|'baixa'|'nenhuma' /*padrão; valor desconhecido vira 'nenhuma'*/,
          valorMin, valorMax, valorPago /*number|null; só vale com pago=true, o formulário salva null com Pago desligado*/, pago: false /*única verdade de "pago"*/,
          feito, coluna, ordem /*posição na coluna do kanban*/, ordemLista /*ordem manual de "Sem data" na lista*/, projetoId /*id|null*/,
          recorrencia /*null|{ freq: 'diaria'|'semanal'|'mensal'|'anual', intervalo: inteiro de 1 a 999 (fora disso, a validação traz para a faixa) }*/,
@@ -93,7 +93,7 @@ item = { id, tipo: 'tarefa'|'compromisso'|'gasto' /*ausente ou desconhecido = 't
          subtarefas: [{ t, feito }], criadoEm, atualizadoEm, excluidoEm /*ISO|null*/ }
 
 // Lugar do item: a lista mostra só noLista (contagens e pílulas também), o kanban só noKanban. Início e Ajustes contam toda tarefa ativa (App.itens.tarefas()); Gastos conta tarefa com valor e todo gasto. Projetos não têm esses campos.
-// Tipo do item: a regra "nunca os dois false" vale só para tarefa. Gasto e compromisso são a exceção declarada: noLista = noKanban = false sempre, e definirLugar, mover e concluir não agem neles.
+// Tipo do item: a regra "sem data, nunca os dois false" vale só para tarefa; com data, os dois false deixam a tarefa só no calendário, dia, Início e busca. Gasto e compromisso são a exceção declarada: noLista = noKanban = false sempre, e definirLugar, mover e concluir não agem neles.
 //   Sempre filtre por tipo antes de tratar um item como tarefa: App.itens.tarefas() ou App.u.ehTarefa(i) / App.u.ehGasto(i). Não deduza o tipo de noLista/noKanban.
 //   tipo mora em dados do registro 'item': não muda tabela, política nem função do banco. Validação, importação, migração e pull normalizam pelo mesmo caminho.
 //   gasto: já nasce pago. A normalização (fixarGasto) força pago = feito = true, valorMin = valorMax = valorPago (dois decimais, > 0 e <= 9.999.999, senão null), janelaId 'tarefas', coluna, projetoId, hora, prazo, lembrete e recorrencia null, prioridade 'nenhuma', subtarefas [] e data preenchida.
