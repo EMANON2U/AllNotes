@@ -1,0 +1,38 @@
+.op-det .det-lista:has(.det-campo:not([hidden])) { margin-top: 0; margin-bottom: var(--esp-5); }
+.det-campo.op-entra { animation: op-entra var(--dur-entra) var(--mola); }
+@keyframes op-entra { from { opacity: 0; transform: translateY(var(--esp-3)); } }
+
+.op-bloco { display: flex; flex-direction: column; gap: var(--esp-2); border-top: 1px solid var(--linha); padding-top: var(--esp-1); }
+.op-cab { display: flex; align-items: center; justify-content: space-between; color: var(--fg2); font-size: var(--t-s); padding: 0 var(--esp-1); }
+.op-abrir { min-width: 44px; min-height: 44px; padding: 0 var(--esp-2); border: 0; background: none; color: var(--acento-texto); font-size: var(--t-s); font-weight: 600; }
+.op-det .op-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); padding: 0; }
+.op-det .op-tiles.fileira { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--esp-2); }
+.op-det .op-tiles .det-chip, .op-det .op-tiles .op-mais { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-2); min-width: 0; min-height: 68px; height: auto; padding: var(--esp-2) var(--esp-1); border-radius: var(--raio-m); font-size: var(--t-xs); line-height: 14px; text-align: center; overflow-wrap: anywhere; }
+.op-det .op-tiles.fileira .det-chip { flex: none; width: 76px; }
+.op-det .op-tiles .det-chip[hidden], .op-det .op-tiles .op-mais[hidden], .op-det .op-tiles .det-chip.op-recolhido { display: none; }
+.op-det .op-tiles .det-chip[aria-pressed="true"] { border-color: var(--acento); color: var(--acento-texto); }
+.op-mais { border: 1px dashed var(--contorno); background: none; color: var(--fg2); }
+.op-mais:focus-visible, .op-abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.op-ic { flex: none; width: 20px; height: 20px; }
+
+.op-editar { width: min(420px, 100%); max-width: 100%; max-height: min(720px, 92dvh); margin: auto; padding: var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-l); background: var(--card); color: var(--fg); }
+.op-editar[open] { display: flex; flex-direction: column; gap: var(--esp-3); animation: op-entra var(--dur-entra) var(--mola); }
+.op-editar::backdrop { background: rgb(0 0 0 / .5); }
+.op-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+.op-topo h2 { margin: 0; font-size: var(--t-xl); }
+.op-pronto { min-height: 44px; padding: 0 var(--esp-5); border: 0; border-radius: var(--raio-m); background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+.op-seg { display: flex; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--raio-m); background: var(--card2); }
+.op-seg button { flex: 1; min-height: 44px; border: 1px solid transparent; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-s); font-weight: 600; }
+.op-seg button[aria-pressed="true"] { background: var(--card); border-color: var(--contorno); color: var(--fg); }
+.op-dica { margin: 0; color: var(--fg2); font-size: var(--t-s); }
+.op-lista { list-style: none; margin: 0; padding: var(--esp-1); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--esp-2); }
+.op-lista li { flex: none; display: flex; align-items: center; gap: var(--esp-2); }
+.op-nome { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--esp-3); font-size: var(--t-m); overflow-wrap: anywhere; }
+.op-quad { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card2); color: var(--fg2); }
+.op-quad:disabled { opacity: .35; }
+.op-quad[aria-pressed="true"] { color: var(--a-gasto); }
+.op-quad[aria-pressed="true"] path { fill: currentColor; }
+.op-padrao { min-height: 44px; border: 1px solid var(--linha); border-radius: var(--raio-m); background: none; color: var(--fg2); }
+.op-seg button:focus-visible, .op-pronto:focus-visible, .op-quad:focus-visible, .op-padrao:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .det-campo.op-entra, .op-editar[open] { animation: none; } }
+@media (max-width: 720px) { .op-editar { width: 100%; margin: auto 0 0; border-radius: var(--raio-l) var(--raio-l) 0 0; border-width: 1px 0 0; } }

@@ -1,9 +1,9 @@
 (function () {
   'use strict';
-  const { esc, icone, norm, T, tem, movel } = App.u;
+  const { esc, norm, T, tem, movel } = App.u;
 
   Object.assign(App.I18N.en, {
-    'Gasto': 'Expense', 'Gasto rápido': 'Quick expense', '25 mercado': '25 groceries', 'Lançar gasto': 'Add expense',
+    'Gasto': 'Expense', 'Gasto rápido': 'Quick expense', 'Anotar': 'Add', '25 mercado': '25 groceries', 'Lançar gasto': 'Add expense',
     'Escreva o valor e o que foi.': 'Type the amount and what it was.', 'Ex.: uber 12,90 ontem': 'E.g.: uber 12.90 yesterday',
     'Não achei o valor. Ex.: 25 mercado.': 'I could not find the amount. E.g.: 25 groceries.',
     'O valor precisa ser maior que zero e até R$ 9.999.999.': 'The amount must be above zero and up to R$ 9,999,999.',
@@ -171,13 +171,14 @@
   }
 
   const reais = n => 'R$ ' + Number(n).toLocaleString(App.u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const lerTexto = txt => interpretar(txt, App.u.hoje(), App.estado.categorias, App.estado.prefs.gastoPalavras, { ordem: App.u.ordemData() });
+  const categorias = () => App.categoriasGasto.mapa();
+  const lerTexto = txt => interpretar(txt, App.u.hoje(), categorias(), App.estado.prefs.gastoPalavras, { ordem: App.u.ordemData() });
 
   function aprender(titulo, categoria) {
-    const p = palavraPrincipal(titulo, App.estado.categorias);
+    const cats = categorias(), p = palavraPrincipal(titulo, cats);
     if (!p) return;
     const mapa = {};
-    for (const [k, c] of Object.entries(App.estado.prefs.gastoPalavras || {})) if (k !== p && tem(App.estado.categorias, c)) mapa[k] = c;
+    for (const [k, c] of Object.entries(App.estado.prefs.gastoPalavras || {})) if (k !== p && tem(cats, c)) mapa[k] = c;
     if (categoria) mapa[p] = categoria;
     for (const k of Object.keys(mapa).slice(0, Math.max(0, Object.keys(mapa).length - PALAVRAS_MAX))) delete mapa[k];
     App.estado.prefs.gastoPalavras = mapa;
@@ -187,9 +188,9 @@
   const rascunho = { texto: '', categoria: null };
   let campo = null, timer = 0, assinatura = '';
 
-  const opcoes = sel => [['', App.t('Sem categoria')], ...App.categorias.nomes().map(n => [n, n])]
+  const opcoes = sel => [['', App.t('Sem categoria')], ...App.categoriasGasto.nomes().map(n => [n, n])]
     .map(([v, n]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
-  const assinar = () => JSON.stringify([App.idioma(), ...App.categorias.nomes()]);
+  const assinar = () => JSON.stringify([App.idioma(), ...App.categoriasGasto.nomes()]);
   const quando = data => { const r = App.u.rotuloData(data); return Math.abs(App.u.dias(data)) <= 1 ? r.toLowerCase() : r; };
   function ler() {
     const r = lerTexto(campo.input.value);
@@ -210,12 +211,11 @@
     campo.form.classList.toggle('lido', r.ok);
     campo.cat.hidden = !r.ok;
     if (r.ok) campo.select.value = r.categoria;
-    medir();
   }
   function atualizarOpcoes() {
     if (!campo || !campo.form.isConnected || assinar() === assinatura) return;
     assinatura = assinar();
-    if (rascunho.categoria && !tem(App.estado.categorias, rascunho.categoria)) rascunho.categoria = null;
+    if (rascunho.categoria && !tem(categorias(), rascunho.categoria)) rascunho.categoria = null;
     campo.select.innerHTML = opcoes(campo.select.value);
     pintar();
   }
@@ -223,10 +223,10 @@
     const texto = campo.input.value, corrigida = rascunho.categoria !== null, r = ler();
     if (!r.ok) {
       mostrarErro(r.erro === 'limite' ? 'O valor precisa ser maior que zero e até R$ 9.999.999.' : 'Não achei o valor. Ex.: 25 mercado.');
-      medir();
       campo.input.focus();
       return;
     }
+    if (r.categoria) App.categoriasGasto.garantir(r.categoria, r.subcategoria);
     if (corrigida) aprender(r.titulo, r.categoria);
     const it = App.itens.criar({ tipo: 'gasto', titulo: r.titulo || App.t('Gasto'), categoria: r.categoria, subcategoria: r.subcategoria, data: r.data, valorPago: r.valor });
     limpar();
@@ -241,6 +241,7 @@
         campo.input.focus();
       } }
     });
+    App.emit('gasto', { item: it });
     App.realcar(it.id, { rolar: false });
   }
   function limpar() {
@@ -250,17 +251,6 @@
     pintar();
   }
 
-  const raizCss = document.documentElement;
-  function medir() {
-    if (!campo || !campo.form.isConnected) return;
-    const vv = window.visualViewport;
-    const teclado = movel() && vv && vv.scale < 1.05 ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
-    raizCss.style.setProperty('--gr-teclado', teclado + 'px');
-    raizCss.style.setProperty('--gr-h', campo.form.offsetHeight + 'px');
-  }
-  if (window.visualViewport) for (const ev of ['resize', 'scroll']) window.visualViewport.addEventListener(ev, medir);
-  window.addEventListener('resize', medir);
-
   function montar(el) {
     const id = App.u.id('gr');
     const form = document.createElement('form');
@@ -268,7 +258,7 @@
     form.noValidate = true;
     form.innerHTML = `<label class="gr-rot" for="${id}">${T('Gasto rápido')}</label>
       <div class="gr-caixa"><input type="text" id="${id}" name="gasto" class="gr-campo" placeholder="${T('25 mercado')}" maxlength="${TEXTO_MAX}" autocomplete="off" enterkeyhint="send" aria-describedby="${id}e ${id}p ${id}d" data-foco="gr:campo">
-        <button type="submit" class="gr-enviar" aria-label="${T('Lançar gasto')}" title="${T('Lançar gasto')}">${icone('enviar')}</button></div>
+        <button type="submit" class="gr-enviar" title="${T('Lançar gasto')}">${T('Anotar')}</button></div>
       <p class="gr-erro" id="${id}e" role="alert" hidden></p>
       <div class="gr-pe"><p class="gr-dica" id="${id}d">${T('Escreva o valor e o que foi.')}<span class="gr-dica-ex"> ${T('Ex.: uber 12,90 ontem')}</span></p>
         <p class="gr-previa" id="${id}p" aria-live="polite"></p>
@@ -280,7 +270,7 @@
     campo.input.addEventListener('input', () => {
       rascunho.texto = campo.input.value;
       if (!rascunho.texto.trim()) rascunho.categoria = null;
-      if (!campo.erro.hidden) { mostrarErro(''); medir(); }
+      if (!campo.erro.hidden) mostrarErro('');
       clearTimeout(timer);
       timer = setTimeout(pintar, rascunho.texto.trim() ? 180 : 0);
     });
@@ -314,6 +304,5 @@
   if (caixaAvisos) caixaAvisos.addEventListener('mousedown', ev => { if (campo && document.activeElement === campo.input) ev.preventDefault(); });
 
   App.on('mudou', atualizarOpcoes);
-  App.on('rota', ({ rota }) => { document.body.classList.toggle('tem-gr', rota.visao === 'gastos'); medir(); });
-  App.gastoRapido = { interpretar, lerValor, reais, aprender, palavraPrincipal, montar, focar, preencher, medir, abrir };
+  App.gastoRapido = { interpretar, lerValor, reais, aprender, palavraPrincipal, montar, focar, preencher, abrir };
 })();

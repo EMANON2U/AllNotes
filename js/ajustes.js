@@ -186,9 +186,11 @@
 
   let confirmandoCat = null;
   let confirmandoPadrao = false;
-  function abrirCategoria(nome) {
-    const cat = nome !== null && App.estado.categorias[nome];
-    const cor = cat ? cat.cor : App.CORES[Object.keys(App.estado.categorias).length % App.CORES.length];
+  const apiDe = tipo => tipo === 'gasto' ? App.categoriasGasto : App.categorias;
+  function abrirCategoria(nome, tipo) {
+    const api = apiDe(tipo);
+    const cat = nome !== null && (tipo === 'gasto' ? App.categoriasGasto.mapa() : App.estado.categorias)[nome];
+    const cor = cat ? cat.cor : App.CORES[api.nomes().length % App.CORES.length];
     const html = `<div class="grupo"><label class="campo pilha"><input name="nome" placeholder="${T('Nome da categoria')}" aria-label="${T('Nome da categoria')}" required maxlength="60" autocomplete="off" value="${esc(nome || '')}"></label></div>
       <div><p class="ghead">${T('Cor')}</p><div class="grupo">${App.corCampo.html(cor)}</div></div>
       <div><p class="ghead">${T('Ícone')}</p><div class="grupo">${App.seletorIcone.html(cat ? cat.icone || '' : '', '')}</div></div>`;
@@ -206,10 +208,10 @@
         if (c === false) return false;
         const recusa = () => { f.nome.setCustomValidity(App.t('Já existe uma categoria com esse nome.')); f.nome.reportValidity(); return false; };
         if (cat) {
-          if (!App.categorias.renomear(nome, novo)) return recusa();
-          App.categorias.atualizar(novo, { cor: c, icone: f.icone.value });
+          if (!api.renomear(nome, novo)) return recusa();
+          api.atualizar(novo, { cor: c, icone: f.icone.value });
         } else {
-          const criada = App.categorias.criar(novo, { cor: c, icone: f.icone.value });
+          const criada = api.criar(novo, { cor: c, icone: f.icone.value });
           if (!criada) return recusa();
         }
         if (App.rota && App.rota.visao === 'ajustes') App.ir('#/ajustes');
@@ -222,10 +224,10 @@
   function blocoCategorias() {
     const nomes = App.categorias.nomes(), cats = App.estado.categorias;
     const linha = (nome, i) => {
-      const c = cats[nome], n = App.categorias.uso(nome), g = App.categorias.usoGastos(nome), q = esc(nome);
+      const c = cats[nome], n = App.categorias.uso(nome), q = esc(nome);
       const confirma = confirmandoCat === nome ? `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Excluir a categoria “{nome}”?', { nome })}">
         <p><strong>${T('Excluir a categoria “{nome}”?', { nome })}</strong></p>
-        <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')}${compromissosSemCategoria(App.categorias.usoCompromissos(nome))}${gastosSemCategoria(g)} ${T('As tarefas não são apagadas.')}</p>
+        <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')}${compromissosSemCategoria(App.categorias.usoCompromissos(nome))} ${T('As tarefas não são apagadas.')}</p>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="excluir-sim" data-cat="${q}">${T('Excluir categoria')}</button>
           <button type="button" class="botao" data-cat-acao="excluir-nao" data-cat="${q}">${T('Cancelar')}</button></div></div>` : '';
       return `<li data-cat-linha="${q}"><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
@@ -245,6 +247,30 @@
         <button type="button" class="botao" data-cat-acao="padrao">${T('Redefinir categorias')}</button></div>
       ${confirmandoPadrao ? blocoRedefinir() : ''}</section>`;
   }
+  let confirmandoGasto = null;
+  const SETA = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  function blocoCategoriasGasto() {
+    const cats = App.categoriasGasto.mapa(), nomes = Object.keys(cats);
+    const linha = (nome, i) => {
+      const c = cats[nome], n = App.categoriasGasto.uso(nome), q = esc(nome);
+      const botao = (a, rotulo, corpo, extra = '') => `<button type="button" class="botao-icone${extra}" data-gcat-acao="${a}" data-cat="${q}" aria-label="${T(rotulo)}: ${q}" title="${T(rotulo)}"${(a === 'sobe' && i === 0) || (a === 'desce' && i === nomes.length - 1) ? ' disabled' : ''}>${corpo}</button>`;
+      const confirma = confirmandoGasto === nome ? `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Excluir a categoria “{nome}”?', { nome })}">
+        <p><strong>${T('Excluir a categoria “{nome}”?', { nome })}</strong></p>
+        <p>${n ? T(n === 1 ? '{n} gasto ficará Sem categoria.' : '{n} gastos ficarão Sem categoria.', { n }) : T('Nenhum gasto usa esta categoria.')} ${T('Os gastos não são apagados.')}</p>
+        <div class="ajustes-acoes"><button type="button" class="botao perigo" data-gcat-acao="excluir-sim" data-cat="${q}">${T('Excluir categoria')}</button>
+          <button type="button" class="botao" data-gcat-acao="excluir-nao" data-cat="${q}">${T('Cancelar')}</button></div></div>` : '';
+      return `<li data-gcat-linha="${q}"><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
+        ${c.icone ? `<span class="aj-cat-ic" aria-hidden="true">${App.u.iconeHtml(c.icone)}</span>` : ''}
+        <span class="aj-cat-nome"><i class="aj-ponto" aria-hidden="true"></i><span>${q}</span></span><span class="aj-cat-n">${n}</span>
+        <span class="aj-cat-acoes">${botao('sobe', 'Subir', SETA('m5 12.5 5-5 5 5'))}${botao('desce', 'Descer', SETA('m5 7.5 5 5 5-5'))}${botao('editar', 'Editar', icone('ajustes'))}${botao('excluir', 'Excluir', icone('lixeira'), ' perigo')}</span></div>${confirma}</li>`;
+    };
+    return `<section class="aj-grupo"><h2 class="aj-grupo-tit">${T('Categorias de gastos')}</h2>
+      ${nomes.length ? `<ul class="aj-lista aj-cats">${nomes.map(linha).join('')}</ul>` : `<div class="aj-lista"><p class="aj-vazio">${T('Nenhuma categoria ainda.')}</p></div>`}
+      <p class="aj-grupo-desc">${T('Usadas só na aba Gastos. Mudar aqui não muda as categorias de tarefas e notas.')}</p>
+      <div class="ajustes-acoes"><button type="button" class="botao" data-gcat-acao="nova">${icone('plus')} ${T('Nova categoria de gasto')}</button></div></section>`;
+  }
+  Object.assign(App.I18N.en, { 'Categorias de gastos': 'Expense categories', 'Nova categoria de gasto': 'New expense category', 'Nenhum gasto usa esta categoria.': 'No expense uses this category.',
+    'Os gastos não são apagados.': 'Expenses are not deleted.', 'Usadas só na aba Gastos. Mudar aqui não muda as categorias de tarefas e notas.': 'Used only on the Expenses tab. Changes here do not affect task and note categories.' });
   function blocoRedefinir() {
     const r = App.categorias.resumoPadrao();
     return `<div class="ct-confirma aj-cat-confirma" role="alertdialog" aria-label="${T('Redefinir categorias')}">
@@ -358,7 +384,7 @@
           ${painel('conta', () => `${App.contaAtiva ? '<section class="aj-grupo" data-aj-conta></section>' : ''}
             ${grupo(T('Perfil'), linha(T('Seu nome'), `<input type="text" class="aj-texto" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60">`), App.contaAtiva ? '' : T('Sem conta: seus dados ficam só neste navegador.'))}`)}
           ${painel('aparencia', () => blocoAparencia())}
-          ${painel('categorias', () => blocoCategorias())}
+          ${painel('categorias', () => blocoCategorias() + blocoCategoriasGasto())}
           ${painel('workspace', () => `${grupo(T('Ao trocar de janela'), opcao('aj-troca', 'manter', 'Manter a visualização atual', e.prefs.trocarLista !== 'lista') + opcao('aj-troca', 'lista', 'Sempre abrir em Lista', e.prefs.trocarLista === 'lista'))}
             ${App.travas.escopos().map(a => grupo(esc(a.nome), a.aplica.map(k =>
               linha(T(k === 'layout' ? 'Travar layout' : 'Travar cards'), `<input type="checkbox" class="chave" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}>`)).join(''))).join('')}
@@ -392,16 +418,19 @@
 
   App.registrarVisao('ajustes', {
     titulo: 'Ajustes',
-    render(el) {
-      secaoAberta = false;
+    render(el, params) {
+      secaoAberta = !!(params && params.secao);
+      if (secaoAberta) secao = params.secao;
       confirmando = false;
       importacao = null;
       desfazendo = false;
       confirmandoCat = null;
+      confirmandoGasto = null;
       confirmandoPadrao = false;
       const raiz = document.createElement('div');
       el.append(raiz);
       desenharAjustes(raiz);
+      if (secaoAberta) raiz.dataset.ajNivel = 'secao';
       const msg = t => { const m = raiz.querySelector('[data-aj-msg]'); if (m) m.textContent = t; };
       const salvarDepois = (() => { let t = null; return () => { clearTimeout(t); t = setTimeout(() => App.salvar(), 200); }; })();
       const focarCat = (acao, nome) => {
@@ -442,6 +471,27 @@
           const b = raiz.querySelector('[data-ap-restaurar]');
           if (b) b.focus();
           App.toast(App.t('Aparência restaurada'));
+          return;
+        }
+        const gb = ev.target.closest('[data-gcat-acao]');
+        if (gb) {
+          const a = gb.dataset.gcatAcao, nome = gb.dataset.cat;
+          const focarG = (acao, n) => { const b = [...raiz.querySelectorAll(`[data-gcat-acao="${acao}"]`)].find(x => x.dataset.cat === n && !x.disabled) || raiz.querySelector('[data-gcat-acao="nova"]'); if (b) b.focus(); };
+          if (a === 'nova') abrirCategoria(null, 'gasto');
+          else if (a === 'editar') abrirCategoria(nome, 'gasto');
+          else if (a === 'sobe' || a === 'desce') {
+            App.categoriasGasto.mover(nome, App.categoriasGasto.nomes().indexOf(nome) + (a === 'sobe' ? -1 : 1));
+            redesenhar();
+            focarG(a, nome);
+          } else if (a === 'excluir') { confirmandoGasto = nome; redesenhar(); focarG('excluir-nao', nome); }
+          else if (a === 'excluir-nao') { confirmandoGasto = null; redesenhar(); focarG('excluir', nome); }
+          else if (a === 'excluir-sim') {
+            confirmandoGasto = null;
+            const foto = App.categorias.foto();
+            App.categoriasGasto.remover(nome);
+            redesenhar();
+            App.toast(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
+          }
           return;
         }
         const cb = ev.target.closest('[data-cat-acao]');

@@ -464,6 +464,17 @@
       novo[nome] = { ...c, cor: typeof c.cor === 'string' && COR_OK.test(c.cor) ? c.cor : 'gray', subs: Array.isArray(c.subs) ? c.subs.filter(s => typeof s === 'string') : [] };
       if ('icone' in c && !iconeValido(c.icone)) delete novo[nome].icone;
       if ('ordem' in c && !Number.isFinite(c.ordem)) delete novo[nome].ordem;
+      if ('gasto' in c) {
+        const g = c.gasto;
+        if (!objeto(g)) delete novo[nome].gasto;
+        else {
+          const lado = { cor: typeof g.cor === 'string' && COR_OK.test(g.cor) ? g.cor : novo[nome].cor, subs: Array.isArray(g.subs) ? g.subs.filter(s => typeof s === 'string') : [] };
+          if (iconeValido(g.icone)) lado.icone = g.icone;
+          if (Number.isFinite(g.ordem)) lado.ordem = g.ordem;
+          novo[nome].gasto = lado;
+        }
+      }
+      if (novo[nome].semTarefa !== true || !novo[nome].gasto) delete novo[nome].semTarefa;
     }
     return novo;
   };
@@ -589,7 +600,9 @@
     if (!novo.id) novo.id = u.id('t');
     if (!(novo.ordem > 0 || novo.ordem === 0)) novo.ordem = i || 0;
     if (typeof novo.categoria !== 'string' || PROIBIDAS.has(novo.categoria)) novo.categoria = '';
-    if (novo.categoria && !u.tem(e.categorias, novo.categoria)) e.categorias[novo.categoria] = { cor: 'gray', subs: [] };
+    if (novo.categoria && !u.tem(e.categorias, novo.categoria)) e.categorias[novo.categoria] = novo.tipo === 'gasto'
+      ? { cor: 'gray', subs: [], semTarefa: true, gasto: { cor: 'gray', subs: [] } } : { cor: 'gray', subs: [] };
+    else if (novo.categoria && novo.tipo !== 'gasto' && !novo.excluidoEm) delete e.categorias[novo.categoria].semTarefa;
     novo.subcategoria = novo.subcategoria || '';
     if ('lembreteModo' in novo && !['popup', 'sutil'].includes(novo.lembreteModo)) novo.lembreteModo = null;
     if ('gcalId' in novo && !(typeof novo.gcalId === 'string' && GCAL_ID_OK.test(novo.gcalId))) delete novo.gcalId;
@@ -609,6 +622,25 @@
     }
     if (!it.noLista && !it.noKanban && !it.data) it.noLista = true;
     return it;
+  }
+
+  const nomesPadrao = () => new Set(CATEGORIAS_PADRAO.map(c => c[0]));
+  const ladoGasto = c => ({ cor: c.cor || 'gray', subs: [...(c.subs || [])], ...(c.icone ? { icone: c.icone } : {}), ...(Number.isFinite(c.ordem) ? { ordem: c.ordem } : {}) });
+  function separarGastos(e) {
+    const usados = new Set(), deTarefa = new Set(), padrao = nomesPadrao();
+    for (const i of e.itens) {
+      if (!i.categoria) continue;
+      if (i.tipo === 'gasto') usados.add(i.categoria);
+      else if (!i.excluidoEm) deTarefa.add(i.categoria);
+    }
+    for (const nome of Object.values((e.prefs && e.prefs.gastoPalavras) || {})) usados.add(nome);
+    for (const nome of usados) {
+      if (!u.tem(e.categorias, nome)) continue;
+      const c = e.categorias[nome];
+      if (c.gasto) continue;
+      c.gasto = ladoGasto(c);
+      if (!deTarefa.has(nome) && !padrao.has(nome)) c.semTarefa = true;
+    }
   }
 
   function normalizarProjeto(p, i) {
@@ -700,6 +732,7 @@
     const antes = App.estado;
     App.estado = e;
     e.itens.forEach((it, i) => normalizarItem(it, i));
+    separarGastos(e);
     e.projetos.forEach((p, i) => normalizarProjeto(p, i));
     for (const [t, c] of Object.entries(SOLTAS)) {
       if (!Array.isArray(e[c])) e[c] = [];
@@ -1062,8 +1095,12 @@
       for (const c of Object.values(SOLTAS)) juntar(e[c], a[c]);
       for (const nome of Object.keys(a.categorias)) {
         const c = a.categorias[nome];
-        if (!u.tem(e.categorias, nome)) e.categorias[nome] = c;
-        else c.subs.forEach(s => { if (!e.categorias[nome].subs.includes(s)) e.categorias[nome].subs.push(s); });
+        if (!u.tem(e.categorias, nome)) { e.categorias[nome] = c; continue; }
+        const meu = e.categorias[nome];
+        if (!c.semTarefa) delete meu.semTarefa;
+        c.subs.forEach(s => { if (!meu.subs.includes(s)) meu.subs.push(s); });
+        if (c.gasto && !meu.gasto) meu.gasto = c.gasto;
+        else if (c.gasto) c.gasto.subs.forEach(s => { if (!meu.gasto.subs.includes(s)) meu.gasto.subs.push(s); });
       }
       if (a.nome && !e.perfil.nome) e.perfil.nome = a.nome;
       if (!e.selos.prefs) Object.assign(e.prefs, paraEnvio('prefs', a.prefs));
@@ -1226,6 +1263,7 @@
         it.ordem = (naColuna.get(c) || 0) + 1; naColuna.set(c, it.ordem);
         it.ordemLista = (naLista.get(it.janelaId) || 0) + 1; naLista.set(it.janelaId, it.ordemLista);
       });
+      separarGastos(e);
       App.salvar();
       return { em: new Date(de).toISOString(), ate: new Date(ate).toISOString(), n, categorias: criadas };
     },
@@ -1367,30 +1405,43 @@
   });
 
   const CORES_CAT = ['indigo', 'yellow', 'teal', 'pink', 'green', 'purple', 'orange', 'blue'];
+  const nomeLimpo = nome => { const n = String(nome ?? '').trim().slice(0, 60); return PROIBIDAS.has(n) ? '' : n; };
+  const igualA = (nome, menos) => Object.keys(App.estado.categorias).find(n => n !== menos && u.norm(n) === u.norm(nome));
+  const emOrdem = lista => lista.map(([n, c], i) => [n, c, Number.isFinite(c.ordem) ? c.ordem : i]).sort((a, b) => a[2] - b[2]).map(x => x[0]);
+  const daTarefa = () => Object.entries(App.estado.categorias).filter(([, c]) => !c.semTarefa);
+  const proximaDe = lista => lista.reduce((m, c) => Number.isFinite(c.ordem) ? Math.max(m, c.ordem + 1) : m, lista.length);
+  const moverPalavras = (de, para) => {
+    const palavras = App.estado.prefs.gastoPalavras;
+    if (!palavras) return;
+    for (const k of Object.keys(palavras)) if (palavras[k] === de) { if (para) palavras[k] = para; else delete palavras[k]; }
+  };
+  const fotoCategorias = () => ({ categorias: clone(App.estado.categorias), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]) });
   App.categorias = {
     garantir(nome, sub) {
-      nome = String(nome ?? '').trim().slice(0, 60);
-      if (!nome || PROIBIDAS.has(nome)) return '';
+      nome = nomeLimpo(nome);
+      if (!nome) return '';
       const cats = App.estado.categorias, ks = Object.keys(cats);
       if (!u.tem(cats, nome)) {
-        const igual = ks.find(n => u.norm(n) === u.norm(nome));
+        const igual = igualA(nome);
         if (igual) nome = igual;
-        else cats[nome] = { cor: CORES_CAT[ks.length % CORES_CAT.length], subs: [], ordem: ks.reduce((m, n) => Number.isFinite(cats[n].ordem) ? Math.max(m, cats[n].ordem + 1) : m, ks.length) };
+        else cats[nome] = { cor: CORES_CAT[ks.length % CORES_CAT.length], subs: [], ordem: proximaDe(Object.values(cats)) };
       }
+      delete cats[nome].semTarefa;
       sub = String(sub ?? '').trim();
       if (sub && !cats[nome].subs.includes(sub)) cats[nome].subs.push(sub);
       return nome;
     },
-    nomes() {
-      const cats = App.estado.categorias, ks = Object.keys(cats);
-      return ks.map((n, i) => [n, Number.isFinite(cats[n].ordem) ? cats[n].ordem : i]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-    },
+    nomes() { return emOrdem(daTarefa()); },
     criar(nome, dados = {}) {
-      nome = String(nome || '').trim().slice(0, 60);
+      nome = nomeLimpo(nome);
       const cats = App.estado.categorias;
-      if (!nome || PROIBIDAS.has(nome) || Object.keys(cats).some(n => u.norm(n) === u.norm(nome))) return '';
-      const c = { cor: u.hex(dados.cor) || CORES_CAT[Object.keys(cats).length % CORES_CAT.length], subs: [], ordem: Object.keys(cats).length };
-      if (iconeValido(dados.icone)) c.icone = dados.icone;
+      if (!nome) return '';
+      const ja = igualA(nome);
+      if (ja && !cats[ja].semTarefa) return '';
+      if (ja) nome = ja;
+      const c = { ...(ja ? cats[ja] : {}), cor: u.hex(dados.cor) || CORES_CAT[Object.keys(cats).length % CORES_CAT.length], subs: ja ? cats[ja].subs : [], ordem: proximaDe(daTarefa().map(x => x[1])) };
+      delete c.semTarefa;
+      if (iconeValido(dados.icone)) c.icone = dados.icone; else delete c.icone;
       cats[nome] = c;
       App.salvar();
       return nome;
@@ -1408,25 +1459,28 @@
       const cats = App.estado.categorias;
       if (!u.tem(cats, nome) || !novo || PROIBIDAS.has(novo)) return false;
       if (novo === nome) return true;
-      if (Object.keys(cats).some(n => n !== nome && u.norm(n) === u.norm(novo))) return false;
-      const ordem = App.categorias.nomes();
-      cats[novo] = cats[nome];
-      delete cats[nome];
-      ordem.forEach((n, i) => { cats[n === nome ? novo : n].ordem = i; });
-      App.estado.itens.forEach(i => { if (i.categoria === nome) { i.categoria = novo; toque(i); } });
-      const palavras = App.estado.prefs.gastoPalavras;
-      if (palavras) for (const k of Object.keys(palavras)) if (palavras[k] === nome) palavras[k] = novo;
+      const ja = igualA(novo, nome);
+      if (ja && !(cats[ja].semTarefa && u.norm(ja) === u.norm(novo))) return false;
+      const ordem = App.categorias.nomes(), antiga = cats[nome], destino = ja || novo;
+      const c = { ...antiga };
+      delete c.gasto;
+      delete c.semTarefa;
+      if (ja) c.gasto = cats[ja].gasto;
+      cats[destino] = c;
+      if (antiga.gasto) antiga.semTarefa = true; else delete cats[nome];
+      ordem.forEach((n, i) => { cats[n === nome ? destino : n].ordem = i; });
+      App.estado.itens.forEach(i => { if (i.categoria === nome && !u.ehGasto(i)) { i.categoria = destino; toque(i); } });
       App.salvar();
       return true;
     },
     uso(nome) { return App.itens.tarefas().filter(i => i.categoria === nome).length; },
     usoCompromissos(nome) { return App.itens.compromissos().filter(i => i.categoria === nome).length; },
-    usoGastos(nome) { return App.ativos(App.estado.itens).filter(i => u.ehGasto(i) && i.categoria === nome).length; },
     remover(nome) {
       if (!u.tem(App.estado.categorias, nome)) return 0;
       let n = 0;
-      App.estado.itens.forEach(i => { if (i.categoria === nome) { i.categoria = ''; i.subcategoria = ''; toque(i); if (!i.excluidoEm) n++; } });
-      delete App.estado.categorias[nome];
+      App.estado.itens.forEach(i => { if (i.categoria === nome && !u.ehGasto(i)) { i.categoria = ''; i.subcategoria = ''; toque(i); if (!i.excluidoEm) n++; } });
+      const c = App.estado.categorias[nome];
+      if (c.gasto) c.semTarefa = true; else delete App.estado.categorias[nome];
       App.categorias.nomes().forEach((m, i) => { App.estado.categorias[m].ordem = i; });
       App.salvar();
       return n;
@@ -1441,22 +1495,30 @@
       return true;
     },
     resumoPadrao() {
-      const padrao = new Set(CATEGORIAS_PADRAO.map(c => c[0]));
-      const sai = new Set(Object.keys(App.estado.categorias).filter(n => !padrao.has(n)));
+      const padrao = nomesPadrao();
+      const sai = daTarefa().filter(([n]) => !padrao.has(n));
       const semCasa = App.ativos(App.estado.itens).filter(i => i.categoria && !padrao.has(i.categoria));
-      return { categorias: sai.size, tarefas: semCasa.filter(u.ehTarefa).length, gastos: semCasa.filter(u.ehGasto).length, compromissos: semCasa.filter(u.ehCompromisso).length };
+      return { categorias: sai.length, tarefas: semCasa.filter(u.ehTarefa).length, gastos: 0, compromissos: semCasa.filter(u.ehCompromisso).length };
     },
     redefinirPadrao() {
-      const foto = { categorias: clone(App.estado.categorias), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]) };
+      const foto = fotoCategorias(), velhas = App.estado.categorias;
       const padrao = Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, ic], ordem) => [nome, { cor, icone: ic, subs: [], ordem }]));
+      const nomes = new Set(Object.keys(padrao));
+      for (const [nome, c] of Object.entries(velhas)) {
+        if (!c.gasto) continue;
+        if (u.tem(padrao, nome)) padrao[nome].gasto = c.gasto;
+        else padrao[nome] = { cor: c.gasto.cor, subs: [], semTarefa: true, gasto: c.gasto };
+      }
       App.estado.categorias = padrao;
       App.estado.itens.forEach(i => {
-        const cat = u.tem(padrao, i.categoria) ? i.categoria : '';
+        if (u.ehGasto(i)) return;
+        const cat = nomes.has(i.categoria) ? i.categoria : '';
         if (cat !== i.categoria || (i.subcategoria || '') !== '') { i.categoria = cat; i.subcategoria = ''; toque(i); }
       });
       App.salvar();
       return foto;
     },
+    foto: fotoCategorias,
     restaurar(foto) {
       if (!foto) return;
       App.estado.categorias = clone(foto.categorias);
@@ -1466,6 +1528,115 @@
         if (x && (i.categoria !== x[1] || i.subcategoria !== x[2])) { i.categoria = x[1]; i.subcategoria = x[2]; toque(i); }
       });
       App.salvar();
+    }
+  };
+
+  const GASTO_SUGERIDAS = [['Mercado', 'green', 'gastos'], ['Alimentação', 'orange'], ['Transporte', 'blue', 'carro'], ['Casa', 'purple', 'casa'], ['Saúde', 'red', 'saude'], ['Lazer', 'pink', 'estrela']];
+  const gravadas = () => Object.entries(App.estado.categorias).filter(([, c]) => c.gasto);
+  const virtuais = () => !App.estado.prefs.catGasto && !gravadas().length;
+  function ladosGasto() {
+    if (virtuais()) return GASTO_SUGERIDAS.map(([nome, cor, icone], ordem) => [nome, { cor, subs: [], ordem, ...(icone ? { icone } : {}) }]);
+    return gravadas().map(([nome, c]) => [nome, c.gasto]);
+  }
+  function fixarSugeridas() {
+    if (!virtuais()) return;
+    const cats = App.estado.categorias;
+    for (const [nome, lado] of ladosGasto()) {
+      if (u.tem(cats, nome)) cats[nome].gasto = lado;
+      else cats[nome] = { cor: lado.cor, subs: [], semTarefa: true, gasto: lado };
+    }
+  }
+  const ordenarGastos = nomes => nomes.forEach((n, i) => { App.estado.categorias[n].gasto.ordem = i; });
+  const ladoDe = nome => u.tem(App.estado.categorias, nome) ? App.estado.categorias[nome].gasto : undefined;
+  App.categoriasGasto = {
+    mapa() {
+      const lados = ladosGasto(), por = new Map(lados);
+      return Object.fromEntries(emOrdem(lados).map(n => [n, por.get(n)]));
+    },
+    nomes() { return emOrdem(ladosGasto()); },
+    cor(nome) {
+      const c = u.tem(App.estado.categorias, nome) ? App.estado.categorias[nome] : null;
+      if (c) return (c.gasto || c).cor;
+      const s = GASTO_SUGERIDAS.find(x => x[0] === nome);
+      return s ? s[1] : 'gray';
+    },
+    garantir(nome, sub) {
+      nome = nomeLimpo(nome);
+      if (!nome) return '';
+      fixarSugeridas();
+      const cats = App.estado.categorias;
+      if (!u.tem(cats, nome)) nome = igualA(nome) || nome;
+      if (!u.tem(cats, nome)) {
+        const cor = CORES_CAT[gravadas().length % CORES_CAT.length];
+        cats[nome] = { cor, subs: [], semTarefa: true, gasto: { cor, subs: [], ordem: proximaDe(gravadas().map(x => x[1].gasto)) } };
+      } else if (!cats[nome].gasto) cats[nome].gasto = { ...ladoGasto(cats[nome]), ordem: proximaDe(gravadas().map(x => x[1].gasto)) };
+      sub = String(sub ?? '').trim();
+      if (sub && !cats[nome].gasto.subs.includes(sub)) cats[nome].gasto.subs.push(sub);
+      return nome;
+    },
+    criar(nome, dados = {}) {
+      nome = nomeLimpo(nome);
+      if (!nome) return '';
+      const ja = App.categoriasGasto.nomes().find(n => u.norm(n) === u.norm(nome));
+      if (ja) return '';
+      nome = App.categoriasGasto.garantir(nome);
+      App.categoriasGasto.atualizar(nome, { cor: dados.cor, icone: dados.icone });
+      return nome;
+    },
+    atualizar(nome, patch) {
+      fixarSugeridas();
+      const g = ladoDe(nome);
+      if (!g) return false;
+      if (patch.cor !== undefined) g.cor = App.CORES.includes(patch.cor) ? patch.cor : (u.hex(patch.cor) || g.cor);
+      if (patch.icone !== undefined) { if (iconeValido(patch.icone)) g.icone = patch.icone; else delete g.icone; }
+      const c = App.estado.categorias[nome];
+      if (c.semTarefa) { c.cor = g.cor; if (g.icone) c.icone = g.icone; else delete c.icone; }
+      App.salvar();
+      return true;
+    },
+    renomear(nome, novo) {
+      novo = String(novo || '').trim().slice(0, 60);
+      if (!novo || PROIBIDAS.has(novo)) return false;
+      if (novo === nome) return true;
+      fixarSugeridas();
+      const cats = App.estado.categorias, g = ladoDe(nome);
+      if (!g) return false;
+      const ja = igualA(novo, nome);
+      if (ja && cats[ja].gasto) return false;
+      const ordem = App.categoriasGasto.nomes(), antiga = cats[nome], destino = ja || novo;
+      if (ja) cats[ja].gasto = g;
+      else cats[destino] = { cor: g.cor, subs: [], semTarefa: true, gasto: g, ...(g.icone ? { icone: g.icone } : {}) };
+      if (antiga.semTarefa) delete cats[nome]; else delete antiga.gasto;
+      ordenarGastos(ordem.map(n => n === nome ? destino : n));
+      App.estado.itens.forEach(i => { if (i.categoria === nome && u.ehGasto(i)) { i.categoria = destino; toque(i); } });
+      moverPalavras(nome, destino);
+      App.estado.prefs.catGasto = true;
+      App.salvar();
+      return true;
+    },
+    uso(nome) { return App.ativos(App.estado.itens).filter(i => u.ehGasto(i) && i.categoria === nome).length; },
+    remover(nome) {
+      fixarSugeridas();
+      if (!ladoDe(nome)) return 0;
+      let n = 0;
+      App.estado.itens.forEach(i => { if (i.categoria === nome && u.ehGasto(i)) { i.categoria = ''; i.subcategoria = ''; toque(i); if (!i.excluidoEm) n++; } });
+      const c = App.estado.categorias[nome];
+      if (c.semTarefa) delete App.estado.categorias[nome]; else delete c.gasto;
+      moverPalavras(nome, '');
+      ordenarGastos(App.categoriasGasto.nomes().filter(x => ladoDe(x)));
+      App.estado.prefs.catGasto = true;
+      App.salvar();
+      return n;
+    },
+    mover(nome, para) {
+      fixarSugeridas();
+      const lista = App.categoriasGasto.nomes(), de = lista.indexOf(nome);
+      if (de < 0) return false;
+      lista.splice(de, 1);
+      lista.splice(Math.max(0, Math.min(lista.length, para)), 0, nome);
+      ordenarGastos(lista);
+      App.salvar();
+      return true;
     }
   };
 
@@ -1728,6 +1899,7 @@
     let partes = null;
     try { partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); } catch (err) { return null; }
     const [a, b, c, d] = partes;
+    if (a === 'ajustes?secao=categorias' && !b) return { visao: 'ajustes', params: { secao: 'categorias' }, hash: '#/ajustes', corrigir: true };
     if (a === 'gastos?rapido' && !b) return { visao: 'gastos', params: { rapido: true }, hash: '#/gastos', corrigir: true };
     if (!a || a === 'inicio') return { visao: 'inicio', params: {}, hash: '#/inicio' };
     if (a === 'janela') {
@@ -1751,8 +1923,7 @@
   const tempoToken = nome => { const v = getComputedStyle(document.documentElement).getPropertyValue(nome).trim(); return v.endsWith('ms') ? parseFloat(v) : parseFloat(v) * 1000 || 0; };
   function entrarVisao(el, visao) {
     if (u.reduzMovimento() || visao === 'inicio' || typeof el.animate !== 'function') return;
-    const fixo = visao === 'gastos' && u.movel();
-    el.animate(fixo ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+    el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
       { duration: tempoToken('--dur'), easing: getComputedStyle(document.documentElement).getPropertyValue('--ease').trim() || 'ease-out' });
   }
   function focarVisao(el) {

@@ -1,13 +1,17 @@
 (function () {
   'use strict';
-  const { esc, icone, cv, norm, rotuloData, brl, faixa, ehGasto, ehTarefa } = App.u;
+  const { esc, icone, cv, norm, brl, faixa, ehGasto, ehTarefa } = App.u;
   const t = App.t;
   Object.assign(App.I18N.en, {
     'Resumo': 'Summary', 'Pago do previsto': 'Paid of the expected total', '{n}% do previsto pago': '{n}% of the expected total paid',
     '{a} de {b} itens pagos': '{a} of {b} items paid',
     'Exemplos': 'Examples', '32 almoço': '32 lunch', 'uber 12,90 ontem': 'uber 12.90 yesterday', 'R$ 80 farmácia': 'R$ 80 pharmacy',
     'Ainda vai pagar?': 'Not paid yet?', 'Crie uma tarefa com valor previsto': 'Create a task with an expected amount',
-    'Confira a grafia ou limpe a busca.': 'Check the spelling or clear the search.'
+    'Confira a grafia ou limpe a busca.': 'Check the spelling or clear the search.',
+    'Gasto em {periodo}': 'Spent in {periodo}', 'Ritmo do mês': 'Month pace', 'Ritmo da busca': 'Search pace', 'por dia': 'per day', 'em destaque: {nome}': 'highlighted: {nome}',
+    'Dia {n}: {valor}': 'Day {n}: {valor}', 'Extrato': 'Statement', 'limpar': 'clear', 'Limpar filtro {nome}': 'Clear filter {nome}', 'Categorias': 'Categories', 'Editar categorias': 'Edit categories',
+    'Mês anterior': 'Previous month', 'Próximo mês': 'Next month', 'Sem data': 'No date', 'falta {valor}': '{valor} left', 'previsto {valor}': 'expected {valor}', 'a pagar': 'to pay',
+    'Nenhum gasto neste período.': 'No expenses in this period.'
   });
 
   const FILTROS = [
@@ -18,6 +22,7 @@
 
   let atual = null;
   let filtro = 'todos';
+  let mes = null, dia = null, cat = null, visto = '';
 
   const temGasto = i => ehGasto(i) || ehTarefa(i) && (i.valorMin != null || i.valorMax != null || i.valorPago != null || !!i.pago);
   const auto = i => i.valorMax ?? i.valorMin;
@@ -41,8 +46,24 @@
     }
     return achou ? { min, max } : null;
   }
+  const gasto = lista => Math.round(lista.reduce((s, i) => s + (pagoDe(i) || 0), 0) * 100) / 100;
   const mostrarFaixa = v => v ? faixa(v.min, v.max) : '—';
-  const mostrarValor = n => n == null ? '—' : brl(n);
+
+  const mesAtual = () => App.u.hoje().slice(0, 7);
+  const dataMes = m => App.u.parse(m + '-01');
+  const nomeMes = m => dataMes(m).toLocaleDateString(App.u.locale, m.slice(0, 4) === mesAtual().slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
+  const outroMes = (m, n) => { const d = dataMes(m); d.setMonth(d.getMonth() + n); return App.u.iso(d).slice(0, 7); };
+  const nomeDia = iso => {
+    const d = App.u.dias(iso);
+    if (d === 0) return t('Hoje');
+    if (d === -1) return t('Ontem');
+    return App.u.parse(iso).toLocaleDateString(App.u.locale, iso.slice(0, 4) === mesAtual().slice(0, 4) ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const nomeCat = n => n || t('Sem categoria');
+  const corCat = n => {
+    if (!n) return 'gray';
+    return App.categoriasGasto.cor(n);
+  };
 
   function itens() {
     const q = norm(App.busca);
@@ -51,88 +72,128 @@
   }
   function ordenar(a, b) {
     if (!!a.pago !== !!b.pago) return a.pago ? 1 : -1;
-    if ((a.data || '9') !== (b.data || '9')) return ((a.data || '9') < (b.data || '9')) === !a.pago ? -1 : 1;
-    if (a.pago && a.criadoEm !== b.criadoEm) return (a.criadoEm || '') < (b.criadoEm || '') ? 1 : -1;
+    if (a.criadoEm !== b.criadoEm) return (a.criadoEm || '') < (b.criadoEm || '') ? 1 : -1;
     return a.titulo.localeCompare(b.titulo, App.u.locale);
   }
 
-  function porLista(todos) {
+  function recorte(todos) {
+    const m = mes || mesAtual(), noMes = todos.filter(i => i.data && i.data.slice(0, 7) === m);
+    if (App.busca) return { m, noMes, escopo: todos };
+    const fora = m === mesAtual() ? todos.filter(i => (!i.data || i.data.slice(0, 7) !== m) && (!i.pago || !i.data)) : [];
+    return { m, noMes, escopo: [...noMes, ...fora] };
+  }
+
+  function resumo(lista) {
+    if (!lista.some(i => !ehGasto(i) && previsto(i))) return '';
+    const prev = somar(lista, previsto), pagoV = somar(lista, i => pagoFaixa(pagoDe(i))), fal = somar(lista, falta);
+    const pago = pagoV ? pagoV.min : 0;
+    const pct = prev && prev.max > 0 ? Math.min(100, Math.round(pago / prev.max * 100)) : null;
+    const nPagos = lista.filter(i => i.pago).length;
+    const um = (rotulo, valor) => `<div class="gs-t"><dt class="gs-rotulo">${esc(t(rotulo))}</dt><dd class="gs-n">${esc(valor)}</dd></div>`;
+    return `<section class="gs-resumo" aria-label="${esc(t('Resumo'))}">
+      <dl class="gs-tot">${um('Previsto', mostrarFaixa(prev))}${um('Pago', brl(pago))}${um('Falta pagar', mostrarFaixa(fal))}</dl>
+      ${pct == null ? '' : `<div class="gs-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(t('Pago do previsto'))}"><b style="width:${pct}%"></b></div>
+      <p class="gs-leg"><span>${esc(t('{n}% do previsto pago', { n: pct }))}</span><span>${esc(t('{a} de {b} itens pagos', { a: nPagos, b: lista.length }))}</span></p>`}
+    </section>`;
+  }
+
+  function ritmo(m, noMes, anima) {
+    const [a, n] = m.split('-').map(Number), total = new Date(a, n, 0).getDate();
+    const dias = Array.from({ length: total }, (_, k) => {
+      const iso = `${m}-${String(k + 1).padStart(2, '0')}`, do_ = noMes.filter(i => i.data === iso);
+      return { n: k + 1, iso, v: gasto(do_), parte: cat === null ? 0 : gasto(do_.filter(i => (i.categoria || '') === cat)) };
+    });
+    const maior = Math.max(1, ...dias.map(d => d.v));
+    const hoje = App.u.hoje();
+    const parado = dia || (hoje.slice(0, 7) === m ? hoje : dias[0].iso);
+    return `<section class="gs-cartao gs-ritmo${anima ? ' anima' : ''}" aria-labelledby="gsRitmo">
+      <div class="gs-cab"><h2 id="gsRitmo">${esc(t(App.busca ? 'Ritmo da busca' : 'Ritmo do mês'))}</h2><span class="gs-legenda">${esc(cat === null ? t('por dia') : t('em destaque: {nome}', { nome: nomeCat(cat) }))}</span></div>
+      <div class="gs-grafico${cat === null ? '' : ' destaca'}" role="group" aria-labelledby="gsRitmo">${dias.map((d, k) => {
+        const alt = d.v ? Math.max(4, Math.round(d.v / maior * 100)) : 0;
+        const parte = d.v ? Math.round(d.parte / d.v * 100) : 0;
+        const rot = t('Dia {n}: {valor}', { n: d.n, valor: brl(d.v) });
+        return `<button type="button" class="gs-dia-col${d.n === 1 || d.n % 5 === 0 ? ' marco' : ''}${d.iso === hoje ? ' hoje' : ''}" style="--k:${k}" data-acao="dia" data-dia="${d.iso}" data-foco="d:${d.iso}" tabindex="${d.iso === parado ? 0 : -1}" aria-pressed="${dia === d.iso}" aria-label="${esc(rot)}" title="${esc(rot)}">
+          <span class="gs-trilho"><span class="gs-barra" style="height:${alt}%">${cat === null ? '' : `<i style="height:${parte}%"></i>`}</span></span><span class="gs-num" aria-hidden="true">${d.n}</span></button>`;
+      }).join('')}</div>
+    </section>`;
+  }
+
+  function categorias(noMes, escopo) {
     const mapa = new Map();
-    for (const i of todos) {
+    for (const i of escopo) {
       const k = i.categoria || '';
       if (!mapa.has(k)) mapa.set(k, []);
       mapa.get(k).push(i);
     }
-    const linhas = [...mapa].map(([nome, its]) => {
-      const prev = somar(its, previsto), pago = somar(its, i => pagoFaixa(pagoDe(i)));
-      return { nome, prev, pago: pago ? pago.min : null, peso: prev ? (prev.min + prev.max) / 2 : 0, n: its.length };
-    }).sort((a, b) => b.peso - a.peso || (a.nome || '￿').localeCompare(b.nome || '￿', App.u.locale));
-    const maior = linhas.reduce((m, l) => Math.max(m, l.peso), 0);
-    return linhas.map(l => ({ ...l, pct: maior ? Math.round(l.peso / maior * 100) : 0 }));
-  }
-
-  const zero = n => (n == null ? 0 : n);
-
-  function totais(rotulo, valor, sub, nulo) {
-    return `<div class="gs-t"><dt class="gs-rotulo">${esc(t(rotulo))}</dt><dd class="gs-n${nulo ? ' nulo' : ''}">${esc(valor)}</dd><dd class="gs-s">${esc(sub)}</dd></div>`;
-  }
-
-  function resumo(todos) {
-    const prev = somar(todos, previsto), pagoV = somar(todos, i => pagoFaixa(pagoDe(i))), fal = somar(todos, falta);
-    const pago = pagoV ? pagoV.min : 0;
-    const nPagos = todos.filter(i => i.pago).length;
-    const pct = prev && prev.max > 0 ? Math.min(100, Math.round(pago / prev.max * 100)) : null;
-    const prog = pct == null ? '' : `
-      <div class="gs-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(t('Pago do previsto'))}"><b style="width:${pct}%"></b></div>
-      <p class="gs-leg"><span>${esc(t('{n}% do previsto pago', { n: pct }))}</span><span>${esc(t('{a} de {b} itens pagos', { a: nPagos, b: todos.length }))}</span></p>`;
-    return `<section class="gs-resumo" aria-label="${esc(t('Resumo'))}">
-      <dl class="gs-tot">
-        ${totais('Previsto', mostrarFaixa(prev), App.u.pl(todos.length, 'item', 'itens'), !prev)}
-        ${totais('Pago', mostrarValor(pago), App.u.pl(nPagos, 'item', 'itens'))}
-        ${totais('Falta pagar', mostrarFaixa(fal), App.u.pl(todos.length - nPagos, 'item', 'itens'), !fal)}
-      </dl>${prog}
-    </section>`;
-  }
-
-  function categorias(grupos) {
-    return `<section class="gs-bloco" aria-label="${esc(t('Por categoria'))}">
-      <h2>${esc(t('Por categoria'))}</h2>
-      <ol class="gs-cats">${grupos.map(g => {
-        const cat = g.nome && App.u.tem(App.estado.categorias, g.nome) ? App.estado.categorias[g.nome] : null;
-        return `<li class="gs-cat" style="--c:${cv(cat ? cat.cor : 'gray')}">
-          <span class="gs-cn"><i aria-hidden="true"></i><span class="gs-cnome">${esc(g.nome || t('Sem categoria'))}</span><span class="gs-cq">${esc(App.u.pl(g.n, 'item', 'itens'))}</span></span>
-          <span class="gs-cv">${esc(mostrarFaixa(g.prev))}<span class="gs-cp">${esc(t('Pago'))} ${esc(brl(zero(g.pago)))}</span></span>
-          <span class="gs-bar" aria-hidden="true"><b style="width:${g.pct}%"></b></span></li>`;
-      }).join('')}</ol>
+    if (cat !== null && !mapa.has(cat)) mapa.set(cat, []);
+    const linhas = [...mapa].map(([nome, its]) => ({ nome, v: gasto(noMes.filter(i => (i.categoria || '') === nome)), fal: somar(its.filter(i => !i.pago), falta) }))
+      .sort((a, b) => b.v - a.v || (b.fal ? b.fal.max : 0) - (a.fal ? a.fal.max : 0) || nomeCat(a.nome).localeCompare(nomeCat(b.nome), App.u.locale));
+    const maior = Math.max(1, ...linhas.map(l => l.v));
+    return `<section class="gs-cartao gs-cats-bloco" aria-labelledby="gsCats">
+      <div class="gs-cab"><h2 id="gsCats">${esc(t('Categorias'))}</h2><a class="link gs-editar" href="#/ajustes?secao=categorias" data-acao="editar-cats" data-foco="ec">${esc(t('Editar categorias'))}</a></div>
+      <ul class="gs-cats">${linhas.map(l => `<li><button type="button" class="gs-cat" style="--c:${cv(corCat(l.nome))}" data-acao="cat" data-cat="${esc(l.nome)}" data-foco="c:${esc(l.nome)}" aria-pressed="${cat === l.nome}">
+        <span class="gs-cn"><i aria-hidden="true"></i><span class="gs-cnome">${esc(nomeCat(l.nome))}</span></span>
+        <span class="gs-cv">${esc(brl(l.v))}${l.fal && l.fal.max > 0 ? `<span class="gs-cp">${esc(t('falta {valor}', { valor: mostrarFaixa(l.fal) }))}</span>` : ''}</span>
+        <span class="gs-bar" aria-hidden="true"><b style="width:${Math.round(l.v / maior * 100)}%"></b></span></button></li>`).join('')}</ul>
     </section>`;
   }
 
   const EXEMPLOS = ['32 almoço', 'uber 12,90 ontem', 'R$ 80 farmácia'];
   function vazio() {
     return `<div class="gs-exemplos" role="group" aria-label="${esc(t('Exemplos'))}">${EXEMPLOS.map(x => `<button type="button" class="gs-ex" data-acao="exemplo" data-foco="ex:${esc(x)}">${esc(t(x))}</button>`).join('')}</div>
-      <p class="gs-depois">${esc(t('Ainda vai pagar?'))} <button type="button" class="link" data-acao="novo" data-foco="novo">${esc(t('Crie uma tarefa com valor previsto'))}</button></p>`;
+      <p class="gs-depois">${esc(t('Ainda vai pagar?'))} <button type="button" class="link" data-acao="novo" data-foco="novo">${esc(t('Crie uma tarefa com valor previsto'))}</button></p>
+      <div class="gs-il" aria-hidden="true"></div>`;
   }
 
   function linha(i) {
     const avulso = ehGasto(i);
-    const cat = i.categoria && App.u.tem(App.estado.categorias, i.categoria) ? App.estado.categorias[i.categoria] : null;
-    const lista = i.categoria ? i.categoria + (i.subcategoria ? ' · ' + i.subcategoria : '') : t('Sem categoria');
+    const lista = nomeCat(i.categoria) + (i.categoria && i.subcategoria ? ' · ' + i.subcategoria : '');
     const p = previsto(i), pg = pagoDe(i);
-    return `<li class="gs-linha ${i.pago ? 'paga' : ''}${avulso ? ' avulso' : ''}" data-id="${esc(i.id)}" style="--c:${cv(cat ? cat.cor : 'gray')}">
-      <div class="gs-tit"><div class="gs-nome"><button type="button" class="gs-abrir" data-acao="abrir" data-id="${esc(i.id)}" data-foco="l:${esc(i.id)}">${esc(i.titulo || t('Sem título'))}</button></div>
-        <div class="gs-sub">${avulso ? `<span class="gs-tipo">${icone('gastos')}${esc(t('Gasto'))}</span>` : ''}<span class="gs-lista"><i aria-hidden="true"></i>${esc(lista)}</span>${i.data ? `<span aria-hidden="true">·</span><span>${esc(rotuloData(i.data))}</span>` : ''}</div></div>
-      <div class="gs-val prev ${p ? '' : 'nulo'}"><span class="gs-r">${esc(t('Previsto'))}</span>${esc(p ? faixa(p.min, p.max) : '—')}</div>
-      <div class="gs-val ${pg == null ? 'nulo' : ''}"><span class="gs-r">${esc(t('Pago'))}</span>${esc(mostrarValor(pg))}</div>
+    const cor = !i.categoria ? 'gray' : avulso ? corCat(i.categoria) : (App.u.tem(App.estado.categorias, i.categoria) ? App.estado.categorias[i.categoria].cor : 'gray');
+    const valor = i.pago ? (pg == null ? '—' : brl(pg)) : mostrarFaixa(p);
+    const nota = avulso ? '' : i.pago ? (p ? t('previsto {valor}', { valor: faixa(p.min, p.max) }) : '') : t('a pagar');
+    return `<li class="gs-linha ${i.pago ? 'paga' : 'aberta'}${avulso ? ' avulso' : ''}" data-id="${esc(i.id)}" style="--c:${cv(cor)}">
+      <div class="gs-tit"><button type="button" class="gs-abrir" data-acao="abrir" data-id="${esc(i.id)}" data-foco="l:${esc(i.id)}">${esc(i.titulo || t('Sem título'))}</button>
+        <span class="gs-lista"><i aria-hidden="true"></i>${esc(lista)}</span></div>
+      <div class="gs-val">${esc(valor)}${nota ? `<span class="gs-nota">${esc(nota)}</span>` : ''}</div>
       ${avulso ? '' : `<button type="button" class="gs-btn ${i.pago ? 'desfaz' : ''}" data-acao="pago" data-id="${esc(i.id)}" data-foco="b:${esc(i.id)}">${esc(t(i.pago ? 'Desfazer' : 'Marcar como pago'))}</button>`}
     </li>`;
   }
 
+  function extrato(lista, m, base) {
+    const grupos = new Map();
+    const solto = i => !App.busca && !i.pago && (!i.data || i.data.slice(0, 7) !== m);
+    for (const i of lista) {
+      const k = solto(i) ? '!' : i.data || '';
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(i);
+    }
+    const chaves = [...grupos.keys()].sort((a, b) => a === '!' ? -1 : b === '!' ? 1 : a < b ? 1 : a > b ? -1 : 0);
+    const chip = [dia ? App.u.fmtDiaMes(App.u.parse(dia)) : '', cat === null ? '' : nomeCat(cat)].filter(Boolean).join(' · ');
+    return `<section class="gs-extrato" aria-labelledby="gsExtrato">
+      <div class="gs-cab"><h2 id="gsExtrato">${esc(t('Extrato'))}</h2>
+        ${chip ? `<button type="button" class="gs-chip" data-acao="limpar" data-foco="limpa" aria-label="${esc(t('Limpar filtro {nome}', { nome: chip }))}">${esc(chip)} · ${esc(t('limpar'))} ${icone('x')}</button>` : ''}
+        <div class="gs-filtros" role="group" aria-label="${esc(t('Filtros'))}">${FILTROS.map(x =>
+          `<button type="button" class="gs-filtro" data-acao="filtro" data-f="${x.id}" data-foco="p:${x.id}" aria-pressed="${filtro === x.id}">${esc(t(x.nome))}<span class="n">${base.filter(x.f).length}</span></button>`).join('')}</div></div>
+      ${chaves.map(k => {
+        const its = grupos.get(k).sort(ordenar), soma = gasto(its);
+        const nome = k === '!' ? t('A pagar') : k ? nomeDia(k) : t('Sem data');
+        const total = k === '!' ? mostrarFaixa(somar(its, falta)) : soma ? brl(soma) : '';
+        return `<div class="gs-cartao gs-grupo"><div class="gs-grupo-cab"><h3>${esc(nome)}</h3><span>${esc(total)}</span></div><ul class="gs-itens">${its.map(linha).join('')}</ul></div>`;
+      }).join('') || `<p class="gs-nada">${esc(filtro === 'todos' ? t('Nenhum gasto neste período.') : t('Nada em {filtro}', { filtro: t(FILTROS.find(x => x.id === filtro).nome) }))}</p>`}
+    </section>`;
+  }
+
   function desenhar() {
     if (!atual) return;
-    const { raiz, topo, tela } = atual;
+    const { raiz, topo, total, tela } = atual;
     const todos = itens(), vazia = !todos.length && !App.busca;
+    const { m, noMes, escopo } = recorte(todos);
+    if (dia && dia.slice(0, 7) !== m) dia = null;
     const f = FILTROS.find(x => x.id === filtro) || FILTROS[0];
-    const lista = todos.filter(f.f).sort(ordenar);
+    const base = escopo.filter(i => (cat === null || (i.categoria || '') === cat) && (!dia || i.data === dia));
+    const anima = visto !== m;
+    visto = m;
 
     let corpo;
     if (!todos.length) {
@@ -140,30 +201,25 @@
         ? `<div class="vazio">${icone('search')}<p class="vazio-tit">${esc(t('Nada encontrado para “{termo}”.', { termo: App.busca }))}</p><p class="vazio-txt">${esc(t('Confira a grafia ou limpe a busca.'))}</p><button type="button" class="botao" data-acao="limpar-busca" data-foco="limpar">${esc(t('Limpar busca'))}</button></div>`
         : vazio();
     } else {
-      const grupos = porLista(todos);
-      corpo = `
-        ${resumo(todos)}
-        <div class="gs-corpo">
-          ${categorias(grupos)}
-          <section class="gs-bloco gs-tabela" aria-label="${esc(t('Itens'))}">
-            <div class="gs-tabela-cab"><h2>${esc(t('Itens'))}</h2>
-              <div class="gs-filtros" role="group" aria-label="${esc(t('Filtros'))}">${FILTROS.map(x =>
-                `<button type="button" class="gs-filtro" data-acao="filtro" data-f="${x.id}" data-foco="p:${x.id}" aria-pressed="${filtro === x.id}">${esc(t(x.nome))}<span class="n">${todos.filter(x.f).length}</span></button>`).join('')}</div></div>
-            ${lista.length
-              ? `<div class="gs-cols" aria-hidden="true"><span></span><span>${esc(t('Previsto'))}</span><span>${esc(t('Pago'))}</span><span></span></div><ul class="gs-itens">${lista.map(linha).join('')}</ul>`
-              : `<p class="gs-nada">${esc(t('Nada em {filtro}', { filtro: t(f.nome) }))}</p>`}
-          </section>
-        </div>`;
+      corpo = `${resumo(base)}${ritmo(m, noMes, anima)}
+        <div class="gs-corpo">${categorias(noMes, escopo)}${extrato(base.filter(f.f), m, base)}</div>`;
     }
 
     const foco = App.u.chaveFoco(raiz);
-    topo.innerHTML = `<div class="cabeca-txt">
-          <h1 class="titulo-pagina">${esc(t('Gastos'))}</h1>
-          ${vazia ? '' : `<p class="subtitulo">${esc(t(todos.length === 1 ? '{n} item com valor' : '{n} itens com valor', { n: todos.length }))}</p>`}
-        </div>`;
+    const rolagem = raiz.querySelector('.gs-cats');
+    const lateral = rolagem ? rolagem.scrollLeft : 0;
+    topo.innerHTML = `<div class="cabeca-txt"><h1 class="titulo-pagina">${esc(t('Gastos'))}</h1></div>`;
+    const periodo = [dia ? App.u.fmtDiaMes(App.u.parse(dia)) : nomeMes(m), cat === null ? '' : nomeCat(cat)].filter(Boolean).join(' · ');
+    const soma = gasto(noMes.filter(i => (cat === null || (i.categoria || '') === cat) && (!dia || i.data === dia)));
+    const ultimo = todos.reduce((u, i) => i.data && i.data.slice(0, 7) > u ? i.data.slice(0, 7) : u, mesAtual());
+    const seta = (acao, rotulo, d, off) => `<button type="button" class="gs-mes" data-acao="${acao}" data-foco="${acao}" aria-label="${esc(t(rotulo))}" title="${esc(t(rotulo))}"${off ? ' disabled' : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></button>`;
+    total.hidden = vazia;
+    total.innerHTML = vazia ? '' : `<p class="gs-rot-total">${esc(t('Gasto em {periodo}', { periodo }))}</p>
+      <div class="gs-linha-total">${seta('mes-antes', 'Mês anterior', 'm12 5-5 5 5 5', false)}<p class="gs-valor-total" aria-live="polite">${esc(brl(soma))}</p>${seta('mes-depois', 'Próximo mês', 'm8 5 5 5-5 5', m >= ultimo)}</div>`;
     tela.innerHTML = corpo;
     raiz.classList.toggle('vazia', vazia);
-    App.gastoRapido.medir();
+    const novaRolagem = raiz.querySelector('.gs-cats');
+    if (novaRolagem) novaRolagem.scrollLeft = lateral;
     const viz = atual.vizinhos;
     atual.vizinhos = null;
     if (!App.u.focarChave(raiz, foco) && foco && viz) {
@@ -197,6 +253,22 @@
     if (!alvo || !atual || !atual.raiz.contains(alvo)) return;
     const acao = alvo.dataset.acao;
     if (acao === 'filtro') { filtro = alvo.dataset.f; return desenhar(); }
+    if (acao === 'dia') { dia = dia === alvo.dataset.dia ? null : alvo.dataset.dia; return desenhar(); }
+    if (acao === 'cat') { cat = cat === alvo.dataset.cat ? null : alvo.dataset.cat; return desenhar(); }
+    if (acao === 'limpar') {
+      dia = cat = null;
+      desenhar();
+      const b = atual.raiz.querySelector(`[data-foco="p:${filtro}"]`);
+      if (b) b.focus();
+      return;
+    }
+    if (acao === 'mes-antes' || acao === 'mes-depois') {
+      mes = outroMes(mes || mesAtual(), acao === 'mes-antes' ? -1 : 1);
+      if (mes === mesAtual()) mes = null;
+      dia = cat = null;
+      return desenhar();
+    }
+    if (acao === 'editar-cats') { ev.preventDefault(); return App.ir('#/ajustes?secao=categorias'); }
     if (acao === 'pago') {
       const ctx = atual;
       ctx.vizinhos = focoDepoisDe(alvo.dataset.id);
@@ -216,20 +288,44 @@
     if (item) App.abrirItem(item);
   }
 
+  function teclar(ev) {
+    const col = ev.target.closest('.gs-dia-col');
+    if (!col) return;
+    const todas = [...col.parentElement.children], k = todas.indexOf(col);
+    const alvo = { ArrowLeft: k - 1, ArrowRight: k + 1, Home: 0, End: todas.length - 1 }[ev.key];
+    if (alvo === undefined || !todas[alvo]) return;
+    ev.preventDefault();
+    col.tabIndex = -1;
+    todas[alvo].tabIndex = 0;
+    todas[alvo].focus();
+  }
+
   App.registrarVisao('gastos', {
     titulo: 'Gastos',
     render(el, params) {
       const raiz = document.createElement('div');
       raiz.className = 'visao-gastos';
-      raiz.innerHTML = '<div class="cabeca"></div><div class="gs-rapido"></div><div class="gs-tela"></div>';
+      raiz.innerHTML = '<div class="cabeca"></div><div class="gs-cima"><div class="gs-total"></div><div class="gs-rapido"></div></div><div class="gs-tela"></div>';
       el.append(raiz);
-      const [topo, rapido, tela] = raiz.children;
-      atual = { raiz, topo, tela };
+      const [topo, cima, tela] = raiz.children;
+      const [total, rapido] = cima.children;
+      atual = { raiz, topo, total, tela };
+      mes = dia = cat = null;
+      visto = '';
       raiz.addEventListener('click', clicar);
+      raiz.addEventListener('keydown', teclar);
       App.gastoRapido.montar(rapido);
       desenhar();
       if (params && params.rapido) App.gastoRapido.focar();
     }
+  });
+  App.on('gasto', ({ item }) => {
+    if (!atual || !atual.raiz.isConnected) return;
+    const m = item.data.slice(0, 7);
+    mes = m === mesAtual() ? null : m;
+    dia = cat = null;
+    if (filtro === 'apagar') filtro = 'todos';
+    desenhar();
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
   App.on('dia', () => { if (atual && atual.raiz.isConnected) desenhar(); });

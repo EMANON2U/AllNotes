@@ -414,7 +414,8 @@
   Object.assign(App.I18N.en, { 'Editar gasto': 'Edit expense', 'Excluir gasto': 'Delete expense', 'Escreva o que foi.': 'Enter what it was.',
     'Escreva um valor maior que zero, até 9.999.999.': 'Enter an amount above zero, up to 9,999,999.', 'Escolha o dia do gasto.': 'Pick the day of the expense.' });
   App.abrirGasto = function (item) {
-    const cats = App.categorias.nomes(), g = App.gastoRapido;
+    const cats = App.categoriasGasto.nomes(), g = App.gastoRapido;
+    if (item.categoria && !cats.includes(item.categoria)) cats.push(item.categoria);
     const valor = item.valorPago;
     const texto = valor == null ? '' : valor.toLocaleString(App.u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     App.folha({
@@ -441,6 +442,7 @@
         const v = g.lerValor(f.valor.value), data = lerData(f.data.value), titulo = f.descricao.value.trim(), categoria = f.categoria.value;
         if (v == null || !data || !titulo) return false;
         const mudou = categoria !== (item.categoria || '');
+        if (mudou && categoria) App.categoriasGasto.garantir(categoria);
         if (mudou) g.aprender(titulo, categoria);
         App.itens.atualizar(item.id, { titulo, data, valorPago: v, ...(mudou ? { categoria, subcategoria: '' } : {}) });
         App.toast(App.t('Alterações salvas'));
@@ -482,20 +484,6 @@
       return opcoes(j.colunas.map(c => [c.id, App.u.nomeColuna(j, c)]), sel);
     };
     const PRIORIDADES = [['alta', App.t('Alta')], ['media', App.t('Média')], ['baixa', App.t('Baixa')], ['nenhuma', App.t('Sem prioridade')]];
-    const resumo = !item ? '' : (() => {
-      const proj = v.projetoId && projetos.find(p => p.id === v.projetoId);
-      const prio = v.prioridade && v.prioridade !== 'nenhuma' && PRIORIDADES.find(([k]) => k === v.prioridade);
-      const subsFeitas = (v.subtarefas || []).length;
-      return [
-        v.categoria ? v.categoria + (v.subcategoria ? ' › ' + v.subcategoria : '') : '',
-        prio ? prio[1] : '', v.prazo ? App.t('Prazo {data}', { data: App.u.fmtDiaMes(App.u.parse(v.prazo)) }) : '', v.lembrete ? App.u.fmtHora(v.lembrete) : '', proj ? proj.nome : '',
-        v.valorMin != null || v.valorMax != null ? App.u.faixa(v.valorMin, v.valorMax) : '',
-        v.pago ? App.t('Pago') : '',
-        v.recorrencia ? App.u.repeticao(v.recorrencia) : '',
-        subsFeitas ? App.u.pl(subsFeitas, 'subtarefa', 'subtarefas') : '', v.notas ? App.t('Notas') : ''
-      ].filter(Boolean).join(' · ');
-    })();
-    const idMais = App.u.id('mais');
     const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prazo', 'Prazo'], ['prioridade', 'Prioridade'], ['coluna', 'Status'], ['lista', 'Categoria'],
       ['subcategoria', 'Subcategoria'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
       ['repeticao', 'Repetição'], ['subtarefas', 'Subtarefas'], ...(janelasItens.length > 1 ? [['janela', 'Mover para']] : [])];
@@ -544,16 +532,7 @@
           <p class="dica-campo" data-repete-dica hidden></p>
         </div>
       </div>
-      <div class="mais-det">
-        <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="${idMais}">
-          <span data-mais-txt>${T('Mais detalhes')}</span>
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
-        </button>
-        ${resumo ? `<p class="mais-resumo">${esc(resumo)}</p>` : ''}
-        <div class="mais-corpo" id="${idMais}"><div class="mais-in">
-          <div class="det-chips" role="group" aria-label="${T('Campos extras')}">${DETALHES.map(([id, nome]) => [id, App.t(nome)]).sort((a, b) => a[1].localeCompare(b[1], App.u.locale)).map(([id, nome]) =>
-            `<button type="button" class="det-chip" data-chip="${id}" aria-pressed="false">${esc(nome)}</button>`).join('')}</div>
-        </div></div>
+      <div class="op-det">
         <div class="det-lista">
       ${det('notas', 'Notas', `<div class="grupo">${areaNotas('notas', 'Notas', v.notas)}</div>`)}
       ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}
@@ -581,6 +560,7 @@
         ${campo('Horário', '<input type="time" name="horario">', `data-horario${rec ? '' : ' hidden'}`)}</div>`)}
       ${det('subtarefas', 'Subtarefas', `<div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'))}</div>`)}
         </div>
+        ${App.opcoesTarefa.html(DETALHES.map(d => d[0]))}
       </div>
       ${ligadas ? ligadas.html : ''}
       ${item ? `<div class="rodape-acoes">${v.noKanban && !eraCompromisso ? `<button type="button" class="link" data-so="tarefa" data-lugar-lista>${T(v.noLista ? 'Tirar da Lista' : 'Enviar à Lista')}</button>` : ''}<button type="button" class="link perigo" data-excluir>${T(eraCompromisso ? 'Excluir compromisso' : 'Excluir tarefa')}</button></div>` : ''}`;
@@ -612,18 +592,14 @@
         ligarDatas(dlg);
         ligarPrevia(dlg);
         if (ligadas) ligadas.ligar(dlg);
-        const mais = dlg.querySelector('.mais-det'), maisBtn = dlg.querySelector('[data-mais]');
-        const maisTxt = dlg.querySelector('[data-mais-txt]');
-        const abrirMais = abre => {
-          mais.classList.toggle('abre', abre);
-          maisBtn.setAttribute('aria-expanded', String(abre));
-          maisTxt.textContent = App.t(abre ? 'Menos detalhes' : 'Mais detalhes');
-        };
-        maisBtn.addEventListener('click', () => abrirMais(!mais.classList.contains('abre')));
+        const mais = dlg.querySelector('.op-det');
+        const opcoesAdd = App.opcoesTarefa.ligar(dlg, DETALHES.map(d => d[0]));
         const mostrar = (id, on, focar) => {
           const bloco = dlg.querySelector(`[data-det="${id}"]`), chip = dlg.querySelector(`[data-chip="${id}"]`);
+          if (on && focar) { bloco.parentElement.append(bloco); bloco.classList.add('op-entra'); }
           bloco.hidden = !on;
           chip.setAttribute('aria-pressed', String(on));
+          opcoesAdd.atualizar();
           if (on && focar) { const c = bloco.querySelector('input:not([type=hidden]):not([hidden]), select, textarea'); if (c) c.focus(); }
         };
         iniciais.forEach(id => mostrar(id, true, false));
@@ -634,6 +610,7 @@
           const temLugar = f.noLista.checked || f.noKanban.checked, temData = !!(lerData(f.data.value) || f.freq.value);
           if (temLugar || temData) ondeErro.hidden = true;
           solto.hidden = temLugar || !temData || f.tipoItem.value === 'compromisso';
+          opcoesAdd.atualizar();
         };
         const solto = dlg.querySelector('[data-solto]');
         aplicarOnde();
@@ -690,6 +667,7 @@
             });
           });
           if (!comp) aplicarOnde();
+          opcoesAdd.atualizar();
           f.dataFim.disabled = !comp;
           if (comp) f.data.dataset.exige = '1'; else delete f.data.dataset.exige;
           if (!f.data.value) f.data.setCustomValidity(comp ? App.t('Escolha a data.') : '');
