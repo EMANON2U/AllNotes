@@ -239,7 +239,7 @@ App.recorrencia = { ocorrencias(item, de, ate) /*datas de início*/, ultima(item
                     daVez(item) /*ocorrência atual ou próxima; se já acabou, a data*/, quando(item, inicio) /*textos*/, longo(item) /*mais de um dia*/, fim(item, inicio) }   // recorrencia.js
 ```
 
-- `fixarCompromisso` (`core.js`) refaz a forma na validação, na normalização, ao criar e ao atualizar: `noLista` e `noKanban` falsos (a exceção à regra "nunca os dois falsos"), sem coluna, prioridade, prazo, projeto, subtarefas ou valores, `feito` sempre falso. Tarefa e gasto não guardam `local`, `horaFim` nem `dataFim`.
+- `fixarCompromisso` (`core.js`) refaz a forma na validação, na normalização, ao criar e ao atualizar: `noLista` e `noKanban` falsos (a exceção à regra "nunca os dois falsos"), sem coluna nem prazo, `feito` sempre falso. Prioridade, projeto, subtarefas e valores valem como na tarefa: com valor ou pago, entra em Gastos; com projeto, aparece no projeto. Tarefa e gasto não guardam `local`, `horaFim` nem `dataFim`.
 - **Repetição calculada, não copiada.** Existe um registro só, com a primeira data; o mês, a linha do tempo e o lembrete perguntam a `App.recorrencia.ocorrencias` em que dias ele cai. Não há o que concluir, então não há momento em que criar a próxima cópia; e copiar encheria a cota e deixaria cópias velhas ao mudar o nome ou a data. O preço: editar ou excluir vale para todas as datas (o formulário avisa), e não há exceção para um dia só.
 - **29/02 e dia 31**: a mesma regra de `recorrenciaDia` das tarefas, com a conta sempre a partir da primeira data. Dia 31 cai no último dia do mês mais curto e volta ao 31; 29/02 cai em 28/02 e volta ao 29 no ano bissexto. O campo `recorrenciaDia` não é gravado, porque a data original nunca anda.
 - **Passa da meia-noite** (sem data final): fim menor que o início termina no dia seguinte (nunca mais de 24 h). No mês aparece só no dia em que começa; na linha do tempo, vai até o fim do dia e continua no topo do dia seguinte, com "Continua de ontem". Fim às 00:00 não aparece no dia seguinte. Fim igual ao início é recusado no formulário e vira `null` na validação.
@@ -253,7 +253,7 @@ App.recorrencia = { ocorrencias(item, de, ate) /*datas de início*/, ultima(item
 - **Versão antiga do app** ainda aberta em outro aparelho mostra o compromisso como tarefa com data; ao voltar para uma versão nova, `fixarCompromisso` devolve a forma.
 - **Início**: o widget Semana lista os compromissos do dia antes das tarefas, sem caixa de concluir, e soma os dois no número do dia; a frase do topo conta os de hoje. Estatísticas continuam só de tarefas, porque compromisso não se conclui.
 - **Busca**: no escopo Tarefas, `App.compromissosAchados` (`lista.js`) põe o grupo "Compromissos" acima dos resultados, na Lista e no Kanban. Procura em título, notas, categoria e local, mostra a ocorrência atual ou a próxima, e deixa os passados por último. Respeita a categoria escolhida e ignora o filtro de situação, que é de tarefa.
-- Sem busca, Lista e Kanban não mostram compromissos; Gastos e Projetos, nunca.
+- Sem busca, Lista e Kanban não mostram compromissos. Gastos mostra os que têm valor ou pagamento; o projeto lista os ligados a ele, fora da contagem de tarefas.
 
 ## Contas e sincronização (só com `js/config.js` preenchido)
 

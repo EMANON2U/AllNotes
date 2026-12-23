@@ -487,7 +487,7 @@
     const DETALHES = [['notas', 'Notas'], ['lembrete', 'Lembrete'], ['prazo', 'Prazo'], ['prioridade', 'Prioridade'], ['coluna', 'Status'], ['lista', 'Categoria'],
       ['subcategoria', 'Subcategoria'], ['projeto', 'Projeto'], ['valor', 'Valor previsto'], ['pagamento', 'Pagamento'],
       ['repeticao', 'Repetição'], ['subtarefas', 'Subtarefas'], ...(janelasItens.length > 1 ? [['janela', 'Mover para']] : [])];
-    const DE_COMPROMISSO = ['notas', 'lembrete', 'lista'];
+    const SO_TAREFA = ['prazo', 'coluna', 'repeticao', 'janela'];
     const det = (id, nome, interno) => `<div class="det-campo" data-det="${id}" hidden>
       <p class="ghead">${T(nome)}</p>
       <button type="button" class="det-x" data-det-rm="${id}" aria-label="${T('Remover {nome}', { nome: App.t(nome) })}" title="${T('Remover')}">${icone('x')}</button>
@@ -568,7 +568,7 @@
     const perdas = tipo => {
       if (!item || tipo === tipoInicial) return [];
       if (tipo === 'tarefa') return [v.dataFim && App.t('Data final'), v.horaFim && App.t('Hora final'), v.local && App.t('Local')].filter(Boolean);
-      return [v.feito && App.t('concluída'), ...DETALHES.filter(([id]) => iniciais.has(id) && !DE_COMPROMISSO.includes(id) && !(id === 'repeticao' && ['mensal', 'anual'].includes(rec.freq))).map(([, nome]) => App.t(nome))].filter(Boolean);
+      return [v.feito && App.t('concluída'), ...DETALHES.filter(([id]) => iniciais.has(id) && SO_TAREFA.includes(id) && !(id === 'repeticao' && ['mensal', 'anual'].includes(rec.freq))).map(([, nome]) => App.t(nome))].filter(Boolean);
     };
 
     App.folha({
@@ -605,8 +605,8 @@
         iniciais.forEach(id => mostrar(id, true, false));
         const chipStatus = dlg.querySelector('[data-chip="coluna"]'), blocoStatus = dlg.querySelector('[data-det="coluna"]'), ondeErro = dlg.querySelector('[data-onde-erro]');
         const aplicarOnde = () => {
-          chipStatus.hidden = !f.noKanban.checked;
-          blocoStatus.hidden = !f.noKanban.checked || chipStatus.getAttribute('aria-pressed') !== 'true';
+          chipStatus.hidden = f.tipoItem.value === 'compromisso' || !f.noKanban.checked;
+          blocoStatus.hidden = chipStatus.hidden || chipStatus.getAttribute('aria-pressed') !== 'true';
           const temLugar = f.noLista.checked || f.noKanban.checked, temData = !!(lerData(f.data.value) || f.freq.value);
           if (temLugar || temData) ondeErro.hidden = true;
           solto.hidden = temLugar || !temData || f.tipoItem.value === 'compromisso';
@@ -657,9 +657,10 @@
           dlg.querySelector('.folha-topo h2').textContent = tituloFolha(f.tipoItem.value);
           dlg.querySelectorAll('[data-so]').forEach(x => { x.hidden = x.dataset.so !== f.tipoItem.value; });
           dlg.querySelectorAll('[data-det]').forEach(b => {
-            if (DE_COMPROMISSO.includes(b.dataset.det)) return;
+            if (!SO_TAREFA.includes(b.dataset.det)) return;
             const chip = dlg.querySelector(`[data-chip="${b.dataset.det}"]`);
             chip.hidden = comp;
+            chip.toggleAttribute('data-fora', comp);
             b.hidden = comp || chip.getAttribute('aria-pressed') !== 'true';
             b.querySelectorAll('input, select, textarea').forEach(c => {
               if (comp && !c.disabled) { c.disabled = true; pausados.add(c); }
@@ -723,10 +724,13 @@
         const avisarTroca = () => App.toast(App.t(antes.tipo === 'compromisso' ? 'Virou tarefa' : 'Virou compromisso'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.atualizar(item.id, antes) } });
         if (f.tipoItem.value === 'compromisso') {
           let categoria = f.categoria.value === '__nova' ? f.novaLista.value.trim() : f.categoria.value;
-          if (categoria) categoria = App.categorias.garantir(categoria, '') || categoria;
+          const subcategoria = f.subcategoria.value.trim();
+          if (categoria) categoria = App.categorias.garantir(categoria, subcategoria) || categoria;
           const patch = {
             tipo: 'compromisso', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(), data: lerData(f.data.value), dataFim: lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(),
-            categoria, subcategoria: categoria === v.categoria ? v.subcategoria || '' : '', lembrete: f.lembrete.value || null, lembreteModo: f.lembreteModo.value || null,
+            categoria, subcategoria, lembrete: f.lembrete.value || null, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value, projetoId: f.projetoId.value || null,
+            valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value), valorPago: f.pago.checked ? num(f.valorPago.value) : null, pago: f.pago.checked,
+            subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []).map(s => ({ t: s.t, feito: s.feito })),
             recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
           };
           const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);

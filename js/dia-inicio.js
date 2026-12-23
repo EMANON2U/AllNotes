@@ -42,7 +42,7 @@
   function gastoDoDia(dia) {
     let total = 0;
     for (const i of App.ativos(App.estado.itens)) {
-      if (i.data !== dia || !(App.u.ehGasto(i) || App.u.ehTarefa(i) && i.pago)) continue;
+      if (i.data !== dia || !(App.u.ehGasto(i) || i.pago)) continue;
       total += i.valorPago ?? i.valorMax ?? i.valorMin ?? 0;
     }
     return total;

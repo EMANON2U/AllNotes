@@ -72,7 +72,7 @@
       atualizar();
     }
     mais.addEventListener('click', () => { aberto = !aberto; atualizar(); });
-    abrirBtn.addEventListener('click', () => editar(dlg, ids, ordenar, abrirBtn));
+    abrirBtn.addEventListener('click', () => editar(dlg, ids.filter(id => !chips.get(id).hasAttribute('data-fora')), ordenar, abrirBtn));
     ordenar();
     return { atualizar };
   }

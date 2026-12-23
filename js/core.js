@@ -400,8 +400,7 @@
   }
   function fixarCompromisso(o) {
     const freq = objeto(o.recorrencia) && ['mensal', 'anual'].includes(o.recorrencia.freq) ? o.recorrencia.freq : null;
-    Object.assign(o, { tipo: 'compromisso', janelaId: 'tarefas', coluna: null, projetoId: null, noLista: false, noKanban: false, feito: false, prioridade: 'nenhuma',
-      prazo: null, subtarefas: [], valorMin: null, valorMax: null, valorPago: null, pago: false, recorrencia: freq ? { freq, intervalo: 1 } : null,
+    Object.assign(o, { tipo: 'compromisso', janelaId: 'tarefas', coluna: null, noLista: false, noKanban: false, feito: false, prazo: null, recorrencia: freq ? { freq, intervalo: 1 } : null,
       local: typeof o.local === 'string' ? o.local.trim().slice(0, LOCAL_MAX) : '' });
     for (const k of ['recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia']) delete o[k];
     if (!o.data && u.ms(o.criadoEm)) o.data = u.iso(new Date(o.criadoEm));

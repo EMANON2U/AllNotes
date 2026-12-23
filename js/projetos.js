@@ -2,7 +2,7 @@
   'use strict';
   const { esc, icone, cv, pastel, pl, T } = App.u;
   const fmt = s => App.u.fmtData(s);
-  Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Crie o primeiro projeto para acompanhar as etapas.': 'Create your first project to track its steps.' });
+  Object.assign(App.I18N.en, { 'Tarefas ligadas': 'Linked tasks', 'Concluir tarefa': 'Complete task', 'Nenhuma tarefa ligada': 'No linked tasks', 'Compromissos ligados': 'Linked appointments', 'Crie o primeiro projeto para acompanhar as etapas.': 'Create your first project to track its steps.' });
   let atual = null;
   const filtros = Object.create(null);
 
@@ -75,6 +75,7 @@
       const et = p.etapas || [];
       const pr = App.projetos.progresso(p);
       const lig = App.projetos.ligadas(p);
+      const comps = App.itens.compromissos().filter(x => x.projetoId === p.id).sort((a, b) => a.data.localeCompare(b.data));
       const campo0 = dlg.corpo.querySelector('#novaEtapa');
       const digitado = campo0 ? { valor: campo0.value, ini: campo0.selectionStart, fim: campo0.selectionEnd, focado: document.activeElement === campo0 } : null;
       const foco = App.u.chaveFoco(dlg.corpo);
@@ -115,6 +116,7 @@
               : `<div class="campo"><span class="val">${esc(App.t('Nenhuma tarefa ligada'))}</span></div>`}
             <div class="etapa"><button type="button" class="link" data-acao="nova-tarefa">+ ${esc(App.t('Nova tarefa'))}</button></div>
           </div></div>
+        ${comps.length ? `<div><p class="ghead">${esc(App.t('Compromissos ligados'))} · ${comps.length}</p><div class="grupo">${comps.map(c => `<div class="etapa"><button type="button" class="e" data-abrir-tarefa="${esc(c.id)}"><span>${esc(c.titulo)} · ${esc(fmt(c.data))}</span></button></div>`).join('')}</div></div>` : ''}
         ${p.notas ? `<div><p class="ghead">${T('Notas')}</p><div class="grupo"><div class="campo bloco"><div class="notas md">${App.md.html(p.notas)}</div></div></div></div>` : ''}
         ${ligadas.html}
         <div class="rodape-acoes">

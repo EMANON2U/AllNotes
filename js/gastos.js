@@ -24,7 +24,7 @@
   let filtro = 'todos';
   let mes = null, dia = null, cat = null, visto = '';
 
-  const temGasto = i => ehGasto(i) || ehTarefa(i) && (i.valorMin != null || i.valorMax != null || i.valorPago != null || !!i.pago);
+  const temGasto = i => ehGasto(i) || (ehTarefa(i) || App.u.ehCompromisso(i)) && (i.valorMin != null || i.valorMax != null || i.valorPago != null || !!i.pago);
   const auto = i => i.valorMax ?? i.valorMin;
   const previsto = i => (i.valorMin == null && i.valorMax == null) ? null : { min: i.valorMin ?? i.valorMax, max: i.valorMax ?? i.valorMin };
   const pagoDe = i => (i.pago ? (i.valorPago ?? auto(i) ?? null) : null);
