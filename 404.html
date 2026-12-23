@@ -2,35 +2,39 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f8f6f2">
 <meta name="robots" content="noindex">
 <title>Página não encontrada | AllNotes</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/js/tema-inicial.js"></script>
+<link rel="stylesheet" href="/css/base.css">
 <style>
-@font-face { font-family: 'Geist'; font-weight: 100 900; font-display: swap; src: url('/fonts/Geist-Variable.woff2') format('woff2'); }
-:root { --bg: #f8f6f2; --fg: #1d1b18; --fg2: #57524a; --linha: rgba(29, 27, 24, .09); --acento: #2d5a4c; --sobre: #ffffff; }
-@media (prefers-color-scheme: dark) { :root { --bg: #141413; --fg: #ececea; --fg2: #a3a29d; --linha: rgba(236, 236, 234, .08); --acento: #8cc7b1; --sobre: #0f1a16; } }
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 32px 24px; background: var(--bg); color: var(--fg); font: 15px/1.5 'Geist', -apple-system, 'Segoe UI', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-main { width: 100%; max-width: 420px; }
-img { width: 40px; height: 40px; border-radius: 10px; display: block; margin-bottom: 32px; }
-h1 { margin: 0 0 12px; font-size: 28px; line-height: 32px; font-weight: 500; letter-spacing: -.01em; text-wrap: balance; }
-p { margin: 0 0 32px; color: var(--fg2); }
-a { display: inline-flex; align-items: center; height: 44px; padding: 0 20px; border-radius: 10px; background: var(--acento); color: var(--sobre); font-weight: 500; text-decoration: none; }
-a { transition: filter .12s ease, transform .12s ease; -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+.nf-topo { position: relative; display: flex; align-items: center; justify-content: space-between; padding: max(var(--esp-5), env(safe-area-inset-top, 0px)) var(--esp-6) 0; font-size: var(--t-xl); font-weight: 500; }
+main { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--esp-5) var(--esp-5) max(var(--esp-6), env(safe-area-inset-bottom, 0px)); text-align: center; }
+.nf-num { width: 100%; height: min(48vh, 60vw); }
+h1 { margin: var(--esp-4) 0 var(--esp-2); font-size: clamp(27px, 2.6vw, 34px); line-height: 1.15; font-weight: 500; letter-spacing: var(--trk-display); text-wrap: balance; }
+p { margin: 0 0 var(--esp-5); max-width: 40ch; color: var(--fg2); }
+a { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 26px; border-radius: 999px; background: var(--acento); color: var(--sobre-acento); font-weight: 500; text-decoration: none; transition: filter .12s ease, transform .12s ease; }
 @media (hover: hover) { a:hover { filter: brightness(1.08); } }
 a:active { transform: scale(.98); }
-a:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { a { transition: none; } a:active { transform: none; } }
+a:focus-visible { outline: 0; box-shadow: var(--anel-foco); }
+@media (max-width: 500px) { a { align-self: stretch; } .nf-topo { padding-left: var(--esp-5); padding-right: var(--esp-5); } }
+@media (prefers-reduced-motion: reduce) { a { transition: none; } }
 </style>
 </head>
 <body>
+<canvas aria-hidden="true"></canvas>
+<header class="nf-topo">AllNotes</header>
 <main>
-<img src="/favicon.svg" alt="">
-<h1>Não encontramos esta página</h1>
-<p>O endereço pode ter mudado ou estar digitado errado. Suas tarefas e notas continuam no AllNotes.</p>
-<a href="/">Voltar ao AllNotes</a>
+<div class="nf-num" aria-hidden="true"></div>
+<h1>Essa página não existe</h1>
+<p>O endereço pode ter mudado. Suas tarefas e notas continuam onde você deixou.</p>
+<a href="/">Voltar para o início</a>
 </main>
+<script src="/js/404.js"></script>
 </body>
 </html>

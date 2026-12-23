@@ -33,38 +33,17 @@
 
   const ENVELOPE = '<svg viewBox="0 0 24 24" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
   const GOOGLE = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 12h-7.5"/></svg>';
-  let cena = null, corAntes = null;
+  let cena = null;
 
   function pararCena() {
     if (cena) cena.parar();
     cena = null;
   }
 
-  function corDaBarra(cipreste) {
-    const m = document.querySelector('meta[name="theme-color"]');
-    if (!m) return;
-    if (cipreste) {
-      if (corAntes === null) corAntes = m.getAttribute('content');
-      m.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--cip-fundo').trim() || corAntes);
-    } else if (corAntes !== null) {
-      m.setAttribute('content', corAntes);
-      corAntes = null;
-    }
-  }
-
-  function textosCena() {
-    const hoje = new Intl.DateTimeFormat(App.u.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()).replace('-feira', '');
-    return {
-      titulo: hoje.charAt(0).toLocaleUpperCase(App.u.locale) + hoje.slice(1),
-      itens: ['Pagar a conta de luz até sexta', 'Ligar para a contadora às 15h', 'Senha do Wi-Fi da casa da praia'].map(x => App.t(x))
-    };
-  }
-
-  function ligarCena(t, estado) {
-    const palco = t.querySelector('.ct-palco');
-    if (!palco || !App.cenaLogin) return;
+  function ligarCena(t) {
+    if (!App.cenaLogin) return;
     try {
-      cena = App.cenaLogin.criar({ palco, foco: t.querySelector('.ct-foco'), lado: t.querySelector('.ct-lado'), evitar: [...t.querySelectorAll('.ct-topo > *')], ponteiro: t, textos: textosCena(), estado, reduz: App.u.reduzMovimento() });
+      cena = App.cenaLogin.criar({ raiz: t.querySelector('.ct-login'), reduz: App.u.reduzMovimento() });
     } catch (err) {
       console.error(err);
       cena = null;
@@ -82,23 +61,20 @@
       document.body.append(t);
     }
     document.body.classList.add('ct-bloqueado');
-    const corpo = comCena && t.querySelector('.ct-palco') && t.querySelector('.ct-lado-corpo');
+    const corpo = comCena && t.querySelector('.ct-lado-corpo');
     if (corpo) {
       corpo.innerHTML = html;
-      if (cena) cena.estado(opc.cena);
-      else t.querySelector('.ct-palco').dataset.cena = opc.cena;
+      t.querySelector('.ct-login').dataset.cena = opc.cena;
       return t;
     }
     pararCena();
-    t.classList.toggle('ct-cipreste', comCena);
-    corDaBarra(comCena);
+    t.classList.toggle('ct-entrada', comCena);
     const marca = `<div class="ct-marca"><span class="ct-logo" aria-hidden="true"></span><span>${T('AllNotes')}</span></div>`;
     t.innerHTML = comCena
-      ? `<main class="ct-login"><div class="ct-palco ct-cena" data-cena="${opc.cena}" aria-hidden="true"><canvas class="ct-luz"></canvas><canvas class="ct-arte"></canvas></div>
-        <div class="ct-topo">${marca}<span class="ct-beta">${T('Beta por convite')}</span></div>
-        <div class="ct-foco"></div><div class="ct-lado"><div class="ct-lado-corpo">${html}</div></div></main>`
+      ? `<main class="ct-login" data-cena="${opc.cena}"><div class="ct-topo">${marca}<span class="ct-beta">${T('Beta por convite')}</span></div>
+        <div class="ct-lado"><div class="ct-lado-corpo">${html}</div></div></main>`
       : `<main class="ct-cartao">${marca}${html}</main>`;
-    if (comCena) ligarCena(t, opc.cena);
+    if (comCena) ligarCena(t);
     return t;
   }
   const telaErro = texto => { tela(`<h1>${T('Não foi possível abrir')}</h1><p class="ct-texto" role="alert">${T(texto)}</p>`); };
@@ -107,7 +83,6 @@
   function fecharTela() {
     clearInterval(timerReenvio);
     pararCena();
-    corDaBarra(false);
     const t = document.getElementById('contaTela');
     if (t) t.remove();
     document.body.classList.remove('ct-bloqueado');
@@ -121,20 +96,19 @@
   }
 
   function mostrarLogin(aviso, aberto) {
-    const t = tela(`<h1 class="ct-titulo">${T('Entrar')} <span class="ct-apagado">${T('no AllNotes')}</span></h1>
+    const t = tela(`<h1 class="ct-titulo">${T('Seu dia inteiro num lugar só')}</h1>
       <form class="ct-form" novalidate>
         <label class="ct-campo">${T('E-mail')}
           <input type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="${T('voce@exemplo.com')}" aria-describedby="ctDica"></label>
-        <p class="ct-dica" id="ctDica">${T('Use o e-mail do convite. Enviamos um link de acesso, sem senha.')}</p>
         <label class="ct-aceite"><input type="checkbox" name="aceite" required><span>${textoAceite()}</span></label>
         <p class="ct-msg" role="alert" data-msg>${aviso ? T(aviso) : ''}</p>
         <div class="ct-botoes">
           <button type="submit" class="ct-primario">${T('Enviar link de acesso')}</button>
           ${App.CONFIG.entrarComGoogle === true ? `<button type="button" class="ct-secundario" data-google>${GOOGLE}<span>${T('Entrar com Google')}</span></button>` : ''}
         </div>
+        <p class="ct-dica" id="ctDica">${T('Use o e-mail do convite. Enviamos um link de acesso, sem senha.')}</p>
       </form>`, { cena: aberto ? 'aberto' : 'entrada' });
     const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
-    f.addEventListener('focusin', () => { if (cena) cena.abrir(); });
     if (aberto) f.email.focus();
     if (t.querySelector('[data-google]')) t.querySelector('[data-google]').addEventListener('click', async () => {
       if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
