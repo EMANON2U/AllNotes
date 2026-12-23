@@ -273,7 +273,6 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .folha-edicao .campo input::placeholder, .folha-edicao .campo textarea::placeholder { color: var(--fg3); font-weight: 400; }
 .folha-edicao .campo:has(:focus-visible) { background: var(--card2); }
 .folha-edicao .mais-btn { padding: var(--esp-1) var(--esp-4); font-weight: 500; color: var(--fg2); min-height: 40px; }
-.folha-edicao .mais-resumo { color: var(--fg2); margin: 0 var(--esp-4); }
 .folha-edicao .rodape-acoes { gap: var(--esp-6); }
 .folha-edicao .rodape-acoes .link { color: var(--fg2); font-size: var(--t-m); }
 .folha-edicao .rodape-acoes .link.perigo { color: var(--erro); }
