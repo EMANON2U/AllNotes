@@ -51,7 +51,7 @@
 
 .vault-aviso { margin: var(--esp-3) 0 0; padding: var(--esp-3) var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card2); color: var(--fg); font-size: var(--t-m); line-height: 20px; }
 .vault [data-vault-recusado] .vault-aviso { margin: 0 0 var(--esp-4); }
-.vault-ciente { display: flex; align-items: flex-start; gap: var(--esp-3); font-size: var(--t-m); line-height: 20px; cursor: pointer; }
+.vault-ciente { min-height: 44px; display: flex; align-items: flex-start; gap: var(--esp-3); font-size: var(--t-m); line-height: 20px; cursor: pointer; }
 .vault-ciente input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border-radius: 50%; border: 1.5px solid var(--contorno); background: none; display: grid; place-items: center; cursor: pointer; min-height: 0; padding: 0; }
 .vault-ciente input:checked { background: var(--acento); border-color: var(--acento); }
 .vault-ciente input:checked::after { content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid var(--sobre-acento); border-width: 0 2px 2px 0; transform: rotate(45deg); }
