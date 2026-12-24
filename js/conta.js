@@ -10,7 +10,7 @@
     : '<script src="dados.exemplo.js"><\/script><script src="dados.local.js"><\/script>');
   if (!ativa) return;
 
-  const VERSAO_TERMOS = '2026-12-23.1';
+  const VERSAO_TERMOS = '2026-12-23.2';
   const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
   const ESPERA_REENVIO = 60;
   const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
@@ -485,16 +485,12 @@
     if (b) b.disabled = true;
     avisoAjustes(App.t('Excluindo…'));
     App.sync.parar();
-    let error = null, fotosSairam = false;
-    try { await App.fotos.removerTodasDaConta(cliente, usuario.id); fotosSairam = true; } catch (err) { error = err; }
-    if (!error) { try { ({ error } = await cliente.rpc('excluir_minha_conta')); } catch (err) { error = err; } }
+    let error = null;
+    try { ({ error } = await cliente.rpc('excluir_minha_conta')); } catch (err) { error = err; }
     if (error) {
       App.sync.iniciar(cliente, usuario.id);
       if (b) b.disabled = false;
-      const rede = erroDeRede(error);
-      avisoAjustes(App.t(fotosSairam
-        ? (rede ? 'Sem conexão. Suas fotos já foram removidas e não voltam, mas a conta continua. Tente excluir de novo.' : 'Suas fotos já foram removidas e não voltam, mas a conta não foi excluída. Tente de novo em instantes.')
-        : (rede ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.')));
+      avisoAjustes(App.t(erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.'));
       return;
     }
     try { sessionStorage.setItem(CHAVE_AVISO, 'Sua conta foi excluída.'); } catch (err) {}
