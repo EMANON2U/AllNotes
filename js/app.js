@@ -186,7 +186,26 @@
   });
   const fab = document.getElementById('btnFab');
   document.getElementById('icoFab').innerHTML = icone('plus');
+  let fabPendente = false;
+  function desviarFab() {
+    if (fabPendente) return;
+    fabPendente = true;
+    requestAnimationFrame(() => {
+      fabPendente = false;
+      const alvo = document.querySelector('.hj-gastos .gr-enviar');
+      let bate = false;
+      if (alvo && fab.offsetWidth) {
+        const a = fab.getBoundingClientRect(), b = alvo.getBoundingClientRect(), folga = 8;
+        bate = b.left < a.right + folga && b.right > a.left - folga && b.top < a.bottom + folga && b.bottom > a.top - folga;
+      }
+      fab.classList.toggle('fab-recua', bate);
+    });
+  }
+  addEventListener('scroll', desviarFab, { passive: true, capture: true });
+  addEventListener('resize', desviarFab);
+  App.on('mudou', desviarFab);
   function atualizarFab() {
+    desviarFab();
     const j = janelaDaRota();
     const rotulo = App.t(emNotas() ? 'Nova nota' : j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
     fab.setAttribute('aria-label', rotulo);
