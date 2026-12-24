@@ -7,7 +7,6 @@ Vale quando `js/config.js` está preenchido. Com os campos vazios o app roda só
 | Ameaça | Defesa |
 | --- | --- |
 | Uma pessoa ler ou mudar dados de outra | RLS forçada em `public.registros`; prova em `supabase/teste-rls.sql` |
-| Uma pessoa ler, gravar ou apagar fotos de outra | Bucket privado, políticas só para `authenticated` na pasta do próprio `auth.uid()`, 4 objetos por pessoa; prova em `supabase/teste-fotos.sql`. O navegador valida, reduz e regrava como JPEG (sem metadados); o servidor aceita só `image/jpeg` até 2 MB |
 | Notas com HTML ou link perigoso (Markdown) | `App.md.html` escapa tudo antes de formatar; links só http, https e mailto; vídeo só com id validado e só após clique, em iframe com `sandbox`; CSP `frame-src` só com youtube-nocookie.com e player.vimeo.com |
 | Visitante sem login mexer no banco | Privilégios de `anon` revogados; políticas só para `authenticated` |
 | Script injetado por dado salvo ou importado | Escape com `App.u.esc`, validação na importação e no pull, CSP sem `unsafe-inline` em scripts |
@@ -95,8 +94,6 @@ Desligado por padrão: só aparece "Conectar" se `App.CONFIG.googleClientId` (`j
 1. Crie o projeto em [supabase.com](https://supabase.com). Guarde a senha do banco fora do repositório.
 2. No **SQL Editor**, cole e execute `supabase/schema.sql`. Pode executar de novo depois de alterar: é idempotente.
 3. No **SQL Editor**, cole e execute `supabase/teste-rls.sql`. Sucesso é terminar sem erro. Uma mensagem `FALHA: ...` significa que **o app não pode ser aberto ao público** até a causa ser corrigida. O script desfaz tudo o que cria.
-   - **3a. Fotos (widget do Início).** Cole e execute `supabase/fotos.sql` (idempotente): cria o bucket privado `fotos` (só `image/jpeg`, 2 MB) e as políticas de `storage.objects` só para `authenticated`, restritas à pasta `<auth.uid()>/`, com no máximo 4 fotos por pessoa. Sem esse passo o widget mostra uma mensagem amigável e o resto do app funciona.
-   - **3b.** Cole e execute `supabase/teste-fotos.sql`. Sucesso é terminar sem erro. `FALHA: ...` significa que uma pessoa alcança a pasta de outra: **não abra ao público** com fotos ligadas até corrigir. Também desfaz tudo o que cria.
 4. Em **Authentication > URL Configuration**:
    - **Site URL**: `https://notes.emanon.com.br`.
    - **Redirect URLs**: a mesma URL exata, sem curinga. Inclua `http://localhost:8080/` só se for testar localmente e retire antes de abrir ao público.
@@ -109,11 +106,22 @@ Desligado por padrão: só aparece "Conectar" se `App.CONFIG.googleClientId` (`j
    ```
 9. Publique e teste com dois e-mails, em dois navegadores: dados de um não aparecem no outro; edição em um chega no outro; excluir a conta remove tudo.
 
+## Álbum de fotos removido
+
+O app não usa mais o Storage. Num projeto que já rodou o antigo `fotos.sql`, confirme que `select count(*) from storage.objects where bucket_id = 'fotos';` devolve 0, rode o SQL abaixo e apague o bucket `fotos` em **Storage**.
+
+```sql
+drop policy if exists fotos_select on storage.objects;
+drop policy if exists fotos_insert on storage.objects;
+drop policy if exists fotos_delete on storage.objects;
+drop function if exists public.fotos_da_pessoa();
+```
+
 ## Antes de abrir ao público
 
 Nada abaixo foi executado por quem escreveu este arquivo: o código e o SQL foram revisados só por leitura, e `schema.sql` e `teste-rls.sql` (inclusive a parte da cota e a do código do iPhone) ainda não rodaram em um projeto real. O widget e o atalho também não foram testados em um iPhone. Os itens 1 a 7 dependem da sua configuração e devem ser feitos nesta ordem. Marque cada um só depois de ver o resultado.
 
-1. [x] **Esquema e prova no seu projeto.** Feito em 2026-12-10 no projeto novo (São Paulo): schema, fotos, teste-rls ("Todos os testes de RLS passaram.") e teste-fotos ("Todos os testes de fotos passaram."). Execute `supabase/schema.sql` e depois `supabase/teste-rls.sql`. Sucesso é o resultado `Todos os testes de RLS passaram.` sem nenhum `FALHA: ...`. Repita depois de qualquer alteração do esquema. Se falhar, não siga.
+1. [x] **Esquema e prova no seu projeto.** Feito em 2026-12-10 no projeto novo (São Paulo): schema e teste-rls ("Todos os testes de RLS passaram."). Execute `supabase/schema.sql` e depois `supabase/teste-rls.sql`. Sucesso é o resultado `Todos os testes de RLS passaram.` sem nenhum `FALHA: ...`. Repita depois de qualquer alteração do esquema. Se falhar, não siga.
 2. [x] **Origem própria para o app (achado 9).** Feito: Cloudflare Pages, projeto `allnotes`, em `notes.emanon.com.br`, com cabeçalhos de segurança em `_headers`. Publique em conta dedicada do GitHub só para isto, ou em domínio próprio. Em `usuario.github.io/organizador/` o app divide a origem com todos os outros sites Pages da mesma conta: qualquer um deles lê o `localStorage` (token e dados) e a CSP `script-src 'self'` aceita scripts desses sites. Se essa conta publica só o AllNotes, o risco não existe, mas confirme. Depois ajuste **Site URL** e **Redirect URLs** (passo 4 de "Configuração") para a URL final.
 3. [x] **Host exato do Supabase na CSP (achado 9).** Feito: o `connect-src` de `index.html` (linha 5) já traz `https://kgrunopfeyzrurlwelsc.supabase.co`, sem curinga e sem `wss:` (o app não usa realtime). Ao trocar de projeto ou usar domínio próprio no Supabase, troque esse host em `connect-src` e confira no console do navegador, depois de entrar e editar um item, que não há erro de CSP.
 3b. [x] **Cadastro fechado.** Feito e conferido pela API em 2026-12-10: `disable_signup=true`, `POST /auth/v1/signup` responde `signup_disabled`, link para e-mail inexistente responde `otp_disabled` e o app mostra a mesma mensagem neutra. Google ligado no provedor, e só entra quem já foi criado. Desligue **Allow new users to sign up** e crie as pessoas à mão, como descrito em [docs/CONVITES.md](docs/CONVITES.md). O app já pede o link com `shouldCreateUser: false`. Anote aqui o resultado dos quatro testes de aceitação.

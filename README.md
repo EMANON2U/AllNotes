@@ -25,7 +25,7 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 
 | | |
 |---|---|
-| **Início que você monta** | Widgets numa grade de 48 colunas: data e hora, semana, estatísticas, projetos. Dá para mover, redimensionar e remover. |
+| **Início** | O dia em uma tela: semana, tarefa em foco, agenda por hora, o que não tem horário e os gastos do dia. |
 | **Lista e Kanban** | A mesma janela de tarefas em lista ou em colunas. Arraste com mouse, toque ou teclado. Colunas editáveis. |
 | **Calendário** | As tarefas com data e os compromissos (aniversário, consulta, viagem de vários dias) no mês. Clicar num dia abre a linha do tempo dele, hora a hora. |
 | **Google Calendar** | Opcional. Cria uma agenda própria do AllNotes e nunca duplica eventos. |
@@ -35,7 +35,7 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 | **Vault** | Notas cifradas no seu navegador. Quem administra o banco só enxerga texto cifrado. |
 | **Repetição e lembretes** | Tarefas recorrentes, lembrete com adiar e fila. |
 | **Importar** | Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist, TickTick, Google Tasks, CSV e texto. Um botão, origem reconhecida sozinha. Só adiciona e dá para desfazer. |
-| **Sincronização** | Supabase com segurança por linha (RLS), cota por pessoa e fotos em bucket privado. |
+| **Sincronização** | Supabase com segurança por linha (RLS), e cota por pessoa. |
 | **Visual sóbrio** | Papel quente no claro, grafite no escuro, um acento só (verde-cipreste) e a fonte Geist. Segue o tema do sistema ou o que você escolher, com densidade ajustável. |
 | **Português e inglês** | Segue o idioma do sistema ou o que você escolher. |
 
@@ -96,7 +96,6 @@ fonts/                Geist (OFL), servida pelo próprio site
 scripts/publicar.sh   Monta dist/, a pasta publicada
 iniciar.bat           Servidor local em 127.0.0.1:8080
 docs/                 PRD, sistema de design, convites, e-mails e imagens
-docs/auditoria/       Auditorias de código (limpeza, bugs, segurança, Vault) e de telas
 CONTRATO.md           Contrato entre os módulos: dados, API e regras de tela
 SEGURANCA.md          Modelo de ameaças e checklist de publicação
 LEGAL-PENDENCIAS.md   O que falta preencher nos termos e na privacidade

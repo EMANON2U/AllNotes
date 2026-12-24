@@ -15,7 +15,7 @@ O AllNotes é para um grupo fechado de até 30 pessoas. Só entra quem o respons
 3. **Authentication > URL Configuration:** Site URL `https://notes.emanon.com.br` e, em Redirect URLs, só essa mesma URL.
 4. Para convidar alguém: **Authentication > Users > Add user > Create new user**, com o e-mail da pessoa, **Auto Confirm User** marcado e sem senha. Evite "Invite user": o app usa PKCE e o link de convite do painel não foi testado nesse fluxo.
 5. Avise a pessoa para abrir `https://notes.emanon.com.br`, digitar o e-mail e abrir o link recebido **no mesmo navegador**.
-6. Para tirar alguém: **Authentication > Users**, abra o usuário e escolha **Delete user**. Os registros e a cota dele saem junto (exclusão em cascata no esquema). As fotos ficam no bucket de Storage e precisam ser apagadas à mão, na pasta com o id da pessoa.
+6. Para tirar alguém: **Authentication > Users**, abra o usuário e escolha **Delete user**. Os registros e a cota dele saem junto (exclusão em cascata no esquema).
 
 ## Teste de aceitação (com dois e-mails seus)
 
