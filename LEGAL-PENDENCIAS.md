@@ -66,6 +66,10 @@ Confirme estes pontos antes de publicar. O texto afirma:
 
 **English.** The policy now says: (1) up to 4 photos per account in the Home widget, stored in the private Supabase bucket `fotos`, JPEG up to 2 MB, re-encoded by the browser (metadata such as location is dropped), deleted when the photo is removed or the account is deleted (photos go first); without an account they stay only in the browser (IndexedDB). (2) YouTube (`youtube-nocookie.com`) and Vimeo (`player.vimeo.com`) video links in notes connect to the provider only after the click; before that there is no request and no thumbnail. The person who clicks then exchanges data with the provider, which acts on its own. For the lawyer: confirm Supabase's role as processor for photos (free content may show people), the legal basis, a notice about photos of third parties in the Terms (not changed), the Storage backup period, and whether the video providers require extra notice. No date or period was invented.
 
+## 4c. Widget de fotos removido (versão 5 da política, `VERSAO_TERMOS` = `2026-12-23.1`)
+
+A política deixou de oferecer o widget de fotos e substitui o texto da seção 4b sobre fotos. Fica só a menção a fotos antigas no bucket `fotos`, apagadas na exclusão da conta ou a pedido. Se o bucket estiver vazio (`select count(*) from storage.objects where bucket_id = 'fotos';` retornar 0), essa menção pode sair.
+
 ## 5. O que os textos não fazem
 
 - Não inventam dados do responsável, certificações, prazos ou fornecedores além de GitHub Pages e Supabase (e o campo de e-mail a confirmar).
