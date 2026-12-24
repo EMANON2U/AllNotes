@@ -25,7 +25,7 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 
 | | |
 |---|---|
-| **Início** | O dia em uma tela: semana, tarefa em foco, agenda por hora, o que não tem horário e os gastos do dia. |
+| **Início** | Anotar uma nota ou um gasto no topo, a semana que rola de lado, a tarefa em foco, o que não tem horário e a agenda por hora quando há algo marcado. |
 | **Lista e Kanban** | A mesma janela de tarefas em lista ou em colunas. Arraste com mouse, toque ou teclado. Colunas editáveis. |
 | **Calendário** | As tarefas com data e os compromissos (aniversário, consulta, viagem de vários dias) no mês. Clicar num dia abre a linha do tempo dele, hora a hora. |
 | **Google Calendar** | Opcional. Cria uma agenda própria do AllNotes e nunca duplica eventos. |

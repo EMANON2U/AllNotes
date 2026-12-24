@@ -3,19 +3,18 @@
   const { esc, hoje, iso, parse, pl, T, pesoPrioridade: peso, maiuscula: cap } = App.u;
 
   const EN = {
-    'Seu dia': 'Your day',
-    'Semana anterior': 'Previous week', 'Próxima semana': 'Next week', 'Ir para hoje': 'Go to today',
+    'Seu dia': 'Your day', 'Ir para hoje': 'Go to today',
+    'Anotação rápida': 'Quick capture', 'Tipo de anotação': 'Capture type', 'Nota rápida': 'Quick note', 'Ideia, número, link': 'Idea, number, link', 'Nota salva': 'Note saved', 'Ver notas': 'View notes',
     'Agora': 'Now', 'Primeiro do dia': 'First of the day', 'Ficou pendente': 'Left pending', 'Depois': 'Later',
     'Nada pendente': 'Nothing pending', 'Aproveite o dia.': 'Enjoy your day.', 'Atrasada · {data}': 'Overdue · {data}',
-    'Linha do tempo': 'Timeline', 'Nada com horário.': 'Nothing with a set time.', 'Dia todo': 'All day',
-    'Sem horário': 'No time set', 'Gastos do dia': 'Spent this day', 'Ver gastos': 'See expenses',
-    'O gasto entra em hoje, a não ser que você escreva outra data.': 'The expense is added to today unless you type another date.',
+    'Linha do tempo': 'Timeline', 'Dia todo': 'All day',
+    'Sem horário': 'No time set', 'Ver gastos': 'See expenses',
     'Pôr em foco: {titulo}': 'Focus on: {titulo}', 'Tarefa concluída': 'Task completed', 'Desfazer': 'Undo',
     'Concluir': 'Done', 'Abrir': 'Open', 'Compromisso': 'Appointment', 'tarefa': 'task', 'tarefas': 'tasks', 'compromisso': 'appointment', 'compromissos': 'appointments'
   };
   for (const [k, v] of Object.entries(EN)) if (!Object.hasOwn(App.I18N.en, k)) App.I18N.en[k] = v;
 
-  const INI_H = 8, FIM_H = 19;
+  const INI_H = 8, FIM_H = 19, ALTURA_MAX = 140, TITULO_NOTA = 80;
   const sv = p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const VISTO = sv('<path d="M5.5 10.5l3 3L14.5 7"/>');
   const fmt = (dia, opc) => parse(dia).toLocaleDateString(App.u.locale, opc);
@@ -23,12 +22,17 @@
   const diaLongo = dia => `${dia === hoje() ? App.t('Hoje') : nomeDia(dia)}, ${fmt(dia, { day: 'numeric', month: 'long' })}`;
 
   let atual = null, sel = '', semana = 0, foco = null, pulo = 0, vistoHoje = '';
+  let modo = 'nota', rascunhoNota = '', tocando = false, assentando = 0, travaRoda = 0;
 
-  function dias() {
-    const t = parse(hoje());
+  function inicioDaSemana(dia) {
+    const t = parse(dia);
     const ini = App.idioma() === 'pt' ? 1 : 0;
-    const seg = (t.getDay() - ini + 7) % 7;
-    return Array.from({ length: 7 }, (_, i) => iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() - seg + semana * 7 + i)));
+    return new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() - ini + 7) % 7);
+  }
+
+  function dias(qual) {
+    const seg = inicioDaSemana(hoje());
+    return Array.from({ length: 7 }, (_, i) => iso(new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() + qual * 7 + i)));
   }
 
   function ordenar(a, b) {
@@ -64,9 +68,9 @@
     return { h, pendentes, emFoco, i, semHora, linha };
   }
 
-  function semanaHtml() {
+  function diasHtml(qual) {
     const h = hoje();
-    return dias().map(dia => {
+    return dias(qual).map(dia => {
       const lista = App.calendario.doDia(dia);
       const t = lista.filter(x => App.u.ehTarefa(x) && !x.feito).length;
       const c = lista.filter(App.u.ehCompromisso).length;
@@ -76,6 +80,8 @@
         <span aria-hidden="true">${esc(cap(fmt(dia, { weekday: 'short' }).replace(/\.$/, '')))}</span><strong aria-hidden="true">${parse(dia).getDate()}</strong><span class="hj-pontos" aria-hidden="true">${pontos}</span></button>`;
     }).join('');
   }
+
+  const semanaHtml = () => [-1, 0, 1].map(k => `<div class="hj-pag"${k ? ' inert' : ''}>${diasHtml(semana + k)}</div>`).join('');
 
   const quandoTarefa = (i, h) => [i.data && i.data < h ? App.t('Atrasada · {data}', { data: App.u.fmtData(i.data) }) : i.hora ? App.u.fmtHora(i.hora) : '', i.categoria].filter(Boolean).join(' · ');
 
@@ -110,7 +116,7 @@
         corpo += `<div class="hj-h${da.length ? '' : ' vaga'}"><span class="hj-hl" aria-hidden="true">${esc(App.u.fmtHora(String(h).padStart(2, '0') + ':00'))}</span><div class="hj-hc">${da.map(b => blocoHtml(b, d)).join('')}</div></div>`;
       }
     }
-    return `<h2 class="hj-tit" id="hj-linha">${esc(diaLongo(sel))}</h2><div class="hj-horas">${corpo || `<p class="hj-vazio">${T('Nada com horário.')}</p>`}</div>`;
+    return `<h2 class="hj-tit" id="hj-linha">${esc(diaLongo(sel))}</h2><div class="hj-horas">${corpo}</div>`;
   }
 
   function filaHtml(d) {
@@ -122,17 +128,24 @@
     }).join('')}</ul>`;
   }
 
+  const passoSemana = () => {
+    const p = atual.slots.semana.children;
+    return p.length > 1 ? p[1].offsetLeft - p[0].offsetLeft : 0;
+  };
+  const centrar = () => { if (atual && atual.raiz.isConnected) atual.slots.semana.scrollLeft = passoSemana(); };
+
   function desenhar(anima) {
     if (!atual || !atual.raiz.isConnected) return;
     const r = atual.raiz, chave = App.u.chaveFoco(r), d = dados(), s = atual.slots;
     s.semana.innerHTML = semanaHtml();
+    centrar();
     s.hoje.hidden = semana === 0 && sel === d.h;
     s.foco.innerHTML = focoHtml(d);
-    s.agenda.innerHTML = linhaHtml(d);
+    s.agenda.innerHTML = d.linha.length ? linhaHtml(d) : '';
+    s.agenda.hidden = !d.linha.length;
     s.fila.innerHTML = filaHtml(d);
     s.fila.hidden = !d.semHora.length;
-    s.total.textContent = App.gastoRapido.reais(gastoDoDia(sel));
-    s.nota.hidden = sel === d.h;
+    s.total.textContent = App.gastoRapido.reais(gastoDoDia(d.h));
     const anim = anima && !App.u.reduzMovimento();
     for (const el of [s.foco, s.agenda, s.fila]) {
       el.classList.remove('entra');
@@ -143,16 +156,81 @@
 
   function escolher(dia) { sel = dia; foco = null; pulo = 0; desenhar(true); }
 
+  function virarSemana(k) {
+    semana += k;
+    escolher(App.u.somarDias(sel, k * 7));
+  }
+
+  function assentar() {
+    if (tocando || !atual || !atual.raiz.isConnected) return;
+    const x = atual.slots.semana.scrollLeft, p = passoSemana();
+    if (!p) return;
+    const n = Math.round(x / p);
+    if (n !== 1 && Math.abs(x - n * p) <= 2) virarSemana(n - 1);
+  }
+  const agendarAssento = () => { clearTimeout(assentando); assentando = setTimeout(assentar, 120); };
+
+  function roda(ev) {
+    if (ev.ctrlKey || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    ev.preventDefault();
+    if (Date.now() < travaRoda) return;
+    travaRoda = Date.now() + 450;
+    atual.slots.semana.scrollBy({ left: Math.sign(ev.deltaY) * passoSemana(), behavior: App.u.reduzMovimento() ? 'auto' : 'smooth' });
+  }
+
+  function tecla(ev) {
+    const passo = { ArrowLeft: -1, ArrowRight: 1, PageUp: -7, PageDown: 7 }[ev.key];
+    const b = ev.target.closest('[data-dia]');
+    if (!passo || !b || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    ev.preventDefault();
+    const dia = App.u.somarDias(b.dataset.dia, passo);
+    semana = Math.round((inicioDaSemana(dia) - inicioDaSemana(hoje())) / 6048e5);
+    escolher(dia);
+    const alvo = atual.slots.semana.querySelector(`[data-dia="${dia}"]`);
+    if (alvo) alvo.focus({ preventScroll: true });
+  }
+
+  function crescer() {
+    const c = atual.slots.texto;
+    c.style.height = 'auto';
+    if (c.scrollHeight) c.style.height = Math.min(c.scrollHeight, ALTURA_MAX) + 'px';
+  }
+
+  function trocarModo(novo) {
+    modo = novo;
+    const r = atual.raiz;
+    r.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === modo)));
+    r.querySelectorAll('[data-painel]').forEach(p => { p.hidden = p.dataset.painel !== modo; });
+    if (modo === 'nota') crescer();
+  }
+
+  function escreverNota(texto) {
+    rascunhoNota = atual.slots.texto.value = texto;
+    crescer();
+  }
+
+  function salvarNota() {
+    const escrito = atual.slots.texto.value, texto = escrito.trim();
+    if (!texto) { atual.slots.texto.focus(); return; }
+    const primeira = texto.split('\n')[0];
+    const nota = App.notas.criar({ titulo: App.u.curto(primeira, TITULO_NOTA), texto: primeira === texto && texto.length <= TITULO_NOTA ? '' : texto });
+    escreverNota('');
+    atual.slots.texto.focus();
+    App.toast(App.t('Nota salva'), { acao: { rotulo: App.t('Desfazer'), fn: () => {
+      App.notas.apagar(nota.id);
+      if (rascunhoNota || !atual || !atual.raiz.isConnected) return;
+      escreverNota(escrito);
+      atual.slots.texto.focus();
+    } } });
+  }
+
   function clicar(ev) {
     const el = ev.target.closest('button');
     if (!el || !atual.raiz.contains(el)) return;
     const d = el.dataset;
+    if (d.modo) return trocarModo(d.modo);
     if (d.dia) return escolher(d.dia);
-    if (d.sem !== undefined) {
-      const passo = Number(d.sem);
-      semana = passo ? semana + passo : 0;
-      return escolher(passo ? iso(new Date(parse(sel).getFullYear(), parse(sel).getMonth(), parse(sel).getDate() + passo * 7)) : hoje());
-    }
+    if (d.hoje !== undefined) { semana = 0; return escolher(hoje()); }
     if (d.depois !== undefined) { foco = null; pulo = Number(d.depois) + 1; return desenhar(true); }
     if (d.focar) { foco = d.focar; desenhar(true); const c = atual.raiz.querySelector('.hj-concluir'); if (c && App.u.movel()) c.scrollIntoView({ block: 'center', behavior: App.u.reduzMovimento() ? 'auto' : 'smooth' }); return; }
     if (d.concluir) {
@@ -170,27 +248,44 @@
     el.textContent = '';
     const raiz = document.createElement('div');
     raiz.className = 'visao-inicio hj-vista';
-    raiz.innerHTML = `<header class="hj-topo"><h1>${T('Seu dia')}</h1><div class="hj-nav">
-        <button type="button" class="botao hj-hoje" data-sem="0" data-foco="dia:hoje" aria-label="${T('Ir para hoje')}">${T('Hoje')}</button>
-        <button type="button" class="botao-icone" data-sem="-1" data-foco="dia:ant" aria-label="${T('Semana anterior')}">${sv('<path d="m12 5-5 5 5 5"/>')}</button>
-        <button type="button" class="botao-icone" data-sem="1" data-foco="dia:prox" aria-label="${T('Próxima semana')}">${sv('<path d="m8 5 5 5-5 5"/>')}</button></div></header>
+    raiz.innerHTML = `<section class="hj-cartao hj-anota" aria-label="${T('Anotação rápida')}">
+        <div class="hj-modo" role="group" aria-label="${T('Tipo de anotação')}"><button type="button" data-modo="nota">${T('Nota')}</button><button type="button" data-modo="gasto">${T('Gasto')}</button></div>
+        <div class="hj-lado"><a class="hj-link" href="#/notas" data-painel="nota">${T('Ver notas')}</a><a class="hj-link" href="#/gastos" data-painel="gasto" title="${T('Ver gastos')}">${T('Hoje')}: <span data-s="total"></span></a></div>
+        <form class="hj-nota" data-painel="nota" novalidate><div class="hj-nota-caixa"><textarea data-s="texto" class="hj-nota-campo" rows="1" maxlength="10000" placeholder="${T('Ideia, número, link')}" aria-label="${T('Nota rápida')}" data-foco="nota:campo"></textarea><button type="submit" class="hj-nota-enviar">${T('Anotar')}</button></div></form>
+        <div class="hj-gasto" data-s="campo" data-painel="gasto"></div>
+      </section>
+      <header class="hj-topo"><h1>${T('Seu dia')}</h1><button type="button" class="botao hj-hoje" data-hoje data-foco="dia:hoje" aria-label="${T('Ir para hoje')}">${T('Hoje')}</button></header>
       <div class="hj-semana" data-s="semana"></div>
       <div class="hj-grade">
         <section class="hj-cartao hj-foco" data-s="foco" aria-live="polite"></section>
         <section class="hj-cartao hj-agenda" data-s="agenda" aria-labelledby="hj-linha"></section>
         <section class="hj-fila" data-s="fila"></section>
-        <section class="hj-cartao hj-gastos"><h2 class="hj-tit"><i aria-hidden="true"></i>${T('Gastos do dia')}<span data-s="total"></span></h2><div data-s="campo"></div>
-          <p class="hj-vazio" data-s="nota" hidden>${T('O gasto entra em hoje, a não ser que você escreva outra data.')}</p>
-          <a class="hj-link" href="#/gastos">${T('Ver gastos')}</a></section>
       </div>`;
     el.append(raiz);
     const slots = {};
     raiz.querySelectorAll('[data-s]').forEach(n => { slots[n.dataset.s] = n; });
     slots.hoje = raiz.querySelector('.hj-hoje');
     atual = { raiz, slots };
-    semana = 0; sel = vistoHoje = hoje(); foco = null; pulo = 0;
+    semana = 0; sel = vistoHoje = hoje(); foco = null; pulo = 0; tocando = false;
     raiz.addEventListener('click', clicar);
+    const forma = raiz.querySelector('.hj-nota'), texto = slots.texto, faixa = slots.semana;
+    texto.value = rascunhoNota;
+    texto.addEventListener('input', () => { rascunhoNota = texto.value; crescer(); });
+    texto.addEventListener('keydown', ev => {
+      if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || (App.u.movel() && !ev.ctrlKey && !ev.metaKey)) return;
+      ev.preventDefault();
+      salvarNota();
+    });
+    forma.addEventListener('mousedown', ev => { if (ev.target.closest('button')) ev.preventDefault(); });
+    forma.addEventListener('submit', ev => { ev.preventDefault(); salvarNota(); });
+    faixa.addEventListener('scroll', agendarAssento, { passive: true });
+    faixa.addEventListener('wheel', roda, { passive: false });
+    faixa.addEventListener('keydown', tecla);
+    faixa.addEventListener('touchstart', () => { tocando = true; }, { passive: true });
+    for (const fim of ['touchend', 'touchcancel']) faixa.addEventListener(fim, () => { tocando = false; agendarAssento(); }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(() => { centrar(); if (modo === 'nota') crescer(); }).observe(faixa);
     App.gastoRapido.montar(slots.campo);
+    trocarModo(modo);
     desenhar(true);
   }
 
