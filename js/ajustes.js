@@ -228,7 +228,7 @@
         <p>${n ? T(n === 1 ? '{n} tarefa ficará Sem categoria.' : '{n} tarefas ficarão Sem categoria.', { n }) : T('Nenhuma tarefa usa esta categoria.')}${compromissosSemCategoria(App.categorias.usoCompromissos(nome))} ${T('As tarefas não são apagadas.')}</p>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-cat-acao="excluir-sim" data-cat="${q}">${T('Excluir categoria')}</button>
           <button type="button" class="botao" data-cat-acao="excluir-nao" data-cat="${q}">${T('Cancelar')}</button></div></div>` : '';
-      return `<li data-cat-linha="${q}"><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
+      return `<li><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
         ${c.icone ? `<span class="aj-cat-ic" aria-hidden="true">${App.u.iconeHtml(c.icone)}</span>` : ''}
         <span class="aj-cat-nome"><i class="aj-ponto" aria-hidden="true"></i><span>${q}</span></span><span class="aj-cat-n">${n}</span>
         <span class="aj-cat-acoes">
@@ -258,7 +258,7 @@
         <p>${n ? T(n === 1 ? '{n} gasto ficará Sem categoria.' : '{n} gastos ficarão Sem categoria.', { n }) : T('Nenhum gasto usa esta categoria.')} ${T('Os gastos não são apagados.')}</p>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-gcat-acao="excluir-sim" data-cat="${q}">${T('Excluir categoria')}</button>
           <button type="button" class="botao" data-gcat-acao="excluir-nao" data-cat="${q}">${T('Cancelar')}</button></div></div>` : '';
-      return `<li data-gcat-linha="${q}"><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
+      return `<li><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
         ${c.icone ? `<span class="aj-cat-ic" aria-hidden="true">${App.u.iconeHtml(c.icone)}</span>` : ''}
         <span class="aj-cat-nome"><i class="aj-ponto" aria-hidden="true"></i><span>${q}</span></span><span class="aj-cat-n">${n}</span>
         <span class="aj-cat-acoes">${botao('sobe', 'Subir', SETA('m5 12.5 5-5 5 5'))}${botao('desce', 'Descer', SETA('m5 7.5 5 5 5-5'))}${botao('editar', 'Editar', icone('ajustes'))}${botao('excluir', 'Excluir', icone('lixeira'), ' perigo')}</span></div>${confirma}</li>`;

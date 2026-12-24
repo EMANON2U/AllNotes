@@ -219,5 +219,5 @@
     return { pintar };
   }
 
-  App.ligacoes = { tem, trocar, avancar, voltar, anteriores, alvo, secao, chips };
+  App.ligacoes = { tem, trocar, avancar, voltar, anteriores, secao, chips };
 })();

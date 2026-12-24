@@ -299,5 +299,5 @@
   if (caixaAvisos) caixaAvisos.addEventListener('mousedown', ev => { if (campo && document.activeElement === campo.input) ev.preventDefault(); });
 
   App.on('mudou', atualizarOpcoes);
-  App.gastoRapido = { interpretar, lerValor, reais, aprender, palavraPrincipal, montar, focar, preencher };
+  App.gastoRapido = { lerValor, reais, aprender, montar, focar, preencher };
 })();

@@ -826,7 +826,7 @@
     const fixa = janela && (janela.id === 'tarefas' || janela.id === 'projetos');
     const nomeExib = janela ? App.u.nomeJanela(janela) : '';
     const compacto = movel();
-    const linhaExp = (id, rotulo, prev, corpo) => `<div class="mais-det exp-linha" data-exp="${id}">
+    const linhaExp = (id, rotulo, prev, corpo) => `<div class="mais-det exp-linha">
         <button type="button" class="mais-btn" data-mais aria-expanded="false" aria-controls="exp-${id}">
           <span>${T(rotulo)}</span><span class="exp-prev" data-exp-prev="${id}" aria-hidden="true">${prev}</span>
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>

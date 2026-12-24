@@ -18,7 +18,7 @@
   --furta: var(--acento); --sobre-furta: var(--sobre-acento);
   --anel-foco: 0 0 0 2px var(--bg), 0 0 0 4px var(--acento);
   --raio-xs: 6px; --raio-s: 10px; --raio-m: 14px; --raio-l: 20px;
-  --raio: var(--raio-m); --raio-in: var(--raio-s);
+  --raio-in: var(--raio-s);
   --sombra-s: 0 1px 2px rgba(29, 27, 24, .05);
   --sombra-m: 0 8px 24px rgba(29, 27, 24, .08);
   --sombra-l: 0 16px 48px rgba(29, 27, 24, .14);

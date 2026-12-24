@@ -78,13 +78,13 @@
     const quando = App.recorrencia.longo(it) ? App.calendario.quandoNoDia(it, atual.dia) : !b || !it.hora ? '' : b.vem ? `${App.t('Continua de ontem')}, ${App.t('até {hora}', { hora: App.u.fmtHora(it.horaFim) })}` : viraNoite(it) ? App.t('{faixa} do dia seguinte', { faixa }) : faixa;
     const meta = [quando, it.local].filter(Boolean);
     return `<li class="dia-item comp${b && b.fim - b.ini >= ALTO_MIN ? ' alto' : ''}" data-id="${esc(it.id)}" style="--f:${esc(App.calendario.fundoDe(it))};${b ? posicao(b) : ''}">
-      <button type="button" class="dia-abre" data-dia-item="${esc(it.id)}" data-foco="r:${esc(it.id)}" aria-label="${esc([App.t('Compromisso') + ': ' + it.titulo, ...meta].join(', '))}">
+      <button type="button" class="dia-abre" data-foco="r:${esc(it.id)}" aria-label="${esc([App.t('Compromisso') + ': ' + it.titulo, ...meta].join(', '))}">
         <span class="dia-tit">${esc(it.titulo)}</span>${meta.length ? `<span class="dia-meta">${esc(meta.join(' · '))}</span>` : ''}</button></li>`;
   }
   function item(it, b) {
     if (ehCompromisso(it)) return compromisso(it, b);
     const hora = it.hora ? App.u.fmtHora(it.hora) : '';
-    const abrir = `<button type="button" class="dia-abre" data-dia-item="${esc(it.id)}" data-foco="r:${esc(it.id)}" aria-label="${esc([hora, it.titulo].filter(Boolean).join(', '))}">
+    const abrir = `<button type="button" class="dia-abre" data-foco="r:${esc(it.id)}" aria-label="${esc([hora, it.titulo].filter(Boolean).join(', '))}">
       <span class="dia-tit">${esc(it.titulo)}</span><span class="dia-meta"><span class="cal-ponto" aria-hidden="true"></span>${hora ? `<span class="dia-h">${esc(hora)}</span>` : ''}</span></button>`;
     return `<li class="dia-item tarefa-dia${it.feito ? ' feito' : ''}${it.feito && it.id === recemId ? ' recem' : ''}" data-id="${esc(it.id)}" style="--c:${esc(App.calendario.corDe(it))};${b ? posicao(b) : ''}">
       <button type="button" class="dia-check" data-dia-check="${esc(it.id)}" data-foco="c:${esc(it.id)}" aria-label="${T(it.feito ? 'Desmarcar' : 'Concluir')}: ${esc(it.titulo)}">${VISTO}</button>${abrir}</li>`;

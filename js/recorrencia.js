@@ -83,7 +83,7 @@
     const fim = App.u.fmtData(andar(inicio, noites(item.data, item.dataFim)));
     return [[[dia, item.hora], [fim, item.horaFim]].map(([d, h]) => (h ? `${d}, ${App.u.fmtHora(h)}` : d)).join(' – ')];
   }
-  App.recorrencia = { ocorrencias, dias, trecho, daVez, quando: quandoCai, longo: item => diasAMais(item) > 0, fim: (item, inicio) => andar(inicio, diasAMais(item)) };
+  App.recorrencia = { dias, trecho, daVez, quando: quandoCai, longo: item => diasAMais(item) > 0, fim: (item, inicio) => andar(inicio, diasAMais(item)) };
 
   function prazoDaProxima(item, dataNova) {
     if (!item.prazo) return null;

@@ -9,9 +9,7 @@
     'Mantém colunas no lugar.': 'Keeps columns in place.',
     'Mantém cards e tarefas no lugar.': 'Keeps cards and tasks in place.',
     'Nesta janela: {nome}': 'In this window: {nome}',
-    'Cada janela tem as suas travas.': 'Each window has its own locks.',
-    'Layout': 'Layout',
-    'Cards': 'Cards'
+    'Cada janela tem as suas travas.': 'Each window has its own locks.'
   });
 
   const CHAVES = ['layout', 'cards'];

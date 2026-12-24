@@ -43,7 +43,7 @@
   };
   function menuOrdem(st, j) {
     const o = ordemSd(j);
-    return `<span class="grupo-acoes"><span class="menu-ord" data-menu-ord>
+    return `<span class="grupo-acoes"><span class="menu-ord">
       <button type="button" class="link" data-acao="ord-menu" data-foco="o:btn" aria-haspopup="menu" aria-expanded="${st.menuSd}" aria-controls="menu-ord-sd">${T('Ordem: {nome}', { nome: App.t(o.nome) })}</button>
       <div class="menu-ord-lista" id="menu-ord-sd" role="menu" aria-label="${T('Ordenar Sem data')}"${st.menuSd ? '' : ' hidden'}>${ORDENS_SD.map(x =>
         `<button type="button" role="menuitemradio" aria-checked="${x.id === o.id}" data-acao="ord-sd" data-ord="${x.id}" data-foco="o:${x.id}" tabindex="${x.id === o.id ? 0 : -1}"><span class="ck">${x.id === o.id ? icone('check') : ''}</span>${T(x.nome)}</button>`).join('')}</div>

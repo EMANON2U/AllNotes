@@ -284,7 +284,7 @@
     let corpoHtml;
     if (!clientId()) corpoHtml = `<p class="subtitulo">${T('A integração precisa de um Client ID do Google em js/config.js (googleClientId).')}</p>`;
     else if (ativo()) {
-      corpoHtml = `<p class="subtitulo" data-gcal-status>${T('Conectado. Tarefas com data e compromissos criados daqui em diante viram eventos na agenda AllNotes do seu Google Calendar.')}</p>
+      corpoHtml = `<p class="subtitulo">${T('Conectado. Tarefas com data e compromissos criados daqui em diante viram eventos na agenda AllNotes do seu Google Calendar.')}</p>
         ${fila.length ? `<p class="aviso" role="status">${T('{n} envios pendentes', { n: fila.length })}</p>` : ''}
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-gcal="desconectar">${T('Desconectar')}</button></div>
         <p class="subtitulo">${T('Eventos que já estão no Google continuam lá. Notas do Vault nunca são enviadas.')}</p>`;
