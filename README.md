@@ -36,7 +36,7 @@ O AllNotes junta o que normalmente fica espalhado em vários apps: lista de tare
 | **Repetição e lembretes** | Tarefas recorrentes, lembrete com adiar e fila. |
 | **Importar** | Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist, TickTick, Google Tasks, CSV e texto. Um botão, origem reconhecida sozinha. Só adiciona e dá para desfazer. |
 | **Sincronização** | Supabase com segurança por linha (RLS), e cota por pessoa. |
-| **Visual sóbrio** | Papel quente no claro, grafite no escuro, um acento só (verde-cipreste) e a fonte Geist. Segue o tema do sistema ou o que você escolher, com densidade ajustável. |
+| **Visual sóbrio** | Papel quente no claro, grafite no escuro, um acento só (verde-cipreste) e a fonte Geist. Segue o tema do sistema ou o que você escolher. |
 | **Português e inglês** | Segue o idioma do sistema ou o que você escolher. |
 
 ## Como fica

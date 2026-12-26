@@ -55,8 +55,6 @@ Object.assign(App.I18N.en, {
   'Exemplo restaurado': 'Sample data restored',
   'Importado': 'Imported',
 
-  'Perfil': 'Profile',
-  'Seu nome': 'Your name',
   'Idioma e região': 'Language and region',
   'Idioma': 'Language',
   'Formato de data': 'Date format',
@@ -235,8 +233,6 @@ Object.assign(App.I18N.en, {
 
   'Semana': 'Week',
   'Atrasada · {data}': 'Overdue · {data}',
-  'Semana anterior': 'Previous week',
-  'Próxima semana': 'Next week',
   'Personalizar': 'Customize',
 
   'A pagar': 'To pay',

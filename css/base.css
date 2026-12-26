@@ -296,6 +296,7 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
 @keyframes desce { to { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes veu-sai { to { opacity: 0; } }
 @keyframes veu-entra { from { opacity: 0; } }
+dialog.folha { scroll-padding-block: 64px 84px; }
 .folha-topo {
   position: sticky; top: 0; z-index: 2; padding: var(--esp-4) 20px var(--esp-3);
   background: var(--folha-topo);

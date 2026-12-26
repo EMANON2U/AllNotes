@@ -3,7 +3,7 @@ dialog.tour[open] { display: flex; }
 dialog.tour::backdrop { background: rgba(10, 9, 7, .68); animation: veu-entra var(--dur) var(--ease); }
 dialog.tour.focando::backdrop { background: transparent; }
 .tour-foco { position: fixed; border-radius: var(--raio-m); border: 2px solid var(--acento); box-shadow: 0 0 0 200vmax rgba(10, 9, 7, .68); transition: left var(--dur) var(--ease), top var(--dur) var(--ease), width var(--dur) var(--ease), height var(--dur) var(--ease); pointer-events: none; }
-.tour-caixa { margin: auto; width: min(440px, 100%); padding: var(--esp-5) var(--esp-5) var(--esp-4); border-radius: var(--raio-l); background: var(--folha); border: 1px solid var(--vidro-borda); box-shadow: var(--sombra-l); animation: sobe var(--dur) var(--ease); }
+.tour-caixa { transition: none; margin: auto; width: min(440px, 100%); padding: var(--esp-5) var(--esp-5) var(--esp-4); border-radius: var(--raio-l); background: var(--folha); border: 1px solid var(--vidro-borda); box-shadow: var(--sombra-l); animation: sobe var(--dur) var(--ease); }
 dialog.tour.focando .tour-caixa { position: fixed; margin: 0; width: min(320px, calc(100% - 32px)); }
 .tour-passo { margin: 0 0 var(--esp-2); font-size: var(--t-s); line-height: 16px; color: var(--fg2); font-variant-numeric: tabular-nums; }
 .tour-caixa h2 { margin: 0 0 var(--esp-3); font-size: var(--t-xl); line-height: 24px; font-weight: 500; text-wrap: balance; }
@@ -27,7 +27,7 @@ dialog.tour.focando .tour-caixa { position: fixed; margin: 0; width: min(320px, 
 .tour-pe { display: flex; align-items: center; justify-content: flex-end; gap: var(--esp-2); margin-top: var(--esp-5); }
 .tour-pe [data-pular] { margin-right: auto; min-width: 44px; min-height: 44px; justify-content: center; color: var(--fg2); }
 .tour-pe [hidden] { display: none; }
-.tour-pe [data-voltar] { min-width: 44px; width: 44px; padding: 0; justify-content: center; }
+.tour-pe .botao[data-voltar] { min-width: 44px; width: 44px; padding: 0; justify-content: center; }
 .tour-pe [data-voltar] svg { width: 20px; height: 20px; }
 .tour-pe .botao { min-height: 44px; min-width: 96px; justify-content: center; }
 .tour-pe .tour-seguir { background: var(--acento); color: var(--sobre-acento); border-color: transparent; }
@@ -35,7 +35,7 @@ dialog.tour.focando .tour-caixa { position: fixed; margin: 0; width: min(320px, 
 @media (max-width: 720px) {
   .tour-pe { gap: var(--esp-3); }
   .tour-pe .botao { min-height: 48px; }
-  .tour-pe [data-voltar] { flex: none; width: 48px; }
+  .tour-pe .botao[data-voltar] { flex: none; width: 48px; }
   .tour-pe .tour-seguir { flex: 0 1 168px; }
 }
 @media (prefers-reduced-motion: reduce) {

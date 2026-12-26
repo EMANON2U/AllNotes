@@ -206,7 +206,7 @@
     } catch (err) { falhaSessao = err; }
     limparUrl();
     cliente.auth.onAuthStateChange(aoMudarSessao);
-    App.on('sync:situacao', s => { mostrarSituacao(s); if (s === 'sincronizado') posPull().catch(console.error); });
+    App.on('sync:situacao', s => { mostrarSituacao(s); if (s === 'sincronizado') posPull().then(() => App.tour && App.tour.talvez()).catch(console.error); });
     App.on('sync:cota', cheia => {
       if (cheia) App.toast(App.t('Limite da conta atingido: o que você criar agora fica só neste navegador, sem sincronizar.'), { ms: 12000 });
       if (secaoAjustes && secaoAjustes.isConnected && !modoAjustes) desenharConta();

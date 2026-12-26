@@ -124,6 +124,7 @@
       tentarFechar();
     });
     dlg.addEventListener('click', e => { if (e.target.closest('[data-fechar]')) dlg.close(); });
+    dlg.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest' }); });
     let fora = 0;
     dlg.addEventListener('pointerdown', e => {
       if (e.target !== dlg) return;
@@ -667,7 +668,6 @@
         const pausados = new Set();
         const aplicarTipo = () => {
           const comp = ehComp();
-          dlg.classList.toggle('de-compromisso', comp);
           dlg.querySelector('.folha-topo h2').textContent = tituloFolha(f.tipoItem.value);
           dlg.querySelectorAll('[data-so]').forEach(x => { x.hidden = x.dataset.so !== f.tipoItem.value; });
           dlg.querySelectorAll('[data-det]').forEach(b => {

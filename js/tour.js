@@ -4,7 +4,7 @@
   const movel = App.u.movel;
 
   Object.assign(App.I18N.en, {
-    'Apresentação': 'Introduction', 'Passo {n} de {total}': 'Step {n} of {total}', 'Pular': 'Skip', 'Voltar': 'Back', 'Continuar': 'Continue', 'Começar': 'Start',
+    'Passo {n} de {total}': 'Step {n} of {total}', 'Pular': 'Skip', 'Voltar': 'Back', 'Continuar': 'Continue', 'Começar': 'Start',
     'Boas-vindas ao AllNotes': 'Welcome to AllNotes', 'Três ajustes rápidos e um passeio pelas telas. Dá para pular e mudar tudo depois.': 'Three quick settings and a walk through the screens. You can skip and change everything later.',
     'Tema e idioma': 'Theme and language', 'Idioma': 'Language', 'Português': 'Portuguese', 'Inglês': 'English',
     'Lembretes': 'Reminders', 'O horário padrão vale para lembretes que você criar sem escolher a hora.': 'The default time applies to reminders you create without picking one.',
@@ -17,7 +17,7 @@
     'Textos em pastas e uma nota rápida no Início.': 'Text notes in folders and a quick note on Home.',
     'Notas cifradas com uma senha só sua.': 'Notes encrypted with a password only you know.',
     'O menu': 'The menu', 'Por aqui você troca de tela.': 'Switch screens from here.',
-    'Criar': 'Create', 'Este botão cria uma tarefa nova em qualquer tela.': 'This button creates a new task on any screen.',
+    'Criar': 'Create', 'Este botão cria uma tarefa. Em Notas e Projetos, cria uma nota ou um projeto.': 'This button creates a task. In Notes and Projects, it creates a note or a project.',
     'Mudou de ideia?': 'Changed your mind?', 'Tema, idioma e módulos ficam em Ajustes. No celular, toque em Mais.': 'Theme, language and modules live in Settings. On a phone, tap More.',
     'Tema, idioma e módulos ficam em Ajustes.': 'Theme, language and modules live in Settings.',
     'Ver o tour de novo': 'Show the tour again'
@@ -32,7 +32,7 @@
   };
   const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
   const IDIOMAS = [['auto', 'Automático'], ['pt', 'Português'], ['en', 'Inglês']];
-  let dlg = null, passos = [], n = 0, espera = 0, tentativas = 0;
+  let dlg = null, passos = [], n = 0, espera = 0, tentativas = 0, volta = '';
 
   const prefs = () => App.estado.prefs;
   const visto = () => prefs().tourVisto === true;
@@ -57,7 +57,7 @@
     { titulo: 'O que você quer usar?', html: () => `<p>${T('Tarefas ficam sempre ligadas. Desligar um item só o tira das telas: nada é apagado.')}</p>
       <ul class="tour-modulos">${App.modulos.lista.map(id => `<li><label><span><strong>${T(FRASES[id][0])}</strong><small>${T(FRASES[id][1])}</small></span><input type="checkbox" class="chave" data-modulo="${id}"${App.modulos.ligado(id) ? ' checked' : ''}></label></li>`).join('')}</ul>` },
     { titulo: 'O menu', alvo: () => (movel() ? '#abas' : '#rail'), html: () => `<p>${T('Por aqui você troca de tela.')}</p>` },
-    { titulo: 'Criar', alvo: () => (movel() ? '#btnFab' : '#rail [data-nova-item]'), html: () => `<p>${T('Este botão cria uma tarefa nova em qualquer tela.')}</p>` },
+    { titulo: 'Criar', alvo: () => (movel() ? '#btnFab' : '#rail [data-nova-item]'), html: () => `<p>${T('Este botão cria uma tarefa. Em Notas e Projetos, cria uma nota ou um projeto.')}</p>` },
     { titulo: 'Mudou de ideia?', alvo: () => (movel() ? '#abas [data-aba-mais]' : '#rail a[data-chave="ajustes"]'), ultimo: true,
       html: () => `<p>${T(movel() ? 'Tema, idioma e módulos ficam em Ajustes. No celular, toque em Mais.' : 'Tema, idioma e módulos ficam em Ajustes.')}</p>` }
   ];
@@ -65,8 +65,9 @@
   const medir = sel => {
     const el = document.querySelector(sel);
     if (!el) return null;
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const r = el.getBoundingClientRect();
-    return r.width && r.height ? r : null;
+    return r.width && r.height && r.top < window.innerHeight && r.bottom > 0 ? r : null;
   };
 
   function posicionar() {
@@ -128,12 +129,14 @@
     dlg = null;
     d.close();
     d.remove();
+    if (location.hash !== volta || (App.rota && App.rota.visao === 'ajustes')) App.ir(volta || '#/inicio');
   }
 
   function abrir() {
     if (dlg) return;
     passos = TELAS;
     n = 0;
+    volta = location.hash;
     dlg = document.createElement('dialog');
     dlg.className = 'tour';
     dlg.setAttribute('aria-labelledby', 'tourTitulo');
@@ -178,7 +181,8 @@
   function talvez() {
     clearTimeout(espera);
     if (dlg || visto()) return;
-    const livre = !document.getElementById('contaTela') && !document.querySelector('dialog[open]') && document.getElementById('view').childElementCount;
+    const digitando = document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable="true"]');
+    const livre = App.sync.situacao() === 'sincronizado' && !digitando && !document.getElementById('contaTela') && !document.querySelector('dialog[open]') && document.getElementById('view').childElementCount;
     if (livre) { tentativas = 0; abrir(); return; }
     if (tentativas++ < 200) espera = setTimeout(talvez, 300);
   }

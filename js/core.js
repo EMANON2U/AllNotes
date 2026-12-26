@@ -1735,6 +1735,9 @@
     for (const c of Object.values(SOLTAS)) if (!novo[c]) novo[c] = App.estado[c];
     novo.perfil = { ...novo.perfil };
     if (App.estado.perfil.aceite) novo.perfil.aceite = clone(App.estado.perfil.aceite); else delete novo.perfil.aceite;
+    novo.prefs = { ...novo.prefs };
+    if (App.estado.prefs.tourVisto) novo.prefs.tourVisto = true;
+    if (novo.prefs.abasFixas === undefined && App.estado.prefs.abasFixas !== undefined) novo.prefs.abasFixas = App.estado.prefs.abasFixas;
     if (COM_CONTA) novo.selos = App.estado.selos || {};
     App.estado = prepararEstado(novo);
     importando = rastreando;
@@ -1783,7 +1786,7 @@
     const agora = resumir(pronto.novo), visto = pronto.resumo || {};
     if (['itens', 'projetos', 'janelas', ...Object.values(SOLTAS), 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
       pronto.resumo = { ...agora, descartados: visto.descartados || 0, trocaVault: !!(pronto.novo.vault && App.estado.vault && pronto.novo.vault.salt !== App.estado.vault.salt) };
-      return { ok: false, mudou: true };
+      return { ok: false };
     }
     return { ok: true, copia: trocarEstado(pronto.novo) };
   };

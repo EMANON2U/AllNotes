@@ -14,7 +14,7 @@
     'Tema': 'Theme',
     'Restaurar padrão': 'Restore defaults', 'Aparelhos': 'Devices', 'Seus dados': 'Your data',
     'Digite um e-mail válido, como nome@exemplo.com.': 'Type a valid email, like name@example.com.',
-    'Sincronização': 'Sync', 'Baixa um arquivo com tudo, inclusive o Vault cifrado.': 'Downloads a file with everything, including the encrypted Vault.',
+    'Baixa um arquivo com tudo, inclusive o Vault cifrado.': 'Downloads a file with everything, including the encrypted Vault.',
     'Seus dados continuam na conta.': 'Your data stays in the account.', 'Apaga a conta e todos os dados dela, em todos os aparelhos.': 'Deletes the account and all its data, on every device.',
     'Excluir conta': 'Delete account', 'Sair dos outros aparelhos': 'Sign out of other devices', 'Sair dos outros': 'Sign out others', 'Encerra a sessão em outros celulares e computadores. O que já foi baixado neles continua lá.': 'Ends the session on other phones and computers. What they already downloaded stays there.', 'As outras sessões foram encerradas.': 'The other sessions were ended.', 'Não foi possível encerrar agora. Tente de novo em instantes.': 'Could not end them now. Try again in a moment.',
     'Restaurar': 'Restore', 'O tema Automático segue o claro ou escuro do seu aparelho.': 'Automatic follows the light or dark setting of your device.',
