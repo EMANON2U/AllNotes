@@ -27,7 +27,7 @@
   transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
 .imp-texto::placeholder { color: var(--fg3); }
-.imp-texto:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.imp-texto:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .imp-lendo { display: grid; gap: var(--esp-3); justify-items: start; padding: var(--esp-4) 0; }
 .imp-lendo .link { min-height: 44px; }
 .imp-origem { display: flex; align-items: center; gap: var(--esp-3); outline: 0; }

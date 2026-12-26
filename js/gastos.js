@@ -11,6 +11,7 @@
     'Gasto em {periodo}': 'Spent in {periodo}', 'Ritmo do mês': 'Month pace', 'Ritmo da busca': 'Search pace', 'por dia': 'per day', 'em destaque: {nome}': 'highlighted: {nome}',
     'Dia {n}: {valor}': 'Day {n}: {valor}', 'Extrato': 'Statement', 'limpar': 'clear', 'Limpar filtro {nome}': 'Clear filter {nome}', 'Categorias': 'Categories', 'Editar categorias': 'Edit categories',
     'Mês anterior': 'Previous month', 'Próximo mês': 'Next month', 'Sem data': 'No date', 'falta {valor}': '{valor} left', 'previsto {valor}': 'expected {valor}', 'a pagar': 'to pay',
+    'Ver todos': 'See all', 'maior: {valor} no dia {n}': 'highest: {valor} on day {n}',
     'Nenhum gasto neste período.': 'No expenses in this period.'
   });
 
@@ -104,10 +105,12 @@
       return { n: k + 1, iso, v: gasto(do_), parte: cat === null ? 0 : gasto(do_.filter(i => (i.categoria || '') === cat)) };
     });
     const maior = Math.max(1, ...dias.map(d => d.v));
+    const topo = dias.reduce((x, d) => (d.v > x.v ? d : x), dias[0]);
+    const legenda = [cat === null ? t('por dia') : t('em destaque: {nome}', { nome: nomeCat(cat) }), topo.v ? t('maior: {valor} no dia {n}', { valor: brl(topo.v), n: topo.n }) : ''].filter(Boolean).join(' · ');
     const hoje = App.u.hoje();
     const parado = dia || (hoje.slice(0, 7) === m ? hoje : dias[0].iso);
     return `<section class="gs-cartao gs-ritmo${anima ? ' anima' : ''}" aria-labelledby="gsRitmo">
-      <div class="gs-cab"><h2 id="gsRitmo">${esc(t(App.busca ? 'Ritmo da busca' : 'Ritmo do mês'))}</h2><span class="gs-legenda">${esc(cat === null ? t('por dia') : t('em destaque: {nome}', { nome: nomeCat(cat) }))}</span></div>
+      <div class="gs-cab"><h2 id="gsRitmo">${esc(t(App.busca ? 'Ritmo da busca' : 'Ritmo do mês'))}</h2><span class="gs-legenda">${esc(legenda)}</span></div>
       <div class="gs-grafico${cat === null ? '' : ' destaca'}" role="group" aria-labelledby="gsRitmo">${dias.map((d, k) => {
         const alt = d.v ? Math.max(4, Math.round(d.v / maior * 100)) : 0;
         const parte = d.v ? Math.round(d.parte / d.v * 100) : 0;
@@ -153,7 +156,7 @@
     const valor = i.pago ? (pg == null ? '—' : brl(pg)) : mostrarFaixa(p);
     const nota = avulso ? '' : i.pago ? (p ? t('previsto {valor}', { valor: faixa(p.min, p.max) }) : '') : t('a pagar');
     return `<li class="gs-linha ${i.pago ? 'paga' : 'aberta'}${avulso ? ' avulso' : ''}" data-id="${esc(i.id)}" style="--c:${cv(cor)}">
-      <div class="gs-tit"><button type="button" class="gs-abrir" data-acao="abrir" data-id="${esc(i.id)}" data-foco="l:${esc(i.id)}">${esc(i.titulo || t('Sem título'))}</button>
+      <div class="gs-tit"><button type="button" class="gs-abrir" data-acao="abrir" data-id="${esc(i.id)}" data-foco="l:${esc(i.id)}">${i.titulo ? App.u.marcar(i.titulo, App.busca) : esc(t('Sem título'))}</button>
         <span class="gs-lista"><i aria-hidden="true"></i>${esc(lista)}</span></div>
       <div class="gs-val">${esc(valor)}${nota ? `<span class="gs-nota">${esc(nota)}</span>` : ''}</div>
       ${avulso ? '' : `<button type="button" class="gs-btn ${i.pago ? 'desfaz' : ''}" data-acao="pago" data-id="${esc(i.id)}" data-foco="b:${esc(i.id)}">${esc(t(i.pago ? 'Desfazer' : 'Marcar como pago'))}</button>`}
@@ -180,7 +183,7 @@
         const nome = k === '!' ? t('A pagar') : k ? nomeDia(k) : t('Sem data');
         const total = k === '!' ? mostrarFaixa(somar(its, falta)) : soma ? brl(soma) : '';
         return `<div class="gs-cartao gs-grupo" data-mov="d:${esc(k)}"><div class="gs-grupo-cab"><h3>${esc(nome)}</h3><span>${esc(total)}</span></div><ul class="gs-itens">${its.map(linha).join('')}</ul></div>`;
-      }).join('') || `<p class="gs-nada">${esc(filtro === 'todos' ? t('Nenhum gasto neste período.') : t('Nada em {filtro}', { filtro: t(FILTROS.find(x => x.id === filtro).nome) }))}</p>`}
+      }).join('') || `<p class="gs-nada">${esc(filtro === 'todos' ? t('Nenhum gasto neste período.') : t('Nada em {filtro}', { filtro: t(FILTROS.find(x => x.id === filtro).nome) }))}</p>${filtro === 'todos' ? '' : `<button type="button" class="botao gs-ver-todos" data-acao="ver-todos" data-foco="vt">${esc(t('Ver todos'))}</button>`}`}
     </section>`;
   }
 
@@ -266,8 +269,8 @@
     if (acao === 'filtro') { filtro = alvo.dataset.f; return desenhar(); }
     if (acao === 'dia') { dia = dia === alvo.dataset.dia ? null : alvo.dataset.dia; return desenhar(); }
     if (acao === 'cat') { cat = cat === alvo.dataset.cat ? null : alvo.dataset.cat; return desenhar(); }
-    if (acao === 'limpar') {
-      dia = cat = null;
+    if (acao === 'limpar' || acao === 'ver-todos') {
+      if (acao === 'limpar') dia = cat = null; else filtro = 'todos';
       desenhar();
       const b = atual.raiz.querySelector(`[data-foco="p:${filtro}"]`);
       if (b) b.focus();

@@ -31,4 +31,10 @@
 .md-troca .pilula.on { background: var(--card2); color: var(--fg); border-color: var(--contorno); font-weight: 500; }
 .md-previa { padding: var(--esp-3) var(--esp-4); min-height: 80px; }
 .md-previa-vazio { color: var(--fg2); margin: 0; }
-
+.nt-previa li.md-task:has(> [data-md-linha]) { cursor: pointer; }
+.nt-previa li.md-task li.md-task { margin-left: 0; }
+.nt-previa li.md-task [data-md-linha] { width: 18px; height: 18px; margin-right: var(--esp-2); vertical-align: -3px; cursor: pointer; }
+@media (pointer: coarse) {
+  .nt-previa li.md-task:has(> [data-md-linha]) { padding: var(--esp-2) 0; min-height: 44px; }
+  .nt-previa li.md-task [data-md-linha] { width: 22px; height: 22px; }
+}

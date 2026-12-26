@@ -383,7 +383,10 @@
     const rotulo = App.t(ROTULOS[s] || ROTULOS.sincronizando);
     const p = document.getElementById('syncPonto');
     if (p) {
+      const icone = { offline: 'sem-rede', erro: 'alerta' }[s];
       p.hidden = s === 'sincronizado';
+      p.classList.toggle('com-icone', !!icone);
+      p.innerHTML = icone ? App.u.icone(icone) : '';
       p.dataset.situacao = s;
       p.title = rotulo;
       p.setAttribute('aria-label', rotulo);

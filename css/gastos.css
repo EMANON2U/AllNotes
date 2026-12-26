@@ -3,7 +3,7 @@
 .visao-gastos .titulo-pagina { font-weight: 500; line-height: 36px; }
 .visao-gastos h2 { margin: 0; font-size: var(--t-xl); line-height: 24px; font-weight: 500; letter-spacing: var(--trk-texto); }
 
-.gs-cima { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: start; gap: var(--esp-4) var(--esp-6); margin-bottom: var(--esp-5); }
+.gs-cima { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(0, 420px); align-items: start; gap: var(--esp-4) var(--esp-6); margin-bottom: var(--esp-5); }
 .gs-rapido { min-width: 0; }
 .vazia .gs-cima { grid-template-columns: minmax(0, 1fr); }
 .gs-rot-total { margin: 0; color: var(--fg2); font-size: var(--t-s); line-height: 20px; overflow-wrap: anywhere; }
@@ -39,7 +39,7 @@
 .destaca .gs-barra { background: var(--linha); }
 .gs-grafico:not(.destaca) .gs-dia-col[aria-pressed="true"] .gs-barra { background: var(--a-gasto); }
 .gs-num { font-size: var(--t-xs); line-height: 16px; font-variant-numeric: tabular-nums; }
-.gs-dia-col.hoje .gs-num { color: var(--fg); font-weight: 700; }
+.gs-dia-col.hoje .gs-num { color: var(--fg); font-weight: 600; }
 @media (hover: hover) { .gs-dia-col:hover { background: var(--card2); } }
 .anima .gs-barra { transform-origin: bottom; animation: gs-sobe var(--dur-entra) var(--mola) backwards; animation-delay: calc(var(--k) * var(--passo) / 4); }
 @keyframes gs-sobe { from { transform: scaleY(0); } }
@@ -74,6 +74,7 @@
 .gs-filtro { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: 36px; padding: 0 var(--esp-3); border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-s); font-weight: 500; white-space: nowrap; }
 .gs-filtro .n { color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
 .gs-filtro[aria-pressed="true"] { background: var(--card2); color: var(--fg); }
+.gs-filtro[aria-pressed="true"] .n { color: var(--fg2); }
 @media (hover: hover) { .gs-filtro:hover { color: var(--fg); } }
 
 .gs-grupo { padding-top: var(--esp-3); padding-bottom: var(--esp-1); }
@@ -96,6 +97,7 @@
 .gs-btn { justify-self: end; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 148px; padding: 0 var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card); color: var(--fg); font-size: var(--t-s); font-weight: 500; white-space: nowrap; }
 .gs-btn.desfaz { border-color: transparent; background: none; color: var(--fg2); }
 @media (hover: hover) { .gs-btn:hover { background: var(--card-hover); } .gs-btn.desfaz:hover { color: var(--fg); } }
+.gs-ver-todos { align-self: flex-start; margin-top: calc(var(--esp-5) * -1); }
 .gs-nada { margin: 0; padding: var(--esp-5) 0; color: var(--fg2); font-size: var(--t-m); }
 
 @media (max-width: 1099px) {
@@ -109,7 +111,8 @@
   .gs-filtro, .gs-chip { min-height: 44px; }
 }
 @media (max-width: 720px) {
-  .gs-cima { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--esp-4); }
+  .gs-cima { margin-bottom: var(--esp-4); }
+  .gs-valor-total { white-space: normal; overflow-wrap: anywhere; }
   .gs-cartao { padding-left: var(--esp-3); padding-right: var(--esp-3); }
   .gs-cats-bloco { padding: 0; }
   .gs-grafico { height: 158px; gap: 1px; }
@@ -153,6 +156,7 @@
 .vazia .gr-dica-ex { display: none; }
 
 @media (max-width: 1023px) {
+  .gs-cima { grid-template-columns: minmax(0, 1fr); }
   .gs-ex { min-height: 44px; }
   .visao-gastos .cabeca { margin-bottom: var(--esp-4); }
 }

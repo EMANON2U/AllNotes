@@ -29,6 +29,9 @@
     projetos: svg('<rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.6"/>'),
     lixeira: svg('<path d="M4 6h12M8 6V4.2c0-.4.3-.7.7-.7h2.6c.4 0 .7.3.7.7V6M5.5 6l.7 9.5c0 .8.7 1.5 1.5 1.5h4.6c.8 0 1.5-.7 1.5-1.5L14.5 6M8.5 9v5M11.5 9v5"/>'),
     ajustes: svg('<path d="M4 6h7M15 6h1M4 14h1M9 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/>'),
+    lapis: svg('<path d="M12.6 4.4 15.6 7.4 7.4 15.6 3.8 16.2 4.4 12.6z"/><path d="m10.8 6.2 3 3"/>'),
+    'sem-rede': svg('<path d="M6.2 6.6A4.2 4.2 0 0 1 14 8.2a3.4 3.4 0 0 1 2.4 5.6M13.2 15.5H6a3.6 3.6 0 0 1-1.4-6.9"/><path d="m3.5 3.5 13 13"/>'),
+    alerta: svg('<path d="M10 3.4 17.2 16H2.8z"/><path d="M10 8.2v3.6M10 13.9h.01"/>', 1.7),
     gastos: svg('<path d="M10 2.5v15"/><path d="M13.6 6.2c-.5-1.3-1.9-2.1-3.6-2.1-2.1 0-3.6 1.1-3.6 2.7 0 3.8 7.4 1.9 7.4 5.9 0 1.7-1.6 2.9-3.8 2.9-1.9 0-3.3-.9-3.8-2.3"/>'),
     plus: svg('<path d="M10 4.5v11M4.5 10h11"/>', 2.2),
     mais: svg('<path d="M4.5 10h.01M10 10h.01M15.5 10h.01"/>', 3),
@@ -91,6 +94,20 @@
     try { return crypto.getRandomValues(new Uint32Array(1))[0].toString(36).padStart(6, '0').slice(-6); } catch (err) { return Math.random().toString(36).slice(2, 8).padEnd(6, '0'); }
   };
   const PASTEIS = { blue: 'blue', indigo: 'purple', purple: 'purple', green: 'green', teal: 'green', pink: 'pink', red: 'pink', orange: 'orange', yellow: 'yellow', gray: 'gray', graphite: 'gray' };
+  const posicoes = s => {
+    const inteiro = u.norm(s);
+    if (inteiro.length === s.length) return { norma: inteiro, mapa: null };
+    const mapa = [];
+    let norma = '', i = 0;
+    for (const c of s) {
+      const n = u.norm(c);
+      for (let k = 0; k < n.length; k++) mapa.push(i);
+      norma += n;
+      i += c.length;
+    }
+    mapa.push(s.length);
+    return { norma, mapa };
+  };
   const u = App.u = {
     pad,
     ms: s => { const n = Date.parse(s); return isNaN(n) ? 0 : n; },
@@ -99,6 +116,23 @@
     esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])),
     T: (texto, vars) => u.esc(App.t(texto, vars)),
     norm: s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''),
+    acharTermo(texto, termo) {
+      const s = String(texto ?? ''), q = u.norm(termo);
+      if (!q) return [];
+      const { norma, mapa } = posicoes(s), l = [];
+      for (let i = norma.indexOf(q); i >= 0; i = norma.indexOf(q, i + q.length)) l.push(mapa ? [mapa[i], mapa[i + q.length]] : [i, i + q.length]);
+      return l;
+    },
+    marcar(texto, termo) {
+      const s = String(texto ?? '');
+      let html = '', fim = 0;
+      for (const [a, b] of u.acharTermo(s, termo)) {
+        if (b <= a || a < fim) continue;
+        html += `${u.esc(s.slice(fim, a))}<mark class="achou">${u.esc(s.slice(a, b))}</mark>`;
+        fim = b;
+      }
+      return html + u.esc(s.slice(fim));
+    },
     pl: (n, um, varios) => `${n} ${App.t(n === 1 ? um : varios)}`,
     iso: d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
     parse: s => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); },
@@ -726,6 +760,7 @@
     if (!['lista', 'kanban', 'ambos'].includes(e.prefs.destinoNovo)) e.prefs.destinoNovo = 'lista';
     if (!u.horaOk(e.prefs.horaPadrao)) e.prefs.horaPadrao = '09:00';
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
+    if (e.prefs.atalhosTecla !== false) delete e.prefs.atalhosTecla;
     delete e.prefs.travarLayout; delete e.prefs.travarCards;
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
     if (Object.hasOwn(e.prefs, 'gastoPalavras')) e.prefs.gastoPalavras = palavrasLimpas(e.prefs.gastoPalavras);
@@ -1798,6 +1833,46 @@
   const pausarToast = t => { if (!t.timer) return; clearTimeout(t.timer); t.timer = 0; t.resta = Math.max(0, t.fim - Date.now()); };
   const seguirToast = t => { if (t.timer || !toasts.includes(t) || t.el.matches(':hover, :focus-within')) return; armarToast(t, Math.max(t.resta, 2000)); };
   const usarAcaoToast = t => { tirarToast(t, true); t.acao.fn(); };
+  function deslizarToast(t) {
+    const { el } = t;
+    let arr = null;
+    const soltar = ev => {
+      if (!arr || ev.pointerId !== arr.id) return;
+      const { dx, vx, vai } = arr;
+      arr = null;
+      if (!vai) { seguirToast(t); return; }
+      el.classList.remove('desliza');
+      if (ev.type === 'pointerup' && (Math.abs(dx) >= 80 || (Math.abs(vx) > .5 && Math.abs(dx) > 24))) {
+        if (u.reduzMovimento()) { tirarToast(t, true); return; }
+        el.style.transform = `translateX(${dx < 0 ? -110 : 110}%)`;
+        el.style.opacity = '0';
+        setTimeout(() => tirarToast(t, true), tempoToken('--dur-saida'));
+        return;
+      }
+      el.style.transform = el.style.opacity = '';
+      armarToast(t, Math.max(t.resta, 2000));
+    };
+    el.addEventListener('pointerdown', ev => {
+      if (ev.pointerType === 'mouse' || !ev.isPrimary || ev.target.closest('button')) return;
+      arr = { id: ev.pointerId, x0: ev.clientX, x: ev.clientX, t: ev.timeStamp, dx: 0, vx: 0, vai: false };
+      pausarToast(t);
+    });
+    el.addEventListener('pointermove', ev => {
+      if (!arr || ev.pointerId !== arr.id) return;
+      arr.vx = (ev.clientX - arr.x) / Math.max(1, ev.timeStamp - arr.t);
+      arr.x = ev.clientX; arr.t = ev.timeStamp; arr.dx = ev.clientX - arr.x0;
+      if (!arr.vai) {
+        if (Math.abs(arr.dx) < 8) return;
+        arr.vai = true;
+        el.classList.add('desliza');
+        try { el.setPointerCapture(ev.pointerId); } catch (err) {}
+      }
+      el.style.transform = `translateX(${arr.dx}px)`;
+      el.style.opacity = String(Math.max(.3, 1 - Math.abs(arr.dx) / 240));
+    });
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
+  }
   App.toast = (msg, opc = {}) => {
     const caixa = caixaToast();
     if (!caixa) return;
@@ -1834,6 +1909,7 @@
     el.addEventListener('focusin', () => pausarToast(t));
     el.addEventListener('mouseleave', () => seguirToast(t));
     el.addEventListener('focusout', () => setTimeout(() => seguirToast(t), 0));
+    deslizarToast(t);
     toasts.push(t);
     moverToasts(() => caixa.append(el));
     caixa.classList.add('on');

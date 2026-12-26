@@ -110,6 +110,7 @@ body:has(dialog[open]) { overflow: hidden; }
   background: var(--bg); border-right: 1px solid var(--linha); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
 .rail::-webkit-scrollbar { display: none; }
+.rail > * { flex: none; }
 .rail-topo { display: flex; align-items: center; min-height: 44px; padding: 0 var(--esp-2); }
 .rail-marca { display: inline-flex; align-items: center; gap: var(--esp-2); color: var(--fg); text-decoration: none; font-size: var(--t-xl); font-weight: 500; letter-spacing: var(--trk-titulo); border-radius: var(--raio-s); }
 .rail .marca { width: 28px; height: 28px; border-radius: var(--raio-s); background: var(--tinta); color: var(--sobre-tinta); display: grid; place-items: center; flex: none; }
@@ -143,7 +144,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
   display: flex; align-items: center; gap: var(--esp-1); flex: 1 1 auto; max-width: 420px; height: 36px; min-width: 0; padding: 0 var(--esp-2);
   color: var(--fg2); background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s);
 }
-.busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .busca-ico { flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--raio-xs); background: none; padding: 0; color: var(--fg3); display: grid; place-items: center; cursor: pointer; }
 .busca svg { width: 16px; height: 16px; flex: none; }
 .busca input { flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: 0; font-size: var(--t-m); padding: 0 var(--esp-1); }
@@ -229,6 +230,7 @@ form[aria-busy="true"] { cursor: progress; }
 @keyframes esq-entra { to { opacity: 1; } }
 .realce-novo { animation: realce-novo var(--dur-realce) var(--ease); }
 @keyframes realce-novo { from { background-color: var(--acento-suave); } }
+mark.achou { background: var(--selecao); color: inherit; font-weight: 600; }
 @keyframes traca { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   :root .esq { animation: esq-entra .01ms linear 150ms forwards !important; }
@@ -249,6 +251,8 @@ form[aria-busy="true"] { cursor: progress; }
   border: 1px solid var(--vidro-escuro-borda); box-shadow: var(--vidro-escuro-brilho), var(--sombra-m);
   padding: var(--esp-1) var(--esp-1) var(--esp-1) 18px; border-radius: var(--raio-m); animation: toast-entra var(--dur) var(--ease);
 }
+.toast { touch-action: pan-y; transition: transform var(--dur-saida) var(--ease), opacity var(--dur-saida) var(--ease); }
+.toast.desliza { transition: none; }
 .toast.sai { animation: toast-sai var(--dur-saida) var(--ease) forwards; }
 @keyframes toast-entra { from { opacity: 0; transform: translateY(8px); } }
 @keyframes toast-sai { to { opacity: 0; transform: translateY(8px); } }
@@ -304,7 +308,9 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
 .campo { display: flex; align-items: center; gap: var(--esp-3); min-height: 48px; padding: 10px var(--esp-4); }
 .campo + .campo, .etapa + .etapa { border-top: 1px solid var(--linha); }
 .campo:has(:focus-visible) { background: var(--realce); }
+.campo:has(> :is(input:not([type=checkbox]):not([type=radio]), select, textarea):focus-visible), .etapa:has(input:focus-visible) { border-radius: var(--raio-in); box-shadow: inset 0 0 0 2px var(--acento); }
 .campo:has([aria-invalid="true"]) { box-shadow: inset 0 0 0 1.5px var(--erro); }
+.campo:has(> [aria-invalid="true"]:focus-visible) { box-shadow: inset 0 0 0 2px var(--erro), inset 0 0 0 4px var(--acento); }
 .campo-erro { margin: 0; padding: var(--esp-1) var(--esp-4) 10px; font-size: var(--t-s); line-height: 18px; color: var(--erro); animation: aparece var(--dur-hover) var(--ease); }
 .campo-erro + .campo { border-top: 1px solid var(--linha); }
 @keyframes aparece { from { opacity: 0; } }

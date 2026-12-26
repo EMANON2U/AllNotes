@@ -34,7 +34,7 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
   transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
 .ct-campo input::placeholder { color: var(--fg3); }
-.ct-campo input:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.ct-campo input:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .ct-aceite { display: flex; align-items: flex-start; gap: var(--esp-3); font-size: var(--t-m); line-height: 20px; color: var(--fg2); cursor: pointer; }
 .ct-aceite input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--acento); }
 .ct-aceite a { color: var(--acento-texto); }
@@ -73,7 +73,7 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .ct-login .ct-texto { margin-top: var(--esp-3); }
 .ct-login .ct-campo { text-align: left; }
 .ct-login .ct-campo input { height: 50px; padding: 0 var(--esp-5); border-radius: 999px; background: var(--card); border-color: var(--linha); }
-.ct-login .ct-campo input:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 4px var(--acento-suave); }
+.ct-login .ct-campo input:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .ct-login .ct-aceite { justify-content: center; align-items: center; min-height: 44px; font-size: var(--t-s); text-align: left; }
 .ct-botoes { display: grid; gap: var(--esp-3); }
 .ct-login .ct-primario, .ct-secundario {
@@ -118,8 +118,11 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .ct-sem .hoje b { background: var(--acento); color: var(--sobre-acento); }
 
 .sync-ponto { width: 8px; height: 8px; margin: 0 -2px; border-radius: 50%; flex: none; background: var(--fg3); }
-.sync-ponto[data-situacao="offline"] { background: var(--alerta); }
-.sync-ponto[data-situacao="erro"] { background: var(--erro); }
+.sync-ponto.com-icone { width: 20px; height: 20px; margin: 0; border-radius: 0; background: none; }
+.sync-ponto svg { width: 20px; height: 20px; }
+.sync-ponto[data-situacao="offline"] { color: var(--alerta); }
+.sync-ponto[data-situacao="erro"] { color: var(--erro); }
+@media (min-width: 721px) { .marca-nav:has(.com-icone:not([hidden])) { display: inline-flex; min-height: 36px; padding: 0 var(--esp-2); } }
 
 .ct-email { overflow-wrap: anywhere; color: var(--fg2); font-size: var(--t-m); text-align: right; }
 .ct-situacao { font-size: var(--t-m); color: var(--fg2); }

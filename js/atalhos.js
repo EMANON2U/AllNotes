@@ -21,7 +21,15 @@
     ['G', 'Ir para o campo Gasto rápido, dentro de Gastos'],
     ['?', 'Mostrar a lista de atalhos']
   ];
-  App.atalhos = { lista: () => LISTA.filter(x => x[0] !== 'G' || App.modulos.ligado('gastos')).map(x => x.slice()) };
+  const SEMPRE = ['Esc', 'Ctrl + Z'];
+  const ligados = () => !(App.estado && App.estado.prefs && App.estado.prefs.atalhosTecla === false);
+  App.atalhos = {
+    ligados,
+    lista: () => LISTA.filter(x => (ligados() || SEMPRE.includes(x[0])) && (x[0] !== 'G' || App.modulos.ligado('gastos'))).map(x => x.slice())
+  };
+  const mostrarDicas = () => document.documentElement.classList.toggle('sem-atalhos', !ligados());
+  App.on('mudou', mostrarDicas);
+  mostrarDicas();
 
   let ajuda = null;
   function abrirAjuda() {
@@ -54,7 +62,7 @@
       if (aberto) { ev.preventDefault(); aberto.click(); }
       return;
     }
-    if (ev.repeat || digitando(ev.target) || document.querySelector('dialog[open]') || (App.menu && App.menu.aberto())) return;
+    if (!ligados() || ev.repeat || digitando(ev.target) || document.querySelector('dialog[open]') || (App.menu && App.menu.aberto())) return;
     const k = ev.key;
     if (k === '?') { ev.preventDefault(); abrirAjuda(); return; }
     if (ev.shiftKey) return;

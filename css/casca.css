@@ -16,7 +16,8 @@ li.tarefa { touch-action: pan-y; }
 li.tarefa.arrasta { background: color-mix(in srgb, var(--a-tarefa) 10%, var(--card)); border-radius: var(--raio-s); }
 li.tarefa.arrasta-ok { background: color-mix(in srgb, var(--a-tarefa) 24%, var(--card)); }
 @media (prefers-reduced-motion: no-preference) {
-  li.tarefa.marcou .check-c { animation: marca-pula .32s var(--mola); }
+  :is(li.tarefa.marcou .check-c, .kb-cartao.recem .check-c, .hj-check.feito > span, .hj-concluir.feito > .hj-visto) { animation: marca-pula var(--dur-visto) var(--mola); }
+  .abre-menu { transform-origin: top right; animation: menu-abre var(--dur) var(--ease); }
   .chegou { animation: aparece var(--dur-folha) var(--ease); }
 }
 @keyframes marca-pula { from { transform: scale(.6); } }
@@ -68,3 +69,74 @@ li.tarefa.arrasta-ok { background: color-mix(in srgb, var(--a-tarefa) 24%, var(-
 html:has(> body.ct-bloqueado) { scrollbar-gutter: auto; }
 li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.arrastando) { content-visibility: auto; contain-intrinsic-size: auto 56px; }
 .assenta li.tarefa.tarefa:not(.arrasta) { content-visibility: visible; }
+.tecla-dica { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 721px) {
+  :root:not(.sem-atalhos) .tecla-dica {
+    display: inline-block; flex: none; min-width: 20px; padding: 0 var(--esp-1); border: 1px solid currentColor; border-radius: var(--raio-xs);
+    font: 500 var(--t-xs)/18px var(--fonte, var(--fonte-base)); text-align: center;
+  }
+  .rail-nova .tecla-dica { margin-left: auto; opacity: .8; }
+  .busca .tecla-dica { order: 1; border-color: var(--linha); color: var(--fg3); }
+  .busca:is(:focus-within, :has(input:not(:placeholder-shown))) .tecla-dica { visibility: hidden; }
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  @property --borda-ini { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --borda-fim { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @keyframes borda-ini { from { --borda-ini: 0px; } to { --borda-ini: 28px; } }
+  @keyframes borda-fim { from { --borda-fim: 28px; } to { --borda-fim: 0px; } }
+  .filtros-linha, .lista-cats, .gs-cats, .op-tiles.fileira {
+    mask-image: linear-gradient(to right, transparent, var(--fg) var(--borda-ini), var(--fg) calc(100% - var(--borda-fim)), transparent);
+    animation: borda-ini linear both, borda-fim linear both; animation-timeline: scroll(self inline); animation-range: 0 32px, calc(100% - 32px) 100%;
+  }
+}
+
+@media (pointer: coarse) {
+  .botao, .botao-icone, .pilula, .link, .alterna a, .rail-nova, .rail-item, .toast-acao, .toast .toast-x, .ib, .x, .kb-ib, .kb-alca, .kb-menu button, .menu-ord-lista button,
+  .gs-filtro, .gs-chip, .gs-ex, .gs-btn, .onde-op, .aj-seg-op span, .det-chip, .aj-select, .aj-texto, .nt-onde-campo select, .gr-cat select, .lg-chip, .md-troca .pilula, .folha-edicao .folha-topo button,
+  .visao-lista .lista-cat, .visao-lista .lista-cat.sub, .visao-lista .subs button, .visao-lista .acoes .link, .gs-cats-bloco .gs-editar, .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select { min-height: 44px; }
+  .botao-icone, .alterna.so-icone a, .toast .toast-x, .ib, .x, .kb-ib, .folha-edicao .campo-data .cal-btn { min-width: 44px; min-height: 44px; }
+  .link { display: inline-flex; align-items: center; }
+  .det-x { top: -10px; right: -4px; width: 44px; height: 44px; }
+  .busca { height: 44px; }
+  .busca-ico { width: 44px; height: 42px; }
+  .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select, .folha-edicao .campo.pilha textarea, .etapa input,
+  .busca input, .busca-escopo, .aj-select, .aj-texto, .aj-campo input, .imp-texto, .nt-onde-campo select, .gr-cat select, .kb-renome, .kb-confirma select, .lg-busca input { font-size: 16px; }
+}
+
+@media (max-height: 420px) and (max-width: 999px) {
+  .ct-login { padding-top: 56px; }
+  .ct-fita, .ct-gigante { display: none; }
+  .ct-login[data-cena] .ct-titulo { position: static; width: auto; height: auto; margin-bottom: var(--esp-3); overflow: visible; clip-path: none; font-size: var(--t-2xl); line-height: 24px; white-space: normal; }
+  .ct-login .ct-arte { flex: none; }
+  .ct-login .ct-lado { margin: auto; }
+  .folha-edicao .folha-topo { padding-top: var(--esp-2); padding-bottom: var(--esp-2); }
+}
+@media (max-height: 420px) and (max-width: 720px) {
+  .toasts { bottom: calc(var(--abas-h) + 12px); }
+  body:has(#view :is(input:not([type=checkbox]):not([type=radio]), textarea):focus) :is(.abas, .fab), body:has(#view :is(input:not([type=checkbox]):not([type=radio]), textarea):focus)::after { display: none; }
+}
+
+@media (forced-colors: active) {
+  :is(.gs-prog, .gs-bar, .barra) { border: 1px solid CanvasText; }
+  :is(.gs-prog b, .gs-bar b, .barra b, .gs-barra) { background: CanvasText; }
+  :is(.gs-barra i, .gs-cat[aria-pressed="true"] .gs-bar b), .gs-grafico:not(.destaca) .gs-dia-col[aria-pressed="true"] .gs-barra { background: Highlight; }
+  :root:root :is(.pilula, .gs-filtro, .det-chip, .lista-cat, .hj-d, .hj-modo button, .op-seg button, .nt-ctl button)[aria-pressed="true"], :root:root .aj-seg-op input:checked + span, :root:root .onde-op:has(input:checked),
+  :root:root :is(.rail-item, .aba, .alterna a, .aj-menu button, .mais-item)[aria-current], :root:root .aba.on, :root:root .icones label:has(input:checked) {
+    forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText;
+  }
+  :root:root :is(.pilula, .gs-filtro, .lista-cat, .hj-d)[aria-pressed="true"] *, :root:root :is(.rail-item, .aba, .aj-menu button, .mais-item)[aria-current] :is(svg, span), :root:root .aba.on :is(svg, span) { background: none; color: HighlightText; }
+  .fab { border: 2px solid ButtonText; }
+  :is(.gs-cat, .gs-dia-col)[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  :is(.check-c, .mini, .hj-check span, .travas-i .ck) { border-color: CanvasText; }
+  :is(.feita .check-c, .on .mini, .hj-check.feito span, .travas-i.on .ck) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+  .chave { forced-color-adjust: none; border: 1px solid ButtonText; background: ButtonFace; }
+  .chave::after { top: 2px; left: 2px; background: ButtonText; }
+  .chave:checked { background: Highlight; }
+  .chave:checked::after { background: HighlightText; }
+  :is(.swatches label, .sw-mais, .cor-sv, .cor-h, .cor-rec-i, .cor-prev, .exp-prev) { forced-color-adjust: none; }
+  .swatches label:has(input:checked), .check:focus-visible .check-c, .menu-app-i:focus-visible, .nt-titulo:focus-visible, .kb-renome,
+  :is(.busca, .lg-busca, .gr-caixa, .hj-nota-caixa):focus-within, .campo:has(> :is(input, select, textarea):focus-visible), .etapa:has(input:focus-visible),
+  :is(.aj-select, .aj-texto, .aj-campo input, .ct-campo input, .vault input, .imp-texto):focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+  .campo:has(> :is(input, select, textarea):focus-visible), .etapa:has(input:focus-visible) { outline-offset: -2px; }
+}

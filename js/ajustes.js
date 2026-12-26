@@ -50,7 +50,7 @@
     'Não foi possível ler a imagem.': 'Could not read the image.',
     'Lista': 'List',
     'Carro': 'Car', 'Pessoas': 'People', 'Saúde': 'Health', 'Chip': 'Chip', 'Etiqueta': 'Tag', 'Sino': 'Bell', 'Marcador': 'Marker', 'Sol': 'Sun', 'Dinheiro': 'Money',
-    'Atalhos de teclado': 'Keyboard shortcuts',
+    'Atalhos de teclado': 'Keyboard shortcuts', 'Atalhos de uma tecla': 'Single-key shortcuts', 'Desligado, só Esc e Ctrl + Z continuam valendo.': 'When off, only Esc and Ctrl + Z keep working.',
     'Os atalhos não funcionam enquanto você digita num campo.': 'Shortcuts do not work while you are typing in a field.',
     'Abre em outra aba.': 'Opens in another tab.',
     'Habilitar Kanban': 'Enable Kanban',
@@ -234,7 +234,7 @@
         <span class="aj-cat-acoes">
           <button type="button" class="botao-icone" data-cat-acao="sobe" data-cat="${q}" aria-label="${T('Subir')}: ${q}" title="${T('Subir')}"${i === 0 ? ' disabled' : ''}>${SETA('m5 12.5 5-5 5 5')}</button>
           <button type="button" class="botao-icone" data-cat-acao="desce" data-cat="${q}" aria-label="${T('Descer')}: ${q}" title="${T('Descer')}"${i === nomes.length - 1 ? ' disabled' : ''}>${SETA('m5 7.5 5 5 5-5')}</button>
-          <button type="button" class="botao-icone" data-cat-acao="editar" data-cat="${q}" aria-label="${T('Editar')}: ${q}" title="${T('Editar')}">${icone('ajustes')}</button>
+          <button type="button" class="botao-icone" data-cat-acao="editar" data-cat="${q}" aria-label="${T('Editar')}: ${q}" title="${T('Editar')}">${icone('lapis')}</button>
           <button type="button" class="botao-icone perigo" data-cat-acao="excluir" data-cat="${q}" aria-label="${T('Excluir')}: ${q}" title="${T('Excluir')}">${icone('lixeira')}</button>
         </span></div>${confirma}</li>`;
     };
@@ -261,7 +261,7 @@
       return `<li><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
         ${c.icone ? `<span class="aj-cat-ic" aria-hidden="true">${App.u.iconeHtml(c.icone)}</span>` : ''}
         <span class="aj-cat-nome"><i class="aj-ponto" aria-hidden="true"></i><span>${q}</span></span><span class="aj-cat-n">${n}</span>
-        <span class="aj-cat-acoes">${botao('sobe', 'Subir', SETA('m5 12.5 5-5 5 5'))}${botao('desce', 'Descer', SETA('m5 7.5 5 5 5-5'))}${botao('editar', 'Editar', icone('ajustes'))}${botao('excluir', 'Excluir', icone('lixeira'), ' perigo')}</span></div>${confirma}</li>`;
+        <span class="aj-cat-acoes">${botao('sobe', 'Subir', SETA('m5 12.5 5-5 5 5'))}${botao('desce', 'Descer', SETA('m5 7.5 5 5 5-5'))}${botao('editar', 'Editar', icone('lapis'))}${botao('excluir', 'Excluir', icone('lixeira'), ' perigo')}</span></div>${confirma}</li>`;
     };
     return `<section class="aj-grupo"><h2 class="aj-grupo-tit">${T('Categorias de gastos')}</h2>
       ${nomes.length ? `<ul class="aj-lista aj-cats">${nomes.map(linha).join('')}</ul>` : `<div class="aj-lista"><p class="aj-vazio">${T('Nenhuma categoria ainda.')}</p></div>`}
@@ -407,7 +407,7 @@
               linha(T('Onde criar'), seletor('data-aj-novo="destinoNovo"', DESTINOS.map(([v, r]) => [v, App.t(r)]), e.prefs.destinoNovo)) +
               linha(T('Horário padrão'), `<input type="time" class="aj-texto aj-hora" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}">`) +
               linha(T('Aviso de lembrete'), seletor('data-aj-novo="lembreteModo"', MODOS_LEMBRETE.map(([v, r]) => [v, App.t(r)]), e.prefs.lembreteModo))))}
-          ${painel('atalhos', () => grupo(T('Atalhos de teclado'), atalhos.map(([tecla, desc]) => `<div class="aj-linha"><span class="aj-rotulo">${T(desc)}</span><span class="aj-ctl"><kbd class="tecla">${esc(tecla)}</kbd></span></div>`).join(''), T('Os atalhos não funcionam enquanto você digita num campo.')))}
+          ${painel('atalhos', () => grupo('', linha(T('Atalhos de uma tecla'), `<input type="checkbox" class="chave" role="switch" data-aj-atalhos${App.atalhos.ligados() ? ' checked' : ''}>`), T('Desligado, só Esc e Ctrl + Z continuam valendo.')) + grupo(T('Atalhos de teclado'), atalhos.map(([tecla, desc]) => `<div class="aj-linha"><span class="aj-rotulo">${T(desc)}</span><span class="aj-ctl"><kbd class="tecla">${esc(tecla)}</kbd></span></div>`).join(''), T('Os atalhos não funcionam enquanto você digita num campo.')))}
           ${painel('idioma', () => grupo(T('Idioma e região'), camposRegiao().map(([pref, rotulo, opcoes]) =>
               linha(T(rotulo), seletor(`data-aj-pref="${pref}"`, opcoes, e.prefs[pref]))).join('')))}
           ${painel('dados', () => grupo(T('Dados'), `${dadosBotoes()}<input type="file" accept="application/json,.json" hidden data-aj-arquivo>`,
@@ -645,6 +645,14 @@
           return;
         }
         if (t.matches('[data-aj-trava]')) { App.travas.definir(t.dataset.ajTrava, t.checked, t.dataset.ajEscopo); salva(); return; }
+        if (t.matches('[data-aj-atalhos]')) {
+          if (t.checked) delete App.estado.prefs.atalhosTecla; else App.estado.prefs.atalhosTecla = false;
+          App.salvar();
+          redesenhar();
+          raiz.querySelector('[data-aj-atalhos]').focus();
+          salva();
+          return;
+        }
         if (t.matches('[data-aj-nome]')) {
           App.estado.perfil.nome = t.value.trim();
           App.salvar();

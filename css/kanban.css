@@ -97,11 +97,8 @@
 .kb-cartao.feita .check-c { background: var(--acento); border-color: var(--acento); }
 .kb-cartao.feita .check-c path { stroke-dashoffset: 0; opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .kb-cartao.recem .check-c { animation: kb-preenche 180ms var(--ease) both; }
-  .kb-cartao.recem .check-c path { animation: kb-traca 180ms var(--ease) 60ms both; }
+  .kb-cartao.recem .check-c path { animation: traca var(--dur-visto) var(--ease); }
 }
-@keyframes kb-traca { from { stroke-dashoffset: 1; opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes kb-preenche { from { transform: scale(.88); } to { transform: none; } }
 
 .kb-grip {
   position: absolute; top: var(--esp-3); right: var(--esp-2); width: 16px; height: 22px; display: grid; place-items: center;
@@ -189,3 +186,5 @@
   .kb-em-arraste .kb-cartao, .kb-em-arraste .kb-fantasma, .kb-cartao.arrastando.solta,
   .kb-em-arraste-col .kb-col, .kb-em-arraste-col .kb-col-fantasma, .kb-em-arraste-col .kb-nova, .kb-col.arrastando.solta { transition: none !important; }
 }
+
+.kb-col:has(.kb-menu) { min-height: 340px; }

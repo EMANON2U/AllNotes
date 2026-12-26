@@ -80,7 +80,7 @@
       const antes = chavesDe(rail);
       rail.innerHTML = `
         <div class="rail-topo"><a class="rail-marca" href="#/inicio"><span class="marca" aria-hidden="true">${icone('marca')}</span><span>${esc(App.t('AllNotes'))}</span></a></div>
-        <button type="button" class="rail-nova" data-nova-item>${icone('plus')}<span id="railNovaRot">${T('Nova tarefa')}</span></button>
+        <button type="button" class="rail-nova" data-nova-item>${icone('plus')}<span id="railNovaRot">${T('Nova tarefa')}</span><kbd class="tecla-dica" aria-hidden="true">N</kbd></button>
         <div class="rail-grupo">
           <span class="rail-rotulo">${T('Planejar')}</span>
           ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}

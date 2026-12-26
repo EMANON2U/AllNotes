@@ -31,7 +31,7 @@
   transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
 .vault input::placeholder { color: var(--fg3); }
-.vault input:focus-visible, .vault-folha input[type=password]:focus-visible, .vault-folha .vault-senha input[type=text]:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.vault input:focus-visible, .vault-folha input[type=password]:focus-visible, .vault-folha .vault-senha input[type=text]:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .vault-senha { position: relative; display: flex; align-items: center; min-width: 0; }
 .vault .vault-senha input, .vault-folha .vault-senha input { padding-right: calc(var(--esp-6) * 3); }
 .vault-senha .vault-ver { position: absolute; top: 0; right: var(--esp-1); bottom: 0; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 var(--esp-3); font-size: var(--t-m); font-weight: 500; color: var(--acento-texto); }

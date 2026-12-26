@@ -41,7 +41,7 @@ label.aj-linha { cursor: pointer; }
 .aj-select { appearance: none; -webkit-appearance: none; cursor: pointer; width: 176px; padding-right: var(--esp-6); text-align-last: right; background-image: linear-gradient(45deg, transparent 50%, var(--fg2) 50%), linear-gradient(135deg, var(--fg2) 50%, transparent 50%); background-position: right 17px center, right 12px center; background-size: 5px 5px; background-repeat: no-repeat; }
 .aj-texto { min-width: 200px; }
 .aj-texto.aj-hora { min-width: 120px; }
-.aj-select:focus-visible, .aj-texto:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.aj-select:focus-visible, .aj-texto:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .aj-select option { text-align: left; }
 .aj-seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--raio-s); background: var(--card2); border: 1px solid var(--linha); }
 .aj-seg-op { position: relative; }
@@ -71,7 +71,7 @@ label.aj-linha { cursor: pointer; }
   height: 44px; padding: 0 var(--esp-3); border-radius: var(--raio-s); border: 1px solid var(--contorno); background: var(--card2); outline: 0; font-weight: 400; font-size: var(--t-l);
   transition: border-color var(--dur-hover) var(--ease), box-shadow var(--dur-hover) var(--ease);
 }
-.aj-campo input:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.aj-campo input:focus-visible { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 
 kbd.tecla { display: inline-block; min-width: 28px; padding: 2px var(--esp-2); border-radius: var(--raio-xs); border: 1px solid var(--linha); background: var(--card2); color: var(--fg); font: 500 var(--t-s)/20px ui-monospace, Consolas, monospace; text-align: center; }
 

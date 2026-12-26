@@ -5,6 +5,7 @@
   Object.assign(App.I18N.en, {
     'Crie a primeira tarefa para ver o seu dia aqui.': 'Create your first task to see your day here.',
     'Mover {titulo}. Arraste ou use Alt com as setas para cima e para baixo': 'Move {titulo}. Drag or use Alt with the up and down arrow keys',
+    '{a} de {b} subtarefas': '{a} of {b} subtasks', 'Movida para amanhã': 'Moved to tomorrow',
     '{titulo} movido: posição {pos} de {total}': '{titulo} moved: position {pos} of {total}'
   });
 
@@ -46,7 +47,7 @@
     const o = ordemSd(j);
     return `<span class="grupo-acoes"><span class="menu-ord">
       <button type="button" class="link" data-acao="ord-menu" data-foco="o:btn" aria-haspopup="menu" aria-expanded="${st.menuSd}" aria-controls="menu-ord-sd">${T('Ordem: {nome}', { nome: App.t(o.nome) })}</button>
-      <div class="menu-ord-lista" id="menu-ord-sd" role="menu" aria-label="${T('Ordenar Sem data')}"${st.menuSd ? '' : ' hidden'}>${ORDENS_SD.map(x =>
+      <div class="menu-ord-lista${st.focarMenu ? ' abre-menu' : ''}" id="menu-ord-sd" role="menu" aria-label="${T('Ordenar Sem data')}"${st.menuSd ? '' : ' hidden'}>${ORDENS_SD.map(x =>
         `<button type="button" role="menuitemradio" aria-checked="${x.id === o.id}" data-acao="ord-sd" data-ord="${x.id}" data-foco="o:${x.id}" tabindex="${x.id === o.id ? 0 : -1}"><span class="ck">${x.id === o.id ? icone('check') : ''}</span>${T(x.nome)}</button>`).join('')}</div>
     </span></span>`;
   }
@@ -85,9 +86,9 @@
         .map(i => { const dia = daVez(i); return { i, dia, passou: fim(i, dia) < h }; })
         .sort((a, b) => a.passou - b.passou || (a.passou ? -1 : 1) * a.dia.localeCompare(b.dia) || (a.i.hora || '').localeCompare(b.i.hora || ''));
     },
-    html: achados => (!achados.length ? '' : `<section class="achados" aria-label="${T('Compromissos')}"><h3>${T('Compromissos')}<span class="c">${achados.length}</span></h3>
+    html: achados => (!achados.length ? '' : `<section class="achados" aria-label="${T('Compromissos')}"><h2>${T('Compromissos')}<span class="c">${achados.length}</span></h2>
       <ul>${achados.map(({ i, dia }) => `<li><button type="button" class="achado" data-id="${esc(i.id)}" data-foco="q:${esc(i.id)}" style="--f:${esc(App.calendario.fundoDe(i))}">
-        <span class="achado-tit"><span class="visually-hidden">${T('Compromisso')}: </span>${esc(i.titulo)}</span><span class="achado-q">${esc([...App.recorrencia.quando(i, dia), i.recorrencia && App.u.repeticao(i.recorrencia)].filter(Boolean).join(' · '))}</span></button></li>`).join('')}</ul></section>`)
+        <span class="achado-tit"><span class="visually-hidden">${T('Compromisso')}: </span>${App.u.marcar(i.titulo, App.busca)}</span><span class="achado-q">${esc([...App.recorrencia.quando(i, dia), i.recorrencia && App.u.repeticao(i.recorrencia)].filter(Boolean).join(' · '))}</span></button></li>`).join('')}</ul></section>`)
   };
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('.achado');
@@ -107,6 +108,8 @@
     const cat = i.categoria && App.u.tem(e.categorias, i.categoria) ? e.categorias[i.categoria] : null;
     const prio = i.prioridade === 'alta' && !i.feito ? App.u.seloPrioridade() : '';
     const catHtml = i.categoria ? `<span class="cat"><i aria-hidden="true"></i><span class="cat-nome">${esc(i.categoria)}</span></span>` : '';
+    const nSubs = subs.filter(s => s.feito).length;
+    const subsHtml = subs.length ? `<span class="subs-n"><span aria-hidden="true">${icone('check')}${nSubs}/${subs.length}</span><span class="visually-hidden">${T('{a} de {b} subtarefas', { a: nSubs, b: subs.length })}</span></span>` : '';
     const metaDe = () => {
       const proj = i.projetoId && App.modulos.ligado('projetos') && App.ativos(e.projetos).find(p => p.id === i.projetoId);
       const gastos = App.modulos.ligado('gastos');
@@ -126,8 +129,8 @@
       <button type="button" class="check" data-acao="toggle" data-foco="c:${esc(i.id)}" aria-label="${T(i.feito ? 'Desmarcar' : 'Concluir')}: ${esc(i.titulo)}"><span class="check-c">${CHECK}</span></button>
       <div class="corpo">
         <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${esc(i.id)}" aria-expanded="${aberta}">
-          <span class="titulo">${esc(i.titulo)}</span>
-          ${prio || quando || prazo || catHtml ? `<span class="quieto">${prio}${quando}${prazo}${catHtml}</span>` : ''}
+          <span class="titulo">${App.u.marcar(i.titulo, App.busca)}</span>
+          ${prio || quando || prazo || subsHtml || catHtml ? `<span class="quieto">${prio}${quando}${prazo}${subsHtml}${catHtml}</span>` : ''}
         </div>
         ${aberta ? `<div class="detalhes">
           ${extras ? `<div class="meta">${extras}</div>` : ''}
@@ -209,7 +212,7 @@
               <button type="button" class="link" data-acao="reabrir-todas" data-foco="a:reabrir">${T('Reabrir todas')}</button></span>`;
       }
       const teto = atual.limites.get(nome) || POR_GRUPO, resto = its.length - teto;
-      corpo += `<section class="grupo-lista" data-mov="g:${esc(nome)}"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${T(nome)}<span class="c">${its.length}</span>${acoes}</h3>
+      corpo += `<section class="grupo-lista" data-mov="g:${esc(nome)}"><h2 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${T(nome)}<span class="c">${its.length}</span>${acoes}</h2>
         <ul class="linhas"${ordenavel ? ' data-ord-lista' : ''}>${its.slice(0, teto).map(i => linha(i, j, st.abertas.has(i.id), ordenavel)).join('')}</ul>${resto > 0 ? `<div class="grupo-resto"><button type="button" class="botao" data-acao="mais-grupo" data-grupo="${esc(nome)}" data-foco="mg:${esc(nome)}">${T('Mostrar mais {n}', { n: Math.min(resto, POR_GRUPO) })}</button></div>` : ''}</section>`;
     }
     atual.feitas = grupos.get('Concluídas');
@@ -243,7 +246,7 @@
             <p class="subtitulo">${partes.join(' · ')}</p>
           </div>
           <div class="cabeca-ctl">
-            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('ajustes')}</button>
+            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('lapis')}</button>
           </div>
         </div>
         <div class="pilulas filtros-linha" role="group" aria-label="${T('Filtros')}">${FILTROS.map(f =>
@@ -321,12 +324,10 @@
 
   const anunciar = texto => App.u.anunciar(atual && atual.aviso, texto);
 
-  function moverTeclado(alca, tecla) {
-    const li = alca.closest('.tarefa');
+  function moverLinha(li, passo) {
     if (!li || App.travas.cards() || atual.arraste) return;
-    const ul = li.parentElement;
-    const itens = [...ul.querySelectorAll(':scope > .tarefa')];
-    const i = itens.indexOf(li), n = i + (tecla === 'ArrowUp' ? -1 : 1);
+    const itens = [...li.parentElement.querySelectorAll(':scope > .tarefa')];
+    const i = itens.indexOf(li), n = i + passo;
     if (i < 0 || n < 0 || n >= itens.length) return;
     const ids = itens.map(x => x.dataset.id);
     [ids[i], ids[n]] = [ids[n], ids[i]];
@@ -334,6 +335,26 @@
     reordenar(ids);
     anunciar(App.t('{titulo} movido: posição {pos} de {total}', { titulo: it ? it.titulo : '', pos: n + 1, total: itens.length }));
   }
+
+  const linhaOrdenavel = id => (atual && atual.raiz.isConnected ? atual.raiz.querySelector(`ul[data-ord-lista] > .tarefa[data-id="${CSS.escape(id)}"]`) : null);
+  App.ordemManual = {
+    pode(id) {
+      const li = linhaOrdenavel(id);
+      return { cima: !!li && !!li.previousElementSibling, baixo: !!li && !!li.nextElementSibling };
+    },
+    mover(id, passo) {
+      moverLinha(linhaOrdenavel(id), passo);
+      App.u.focarChave(atual.raiz, 'l:' + id);
+    }
+  };
+  App.moverParaAmanha = id => {
+    const it = App.estado.itens.find(x => x.id === id && !x.excluidoEm);
+    if (!it || !App.u.ehTarefa(it)) return;
+    const antes = it.data || null, amanha = App.u.somarDias(hoje(), 1);
+    if (antes === amanha) return;
+    App.itens.atualizar(id, { data: amanha });
+    App.toast(App.t('Movida para amanhã'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.itens.atualizar(id, { data: antes }); App.realcar(id, { rolar: false }); } } });
+  };
 
   function iniciarArraste(ev) {
     const alca = ev.target.closest('[data-alca]');
@@ -481,7 +502,7 @@
       return;
     }
     if (acao === 'editar') return App.abrirItem(item);
-    if (acao === 'amanha') return App.itens.atualizar(item.id, { data: App.u.somarDias(hoje(), 1) });
+    if (acao === 'amanha') return App.moverParaAmanha(item.id);
     if (acao === 'kanban') return App.itens.definirLugar(item.id, 'kanban', !item.noKanban);
     if (acao === 'excluir') return App.itens.excluir(item.id);
   }
@@ -509,7 +530,7 @@
         }
         if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && ev.target.matches('[data-alca]')) {
           ev.preventDefault();
-          return moverTeclado(ev.target, ev.key);
+          return moverLinha(ev.target.closest('.tarefa'), ev.key === 'ArrowUp' ? -1 : 1);
         }
         if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.linha')) { ev.preventDefault(); ev.target.click(); }
       });

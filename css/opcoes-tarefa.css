@@ -17,7 +17,7 @@
 
 .op-editar { width: min(420px, 100%); max-width: 100%; max-height: min(720px, 92dvh); margin: auto; padding: var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-l); background: var(--card); color: var(--fg); }
 .op-editar[open] { display: flex; flex-direction: column; gap: var(--esp-3); animation: op-entra var(--dur-entra) var(--mola); }
-.op-editar::backdrop { background: rgb(0 0 0 / .5); }
+.op-editar::backdrop { background: var(--folha-veu); }
 .op-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
 .op-topo h2 { margin: 0; font-size: var(--t-xl); }
 .op-pronto { min-height: 44px; padding: 0 var(--esp-5); border: 0; border-radius: var(--raio-m); background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
