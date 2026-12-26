@@ -1,0 +1,8 @@
+# AllNotes
+
+> Tarefas, calendário, gastos e notas cifradas num só lugar.
+
+Aplicativo web em beta fechado: só entra quem foi convidado.
+
+- [Termos de Uso](https://notes.emanon.com.br/termos)
+- [Política de Privacidade](https://notes.emanon.com.br/privacidade)

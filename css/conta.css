@@ -98,7 +98,7 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .ct-peca:nth-child(2) { right: 6%; top: 14%; }
 .ct-peca:nth-child(3) { left: 9%; bottom: 10%; }
 .ct-peca:nth-child(4) { right: 9%; bottom: 13%; }
-.ct-peca h2 { margin: 0 0 8px; font-size: 11px; font-weight: 500; color: var(--fg3); }
+.ct-peca .ct-tit { margin: 0 0 8px; font-size: 11px; font-weight: 500; color: var(--fg3); }
 .ct-peca p { margin: 0; }
 .ct-ln { display: flex; align-items: center; gap: 9px; padding: 4px 0; }
 .ct-val { margin-left: auto; color: var(--fg2); font-variant-numeric: tabular-nums; }
