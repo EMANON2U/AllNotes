@@ -1,5 +1,5 @@
-import fnmatch, functools, http.server, json, pathlib, sys, threading, time, unittest, urllib.parse
-from playwright.sync_api import sync_playwright
+import datetime, fnmatch, functools, http.server, json, pathlib, re, sys, threading, time, unittest, urllib.parse
+from playwright.sync_api import Error as ErroDoNavegador, sync_playwright
 
 RAIZ = pathlib.Path(sys.argv.pop(1) if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else __file__).resolve()
 if RAIZ.is_file():
@@ -127,13 +127,9 @@ class Servidor(Fila):
 
 class App(unittest.TestCase):
     @classmethod
-    def subir(cls, porta):
-        cls.srv = Fila(('127.0.0.1', porta), functools.partial(Quieto, directory=str(RAIZ)))
-        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
-
-    @classmethod
     def setUpClass(cls):
-        cls.subir(0)
+        cls.srv = Fila(('127.0.0.1', 0), functools.partial(Quieto, directory=str(RAIZ)))
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
         cls.base = f'http://127.0.0.1:{cls.srv.server_port}/'
         cls.pw = sync_playwright().start()
         cls.nav = cls.pw.chromium.launch(args=SEM_REDE)
@@ -145,12 +141,12 @@ class App(unittest.TestCase):
         cls.srv.shutdown()
 
     def abrir(self, largura):
-        ctx = self.nav.new_context(viewport={'width': largura, 'height': 844}, locale='pt-BR')
+        ctx = self.nav.new_context(viewport={'width': largura, 'height': 844}, locale='pt-BR', service_workers='block')
         self.addCleanup(ctx.close)
         pg = ctx.new_page()
         self.erros = []
         pg.on('pageerror', lambda e: self.erros.append(str(e)))
-        pg.route('**/js/config.js*', lambda r: r.fulfill(body='window.App={};App.CONFIG={};', content_type='text/javascript'))
+        pg.route('**/js/config.js*', lambda r: r.fulfill(body=CONFIG_LOCAL, content_type='text/javascript'))
         pg.route('**/dados.local.js', lambda r: r.fulfill(body='', content_type='text/javascript'))
         pg.route(lambda u: not u.startswith(self.base), lambda r: r.abort())
         pg.goto(self.base + 'index.html')
@@ -163,6 +159,7 @@ class App(unittest.TestCase):
                 with self.subTest(largura=largura, rota=rota):
                     pg.evaluate('r => location.hash = "#/" + r', rota)
                     pg.wait_for_timeout(200)
+                    self.assertEqual(pg.evaluate('App.rota.visao'), rota)
                     self.assertTrue(pg.locator('#view h1').count())
                     self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
             self.assertEqual(self.erros, [])
@@ -186,18 +183,22 @@ class App(unittest.TestCase):
         pg.keyboard.press('Enter')
         pg.wait_for_timeout(600)
         pg.reload()
-        self.assertIn('tarefa de teste', pg.evaluate('localStorage.getItem("organizador-v3")'))
+        pg.locator('#view').get_by_text('tarefa de teste').wait_for()
         self.assertEqual(self.erros, [])
 
     def test_modulo_desligado_some_e_volta(self):
         pg = self.abrir(1440)
+        link = pg.locator('#rail [data-chave=gastos]')
+        self.assertEqual(link.count(), 1)
         pg.evaluate('App.modulos.definir("gastos", false)')
         pg.evaluate('location.hash = "#/gastos"')
         pg.wait_for_timeout(300)
         self.assertTrue(pg.evaluate('location.hash').startswith('#/inicio'))
+        self.assertEqual(link.count(), 0)
         pg.evaluate('App.modulos.definir("gastos", true); location.hash = "#/gastos"')
         pg.wait_for_timeout(300)
         self.assertEqual(pg.evaluate('location.hash'), '#/gastos')
+        self.assertEqual(link.count(), 1)
         self.assertEqual(self.erros, [])
 
     def test_paginas_legais(self):
@@ -210,22 +211,20 @@ class App(unittest.TestCase):
                 self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
 
     def test_abre_sem_internet(self):
-        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR')
-        self.addCleanup(ctx.close)
-        ctx.route('**/js/config.js*', lambda r: r.fulfill(body='window.App={};App.CONFIG={};', content_type='text/javascript'))
-        pg = ctx.new_page()
-        pg.goto(self.base + 'index.html')
-        pg.evaluate('navigator.serviceWorker.ready.then(() => true)')
+        srv = self.servir()
+        ctx, pg = self.primeira_visita(srv)
+        self.cair(srv, ctx)
         pg.reload()
-        pg.wait_for_selector('#view h1')
-        ctx.set_offline(True)
-        self.srv.shutdown()
-        self.srv.server_close()
-        try:
-            pg.reload()
-            pg.wait_for_selector('#view h1', timeout=5000)
-        finally:
-            type(self).subir(self.srv.server_port)
+        pg.wait_for_selector('#view h1', timeout=8000)
+        self.assertEqual(self.erros, [])
+
+    def test_versao_do_aceite_acompanha_as_paginas_legais(self):
+        aceite = re.search(r"VERSAO_TERMOS = '(\d{4}-\d{2}-\d{2})", (RAIZ / 'js' / 'conta.js').read_text(encoding='utf-8')).group(1)
+        for arquivo in ('termos.html', 'privacidade.html'):
+            with self.subTest(arquivo=arquivo):
+                texto = (RAIZ / arquivo).read_text(encoding='utf-8')
+                pagina = datetime.datetime.strptime(re.search(r'Última atualização: (\d{2}/\d{2}/\d{4})', texto).group(1), '%d/%m/%Y')
+                self.assertGreaterEqual(aceite, pagina.date().isoformat())
 
     def servir(self, **opc):
         srv = Servidor(**opc)
@@ -293,7 +292,7 @@ class App(unittest.TestCase):
         srv = self.servir(conta=True)
         ctx, pg = self.primeira_visita(srv)
         self.cair(srv, ctx)
-        with self.assertRaises(Exception):
+        with self.assertRaisesRegex(ErroDoNavegador, 'net::ERR'):
             pg.goto(srv.base + 'nao-existe')
         self.assertEqual(pg.locator('#view').count(), 0)
 
