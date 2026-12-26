@@ -90,11 +90,12 @@
         return `<li>${botao('fixar', 'Fixar {nome}', 'estrela', ` aria-pressed="${c.fixas.has(id)}"`)}<span class="op-nome">${icone(id)}<span>${esc(nome)}</span></span>
           ${botao('sobe', 'Subir {nome}', 'sobe', i === 0 ? ' disabled' : '')}${botao('desce', 'Descer {nome}', 'desce', i === meus.length - 1 ? ' disabled' : '')}</li>`;
       };
-      painel.innerHTML = `<div class="op-topo"><h2 id="${tit}">${T('Personalizar')}</h2><button type="button" class="op-pronto" data-op-pronto>${T('Pronto')}</button></div>
+      painel.innerHTML = `<div class="op-topo"><h2 id="${tit}">${T('Personalizar')}</h2></div>
         <div class="op-seg" role="group" aria-label="${T('Modo')}">${seg('mais', 'Fixos e Mais')}${seg('fileira', 'Fileira que desliza')}</div>
         <p class="op-dica">${T('A estrela deixa a opção à vista. As setas mudam a ordem.')}</p>
         <ul class="op-lista">${meus.map(linha).join('')}</ul>
-        <button type="button" class="op-padrao" data-op-padrao>${T('Voltar ao padrão')}</button>`;
+        <button type="button" class="op-padrao" data-op-padrao>${T('Voltar ao padrão')}</button>
+        <button type="button" class="op-pronto" data-op-pronto>${T('Pronto')}</button>`;
     };
     const refazer = seletor => {
       const rolagem = painel.querySelector('.op-lista').scrollTop;
@@ -137,5 +138,5 @@
     painel.querySelector('[data-op-pronto]').focus();
   }
 
-  App.opcoesTarefa = { html, ligar };
+  App.opcoesTarefa = { html, ligar, icone };
 })();

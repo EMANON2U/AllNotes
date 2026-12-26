@@ -23,11 +23,13 @@
     dlg.innerHTML = `<form class="folha-form">
       <span class="folha-grab" aria-hidden="true"></span>
       <header class="folha-topo">
-        ${opc.salvar === null ? '<span></span>' : `<button type="button" class="link" data-fechar>${T('Cancelar')}</button>`}
         <h2 id="${idTit}">${esc(opc.titulo)}</h2>
-        ${opc.salvar === null ? `<button type="button" class="link forte" data-fechar>${T('OK')}</button>` : `<button type="submit" class="link forte">${esc(opc.salvar || App.t('Salvar'))}</button>`}
       </header>
       <div class="folha-corpo">${opc.html || ''}</div>
+      <footer class="folha-pe">
+        ${opc.salvar === null ? `<button type="button" class="link forte" data-fechar>${T('OK')}</button>` : `<button type="button" class="link" data-fechar>${T('Cancelar')}</button>
+        <button type="submit" class="link forte">${esc(opc.salvar || App.t('Salvar'))}</button>`}
+      </footer>
     </form>`;
     const form = dlg.querySelector('form');
     dlg.corpo = dlg.querySelector('.folha-corpo');
@@ -96,9 +98,9 @@
         <div><button type="button" class="link perigo" data-descartar>${T('Descartar')}</button>
         <button type="button" class="link${salva ? '' : ' forte'}" data-continuar>${T('Continuar editando')}</button>${salva ? `
         <button type="button" class="link forte" data-salvar-sair>${T('Salvar e abrir')}</button>` : ''}</div>`;
-      const topo = dlg.querySelector('.folha-topo');
-      topo.after(box);
-      box.style.top = topo.offsetHeight + 'px';
+      const pe = dlg.querySelector('.folha-pe');
+      pe.before(box);
+      box.style.bottom = pe.offsetHeight + 'px';
       box.querySelector('[data-descartar]').addEventListener('click', () => { seguir = depois; dlg.close(); });
       box.querySelector('[data-continuar]').addEventListener('click', () => box.remove());
       if (salva) box.querySelector('[data-salvar-sair]').addEventListener('click', () => {

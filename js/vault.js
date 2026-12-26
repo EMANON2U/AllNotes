@@ -675,7 +675,7 @@
     const ocupada = sim => {
       if (!esta) return;
       esta.setAttribute('aria-busy', String(sim));
-      esta.querySelectorAll('.folha-topo button, [data-vault-ver]').forEach(b => { b.disabled = sim; });
+      esta.querySelectorAll('.folha-pe button, [data-vault-ver]').forEach(b => { b.disabled = sim; });
       esta.querySelectorAll('input').forEach(c => { c.readOnly = sim; });
       const f = sim ? 'addEventListener' : 'removeEventListener';
       document[f]('keydown', bloquear, true);

@@ -23,7 +23,11 @@
 .op-pronto { min-height: 44px; padding: 0 var(--esp-5); border: 0; border-radius: var(--raio-m); background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
 .op-seg { display: flex; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--raio-m); background: var(--card2); }
 .op-seg button { flex: 1; min-height: 44px; border: 1px solid transparent; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-s); font-weight: 600; }
-.op-seg button[aria-pressed="true"] { background: var(--card); border-color: var(--contorno); color: var(--fg); }
+.op-seg button[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+.op-pronto { flex: none; }
+.folha-barra .op-lista { flex: none; overflow: visible; }
+.folha-barra [data-barra] { display: flex; flex-direction: column; gap: var(--esp-3); }
+.folha-barra .op-nome svg { width: 20px; height: 20px; flex: none; }
 .op-dica { margin: 0; color: var(--fg2); font-size: var(--t-s); }
 .op-lista { list-style: none; margin: 0; padding: var(--esp-1); flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--esp-2); }
 .op-lista li { flex: none; display: flex; align-items: center; gap: var(--esp-2); }

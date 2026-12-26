@@ -79,6 +79,7 @@
 
 dialog.folha.vault-folha-nota { width: min(880px, calc(100vw - 48px)); }
 .vault-folha-nota .folha-topo { padding: var(--esp-4) var(--esp-6); }
+.vault-folha-nota .folha-pe { padding-inline: var(--esp-6); }
 .vault-folha-nota .folha-corpo { padding: var(--esp-2) var(--esp-6) var(--esp-6); gap: var(--esp-4); }
 .vault-folha-nota .campo { padding: var(--esp-3) var(--esp-5); }
 .vault-folha-nota input[name="titulo"] { font-size: var(--t-2xl); font-weight: 500; line-height: 28px; min-height: 40px; }

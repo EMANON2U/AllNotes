@@ -196,7 +196,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 .pilula.on { background: var(--furta) border-box; border-color: transparent; color: var(--sobre-furta); }
 .pilula .n { font-size: var(--t-xs); opacity: .65; font-variant-numeric: tabular-nums; }
 .pilula.on .n { opacity: 1; }
-.folha-confirma { position: sticky; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); padding: 10px var(--esp-4); background: var(--card-hover); border-bottom: 1px solid var(--linha); }
+.folha-confirma { position: sticky; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-3); padding: 10px var(--esp-4); background: var(--card-hover); border-top: 1px solid var(--linha); }
 .folha-confirma p { margin: 0; font-size: var(--t-m); font-weight: 500; }
 .folha-confirma div { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .alterna { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--raio-s); background: var(--card); border: 1px solid var(--linha); }
@@ -297,12 +297,15 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
 @keyframes veu-sai { to { opacity: 0; } }
 @keyframes veu-entra { from { opacity: 0; } }
 .folha-topo {
-  position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: var(--esp-4) 20px;
+  position: sticky; top: 0; z-index: 2; padding: var(--esp-4) 20px var(--esp-3);
   background: var(--folha-topo);
 }
 .folha-topo h2 { margin: 0; font-size: var(--t-xl); font-weight: 500; }
-.folha-topo .link:first-child { justify-self: start; }
-.folha-topo .link:last-child { justify-self: end; }
+.folha-pe { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: var(--esp-3); padding: var(--esp-3) 20px var(--esp-4); background: var(--folha-topo); border-top: 1px solid var(--linha); }
+.folha-pe .link { display: inline-flex; align-items: center; justify-content: center; min-width: 104px; min-height: 40px; padding: 0 var(--esp-4); border-radius: var(--raio-s); background: var(--card-hover); color: var(--fg); font-weight: 500; font-size: var(--t-m); }
+.folha-pe .link.forte { background: var(--acento); color: var(--sobre-acento); }
+.folha-pe .link:disabled { opacity: var(--op-desab); cursor: not-allowed; }
+@media (hover: hover) { .folha-pe .link:hover:not(:disabled) { opacity: 1; filter: brightness(1.08); } .folha-pe .link:not(.forte):hover { color: var(--fg); } .folha-pe .link.forte:hover { color: var(--sobre-acento); } }
 .folha-corpo { padding: 4px var(--esp-4) var(--esp-5); display: flex; flex-direction: column; gap: var(--esp-5); }
 .grupo { background: var(--card); border-radius: var(--raio-in); overflow: hidden; }
 .campo { display: flex; align-items: center; gap: var(--esp-3); min-height: 48px; padding: 10px var(--esp-4); }
@@ -452,7 +455,7 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
   .confirma { gap: var(--esp-2); }
 
   dialog.folha {
-    margin: auto 0 var(--teclado, 0px); width: 100%; max-width: none; border-radius: 22px 22px 0 0; border-bottom: 0; height: auto;
+    margin: auto 0 var(--teclado, 0px); width: 100%; max-width: none; border-radius: 22px 22px 0 0; border-bottom: 0; height: fit-content;
     max-height: min(85dvh, calc(var(--vv-h, 100dvh) - max(12px, env(safe-area-inset-top, 0px)) - 24px)); overscroll-behavior: contain;
     padding-bottom: env(safe-area-inset-bottom, 0px); transform: translateY(var(--arrasto, 0px));
   }
@@ -468,7 +471,8 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
     border-radius: 22px 22px 0 0; touch-action: none;
   }
   .folha-topo h2 { text-align: center; padding: 0 var(--esp-1); overflow-wrap: anywhere; }
-  .folha-topo .link { padding: 0 var(--esp-2); }
+  .folha-pe { padding: var(--esp-3) max(14px, env(safe-area-inset-right, 0px)) var(--esp-3) max(14px, env(safe-area-inset-left, 0px)); }
+  .folha-pe .link { flex: 1; min-width: 0; min-height: 48px; font-size: var(--t-l); }
   .folha-corpo { padding: 4px max(14px, env(safe-area-inset-right, 0px)) 24px max(14px, env(safe-area-inset-left, 0px)); gap: 20px; }
   .folha-confirma { padding: 6px 14px; }
   .campo { min-height: 52px; }
@@ -509,13 +513,13 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
   .app { margin-left: 0; padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) calc(var(--abas-h) + 80px) max(16px, env(safe-area-inset-left, 0px)); }
   .fab { display: grid; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(var(--abas-h) + 16px); }
   .fab.fab-fora-celular { display: none; }
-  body.teclado-aberto .abas, body.teclado-aberto .fab { display: none; }
+  body.teclado-aberto .fab { display: none; }
   .navbar { height: 56px; gap: var(--esp-2); }
   .marca-nav { display: inline-flex; order: 0; min-height: 44px; font-size: var(--t-xl); letter-spacing: var(--trk-titulo); }
   .marca-nav .logo { display: grid; width: 28px; height: 28px; border-radius: var(--raio-s); background: var(--tinta); color: var(--sobre-tinta); place-items: center; }
   .marca-nav .logo svg { width: 16px; height: 16px; }
   #marcaNome { display: inline; }
-  .busca { order: 1; flex: none; max-width: none; height: 44px; padding: 0; background: none; border: 0; }
+  .busca, .busca:focus-within { order: 1; flex: none; max-width: none; height: 44px; padding: 0; background: none; border: 0; box-shadow: none; }
   .busca-ico { width: 44px; height: 44px; color: var(--fg2); cursor: pointer; }
   .busca input, .busca-escopo { display: none; }
   .busca:focus-within input, .busca.aberta input, .busca:has(input:not(:placeholder-shown)) input,

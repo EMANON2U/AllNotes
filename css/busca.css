@@ -15,12 +15,21 @@
     display: inline-flex; align-items: center; flex: none; order: 3; min-height: 44px; padding: 0 var(--esp-1) 0 var(--esp-3); border: 0; background: none;
     color: var(--acento-texto); font-size: 16px; font-weight: 500;
   }
+  .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca { gap: 0; }
+  .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca :is(.busca-ico, input, .busca-escopo) {
+    height: 44px; border: 0; border-block: 3px solid transparent; background: var(--card2) padding-box;
+  }
+  .navbar:has(.busca:focus-within, .busca.aberta, .busca input:not(:placeholder-shown)) .busca .busca-ico { width: 36px; border-radius: 12px 0 0 12px; color: var(--fg3); }
   .navbar .busca:focus-within input, .navbar .busca.aberta input, .navbar .busca:has(input:not(:placeholder-shown)) input {
-    flex: 1 1 auto; width: auto; min-width: 0; height: 44px; font-size: 16px; margin-left: var(--esp-1); padding-left: var(--esp-2);
+    flex: 1 1 auto; width: auto; min-width: 0; font-size: 16px; padding: 0 var(--esp-2) 0 0; border-radius: 0; outline: 0;
   }
   .navbar .busca:focus-within .busca-escopo, .navbar .busca.aberta .busca-escopo, .navbar .busca:has(input:not(:placeholder-shown)) .busca-escopo {
-    width: auto; max-width: 38%; height: 44px; font-size: 16px; line-height: 44px; padding: 0 var(--esp-2);
+    width: auto; max-width: 34%; font-size: var(--t-s); padding: 0 var(--esp-2); border-radius: 0 12px 12px 0; box-shadow: inset 1px 0 0 var(--linha);
   }
+  .navbar .busca-cancelar { font-size: var(--t-m); }
+}
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 720px) { .navbar .busca .busca-escopo { font-size: 16px; } }
 }
 
 .achados { margin-bottom: var(--esp-6); }

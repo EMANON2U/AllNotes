@@ -18,3 +18,12 @@
 
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/termos
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/privacidade
+  Cache-Control: public, max-age=0, must-revalidate, no-transform

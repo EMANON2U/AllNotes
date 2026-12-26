@@ -2,8 +2,7 @@
 .folha-importar [data-imp-previa] > * + *, .folha-importar [data-imp-guia] > * + * { margin-top: var(--esp-3); }
 .folha-importar .folha-corpo > [hidden] { display: none; }
 .folha-importar .folha-corpo[data-arrastando] { box-shadow: inset 0 0 0 2px var(--acento); background: var(--acento-suave); }
-.folha-importar .folha-topo .link { white-space: nowrap; }
-.folha-importar .folha-topo .link:disabled { opacity: var(--op-desab); cursor: not-allowed; }
+.folha-importar .folha-pe .link { white-space: nowrap; }
 .folha-importar .botao { min-height: 44px; border-radius: var(--raio-s); }
 .imp-escolher { width: 100%; justify-content: center; }
 .imp-dica { margin: 0; font-size: var(--t-s); line-height: 20px; color: var(--fg2); }

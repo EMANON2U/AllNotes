@@ -1,11 +1,23 @@
 .rail-rotulo { padding: 0 var(--esp-2) var(--esp-1); color: var(--fg3); font-size: var(--t-xs); }
-.rail-item[data-chave], .aba[data-chave] { --area: var(--a-tarefa); }
-.rail-item[data-chave="calendario"], .aba[data-chave="calendario"] { --area: var(--a-comp); }
-.rail-item[data-chave="notas"] { --area: var(--a-nota); }
-.rail-item[data-chave="gastos"] { --area: var(--a-gasto); }
-.rail-item[data-chave="j:projetos"], .aba[data-chave="j:projetos"] { --area: var(--a-projeto); }
-.rail-item[data-chave="vault"], .rail-item[data-chave="lixeira"], .rail-item[data-chave="ajustes"] { --area: var(--fg2); }
-.rail-item[data-chave] svg { color: var(--area); }
+.rail-item[data-chave], .aba[data-chave], .mais-item[data-chave], .op-nome[data-chave] { --area: var(--a-tarefa); }
+.rail-item[data-chave="calendario"], .aba[data-chave="calendario"], .mais-item[data-chave="calendario"], .op-nome[data-chave="calendario"] { --area: var(--a-comp); }
+:is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="notas"] { --area: var(--a-nota); }
+:is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="gastos"] { --area: var(--a-gasto); }
+:is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="j:projetos"] { --area: var(--a-projeto); }
+:is(.rail-item, .aba, .mais-item, .op-nome):is([data-chave="vault"], [data-chave="lixeira"], [data-chave="ajustes"]) { --area: var(--fg2); }
+.rail-item[data-chave] svg, .mais-item[data-chave] svg, .op-nome[data-chave] svg { color: var(--area); }
+.aj-menu [data-aj-sec="conta"] .aj-menu-ic { color: var(--a-tarefa); }
+.aj-menu [data-aj-sec="aparencia"] .aj-menu-ic { color: var(--a-nota); }
+.aj-menu [data-aj-sec="categorias"] .aj-menu-ic { color: var(--a-gasto); }
+.aj-menu [data-aj-sec="workspace"] .aj-menu-ic { color: var(--a-comp); }
+.aj-menu [data-aj-sec="tarefas"] .aj-menu-ic { color: var(--a-tarefa); }
+.aj-menu [data-aj-sec="modulos"] .aj-menu-ic { color: var(--a-projeto); }
+.aj-menu [data-aj-sec="atalhos"] .aj-menu-ic { color: var(--fg2); }
+.aj-menu [data-aj-sec="idioma"] .aj-menu-ic { color: var(--a-comp); }
+.aj-menu [data-aj-sec="dados"] .aj-menu-ic { color: var(--a-projeto); }
+.aj-menu [data-aj-sec="vault"] .aj-menu-ic { color: var(--fg2); }
+.aj-menu [data-aj-sec="gcal"] .aj-menu-ic { color: var(--a-comp); }
+.aj-menu [data-aj-sec="legal"] .aj-menu-ic { color: var(--fg2); }
 .rail-item[data-chave][aria-current="page"] { background: color-mix(in srgb, var(--area) 14%, transparent); font-weight: 600; }
 .rail-item[data-chave][aria-current="page"] svg { color: var(--area); }
 @media (hover: hover) { .rail-item[data-chave]:hover svg { color: var(--area); } }
@@ -53,10 +65,10 @@ li.tarefa.arrasta-ok { background: color-mix(in srgb, var(--a-tarefa) 24%, var(-
     left: var(--esp-3); right: var(--esp-3); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); height: 62px;
     padding: 0 var(--esp-2); border: 1px solid var(--linha); border-radius: 40px; background: var(--card); box-shadow: var(--sombra-m);
   }
-  .aba svg { box-sizing: content-box; width: 22px; height: 22px; padding: 2px 13px; border-radius: 999px; color: var(--fg3); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+  .aba svg { box-sizing: content-box; width: 22px; height: 22px; padding: 2px 13px; border-radius: 999px; color: var(--area, var(--fg2)); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
   .aba[aria-current="page"], .aba.on { color: var(--fg); font-weight: 600; }
   .aba[aria-current="page"] svg, .aba.on svg { color: var(--area, var(--a-tarefa)); background: color-mix(in srgb, var(--area, var(--a-tarefa)) 16%, transparent); }
-  body:not(.teclado-aberto):not(.ct-bloqueado)::after {
+  body:not(.ct-bloqueado)::after {
     content: ""; position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; height: var(--abas-h); pointer-events: none;
     background: linear-gradient(to top, var(--bg) 55%, transparent);
   }
@@ -93,7 +105,7 @@ li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.a
 
 @media (pointer: coarse) {
   .botao, .botao-icone, .pilula, .link, .alterna a, .rail-nova, .rail-item, .toast-acao, .toast .toast-x, .ib, .x, .kb-ib, .kb-alca, .kb-menu button, .menu-ord-lista button,
-  .gs-filtro, .gs-chip, .gs-ex, .gs-btn, .onde-op, .aj-seg-op span, .det-chip, .aj-select, .aj-texto, .nt-onde-campo select, .gr-cat select, .lg-chip, .md-troca .pilula, .folha-edicao .folha-topo button,
+  .gs-filtro, .gs-chip, .gs-ex, .gs-btn, .onde-op, .aj-seg-op span, .det-chip, .aj-select, .aj-texto, .nt-onde-campo select, .gr-cat select, .lg-chip, .md-troca .pilula, .folha-pe .link,
   .visao-lista .lista-cat, .visao-lista .lista-cat.sub, .visao-lista .subs button, .visao-lista .acoes .link, .gs-cats-bloco .gs-editar, .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select { min-height: 44px; }
   .botao-icone, .alterna.so-icone a, .toast .toast-x, .ib, .x, .kb-ib, .folha-edicao .campo-data .cal-btn { min-width: 44px; min-height: 44px; }
   .link { display: inline-flex; align-items: center; }
@@ -110,11 +122,11 @@ li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.a
   .ct-login[data-cena] .ct-titulo { position: static; width: auto; height: auto; margin-bottom: var(--esp-3); overflow: visible; clip-path: none; font-size: var(--t-2xl); line-height: 24px; white-space: normal; }
   .ct-login .ct-arte { flex: none; }
   .ct-login .ct-lado { margin: auto; }
-  .folha-edicao .folha-topo { padding-top: var(--esp-2); padding-bottom: var(--esp-2); }
+  .folha-edicao .folha-topo, .folha-pe { padding-top: var(--esp-2); padding-bottom: var(--esp-2); }
 }
 @media (max-height: 420px) and (max-width: 720px) {
   .toasts { bottom: calc(var(--abas-h) + 12px); }
-  body:has(#view :is(input:not([type=checkbox]):not([type=radio]), textarea):focus) :is(.abas, .fab), body:has(#view :is(input:not([type=checkbox]):not([type=radio]), textarea):focus)::after { display: none; }
+  body:has(#view :is(input:not([type=checkbox]):not([type=radio]), textarea):focus) .fab { display: none; }
 }
 
 @media (forced-colors: active) {

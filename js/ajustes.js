@@ -393,12 +393,12 @@
           `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}><span class="aj-menu-ic" aria-hidden="true">${icone(ICONE_SECAO[id])}</span><span class="aj-menu-nome">${T(nome)}</span></button>`).join('')}</nav>
         <div class="aj-paineis">
           ${painel('conta', () => `${App.contaAtiva ? '<section class="aj-grupo" data-aj-conta></section>' : ''}
-            ${grupo(T('Perfil'), linha(T('Seu nome'), `<input type="text" class="aj-texto" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60">`), App.contaAtiva ? '' : T('Sem conta: seus dados ficam só neste navegador.'))}`)}
+            ${App.contaAtiva ? '' : `<p class="aj-grupo-desc">${T('Sem conta: seus dados ficam só neste navegador.')}</p>`}`)}
           ${painel('aparencia', () => blocoAparencia())}
           ${painel('categorias', () => blocoCategorias() + (App.modulos.ligado('gastos') ? blocoCategoriasGasto() : ''))}
           ${painel('modulos', () => grupo(T('Módulos'), linha(T('Tarefas'), `<input type="checkbox" class="chave" checked disabled aria-label="${T('Tarefas')}">`) +
               App.modulos.lista.map(id => linha(T(INFO_MODULO[id][0]), `<input type="checkbox" class="chave" data-aj-modulo="${id}" aria-label="${T(INFO_MODULO[id][0])}"${App.modulos.ligado(id) ? ' checked' : ''}>`)).join(''),
-              T('Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.')))}
+              T('Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.')) + `<div class="ajustes-acoes"><button type="button" class="botao" data-aj-tour>${T('Ver o tour de novo')}</button></div>`)}
           ${painel('workspace', () => `${grupo(T('Ao trocar de janela'), opcao('aj-troca', 'manter', 'Manter a visualização atual', e.prefs.trocarLista !== 'lista') + opcao('aj-troca', 'lista', 'Sempre abrir em Lista', e.prefs.trocarLista === 'lista'))}
             ${App.travas.escopos().map(a => grupo(esc(a.nome), a.aplica.map(k =>
               linha(T(k === 'layout' ? 'Travar layout' : 'Travar cards'), `<input type="checkbox" class="chave" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}>`)).join(''))).join('')}
@@ -490,6 +490,7 @@
         return confirmarModulo(id);
       });
       raiz.addEventListener('click', ev => {
+        if (ev.target.closest('[data-aj-tour]')) return App.tour.abrir();
         const nav = ev.target.closest('[data-aj-sec]');
         if (ev.target.closest('[data-aj-voltar]')) {
           secaoAberta = false;
@@ -650,12 +651,6 @@
           App.salvar();
           redesenhar();
           raiz.querySelector('[data-aj-atalhos]').focus();
-          salva();
-          return;
-        }
-        if (t.matches('[data-aj-nome]')) {
-          App.estado.perfil.nome = t.value.trim();
-          App.salvar();
           salva();
           return;
         }

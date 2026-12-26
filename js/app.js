@@ -1,7 +1,8 @@
 (function () {
   'use strict';
   const { esc, icone, T } = App.u;
-  Object.assign(App.I18N.en, { 'Planejar': 'Plan' });
+  Object.assign(App.I18N.en, { 'Planejar': 'Plan', 'Editar barra': 'Edit bar', 'Barra de baixo': 'Bottom bar', 'A estrela põe na barra, até {n} itens. As setas mudam a ordem. O resto fica em Mais.': 'The star puts an item on the bar, up to {n}. The arrows change the order. The rest stays in More.',
+    'Pôr {nome} na barra': 'Put {nome} on the bar' });
 
   const rail = document.getElementById('rail');
   let assinatura = '';
@@ -24,15 +25,28 @@
   const chavesDe = raiz => new Set([...raiz.querySelectorAll('a[data-chave]')].map(a => a.dataset.chave));
   const marcarNovos = (raiz, antes) => { if (antes.size) raiz.querySelectorAll('a[data-chave]').forEach(a => a.classList.toggle('chegou', !antes.has(a.dataset.chave))); };
   const itemAba = (chave, href, nome, ico) => `<a class="aba" href="${esc(href)}" data-chave="${esc(chave)}" aria-label="${esc(nome)}">${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
-  function montarAbas(janelas) {
-    const fixas = janelas.slice(0, 2);
-    const sig = JSON.stringify([App.idioma(), App.modulos.assinatura(), ...fixas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
+  const NA_BARRA = 4;
+  function destinos() {
+    const item = (chave, href, nome, ico) => ({ chave, href, nome, ico });
+    return [item('inicio', '#/inicio', App.t('Início'), 'inicio'),
+      ...(mod('calendario') ? [item('calendario', '#/calendario', App.t('Calendário'), 'cal')] : []),
+      ...App.janelas().map(j => item('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)),
+      ...[['notas', 'Notas', 'doc'], ['gastos', 'Gastos', 'gastos'], ['vault', 'Vault', 'cadeado']].filter(([id]) => mod(id)).map(([id, nome, ico]) => item(id, '#/' + id, App.t(nome), ico))];
+  }
+  const chavesGravadas = () => String(App.estado.prefs.abasFixas || '').split(',').filter(Boolean);
+  function naBarra(todos) {
+    const escolhidas = chavesGravadas().map(c => todos.find(d => d.chave === c)).filter(Boolean).slice(0, NA_BARRA);
+    if (escolhidas.length) return escolhidas;
+    const janelas = App.janelas().slice(0, 2).map(j => 'j:' + j.id);
+    return todos.filter(d => d.chave === 'inicio' || d.chave === 'calendario' || janelas.includes(d.chave));
+  }
+  function montarAbas() {
+    const fixas = naBarra(destinos());
+    const sig = JSON.stringify([App.idioma(), ...fixas.map(d => [d.chave, d.nome, d.ico])]);
     if (sig !== assinaturaAbas) {
       assinaturaAbas = sig;
       const antes = chavesDe(abas);
-      abas.innerHTML = `${itemAba('inicio', '#/inicio', App.t('Início'), 'inicio')}
-        ${mod('calendario') ? itemAba('calendario', '#/calendario', App.t('Calendário'), 'cal') : ''}
-        ${fixas.map(j => itemAba('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
+      abas.innerHTML = `${fixas.map(d => itemAba(d.chave, d.href, d.nome, d.ico)).join('')}
         <button type="button" class="aba" data-aba-mais aria-haspopup="dialog" aria-label="${esc(App.t('Mais'))}">${icone('mais')}<span>${T('Mais')}</span></button>`;
       marcarNovos(abas, antes);
     }
@@ -47,33 +61,70 @@
     abas.querySelector('[data-aba-mais]').classList.toggle('on', !achou && !!ativa);
   }
   function abrirMais() {
-    const janelas = App.janelas().slice(2);
+    const todos = destinos(), barra = new Set(naBarra(todos).map(d => d.chave));
     const ativa = chaveAtiva();
     const linha = (chave, href, nome, ico) => `<a class="mais-item" href="${esc(href)}" data-chave="${esc(chave)}"${chave === ativa ? ' aria-current="page"' : ''}>${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
-    const conteudo = [...janelas.map(j => linha('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)),
-      ...[['notas', 'Notas', 'doc'], ['gastos', 'Gastos', 'gastos'], ['vault', 'Vault', 'cadeado']].filter(([id]) => mod(id)).map(([id, nome, ico]) => linha(id, '#/' + id, App.t(nome), ico))];
+    const conteudo = todos.filter(d => !barra.has(d.chave)).map(d => linha(d.chave, d.href, d.nome, d.ico));
     const dlg = App.folha({
       titulo: App.t('Mais'), salvar: null, classe: 'folha-mais',
       html: `<nav class="mais-grupos" aria-label="${T('Mais')}">
         ${conteudo.length ? `<div class="mais-lista">${conteudo.join('')}</div>` : ''}
         <div class="mais-par">${linha('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}${linha('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}</div>
-        <button type="button" class="mais-nova" data-mais-nova>${icone('plus')}<span>${T('Nova janela')}</span></button>
+        <div class="mais-par"><button type="button" class="mais-nova" data-mais-nova>${icone('plus')}<span>${T('Nova janela')}</span></button>
+        <button type="button" class="mais-nova" data-mais-barra>${icone('lapis')}<span>${T('Editar barra')}</span></button></div>
       </nav>`
     });
     dlg.corpo.addEventListener('click', e => {
       if (e.target.closest('[data-mais-nova]')) { dlg.close(); App.abrirJanela(null); }
+      else if (e.target.closest('[data-mais-barra]')) dlg.sairPara(editarBarra);
       else if (e.target.closest('a.mais-item')) dlg.close();
     });
+  }
+  function editarBarra() {
+    const icOp = App.opcoesTarefa.icone;
+    const dlg = App.folha({ titulo: App.t('Barra de baixo'), salvar: null, classe: 'folha-barra', html: '<div data-barra></div>' });
+    const caixa = dlg.querySelector('[data-barra]');
+    const gravar = chaves => {
+      const visiveis = new Set(destinos().map(d => d.chave));
+      App.estado.prefs.abasFixas = chaves.length ? [...chaves, ...chavesGravadas().filter(c => !visiveis.has(c))].join(',') : '';
+      App.salvar();
+      App.salvarAgora();
+    };
+    const desenhar = () => {
+      const todos = destinos(), barra = naBarra(todos), cheia = barra.length >= NA_BARRA;
+      const resto = todos.filter(d => !barra.includes(d) && !barra.some(b => b.chave === d.chave));
+      const botao = (acao, d, rotulo, desenho, extra = '') => `<button type="button" class="op-quad" data-barra-acao="${acao}" data-barra-id="${esc(d.chave)}" aria-label="${T(rotulo, { nome: d.nome })}"${extra}>${icOp(desenho)}</button>`;
+      const li = (d, i, fixa) => `<li>${botao('fixar', d, 'Pôr {nome} na barra', 'estrela', ` aria-pressed="${fixa}"${(fixa && barra.length === 1) || (!fixa && cheia) ? ' disabled' : ''}`)}
+        <span class="op-nome" data-chave="${esc(d.chave)}">${App.u.iconeHtml(d.ico)}<span>${esc(d.nome)}</span></span>
+        ${fixa ? botao('sobe', d, 'Subir {nome}', 'sobe', i === 0 ? ' disabled' : '') + botao('desce', d, 'Descer {nome}', 'desce', i === barra.length - 1 ? ' disabled' : '') : ''}</li>`;
+      caixa.innerHTML = `<p class="op-dica">${T('A estrela põe na barra, até {n} itens. As setas mudam a ordem. O resto fica em Mais.', { n: NA_BARRA })}</p>
+        <ul class="op-lista">${barra.map((d, i) => li(d, i, true)).join('')}${resto.map(d => li(d, -1, false)).join('')}</ul>
+        <button type="button" class="op-padrao" data-barra-padrao>${T('Voltar ao padrão')}</button>`;
+    };
+    caixa.addEventListener('click', e => {
+      if (e.target.closest('[data-barra-padrao]')) { gravar([]); desenhar(); caixa.querySelector('[data-barra-padrao]').focus(); return; }
+      const b = e.target.closest('[data-barra-acao]');
+      if (!b) return;
+      const id = b.dataset.barraId, acao = b.dataset.barraAcao, chaves = naBarra(destinos()).map(d => d.chave), i = chaves.indexOf(id);
+      if (acao === 'fixar') { if (i < 0) chaves.push(id); else chaves.splice(i, 1); }
+      else { const j = i + (acao === 'sobe' ? -1 : 1); if (j < 0 || j >= chaves.length) return; [chaves[i], chaves[j]] = [chaves[j], chaves[i]]; }
+      gravar(chaves);
+      desenhar();
+      const mesmo = caixa.querySelector(`[data-barra-acao="${acao}"][data-barra-id="${CSS.escape(id)}"]:not(:disabled)`) || caixa.querySelector(`[data-barra-acao][data-barra-id="${CSS.escape(id)}"]:not(:disabled)`);
+      if (mesmo) mesmo.focus();
+    });
+    desenhar();
   }
   abas.addEventListener('click', e => { if (e.target.closest('[data-aba-mais]')) abrirMais(); });
   const campoTexto = el => !!el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select');
   const marcarTeclado = () => document.body.classList.toggle('teclado-aberto', campoTexto(document.activeElement) && matchMedia('(pointer: coarse)').matches);
   document.addEventListener('focusin', marcarTeclado);
   document.addEventListener('focusout', () => setTimeout(marcarTeclado, 0));
+  for (const ev of ['mudou', 'rota']) App.on(ev, () => setTimeout(marcarTeclado, 0));
 
   function montarRail() {
     const janelas = App.janelas();
-    montarAbas(janelas);
+    montarAbas();
     const sig = JSON.stringify([App.idioma(), App.modulos.assinatura(), ...janelas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
     if (sig !== assinatura) {
       assinatura = sig;
@@ -182,13 +233,14 @@
     requestAnimationFrame(() => { if (document.activeElement !== busca) busca.focus(); });
   });
   busca.addEventListener('blur', () => { if (!busca.value && Date.now() - buscaAbertaEm > 150) buscaBox.classList.remove('aberta'); });
+  document.getElementById('buscaCancelar').addEventListener('mousedown', ev => ev.preventDefault());
   document.getElementById('buscaCancelar').addEventListener('click', () => {
     clearTimeout(timerBusca);
     const tinha = !!busca.value || !!App.busca;
     busca.value = '';
     App.busca = '';
     buscaBox.classList.remove('aberta');
-    busca.blur();
+    if (buscaBox.contains(document.activeElement)) document.activeElement.blur();
     if (tinha) App.emit('mudou');
   });
   const fab = document.getElementById('btnFab');

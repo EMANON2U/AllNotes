@@ -47,7 +47,7 @@ label.aj-linha { cursor: pointer; }
 .aj-seg-op { position: relative; }
 .aj-seg-op input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .aj-seg-op span { display: flex; align-items: center; justify-content: center; min-width: 76px; height: 34px; padding: 0 var(--esp-3); border-radius: var(--raio-xs); font-size: var(--t-m); color: var(--fg2); transition: background var(--dur-hover) var(--ease), color var(--dur-hover) var(--ease); }
-.aj-seg-op input:checked + span { background: var(--card); color: var(--fg); font-weight: 500; box-shadow: var(--sombra-s), 0 0 0 1px var(--linha); }
+.aj-seg-op input:checked + span { background: var(--acento); color: var(--sobre-acento); font-weight: 500; box-shadow: var(--sombra-s); }
 .aj-seg-op input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }
 .aj-opcao .aj-marca { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; margin: 0; border-radius: 50%; border: 1.5px solid var(--contorno); display: grid; place-items: center; cursor: pointer; }
 .aj-opcao .aj-marca:checked { background: var(--acento); border-color: var(--acento); }

@@ -312,6 +312,7 @@
     try { if (App.lixeira) App.lixeira.purgar(); } catch (err) { console.error(err); }
     const aceite = App.estado.perfil.aceite;
     if (!aceite || aceite.versao !== VERSAO_TERMOS) await pedirAceite(!!aceite);
+    if (App.tour) App.tour.talvez();
   }
 
   function pedirAceite(mudou) {

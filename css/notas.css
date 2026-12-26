@@ -60,8 +60,8 @@
 .nt-confirma { padding: 0 var(--esp-1); display: flex; flex-direction: column; gap: var(--esp-2); font-size: var(--t-l); line-height: 22px; overflow-wrap: anywhere; }
 .nt-confirma p { margin: 0; color: var(--fg2); }
 .nt-confirma strong { font-weight: 500; color: var(--fg); }
-.nt-folha-excluir.folha-edicao .folha-topo button[type="submit"] { background: var(--card); border: 1px solid var(--linha); color: var(--erro); }
-@media (hover: hover) { .nt-folha-excluir.folha-edicao .folha-topo button[type="submit"]:hover { background: var(--card2); color: var(--erro); filter: none; } }
+.nt-folha-excluir.folha-edicao .folha-pe button[type="submit"] { background: var(--card); border: 1px solid var(--linha); color: var(--erro); }
+@media (hover: hover) { .nt-folha-excluir.folha-edicao .folha-pe button[type="submit"]:hover { background: var(--card2); color: var(--erro); filter: none; } }
 
 .visao-nota { max-width: 800px; }
 .nt-cabeca { display: flex; align-items: flex-start; gap: var(--esp-4); }
