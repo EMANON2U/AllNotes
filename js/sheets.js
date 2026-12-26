@@ -733,7 +733,7 @@
       aoSalvar(f, dlg) {
         if (!f.titulo.value.trim()) { f.titulo.focus(); return false; }
         const antes = item && f.tipoItem.value !== tipoInicial ? JSON.parse(JSON.stringify(item)) : null;
-        const avisarTroca = () => App.toast(App.t(antes.tipo === 'compromisso' ? 'Virou tarefa' : 'Virou compromisso'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.atualizar(item.id, antes) } });
+        const avisarTroca = () => App.toastDesfazer(App.t(antes.tipo === 'compromisso' ? 'Virou tarefa' : 'Virou compromisso'), () => App.itens.atualizar(item.id, antes));
         if (f.tipoItem.value === 'compromisso') {
           let categoria = f.categoria.value === '__nova' ? f.novaLista.value.trim() : f.categoria.value;
           const subcategoria = f.subcategoria.value.trim();

@@ -562,7 +562,7 @@
     }
     return novo;
   };
-  const VAULT_ITER_MIN = 600000, VAULT_ITER_MAX = 2000000, VAULT_CT_MAX = 220000;
+  const VAULT_ITER_MIN = u.VAULT_ITER = 600000, VAULT_ITER_MAX = 2000000, VAULT_CT_MAX = 220000;
   const b64Bytes = s => (typeof s === 'string' && s.length > 0 && s.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(s)
     ? s.length / 4 * 3 - (s.endsWith('==') ? 2 : s.endsWith('=') ? 1 : 0) : -1);
   const instante = v => { const n = typeof v === 'string' ? ms(v) : 0; return n ? new Date(n).toISOString() : null; };
@@ -1263,7 +1263,7 @@
       App.salvar();
       if (opc.silencioso) return;
       const j = App.janela(it.janelaId);
-      App.toast(App.t(u.ehGasto(it) ? 'Gasto “{titulo}” excluído' : u.ehCompromisso(it) ? 'Compromisso “{titulo}” excluído' : j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.itens.restaurar(id); App.realcar(id, { rolar: false }); } } });
+      App.toastDesfazer(App.t(u.ehGasto(it) ? 'Gasto “{titulo}” excluído' : u.ehCompromisso(it) ? 'Compromisso “{titulo}” excluído' : j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), () => { App.itens.restaurar(id); App.realcar(id, { rolar: false }); });
     },
     restaurar(id) {
       const it = achar(App.estado.itens, id);
@@ -1378,7 +1378,7 @@
       p.excluidoEm = u.agora();
       toque(p);
       App.salvar();
-      App.toast(App.t('Projeto “{titulo}” excluído', { titulo: u.curto(p.nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.projetos.restaurar(id); App.realcar(id, { rolar: false }); } } });
+      App.toastDesfazer(App.t('Projeto “{titulo}” excluído', { titulo: u.curto(p.nome) }), () => { App.projetos.restaurar(id); App.realcar(id, { rolar: false }); });
     },
     restaurar(id) {
       const p = achar(App.estado.projetos, id);
@@ -1457,7 +1457,7 @@
       App.estado.itens.filter(i => i.janelaId === id && !i.excluidoEm).forEach(i => { i.excluidoEm = ts; toque(i); });
       App.salvar();
       if (App.rota && App.rota.params && App.rota.params.janelaId === id) App.ir('/inicio');
-      App.toast(App.t('Janela excluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.janelas.restaurar(id) } });
+      App.toastDesfazer(App.t('Janela excluída'), () => App.janelas.restaurar(id));
       return true;
     },
     restaurar(id) {
@@ -1880,6 +1880,7 @@
     el.addEventListener('pointerup', soltar);
     el.addEventListener('pointercancel', soltar);
   }
+  App.toastDesfazer = (msg, fn) => App.toast(msg, { acao: { rotulo: App.t('Desfazer'), fn } });
   App.toast = (msg, opc = {}) => {
     const caixa = caixaToast();
     if (!caixa) return;
@@ -1935,6 +1936,10 @@
     realces.set(el, setTimeout(() => el.classList.remove('realce-novo'), tempoToken('--dur-realce')));
     if (rolar) el.scrollIntoView({ block: u.movel() ? 'center' : 'nearest', behavior: u.reduzMovimento() ? 'auto' : 'smooth' });
   }, 0);
+  const CAMPO_DE_TEXTO = 'textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=reset], [type=range], [type=color], [type=file], [type=image])';
+  u.editando = el => el instanceof Element && !!el.closest(CAMPO_DE_TEXTO);
+  u.erroDeRede = e => navigator.onLine === false || !e || e.status === 0 || e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|load failed|network request failed/i.test(e.message || '');
+  u.NOTA_MAX = 200000;
   u.curto = (txt, max = 28) => { const t = String(txt || '').trim(); return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t; };
   u.saidaAnimada = dlg => {
     const fecharNativo = HTMLDialogElement.prototype.close;
@@ -1955,20 +1960,19 @@
     return dlg;
   };
   const limparToasts = (...hashes) => toasts.slice().forEach(t => { if (!hashes.includes(t.rota)) tirarToast(t, true); });
-  const digitandoToast = el => el instanceof Element && !!el.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]), textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"]');
   document.addEventListener('keydown', e => {
     if (!toasts.length || e.defaultPrevented || e.isComposing) return;
     const caixa = caixaToast();
     const dentro = !!caixa && caixa.contains(e.target);
     if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (!dentro && (digitandoToast(e.target) || document.querySelector('dialog[open]') || (App.menu && App.menu.aberto()) || document.querySelector('[aria-haspopup][aria-expanded="true"]'))) return;
+      if (!dentro && (u.editando(e.target) || document.querySelector('dialog[open]') || (App.menu && App.menu.aberto()) || document.querySelector('[aria-haspopup][aria-expanded="true"]'))) return;
       e.preventDefault();
       tirarToast(toasts[toasts.length - 1]);
       if (dentro) { const v = document.getElementById('view'); if (v) v.focus({ preventScroll: true }); }
       return;
     }
     if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
-      if (digitandoToast(e.target) || document.querySelector('dialog[open]')) return;
+      if (u.editando(e.target) || document.querySelector('dialog[open]')) return;
       const t = toasts.slice().reverse().find(x => x.acao);
       if (!t) return;
       e.preventDefault();
@@ -2058,7 +2062,7 @@
   }
   function focarVisao(el) {
     const a = document.activeElement;
-    if (!viaTeclado || document.querySelector('dialog[open]') || (a && a !== document.body && (el.contains(a) || digitandoToast(a)))) return;
+    if (!viaTeclado || document.querySelector('dialog[open]') || (a && a !== document.body && (el.contains(a) || u.editando(a)))) return;
     el.focus({ preventScroll: true });
   }
 

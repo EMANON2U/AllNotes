@@ -94,7 +94,7 @@
     'Parâmetro incomum: este Vault pede {n} iterações, mais que o padrão de {p}. Se você não mudou isso, os dados podem ter sido alterados. Destravar pode demorar.': 'Unusual parameter: this Vault asks for {n} iterations, more than the default of {p}. If you did not change this, the data may have been tampered with. Unlocking may take a while.'
   });
 
-  const ITER = 600000, MIN_SENHA = 12, MAX_NOTA = 160000, FORA_MAX = 60000, PASSO = 256;
+  const ITER = App.u.VAULT_ITER, MIN_SENHA = 12, MAX_NOTA = 160000, FORA_MAX = 60000, PASSO = 256;
   const MINUTOS = [0, 1, 5, 15, 30], MINUTOS_PADRAO = 5, ESPERA_MAX = 60;
   const TEXTO_VERIFICADOR = 'allnotes-vault-ok', CTX_VERIFICADOR = 'allnotes-vault:verificador';
   const ctxNota = id => `allnotes-vault:${id}`;

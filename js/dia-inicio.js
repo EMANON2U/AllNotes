@@ -182,12 +182,12 @@
     foco = null;
     if (!App.u.reduzMovimento()) { botao.classList.add('feito'); segurar(); }
     App.itens.concluir(id, true);
-    App.toast(App.t('Tarefa concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => {
+    App.toastDesfazer(App.t('Tarefa concluída'), () => {
       if (atual) soltar();
       foco = id;
       App.itens.concluir(id, false);
       App.realcar(id, { rolar: false });
-    } } });
+    });
   }
 
   function escolher(dia) { sel = dia; foco = null; pulo = 0; pulsar = true; desenhar(true); }
@@ -260,12 +260,12 @@
     const nota = App.notas.criar({ titulo: App.u.curto(primeira, TITULO_NOTA), texto: primeira === texto && texto.length <= TITULO_NOTA ? '' : texto });
     escreverNota('');
     atual.slots.texto.focus();
-    App.toast(App.t('Nota salva'), { acao: { rotulo: App.t('Desfazer'), fn: () => {
+    App.toastDesfazer(App.t('Nota salva'), () => {
       App.notas.apagar(nota.id);
       if (rascunhoNota || !atual || !atual.raiz.isConnected) return;
       escreverNota(escrito);
       atual.slots.texto.focus();
-    } } });
+    });
   }
 
   function clicar(ev) {

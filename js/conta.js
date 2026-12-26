@@ -24,7 +24,6 @@
   const tirar = k => { try { localStorage.removeItem(k); } catch (err) {} };
   const pausa = n => new Promise(r => setTimeout(r, n));
   const PRAZO_USUARIO = 10000;
-  const erroDeRede = e => navigator.onLine === false || !e || e.status === 0 || e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|load failed/i.test(e.message || '');
 
   function chaveSecreta(k) {
     if (/^sb_secret_/i.test(k)) return true;
@@ -117,7 +116,7 @@
       try {
         ({ error } = await cliente.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0] } }));
       } catch (err) { error = err; }
-      if (error) msg.textContent = App.t(erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível entrar com Google agora.');
+      if (error) msg.textContent = App.t(App.u.erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível entrar com Google agora.');
     });
     f.addEventListener('submit', async ev => {
       ev.preventDefault();
@@ -145,7 +144,7 @@
     if (error.status === 429 || /rate_limit|too_many/i.test(codigo)) return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
     if (['signup_disabled', 'otp_disabled', 'user_not_found', 'email_not_confirmed'].includes(codigo)) return null;
     if (codigo === 'email_address_invalid' || codigo === 'validation_failed') return 'Digite um e-mail válido, como nome@exemplo.com.';
-    if (erroDeRede(error)) return 'Sem conexão. Verifique a internet e tente de novo.';
+    if (App.u.erroDeRede(error)) return 'Sem conexão. Verifique a internet e tente de novo.';
     return 'Não foi possível enviar agora. Tente de novo em instantes.';
   }
 
@@ -215,7 +214,7 @@
       return abrirSessao(sessao.user);
     }
     const lembrada = (() => { try { return JSON.parse(ler(CHAVE_CONTA)); } catch (err) { return null; } })();
-    if (falhaSessao && erroDeRede(falhaSessao) && lembrada && lembrada.id) return abrirSessao(lembrada);
+    if (falhaSessao && App.u.erroDeRede(falhaSessao) && lembrada && lembrada.id) return abrirSessao(lembrada);
     let aviso = null;
     try { aviso = sessionStorage.getItem(CHAVE_AVISO); sessionStorage.removeItem(CHAVE_AVISO); } catch (err) {}
     if (retorno.erro || retorno.codigo) aviso = 'Este link não vale mais: expirou, já foi usado ou foi aberto em outro navegador. Peça um novo.';
@@ -251,7 +250,7 @@
     if (error) {
       if (sessaoMorta(error)) return sessaoEncerrada(contaInexistente(error));
       if (!App.sync.ativo()) {
-        const rede = erroDeRede(error);
+        const rede = App.u.erroDeRede(error);
         App.sync.definir(rede ? 'offline' : 'erro');
         window.addEventListener('online', verificarSessao, { once: true });
         clearTimeout(timerVerificar);
@@ -461,7 +460,7 @@
     let error = null;
     try { ({ error } = await cliente.auth.signOut({ scope: 'others' })); } catch (err) { error = err; }
     b.disabled = false;
-    avisoAjustes(App.t(!error ? 'As outras sessões foram encerradas.' : erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível encerrar agora. Tente de novo em instantes.'));
+    avisoAjustes(App.t(!error ? 'As outras sessões foram encerradas.' : App.u.erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível encerrar agora. Tente de novo em instantes.'));
   }
 
   async function sair(forcar) {
@@ -500,7 +499,7 @@
     if (error) {
       App.sync.iniciar(cliente, usuario.id);
       if (b) b.disabled = false;
-      avisoAjustes(App.t(erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.'));
+      avisoAjustes(App.t(App.u.erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.'));
       return;
     }
     if (App.gcal) App.gcal.revogar();

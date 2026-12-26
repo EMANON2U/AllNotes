@@ -350,7 +350,7 @@
     const antes = it.data || null, amanha = App.u.somarDias(hoje(), 1);
     if (antes === amanha) return;
     App.itens.atualizar(id, { data: amanha });
-    App.toast(App.t('Movida para amanhã'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.itens.atualizar(id, { data: antes }); App.realcar(id, { rolar: false }); } } });
+    App.toastDesfazer(App.t('Movida para amanhã'), () => { App.itens.atualizar(id, { data: antes }); App.realcar(id, { rolar: false }); });
   };
 
   function iniciarArraste(ev) {
@@ -481,7 +481,7 @@
       const id = item.id, concluindo = !item.feito;
       if (!concluindo) largar(); else if (li) marcar(li);
       App.itens.concluir(id, concluindo);
-      if (concluindo) App.toast(App.t('Concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => reabrir(id) } });
+      if (concluindo) App.toastDesfazer(App.t('Concluída'), () => reabrir(id));
       return;
     }
     if (acao === 'abrir') { st.abertas.has(item.id) ? st.abertas.delete(item.id) : st.abertas.add(item.id); return desenhar(); }

@@ -49,20 +49,18 @@
     ajuda.querySelector('[data-fechar]').focus();
   }
 
-  const DIGITA = 'textarea, select, [contenteditable=""], [contenteditable="true"], [role="textbox"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=color]):not([type=file])';
-  const digitando = el => el instanceof Element && !!el.closest(DIGITA);
   const janelaDaRota = () => App.rota && App.rota.params && App.rota.params.janela;
 
   document.addEventListener('keydown', ev => {
     if (ev.defaultPrevented || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === 'Escape') {
       if (App.menu.aberto()) { ev.preventDefault(); App.menu.fechar(); return; }
-      if (digitando(ev.target) || document.querySelector('dialog[open]')) return;
+      if (App.u.editando(ev.target) || document.querySelector('dialog[open]')) return;
       const aberto = document.querySelector('[aria-haspopup][aria-expanded="true"]');
       if (aberto) { ev.preventDefault(); aberto.click(); }
       return;
     }
-    if (!ligados() || ev.repeat || digitando(ev.target) || document.querySelector('dialog[open]') || App.menu.aberto()) return;
+    if (!ligados() || ev.repeat || App.u.editando(ev.target) || document.querySelector('dialog[open]') || App.menu.aberto()) return;
     const k = ev.key;
     if (k === '?') { ev.preventDefault(); abrirAjuda(); return; }
     if (ev.shiftKey) return;

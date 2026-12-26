@@ -121,7 +121,7 @@
     salvarColunas(j, depois);
     desenhar();
     if (seus.length) App.toast(App.t('Coluna removida'));
-    else App.toast(App.t('Coluna removida'), { acao: { rotulo: App.t('Desfazer'), fn: () => devolverColuna(j.id, removida, posicao) } });
+    else App.toastDesfazer(App.t('Coluna removida'), () => devolverColuna(j.id, removida, posicao));
   }
 
   function renomearColuna(j, id, nome) {

@@ -186,10 +186,7 @@
 
   function bloqueado() {
     if (document.querySelector('dialog[open]:not(.lembrete)')) return true;
-    const a = document.activeElement;
-    if (!a || a === document.body) return false;
-    if (a.isContentEditable || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') return true;
-    return a.tagName === 'INPUT' && !/^(?:button|checkbox|radio|submit|reset|range|color|file|image)$/i.test(a.type);
+    return App.u.editando(document.activeElement);
   }
 
   function montar() {

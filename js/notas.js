@@ -27,7 +27,7 @@
     'O banco ainda não aceita notas e pastas: elas ficam neste navegador e não sincronizam. O dono do site precisa rodar de novo supabase/schema.sql e recarregar a página.': 'The database does not accept notes and folders yet: they stay in this browser and do not sync. The site owner must run supabase/schema.sql again and reload the page.'
   });
 
-  const MAX_BYTES = 200000, FOLGA_TITULO = 1500, SEM_CONTAR = 30000, MAX_TITULO = 200, MAX_NOME = 60, POR_PAGINA = 60, ESPERA = 600;
+  const MAX_BYTES = App.u.NOTA_MAX, FOLGA_TITULO = 1500, SEM_CONTAR = 30000, MAX_TITULO = 200, MAX_NOME = 60, POR_PAGINA = 60, ESPERA = 600;
   const codif = new TextEncoder();
   const { achar, toque } = App.u;
   const limpo = s => { const t = String(s ?? '').replace(/\u0000/g, ''); return typeof t.toWellFormed === 'function' ? t.toWellFormed() : t; };
@@ -66,7 +66,7 @@
       p.excluidoEm = App.u.agora();
       toque(p);
       App.salvar();
-      App.toast(App.t('Pasta “{titulo}” excluída', { titulo: App.u.curto(p.nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.pastas.restaurar(id); App.realcar(id, { rolar: false }); } } });
+      App.toastDesfazer(App.t('Pasta “{titulo}” excluída', { titulo: App.u.curto(p.nome) }), () => { App.pastas.restaurar(id); App.realcar(id, { rolar: false }); });
     },
     restaurar: id => { App.pastas.atualizar(id, { excluidoEm: null }); }
   };
@@ -93,7 +93,7 @@
       const n = achar(App.estado.notas, id);
       if (!n || n.excluidoEm) return;
       App.notas.atualizar(id, { excluidoEm: App.u.agora() });
-      App.toast(App.t('Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.notas.restaurar(id); App.realcar(id, { rolar: false }); } } });
+      App.toastDesfazer(App.t('Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), () => { App.notas.restaurar(id); App.realcar(id, { rolar: false }); });
     },
     restaurar: id => { App.notas.atualizar(id, { excluidoEm: null }); },
     ligar(id, t, alvoId, on = true) {

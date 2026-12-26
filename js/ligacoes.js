@@ -212,7 +212,7 @@
       } else if (lg === 'desligar') {
         const lista = ler(), i = lista.findIndex(l => l.t === t && l.id === id), viz = lista[i + 1] || lista[i - 1], { nome } = alvo({ t, id });
         if (i < 0 || !mudar(t, id, false)) return;
-        App.toast(App.t('Desligada de “{titulo}”', { titulo: App.u.curto(nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => mudar(t, id, true) } });
+        App.toastDesfazer(App.t('Desligada de “{titulo}”', { titulo: App.u.curto(nome) }), () => mudar(t, id, true));
         focar(raiz, ...(viz ? [`lx:${viz.t}:${viz.id}`] : []), 'lc:ligar');
       }
     });

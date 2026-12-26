@@ -176,7 +176,7 @@
     const feito = !it.feito;
     recemId = feito ? id : null;
     App.itens.concluir(id, feito);
-    if (feito) App.toast(App.t('Concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.itens.concluir(id, false); App.realcar(id, { rolar: false }); } } });
+    if (feito) App.toastDesfazer(App.t('Concluída'), () => { App.itens.concluir(id, false); App.realcar(id, { rolar: false }); });
   }
   function clicar(ev) {
     const nav = ev.target.closest('[data-dia-nav]');

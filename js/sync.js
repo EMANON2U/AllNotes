@@ -88,7 +88,7 @@
     App.emit('sync:situacao', s);
   }
   const falha = (error, status) => Object.assign(new Error(error.message || 'erro'), { code: error.code, status });
-  const ehRede = e => navigator.onLine === false || e.status === 0 || e.name === 'TypeError' || /failed to fetch|networkerror|load failed|network request failed/i.test(e.message || '');
+  const ehRede = e => e.name === 'TypeError' || App.u.erroDeRede(e);
   const ehSessao = e => e.status === 401 || e.status === 403 || e.code === 'PGRST301' || e.code === 'PGRST303' || e.code === '42501' || e.code === '23503';
   const ehDado = e => /^2[23]/.test(String(e.code || '')) && e.code !== '23503';
   const ehCota = e => e.code === '23514' && /cota_excedida/i.test(e.message || '');

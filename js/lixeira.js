@@ -80,7 +80,7 @@
     lote = true;
     try { apagarLote(velhos); } finally { lote = false; }
     if (copia) {
-      App.toast(t('{n} itens da Lixeira foram excluídos de vez', { n: velhos.length }), { acao: { rotulo: t('Desfazer'), fn: () => restaurarCopia(copia) } });
+      App.toastDesfazer(t('{n} itens da Lixeira foram excluídos de vez', { n: velhos.length }), () => restaurarCopia(copia));
     }
     return velhos.length;
   }

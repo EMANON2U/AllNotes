@@ -5,7 +5,7 @@
 
   const MB = 1024 * 1024;
   const MAX_DADOS = 60 * MB, MAX_NOTA = 6 * MB, MAX_ZIP_DENTRO = 300 * MB, NIVEIS_ZIP = 2;
-  const TETO_NOTA = 196000, MAX_TITULO_NOTA = 200, MAX_NOTAS_TAREFA = 50000, MAX_TITULO = 300, MAX_PASSOS = 400, MAX_CATEGORIAS = 40, TETO_ITEM = 200000;
+  const TETO_NOTA = App.u.NOTA_MAX - 4000, MAX_TITULO_NOTA = 200, MAX_NOTAS_TAREFA = 50000, MAX_TITULO = 300, MAX_PASSOS = 400, MAX_CATEGORIAS = 40, TETO_ITEM = 200000;
   const LINHA_LONGA = 20000;
   const NOMES = { notion: 'Notion', obsidian: 'Obsidian', keep: 'Google Keep', trello: 'Trello', clickup: 'ClickUp', todoist: 'Todoist', ticktick: 'TickTick', google: 'Google Tasks', csv: 'CSV', tsv: 'TSV', texto: 'Texto simples' };
   const ANEXO = /^(?:png|jpe?g|gif|webp|svg|bmp|avif|heic|tiff?|pdf|mp3|m4a|wav|ogg|opus|flac|amr|3gp|mp4|mov|webm|mkv|docx?|xlsx?|pptx?|odt|ods|zip|rar|7z|psd|ai|eps|epub)$/;
