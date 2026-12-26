@@ -20,8 +20,6 @@
     return coerente ? dia : d.getDate();
   }
 
-  const INTERVALO_MAX = 999;
-  const intervaloDe = rec => Math.min(INTERVALO_MAX, Math.max(1, parseInt(rec.intervalo, 10) || 1));
   const dataValida = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parse(s)) === s;
 
   function somar(data, freq, n, dia) {
@@ -96,10 +94,10 @@
   function proxima(item) {
     const rec = item.recorrencia;
     if (!rec || !App.u.ehTarefa(item) || processando.has(item.id)) return;
-    if (!['diaria', 'semanal', 'mensal', 'anual'].includes(rec.freq)) return;
+    if (!App.u.REPETICOES.includes(rec.freq)) return;
     processando.add(item.id);
     try {
-      const intervalo = intervaloDe(rec);
+      const intervalo = App.u.intervalo(rec.intervalo);
       const dia = diaBase(item);
       const dataNova = somar(item.data, rec.freq, intervalo, dia);
       if (!dataNova) {
@@ -138,12 +136,12 @@
     }
     const rec = item.recorrenciaOrig;
     if (rec) {
-      const dataEsperada = somar(item.data, rec.freq, intervaloDe(rec), prox.recorrenciaDia);
+      const dataEsperada = somar(item.data, rec.freq, App.u.intervalo(rec.intervalo), prox.recorrenciaDia);
       if (prox.data !== dataEsperada) return true;
       if ((prox.prazo || null) !== prazoDaProxima(item, dataEsperada)) return true;
     }
     const j = App.janela(prox.janelaId);
-    const aberta = j && (j.colunas.find(c => !c.concluida) || j.colunas[0]);
+    const aberta = j && App.u.colunaAberta(j);
     return !!(prox.coluna && aberta && prox.coluna !== aberta.id);
   }
 

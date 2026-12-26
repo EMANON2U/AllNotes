@@ -11,6 +11,13 @@
   if (!ativa) return;
 
   const VERSAO_TERMOS = '2026-12-23.2';
+  const novoAceite = () => ({ em: new Date().toISOString(), versao: VERSAO_TERMOS });
+  const aceitou = (f, msg) => {
+    if (f.aceite.checked) return true;
+    msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.');
+    f.aceite.focus();
+    return false;
+  };
   const CHAVE_ACEITE = 'organizador-aceite-pendente', CHAVE_CONTA = 'organizador-conta', CHAVE_AVISO = 'organizador-aviso';
   const ESPERA_REENVIO = 60;
   const ROTULOS = { sincronizado: 'Sincronizado', sincronizando: 'Sincronizando…', offline: 'Offline', erro: 'Erro ao sincronizar' };
@@ -110,8 +117,8 @@
     const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
     if (aberto) f.email.focus();
     if (t.querySelector('[data-google]')) t.querySelector('[data-google]').addEventListener('click', async () => {
-      if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
-      gravar(CHAVE_ACEITE, JSON.stringify({ em: new Date().toISOString(), versao: VERSAO_TERMOS }));
+      if (!aceitou(f, msg)) return;
+      gravar(CHAVE_ACEITE, JSON.stringify(novoAceite()));
       let error = null;
       try {
         ({ error } = await cliente.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0] } }));
@@ -122,11 +129,11 @@
       ev.preventDefault();
       const email = f.email.value.trim();
       if (!email || !f.email.validity.valid) { msg.textContent = App.t('Digite um e-mail válido, como nome@exemplo.com.'); f.email.focus(); return; }
-      if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
+      if (!aceitou(f, msg)) return;
       const b = f.querySelector('button');
       b.disabled = true;
       msg.textContent = '';
-      gravar(CHAVE_ACEITE, JSON.stringify({ em: new Date().toISOString(), versao: VERSAO_TERMOS }));
+      gravar(CHAVE_ACEITE, JSON.stringify(novoAceite()));
       const falha = await enviarLink(email);
       b.disabled = false;
       if (falha) msg.textContent = App.t(falha);
@@ -328,8 +335,8 @@
       const f = t.querySelector('form'), msg = t.querySelector('[data-msg]');
       f.addEventListener('submit', ev => {
         ev.preventDefault();
-        if (!f.aceite.checked) { msg.textContent = App.t('Para continuar, aceite os Termos de Uso e a Política de Privacidade.'); f.aceite.focus(); return; }
-        App.estado.perfil.aceite = { em: new Date().toISOString(), versao: VERSAO_TERMOS };
+        if (!aceitou(f, msg)) return;
+        App.estado.perfil.aceite = novoAceite();
         App.salvar();
         App.salvarAgora();
         fecharTela();
@@ -351,10 +358,7 @@
       ...anon.janelas.filter(j => !j.id || !['tarefas', 'projetos'].includes(j.id)).map(x => titulo(x.nome))].filter(Boolean).slice(0, 3);
   }
   function exportarAnonimo(anon) {
-    const blob = new Blob([JSON.stringify(anon.bruto, null, 2)], { type: 'application/json' });
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `organizador-anonimo-${new Date().toISOString().slice(0, 10)}.json` });
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    App.u.baixarJson(`organizador-anonimo-${new Date().toISOString().slice(0, 10)}.json`, anon.bruto);
   }
   function perguntarAnonimo(anon) {
     return new Promise(fim => {

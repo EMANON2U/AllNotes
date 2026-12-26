@@ -35,30 +35,21 @@
   const excluidos = lista => lista.filter(x => x.excluidoEm).sort((a, b) => b.excluidoEm.localeCompare(a.excluidoEm));
 
   function apagarLote(alvos) {
-    const ids = { item: new Set(), projeto: new Set(), janela: new Set(), nota: new Set(), pasta: new Set() };
+    const colecoes = Object.entries(App.registros.COLECOES);
+    const ids = Object.fromEntries(colecoes.map(([t]) => [t, new Set()]));
     for (const v of alvos) ids[v.tipo].add(v.id);
     if (ids.projeto.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.projeto.has(i.projetoId)).map(i => ({ id: i.id, patch: { projetoId: null } })));
     if (ids.janela.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.janela.has(i.janelaId) && !i.excluidoEm).map(i => ({ id: i.id, patch: { janelaId: 'tarefas', coluna: null } })));
-    App.estado.itens = App.estado.itens.filter(i => !ids.item.has(i.id) && !ids.janela.has(i.janelaId));
-    App.estado.projetos = App.estado.projetos.filter(p => !ids.projeto.has(p.id));
-    App.estado.janelas = App.estado.janelas.filter(j => !ids.janela.has(j.id));
-    App.estado.notas = App.estado.notas.filter(n => !ids.nota.has(n.id));
-    App.estado.pastas = App.estado.pastas.filter(p => !ids.pasta.has(p.id));
+    for (const [t, c] of colecoes) App.estado[c] = App.estado[c].filter(y => !ids[t].has(y.id) && !(t === 'item' && ids.janela.has(y.janelaId)));
     App.salvar();
   }
   const apagar = (tipo, id) => apagarLote([{ tipo, id }]);
-  const restaurar = (tipo, id) => {
-    if (tipo === 'item') App.itens.restaurar(id);
-    else if (tipo === 'projeto') App.projetos.restaurar(id);
-    else if (tipo === 'nota') App.notas.restaurar(id);
-    else if (tipo === 'pasta') App.pastas.restaurar(id);
-    else App.janelas.restaurar(id);
-  };
+  const restaurar = (tipo, id) => App[App.registros.COLECOES[tipo]].restaurar(id);
 
   function maiorCarimbo() {
     let max = 0;
     const e = App.estado;
-    for (const lista of [e.itens, e.projetos, e.janelas, e.notas, e.pastas]) {
+    for (const lista of Object.values(App.registros.COLECOES).map(c => e[c])) {
       for (const x of lista) {
         for (const campo of ['criadoEm', 'atualizadoEm', 'excluidoEm']) {
           const v = x[campo] ? App.u.ms(x[campo]) : 0;

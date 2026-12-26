@@ -30,7 +30,7 @@
   const nomeDe = (j, x) => (ehProjetos(j) ? x.nome : x.titulo) || '';
   const colDe = (j, x) => j.colunas.some(c => c.id === x.coluna) ? x.coluna : j.colunas[0].id;
   const ordenados = (j, lista) => lista.slice().sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || alfa(nomeDe(j, a), nomeDe(j, b)));
-  const textoBusca = (j, x) => ehProjetos(j) ? [x.nome, x.descricao, x.ferramenta, x.notas]
+  const textoBusca = (j, x) => ehProjetos(j) ? App.u.textoProjeto(x)
     : App.u.textoItem(x);
   const casa = (j, x, q) => !q || norm(textoBusca(j, x).join(' ')).includes(q);
   const visiveis = (j, colId) => {

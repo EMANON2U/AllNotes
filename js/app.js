@@ -31,7 +31,7 @@
     return [item('inicio', '#/inicio', App.t('Início'), 'inicio'),
       ...(mod('calendario') ? [item('calendario', '#/calendario', App.t('Calendário'), 'cal')] : []),
       ...App.janelas().map(j => item('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)),
-      ...[['notas', 'Notas', 'doc'], ['gastos', 'Gastos', 'gastos'], ['vault', 'Vault', 'cadeado']].filter(([id]) => mod(id)).map(([id, nome, ico]) => item(id, '#/' + id, App.t(nome), ico))];
+      ...[['notas', 'Notas', 'doc'], ['gastos', 'Gastos', 'gastos'], ['vault', 'Vault', 'cadeado']].filter(([id]) => mod(id)).map(([id, nome, ico]) => ({ ...item(id, '#/' + id, App.t(nome), ico), pe: true }))];
   }
   const chavesGravadas = () => String(App.estado.prefs.abasFixas || '').split(',').filter(Boolean);
   function naBarra(todos) {
@@ -116,12 +116,12 @@
     desenhar();
   }
   abas.addEventListener('click', e => { if (e.target.closest('[data-aba-mais]')) abrirMais(); });
-  const campoTexto = el => !!el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select');
-  const marcarTeclado = () => document.body.classList.toggle('teclado-aberto', campoTexto(document.activeElement) && matchMedia('(pointer: coarse)').matches);
+  const marcarTeclado = () => document.body.classList.toggle('teclado-aberto', App.u.editando(document.activeElement) && matchMedia('(pointer: coarse)').matches);
   document.addEventListener('focusin', marcarTeclado);
   document.addEventListener('focusout', () => setTimeout(marcarTeclado, 0));
   for (const ev of ['mudou', 'rota']) App.on(ev, () => setTimeout(marcarTeclado, 0));
 
+  const railDe = d => itemRail(d.chave, d.href, d.nome, d.ico);
   function montarRail() {
     const janelas = App.janelas();
     montarAbas();
@@ -134,15 +134,11 @@
         <button type="button" class="rail-nova" data-nova-item>${icone('plus')}<span id="railNovaRot">${T('Nova tarefa')}</span><kbd class="tecla-dica" aria-hidden="true">N</kbd></button>
         <div class="rail-grupo">
           <span class="rail-rotulo">${T('Planejar')}</span>
-          ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}
-          ${mod('calendario') ? itemRail('calendario', '#/calendario', App.t('Calendário'), 'cal') : ''}
-          ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
+          ${destinos().filter(d => !d.pe).map(railDe).join('')}
           <button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>
         </div>
         <div class="rail-grupo rodape">
-          ${mod('notas') ? itemRail('notas', '#/notas', App.t('Notas'), 'doc') : ''}
-          ${mod('gastos') ? itemRail('gastos', '#/gastos', App.t('Gastos'), 'gastos') : ''}
-          ${mod('vault') ? itemRail('vault', '#/vault', App.t('Vault'), 'cadeado') : ''}
+          ${destinos().filter(d => d.pe).map(railDe).join('')}
           ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
           ${itemRail('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
         </div>`;
@@ -267,7 +263,7 @@
     if (emNotas()) return App.notas.nova();
     const j = janelaDaRota();
     if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
-    if (j && App.rota.visao === 'lista') return App.abrirItem(null, { ...App.opcNovo(j.id), noLista: true, noKanban: false });
+    if (j && App.rota.visao === 'lista') return App.abrirItem(null, App.opcNovo(j.id));
     if (j && App.rota.visao === 'kanban') return App.abrirItem(null, { janelaId: j.id, noLista: false, noKanban: true });
     App.abrirItem(null, { janelaId: 'tarefas', data: App.rota && App.rota.visao === 'dia' ? App.rota.params.dia : null });
   });

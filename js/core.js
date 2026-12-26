@@ -232,6 +232,10 @@
       const d = i.data ? u.dias(i.data) : 1;
       return i.feito ? '' : d < 0 ? 'atrasada' : d === 0 ? 'hoje' : '';
     },
+    porData: (a, b) => ((a.data || '9') === (b.data || '9') ? 0 : (a.data || '9') < (b.data || '9') ? -1 : 1),
+    porHoraEPrioridade: (a, b) => ((a.hora || '') !== (b.hora || '') ? (!a.hora ? 1 : !b.hora ? -1 : a.hora < b.hora ? -1 : 1)
+      : u.pesoPrioridade(a.prioridade) - u.pesoPrioridade(b.prioridade) || a.titulo.localeCompare(b.titulo, u.locale)),
+    textoProjeto: p => [p.nome, p.descricao, p.ferramenta, p.notas],
     textoItem: i => [i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)],
     somarDias(data, n) { const d = u.parse(data); d.setDate(d.getDate() + n); return u.iso(d); },
     rotaJanela: (j, visao = '') => `#/janela/${encodeURIComponent(j.id || j)}${visao}`,
@@ -272,7 +276,7 @@
     faixaHora: i => (i.hora ? u.fmtHora(i.hora) + (i.horaFim ? ' – ' + u.fmtHora(i.horaFim) : '') : ''),
     valorGasto: v => valorGasto(v),
     nomeJanela: j => { const f = fixaDe(j.id); return f && j.nome === f.nome ? App.t(j.nome) : j.nome; },
-    nomeColuna: (j, c) => u.tem(NOMES_COLUNAS, j.id) && u.tem(NOMES_COLUNAS[j.id], c.id) && NOMES_COLUNAS[j.id][c.id] === c.nome ? App.t(c.nome) : c.nome,
+    nomeColuna: (j, c) => { const f = fixaDe(j.id); return f && f.colunas.some(d => d.id === c.id && d.nome === c.nome) ? App.t(c.nome) : c.nome; },
     localInvalido: s => typeof s === 'string' && !LOCAL_OK.test(s),
     rotuloData(s) {
       const d = u.dias(s);
@@ -328,10 +332,11 @@
       if (v.startsWith('img:')) return `<img class="ic-img" src="${v.slice(4)}" alt="" draggable="false">`;
       return u.icone(v);
     },
+    intervalo: n => Math.min(999, Math.max(1, parseInt(n, 10) || 1)),
     repeticao(r) {
       if (!r || !u.tem(REPETE, r.freq)) return '';
       const [um, varios] = REPETE[r.freq];
-      const n = Math.min(999, Math.max(1, parseInt(r.intervalo, 10) || 1));
+      const n = u.intervalo(r.intervalo);
       return n === 1 ? App.t(um) : App.t(varios, { n });
     }
   };
@@ -349,14 +354,10 @@
     tarefas: () => ({ id: 'tarefas', nome: 'Tarefas', tipo: 'tarefas', icone: 'tarefas', cor: 'blue', ordem: 1, visao: 'lista', colunas: colunasTarefas() }),
     projetos: () => ({ id: 'projetos', nome: 'Projetos', tipo: 'projetos', icone: 'projetos', cor: 'purple', ordem: 2, visao: 'grade', colunas: colunasProjetos() })
   };
-  const NOMES_COLUNAS = {
-    tarefas: { 'a-fazer': 'A fazer', fazendo: 'Fazendo', feito: 'Feito' },
-    projetos: { ideia: 'Ideia', andamento: 'Em andamento', pausado: 'Pausado', concluido: 'Concluído' }
-  };
   const fixaDe = id => (Object.hasOwn(FIXAS, id) ? FIXAS[id]() : null);
   const STATUS_V2 = { ideia: 'ideia', 'em andamento': 'andamento', andamento: 'andamento', pausado: 'pausado', concluido: 'concluido' };
   const colunaConcluida = j => j.colunas.find(c => c.concluida);
-  const colunaAberta = j => j.colunas.find(c => !c.concluida) || j.colunas[0];
+  const colunaAberta = u.colunaAberta = j => j.colunas.find(c => !c.concluida) || j.colunas[0];
 
   const PROIBIDAS = new Set(['__proto__', 'prototype', 'constructor']);
   const ID_OK = /^[^"'<>&`\\\u0000-\u001f]{1,128}$/;
@@ -401,7 +402,7 @@
   };
   const LOCAL_OK = /^[\p{L}\p{N} \\/:._\-()]*$/u;
   const LIMITE_REGISTRO = 256 * 1024, LIMITE_LISTA = 50000;
-  const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
+  const REPETICOES = u.REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
   const TIPOS_ITEM = ['tarefa', 'compromisso', 'gasto'];
   const TIPOS_LIGACAO = ['item', 'projeto'], LIGACOES_MAX = 50;
   const GASTO_MAX = u.GASTO_MAX = 999999900, PALAVRAS_MAX = u.PALAVRAS_MAX = 200, LOCAL_MAX = 200;
@@ -495,7 +496,7 @@
     return o;
   }
   const soltarCompromisso = o => { delete o.local; delete o.horaFim; delete o.dataFim; return o; };
-  const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: Math.min(999, Math.max(1, parseInt(r.intervalo, 10) || 1)) } : null;
+  const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: u.intervalo(r.intervalo) } : null;
 
   function limparColecao(tipo, o) {
     if (typeof o.id === 'number') o.id = String(o.id);
@@ -691,6 +692,7 @@
     return it;
   }
 
+  function categoriasPadrao() { return Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, icone], ordem) => [nome, { cor, icone, subs: [], ordem }])); }
   const nomesPadrao = () => new Set(CATEGORIAS_PADRAO.map(c => c[0]));
   const ladoGasto = c => ({ cor: c.cor || 'gray', subs: [...(c.subs || [])], ...(c.icone ? { icone: c.icone } : {}), ...(Number.isFinite(c.ordem) ? { ordem: c.ordem } : {}) });
   function separarGastos(e) {
@@ -871,7 +873,7 @@
   const CATEGORIAS_PADRAO = [['Carro', 'blue', 'carro'], ['Casa', 'orange', 'casa'], ['Finanças', 'green', 'gastos'], ['Pessoal', 'purple', 'estrela'],
     ['Pessoas', 'pink', 'pessoas'], ['Saúde', 'red', 'saude'], ['Tecnologia', 'teal', 'chip'], ['Trabalho', 'indigo', 'maleta']];
   const estadoVazioConta = () => ({ versao: 3, itens: [], projetos: [], selos: {},
-    categorias: Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, icone], ordem) => [nome, { cor, icone, subs: [], ordem }])),
+    categorias: categoriasPadrao(),
     janelas: Object.keys(FIXAS).map(id => ({ ...FIXAS[id](), atualizadoEm: NUNCA })) });
 
   function carregar() {
@@ -1032,6 +1034,8 @@
 
   App.registros = {
     NUNCA,
+    COLECOES,
+    CHAVE_ANONIMA: CHAVE,
     TIPOS: ['janela', 'categorias', 'prefs', 'perfil', 'projeto', 'pasta', 'item', 'nota', 'vaultmeta', 'vault'],
     validar: validarRegistro,
     idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : typeof id === 'string' && ID_OK.test(id)),
@@ -1412,6 +1416,7 @@
   u.oculto = i => u.ehCompromisso(i) && !ligado('calendario');
   const janelasAtivas = () => App.estado.janelas.filter(j => !j.excluidoEm && (j.id !== 'projetos' || ligado('projetos'))).sort((a, b) => a.ordem - b.ordem);
   App.janelas = Object.assign(janelasAtivas, {
+    fixa: id => Object.hasOwn(FIXAS, id),
     criar(dados = {}) {
       const j = { id: u.id('j'), nome: String(dados.nome || 'Nova janela').trim(), tipo: 'custom', icone: iconeValido(dados.icone) ? dados.icone : 'janela', cor: dados.cor || 'blue', kanbanAtivo: dados.kanbanAtivo !== false,
         ordem: App.estado.janelas.reduce((m, x) => Math.max(m, x.ordem || 0), 0) + 1, visao: 'lista',
@@ -1513,12 +1518,12 @@
       return true;
     },
     renomear(nome, novo) {
-      novo = String(novo || '').trim().slice(0, 60);
+      novo = nomeLimpo(novo);
       const cats = App.estado.categorias;
-      if (!u.tem(cats, nome) || !novo || PROIBIDAS.has(novo)) return false;
+      if (!u.tem(cats, nome) || !novo) return false;
       if (novo === nome) return true;
       const ja = igualA(novo, nome);
-      if (ja && !(cats[ja].semTarefa && u.norm(ja) === u.norm(novo))) return false;
+      if (ja && !cats[ja].semTarefa) return false;
       const ordem = App.categorias.nomes(), antiga = cats[nome], destino = ja || novo;
       const c = { ...antiga };
       delete c.gasto;
@@ -1560,7 +1565,7 @@
     },
     redefinirPadrao() {
       const foto = fotoCategorias(), velhas = App.estado.categorias;
-      const padrao = Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, ic], ordem) => [nome, { cor, icone: ic, subs: [], ordem }]));
+      const padrao = categoriasPadrao();
       const nomes = new Set(Object.keys(padrao));
       for (const [nome, c] of Object.entries(velhas)) {
         if (!c.gasto) continue;
@@ -1660,8 +1665,8 @@
       return true;
     },
     renomear(nome, novo) {
-      novo = String(novo || '').trim().slice(0, 60);
-      if (!novo || PROIBIDAS.has(novo)) return false;
+      novo = nomeLimpo(novo);
+      if (!novo) return false;
       if (novo === nome) return true;
       fixarSugeridas();
       const cats = App.estado.categorias, g = ladoDe(nome);
@@ -1754,14 +1759,16 @@
     };
     const notas = v => (v && Array.isArray(v.entradas) ? v.entradas : []);
     const vault = novo.vault ? por(notas(e.vault), notas(novo.vault), x => !x.excluidoEm) : { apaga: 0, mantem: 0, novos: 0 };
-    if (novo.vault && e.vault && novo.vault.salt !== e.vault.salt) Object.assign(vault, { apaga: notas(e.vault).filter(x => !x.excluidoEm).length, mantem: 0, novos: notas(novo.vault).length });
+    const trocaVault = !!(novo.vault && e.vault && novo.vault.salt !== e.vault.salt);
+    if (trocaVault) Object.assign(vault, { apaga: notas(e.vault).filter(x => !x.excluidoEm).length, mantem: 0, novos: notas(novo.vault).length });
     return {
       itens: por(e.itens, novo.itens, x => !x.excluidoEm),
       projetos: por(e.projetos, novo.projetos, x => !x.excluidoEm),
       janelas: por(e.janelas.filter(j => !fixaDe(j.id)), novo.janelas.filter(j => !fixaDe(j.id)), x => !x.excluidoEm),
       ...Object.fromEntries(Object.values(SOLTAS).map(c => [c, novo[c] ? por(e[c], novo[c], x => !x.excluidoEm) : { apaga: 0, mantem: 0, novos: 0 }])),
       semNotas: !novo.notas && App.ativos(e.notas).length > 0,
-      vault
+      vault,
+      trocaVault
     };
   };
   App.prepararImportacao = obj => {
@@ -1777,14 +1784,14 @@
         novo = deV2(limparV2(obj));
         descartados = Math.max(0, obj.tarefas.length + (Array.isArray(obj.projetos) ? obj.projetos.length : 0) - novo.itens.length - novo.projetos.length);
       }
-      if (novo) return { ok: true, novo, resumo: { ...resumir(novo), descartados, trocaVault: !!(novo.vault && App.estado.vault && novo.vault.salt !== App.estado.vault.salt) } };
+      if (novo) return { ok: true, novo, resumo: { ...resumir(novo), descartados } };
     } catch (err) {}
     return { ok: false, erro: App.t('Arquivo inválido.') };
   };
   App.aplicarImportacao = pronto => {
     const agora = resumir(pronto.novo), visto = pronto.resumo || {};
     if ([...Object.values(COLECOES), 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
-      pronto.resumo = { ...agora, descartados: visto.descartados || 0, trocaVault: !!(pronto.novo.vault && App.estado.vault && pronto.novo.vault.salt !== App.estado.vault.salt) };
+      pronto.resumo = { ...agora, descartados: visto.descartados || 0 };
       return { ok: false };
     }
     return { ok: true, copia: trocarEstado(pronto.novo) };
@@ -1932,6 +1939,11 @@
   u.editando = el => el instanceof Element && !!el.closest(CAMPO_DE_TEXTO);
   u.erroDeRede = e => navigator.onLine === false || !e || e.status === 0 || e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|load failed|network request failed/i.test(e.message || '');
   u.NOTA_MAX = 200000;
+  u.baixarJson = (nome, dados) => {
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' })), download: nome });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
   u.curto = (txt, max = 28) => { const t = String(txt || '').trim(); return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t; };
   u.saidaAnimada = dlg => {
     const fecharNativo = HTMLDialogElement.prototype.close;

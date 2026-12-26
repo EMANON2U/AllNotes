@@ -54,7 +54,7 @@
 
   App.opcNovo = janelaId => {
     const st = ui(janelaId);
-    return { janelaId, data: st.filtro === 'hoje' ? hoje() : null, categoria: st.cat, subcategoria: st.sub };
+    return { janelaId, data: st.filtro === 'hoje' ? hoje() : null, categoria: st.cat, subcategoria: st.sub, noLista: true, noKanban: false };
   };
 
   const temValor = i => i.valorMin != null || i.valorMax != null;
@@ -69,11 +69,10 @@
   }
   function ordenar(a, b) {
     if (a.feito !== b.feito) return a.feito ? 1 : -1;
-    if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
+    const porData = App.u.porData(a, b);
+    if (porData) return porData;
     if (!a.data && !b.data && !a.feito && a.ordemLista !== b.ordemLista) return a.ordemLista - b.ordemLista;
-    if ((a.hora || '') !== (b.hora || '')) return !a.hora ? 1 : !b.hora ? -1 : a.hora < b.hora ? -1 : 1;
-    if (peso(a.prioridade) !== peso(b.prioridade)) return peso(a.prioridade) - peso(b.prioridade);
-    return a.titulo.localeCompare(b.titulo, App.u.locale);
+    return App.u.porHoraEPrioridade(a, b);
   }
 
   App.compromissosAchados = {
@@ -456,7 +455,7 @@
       return;
     }
     if (acao === 'importar') return App.importador.abrir();
-    if (acao === 'novo') return App.abrirItem(null, { ...App.opcNovo(j.id), noLista: true, noKanban: false });
+    if (acao === 'novo') return App.abrirItem(null, App.opcNovo(j.id));
     if (acao === 'ord-menu') { ev.ordMenu = true; st.menuSd = !st.menuSd; st.focarMenu = st.menuSd; return desenhar(); }
     if (acao === 'ord-sd') { ev.ordMenu = true; st.menuSd = false; st.focarBtn = true; if (ORDENS_SD.some(o => o.id === el.dataset.ord)) return App.janelas.atualizar(j.id, { ordemSemData: el.dataset.ord }); return desenhar(); }
     if (acao === 'editar-janela') return App.abrirJanela(j);
@@ -467,8 +466,8 @@
       const ids = feitasVisiveis().map(i => i.id);
       ids.forEach(id => App.itens.excluir(id, { silencioso: true }));
       animar();
-      if (ids.length) App.toast(App.t(ids.length === 1 ? '1 concluída apagada' : '{n} concluídas apagadas', { n: ids.length }),
-        { acao: { rotulo: App.t('Desfazer'), fn: () => ids.forEach(id => { App.itens.restaurar(id); App.realcar(id, { rolar: false }); }) } });
+      if (ids.length) App.toastDesfazer(App.t(ids.length === 1 ? '1 concluída apagada' : '{n} concluídas apagadas', { n: ids.length }),
+        () => ids.forEach(id => { App.itens.restaurar(id); App.realcar(id, { rolar: false }); }));
       return;
     }
     if (acao === 'reabrir-todas') {

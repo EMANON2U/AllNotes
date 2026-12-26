@@ -24,7 +24,7 @@
     if (!j) return;
     const todos = App.ativos(App.estado.projetos);
     const q = App.u.norm(App.busca);
-    const buscados = todos.filter(p => !q || App.u.norm([p.nome, p.descricao, p.ferramenta, p.notas].join(' ')).includes(q));
+    const buscados = todos.filter(p => !q || App.u.norm(App.u.textoProjeto(p).join(' ')).includes(q));
     const fil = j.colunas.some(c => c.id === filtros[janelaId]) ? filtros[janelaId] : '';
     const ordem = id => j.colunas.findIndex(c => c.id === id);
     const lista = buscados.filter(p => !fil || p.coluna === fil)

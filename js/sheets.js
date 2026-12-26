@@ -207,20 +207,22 @@
   const area = (nome, ph, v, rotulo = ph) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}" aria-label="${T(rotulo)}">${esc(v || '')}</textarea></label>`;
   Object.assign(App.I18N.en, { 'Há alterações não salvas.': 'There are unsaved changes.', 'Salvar e abrir': 'Save and open' });
   Object.assign(App.I18N.en, { 'Prévia': 'Preview', 'Nada para mostrar.': 'Nothing to show.' });
-  const areaNotas = (nome, ph, v) => `<div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>${area(nome, ph, v, 'Notas')}<div class="notas md md-previa" data-md-previa hidden></div>`;
-  function ligarPrevia(dlg) {
-    const troca = dlg.querySelector('.md-troca'), ta = dlg.querySelector('textarea[name="notas"]'), box = dlg.querySelector('[data-md-previa]');
-    if (!troca || !ta || !box) return;
+  const comPrevia = campoHtml => `<div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>${campoHtml}<div class="notas md md-previa" data-md-previa hidden></div>`;
+  const areaNotas = (nome, ph, v) => comPrevia(area(nome, ph, v, 'Notas'));
+  function ligarPrevia(dlg, opcoes) {
+    const troca = dlg.querySelector('.md-troca'), box = dlg.querySelector('[data-md-previa]'), ta = box && box.previousElementSibling.querySelector('textarea');
+    if (!troca || !ta) return;
     troca.addEventListener('click', ev => {
       const b = ev.target.closest('[data-md]');
       if (!b) return;
       const prev = b.dataset.md === 'previa';
       troca.querySelectorAll('[data-md]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      if (prev) box.innerHTML = ta.value.trim() ? App.md.html(ta.value) : `<p class="md-previa-vazio">${T('Nada para mostrar.')}</p>`;
+      box.innerHTML = !prev ? '' : ta.value.trim() ? App.md.html(ta.value, opcoes) : `<p class="md-previa-vazio">${T('Nada para mostrar.')}</p>`;
       box.hidden = !prev;
       ta.closest('label').hidden = prev;
     });
   }
+  App.previa = { envolver: comPrevia, ligar: ligarPrevia };
   const num = v => (v === '' || v == null || !isFinite(Number(v)) ? null : Math.round(Number(v) * 100) / 100);
   Object.assign(App.I18N.en, { 'Escreva um título.': 'Enter a title.', 'Escreva um nome.': 'Enter a name.', 'O máximo não pode ser menor que o mínimo.': 'The maximum cannot be lower than the minimum.' });
   const exigirTexto = (campo, mensagem) => {
@@ -258,9 +260,9 @@
     `<label style="--c:${cv(c)}" title="${nomeCor(c)}"><input type="radio" name="cor" value="${esc(c)}"${c === sel ? ' checked' : ''}><span class="visually-hidden">${nomeCor(c)}</span></label>`).join('')}</div>`;
   Object.assign(App.I18N.en, { 'Mais cores': 'More colors', 'Saturação e brilho': 'Saturation and brightness', 'Matiz': 'Hue',
     'Cores recentes': 'Recent colors', 'Aplicar': 'Apply', 'Cor atual': 'Current color' });
-  const maisSwatch = (hex, base, attrs = '', rotulo = '') => {
+  const maisSwatch = (hex, base) => {
     const h = App.u.hex(hex);
-    return `<span class="sw-mais${h ? ' on' : ''}" style="--c:${h || base}" title="${T('Mais cores')}"><button type="button" class="sw-mais-btn" aria-haspopup="dialog" aria-label="${rotulo ? esc(rotulo) : T('Mais cores')}"></button><input type="hidden" value="${h || base}" ${attrs}></span>`;
+    return `<span class="sw-mais${h ? ' on' : ''}" style="--c:${h || base}" title="${T('Mais cores')}"><button type="button" class="sw-mais-btn" aria-haspopup="dialog" aria-label="${T('Mais cores')}"></button><input type="hidden" value="${h || base}" name="cor-livre"></span>`;
   };
 
   const hexParaHsv = hex => {
@@ -384,7 +386,7 @@
       const h = App.u.hex(sel);
       const pal = !h && sel && !App.CORES.includes(sel) ? [...App.CORES, sel] : App.CORES;
       return `<div class="swatches seletor-cor" role="radiogroup" aria-label="${T('Cor')}">${pal.map(c =>
-        `<label style="--c:${cv(c)}" title="${nomeCor(c)}"><input type="radio" name="cor" value="${esc(c)}"${!h && c === sel ? ' checked' : ''}><span class="visually-hidden">${nomeCor(c)}</span></label>`).join('')}${maisSwatch(h, azulDoTema(), 'name="cor-livre"')}<input type="hidden" name="cor-hex" value="${h || ''}"></div>`;
+        `<label style="--c:${cv(c)}" title="${nomeCor(c)}"><input type="radio" name="cor" value="${esc(c)}"${!h && c === sel ? ' checked' : ''}><span class="visually-hidden">${nomeCor(c)}</span></label>`).join('')}${maisSwatch(h, azulDoTema())}<input type="hidden" name="cor-hex" value="${h || ''}"></div>`;
     },
     ligar(raiz) {
       const cor = raiz.querySelector('input[name=cor-livre]'), oculto = raiz.querySelector('input[name=cor-hex]');
@@ -492,7 +494,7 @@
     const projetos = App.ativos(e.projetos);
     const colunasHtml = id => {
       const j = App.janela(id);
-      const sel = (id === jId && v.coluna) || (opc.coluna && j.colunas.some(c => c.id === opc.coluna) && opc.coluna) || j.colunas.find(c => !c.concluida)?.id;
+      const sel = (id === jId && v.coluna) || (opc.coluna && j.colunas.some(c => c.id === opc.coluna) && opc.coluna) || App.u.colunaAberta(j)?.id;
       return opcoes(j.colunas.map(c => [c.id, App.u.nomeColuna(j, c)]), sel);
     };
     const PRIORIDADES = [['alta', App.t('Alta')], ['media', App.t('Média')], ['baixa', App.t('Baixa')], ['nenhuma', App.t('Sem prioridade')]];
@@ -504,7 +506,7 @@
       <p class="ghead">${T(nome)}</p>
       <button type="button" class="det-x" data-det-rm="${id}" aria-label="${T('Remover {nome}', { nome: App.t(nome) })}" title="${T('Remover')}">${icone('x')}</button>
       ${interno}</div>`;
-    const colAberta = (App.janela(jId).colunas.find(c => !c.concluida) || {}).id;
+    const colAberta = App.u.colunaAberta(App.janela(jId))?.id;
     const iniciais = new Set([
       (v.notas) && 'notas', v.lembrete && 'lembrete', v.prazo && 'prazo', (v.prioridade && v.prioridade !== 'nenhuma') && 'prioridade',
       ((item && !v.feito && v.coluna && v.coluna !== colAberta) || (opc.coluna && opc.coluna !== colAberta)) && 'coluna',
@@ -630,7 +632,7 @@
         f.noLista.addEventListener('change', aplicarOnde);
         f.noKanban.addEventListener('change', () => {
           if (f.noKanban.checked && item && !item.noKanban && !item.feito) {
-            const aberta = App.janela(f.janelaId ? f.janelaId.value : jId).colunas.find(c => !c.concluida);
+            const aberta = App.u.colunaAberta(App.janela(f.janelaId ? f.janelaId.value : jId));
             if (aberta) f.coluna.value = aberta.id;
           }
           aplicarOnde();
@@ -734,16 +736,20 @@
         if (!f.titulo.value.trim()) { f.titulo.focus(); return false; }
         const antes = item && f.tipoItem.value !== tipoInicial ? JSON.parse(JSON.stringify(item)) : null;
         const avisarTroca = () => App.toastDesfazer(App.t(antes.tipo === 'compromisso' ? 'Virou tarefa' : 'Virou compromisso'), () => App.itens.atualizar(item.id, antes));
-        if (f.tipoItem.value === 'compromisso') {
+        const comuns = () => {
           let categoria = f.categoria.value === '__nova' ? f.novaLista.value.trim() : f.categoria.value;
           const subcategoria = f.subcategoria.value.trim();
           if (categoria) categoria = App.categorias.garantir(categoria, subcategoria) || categoria;
-          const patch = {
-            tipo: 'compromisso', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(), data: App.u.lerData(f.data.value), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(),
-            categoria, subcategoria, lembrete: f.lembrete.value || null, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value, projetoId: f.projetoId.value || null,
+          return {
+            titulo: f.titulo.value.trim(), notas: f.notas.value.trim(), categoria, subcategoria, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value, projetoId: f.projetoId.value || null,
             valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value), valorPago: f.pago.checked ? num(f.valorPago.value) : null, pago: f.pago.checked,
-            subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []),
-            recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
+            subtarefas: comEstado(f.subtarefas.value, v.subtarefas || [])
+          };
+        };
+        if (f.tipoItem.value === 'compromisso') {
+          const patch = {
+            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(),
+            lembrete: f.lembrete.value || null, recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
           };
           const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);
           const r = App.rota, dia = '#/calendario/' + patch.data;
@@ -757,22 +763,14 @@
           f.noLista.focus();
           return false;
         }
-        let categoria = f.categoria.value;
-        if (categoria === '__nova') categoria = f.novaLista.value.trim();
-        const subcategoria = f.subcategoria.value.trim();
-        if (categoria) categoria = App.categorias.garantir(categoria, subcategoria) || categoria;
         const freq = f.freq.value;
         const patch = {
-          tipo: 'tarefa', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(),
+          tipo: 'tarefa', ...comuns(),
           data: App.u.lerData(f.data.value) || (freq ? hoje() : null), prazo: App.u.lerData(f.prazo.value) || null,
-          hora: (freq ? f.horario.value : f.hora.value) || null, lembrete: (freq ? f.horario.value : f.lembrete.value) || null, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value,
+          hora: (freq ? f.horario.value : f.hora.value) || null, lembrete: (freq ? f.horario.value : f.lembrete.value) || null,
           noLista: f.noLista.checked, noKanban: f.noKanban.checked,
           janelaId: f.janelaId ? f.janelaId.value : jId, coluna: f.coluna.value,
-          categoria, subcategoria, projetoId: f.projetoId.value || null,
-          valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value),
-          valorPago: f.pago.checked ? num(f.valorPago.value) : null, pago: f.pago.checked,
-          recorrencia: freq ? { freq, intervalo: Math.min(999, Math.max(1, parseInt(f.intervalo.value, 10) || 1)) } : null,
-          subtarefas: comEstado(f.subtarefas.value, v.subtarefas || [])
+          recorrencia: freq ? { freq, intervalo: App.u.intervalo(f.intervalo.value) } : null
         };
         const salvo = item ? (App.itens.atualizar(item.id, patch), item) : App.itens.criar(patch);
         if (antes) avisarTroca(); else App.toast(App.t(item ? 'Alterações salvas' : 'Tarefa criada'));
@@ -791,7 +789,7 @@
         ${area('descricao', 'Descrição', p.descricao)}
       </div>
       <div class="grupo">
-        ${campo('Coluna', `<select name="coluna">${opcoes(jp.colunas.map(c => [c.id, App.u.nomeColuna(jp, c)]), p.coluna || (jp.colunas.find(c => !c.concluida) || jp.colunas[0]).id)}</select>`)}
+        ${campo('Coluna', `<select name="coluna">${opcoes(jp.colunas.map(c => [c.id, App.u.nomeColuna(jp, c)]), p.coluna || App.u.colunaAberta(jp).id)}</select>`)}
         ${campo('Ferramenta', `<input name="ferramenta" list="dlFerr" placeholder="Claude Code" autocomplete="off" value="${esc(projeto ? p.ferramenta : 'Claude Code')}">
           <datalist id="dlFerr"><option value="Claude Code"><option value="Claude.ai"><option value="Claude Projects"><option value="Claude Desktop"><option value="Codex"><option value="Outro"></datalist>`)}
         ${campoData('Início', 'inicio', projeto ? p.inicio || '' : hoje())}
@@ -836,7 +834,7 @@
 
   App.abrirJanela = function (janela) {
     const j = janela || { nome: '', icone: 'janela', cor: 'blue', kanbanAtivo: true };
-    const fixa = janela && (janela.id === 'tarefas' || janela.id === 'projetos');
+    const fixa = janela && App.janelas.fixa(janela.id);
     const nomeExib = janela ? App.u.nomeJanela(janela) : '';
     const compacto = movel();
     const linhaExp = (id, rotulo, prev, corpo) => `<div class="mais-det exp-linha">

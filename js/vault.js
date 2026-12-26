@@ -600,23 +600,13 @@
     App.folha({
       titulo: App.t(id ? 'Editar nota' : 'Nova nota'), classe: 'folha-edicao vault-folha vault-folha-nota',
       html: `<div class="grupo"><label class="campo pilha"><input type="text" name="titulo" value="${esc(n ? n.titulo : '')}" placeholder="${T('Título')}" aria-label="${T('Título')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label></div>
-        <div class="grupo"><div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>
-          <label class="campo pilha"><textarea name="texto" placeholder="${T('Escreva em Markdown…')}" aria-label="${T('Notas')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(n ? n.texto : '')}</textarea></label>
-          <div class="notas md md-previa" data-md-previa hidden></div></div>
+        <div class="grupo">${App.previa.envolver(`<label class="campo pilha"><textarea name="texto" placeholder="${T('Escreva em Markdown…')}" aria-label="${T('Notas')}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(n ? n.texto : '')}</textarea></label>`)}</div>
         <p class="aviso" role="alert" data-vault-msg></p>`,
       aoMontar(dlg) {
         esta = dlg;
-        const troca = dlg.querySelector('.md-troca'), ta = dlg.querySelector('textarea[name="texto"]'), box = dlg.querySelector('[data-md-previa]'), campoTitulo = dlg.querySelector('input[name="titulo"]');
+        const ta = dlg.querySelector('textarea[name="texto"]'), campoTitulo = dlg.querySelector('input[name="titulo"]');
         folhas.set(dlg, { id, novo, titulo0: n ? n.titulo : '', texto0: n ? n.texto : '', ler: () => ({ titulo: campoTitulo.value, texto: ta.value }) });
-        troca.addEventListener('click', ev => {
-          const b = ev.target.closest('[data-md]');
-          if (!b) return;
-          const prev = b.dataset.md === 'previa';
-          troca.querySelectorAll('[data-md]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-          box.innerHTML = !prev ? '' : ta.value.trim() ? App.md.html(ta.value, { videos: false }) : `<p class="md-previa-vazio">${T('Nada para mostrar.')}</p>`;
-          box.hidden = !prev;
-          ta.closest('label').hidden = prev;
-        });
+        App.previa.ligar(dlg, { videos: false });
         campoTitulo.focus();
       },
       aoFechar() { folhas.delete(esta); },

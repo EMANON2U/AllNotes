@@ -115,8 +115,8 @@
     if (!p) return null;
     return [{ rotulo: App.t('Abrir'), fn: () => App.abrirProjeto(p) }, 'sep', { rotulo: App.t('Excluir'), perigo: true, fn: () => App.projetos.excluir(p.id) }];
   }
-  const travaLayout = () => ({ rotulo: App.t(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: App.t('Mantém colunas no lugar.'), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
-  const travaCards = () => ({ rotulo: App.t(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: App.t('Mantém cards e tarefas no lugar.'), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
+  const travaLayout = () => ({ rotulo: App.t(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: App.t(App.travas.descricao('layout')), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
+  const travaCards = () => ({ rotulo: App.t(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: App.t(App.travas.descricao('cards')), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
 
   function acoesColuna(col) {
     return [
@@ -133,7 +133,7 @@
     const trava = v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
     return [novo, alterna, trava, excluirJanela(j)];
   }
-  const excluivel = j => !!j && j.id !== 'tarefas' && j.id !== 'projetos';
+  const excluivel = j => !!j && !App.janelas.fixa(j.id);
   const excluirJanela = j => excluivel(j) ? { rotulo: App.t('Excluir janela'), perigo: true, fn: () => App.janelas.excluir(j.id) } : null;
   function acoesRail(a) {
     const j = App.janela(String(a.dataset.chave).slice(2));

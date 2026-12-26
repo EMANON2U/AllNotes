@@ -353,7 +353,7 @@
               T('Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.')) + `<div class="ajustes-acoes"><button type="button" class="botao" data-aj-tour>${T('Ver o tour de novo')}</button></div>`)}
           ${painel('workspace', () => `${grupo(T('Ao trocar de janela'), opcao('aj-troca', 'manter', 'Manter a visualização atual', e.prefs.trocarLista !== 'lista') + opcao('aj-troca', 'lista', 'Sempre abrir em Lista', e.prefs.trocarLista === 'lista'))}
             ${App.travas.escopos().map(a => grupo(esc(a.nome), a.aplica.map(k =>
-              linha(T(k === 'layout' ? 'Travar layout' : 'Travar cards'), `<input type="checkbox" class="chave" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}>`)).join(''))).join('')}
+              linha(T(App.travas.rotulo(k)), `<input type="checkbox" class="chave" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}>`)).join(''))).join('')}
             <p class="aj-grupo-desc aj-solta">${T('Cada janela tem as suas travas.')}</p>`)}
           ${painel('tarefas', () => grupo(T('Tarefas e lembretes'),
               linha(T('Onde criar'), seletor('data-aj-novo="destinoNovo"', DESTINOS.map(([v, r]) => [v, App.t(r)]), e.prefs.destinoNovo)) +
@@ -409,7 +409,7 @@
         if (nav && document.activeElement === document.body) nav.focus();
       };
 
-      const comDesfazer = foto => ({ acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
+      const comDesfazer = (msg, foto) => App.toastDesfazer(msg, () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); });
 
       const trocarModulo = (id, on) => {
         App.modulos.definir(id, on);
@@ -470,7 +470,7 @@
             const b = raiz.querySelector('[data-gcat-acao="padrao"]');
             if (b) b.focus();
             if (!n) App.toast(App.t('Todas as categorias padrão já estão aqui'));
-            else App.toast(App.t('Categorias padrão restauradas'), comDesfazer(foto));
+            else comDesfazer(App.t('Categorias padrão restauradas'), foto);
           }
           else if (a === 'nova') abrirCategoria(null, 'gasto');
           else if (a === 'editar') abrirCategoria(nome, 'gasto');
@@ -485,7 +485,7 @@
             const foto = App.categorias.foto();
             App.categoriasGasto.remover(nome);
             redesenhar();
-            App.toast(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), comDesfazer(foto));
+            comDesfazer(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), foto);
           }
           return;
         }
@@ -498,7 +498,7 @@
             confirmandoPadrao = false;
             const foto = App.categorias.redefinirPadrao();
             redesenhar();
-            App.toast(App.t('Categorias redefinidas'), comDesfazer(foto));
+            comDesfazer(App.t('Categorias redefinidas'), foto);
           }
           else if (a === 'nova') abrirCategoria(null);
           else if (a === 'editar') abrirCategoria(nome);
@@ -514,7 +514,7 @@
             const foto = App.categorias.foto();
             App.categorias.remover(nome);
             redesenhar();
-            App.toast(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), comDesfazer(foto));
+            comDesfazer(App.t('Categoria “{titulo}” excluída', { titulo: App.u.curto(nome) }), foto);
           }
           return;
         }
@@ -522,10 +522,7 @@
         if (!b) return;
         const a = b.dataset.aj;
         if (a === 'exportar') {
-          const blob = new Blob([JSON.stringify(App.exportar(), null, 2)], { type: 'application/json' });
-          const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `organizador-${hoje()}.json` });
-          document.body.append(link); link.click(); link.remove();
-          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          App.u.baixarJson(`organizador-${hoje()}.json`, App.exportar());
           App.toast(App.t('Arquivo exportado'));
         } else if (a === 'importar-outro') App.importador.abrir();
         else if (a === 'desimportar') { desfazendo = true; redesenhar(); raiz.querySelector('[data-aj="desimportar-nao"]').focus(); }

@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   const DEBOUNCE = 2000, INTERVALO = 3 * 60 * 1000, ESPERA_BASE = 2000, ESPERA_MAX = 5 * 60 * 1000;
+  const RECUSA_ANTIGA = ['vaultmeta', 'vault'];
   const PAGINA = 500, LOTE = 200, LOTE_BYTES = 1500000, LIMITE_ENVIO = 230000, TROCADOS_MAX = 50;
   const FOLGA_CURSOR = 2 * 60 * 1000;
   const CHAVE_PERGUNTA = 'organizador-v3-migracao', CHAVE_ANON_BACKUP = 'organizador-v3-anonimo-backup';
@@ -466,7 +467,7 @@
       localStorage.setItem(CHAVE_PERGUNTA, sim ? 'sim' : 'nao');
       if (sim) {
         localStorage.setItem(CHAVE_ANON_BACKUP, JSON.stringify(anon.bruto));
-        localStorage.removeItem('organizador-v3');
+        localStorage.removeItem(App.registros.CHAVE_ANONIMA);
       }
     } catch (err) {}
     if (sim) App.registros.trazer(anon);
@@ -482,7 +483,7 @@
       marcarCota(!!lerMeta().cota);
       const meta = lerMeta(), conhecidos = App.registros.TIPOS.join();
       if (meta.tipoRecusado) {
-        const tipos = new Set(meta.tiposRecusados || ['vaultmeta', 'vault']);
+        const tipos = new Set(meta.tiposRecusados || RECUSA_ANTIGA);
         for (const k of Object.keys(meta.rejeitados)) if (tipos.has(tipoDe(k))) delete meta.rejeitados[k];
         delete meta.tipoRecusado;
         delete meta.tiposRecusados;
@@ -505,7 +506,7 @@
     },
     ativo: () => ativo,
     cotaExcedida: () => cotaExcedida,
-    tiposRecusados: () => { const m = lerMeta(); return m.tipoRecusado ? m.tiposRecusados || ['vaultmeta', 'vault'] : []; },
+    tiposRecusados: () => { const m = lerMeta(); return m.tipoRecusado ? m.tiposRecusados || RECUSA_ANTIGA : []; },
     vaultRecusado: () => App.sync.tiposRecusados().some(t => /^vault/.test(t)),
     jaSincronizou: () => lerMeta().completo,
     enviarAgora: () => pedir(false),

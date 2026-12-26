@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, hoje, iso, parse, pl, T, pesoPrioridade: peso, maiuscula: cap } = App.u;
+  const { esc, hoje, iso, parse, pl, T, maiuscula: cap } = App.u;
 
   Object.assign(App.I18N.en, {
     'Seu dia': 'Your day', 'Ir para hoje': 'Go to today',
@@ -32,12 +32,7 @@
     return Array.from({ length: 7 }, (_, i) => iso(new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() + qual * 7 + i)));
   }
 
-  function ordenar(a, b) {
-    if ((a.data || '9') !== (b.data || '9')) return (a.data || '9') < (b.data || '9') ? -1 : 1;
-    if ((a.hora || '') !== (b.hora || '')) return !a.hora ? 1 : !b.hora ? -1 : a.hora < b.hora ? -1 : 1;
-    if (peso(a.prioridade) !== peso(b.prioridade)) return peso(a.prioridade) - peso(b.prioridade);
-    return a.titulo.localeCompare(b.titulo, App.u.locale);
-  }
+  const ordenar = (a, b) => App.u.porData(a, b) || App.u.porHoraEPrioridade(a, b);
 
   function gastoDoDia(dia) {
     let total = 0;
