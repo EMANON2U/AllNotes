@@ -85,7 +85,7 @@
   }
 
   function escopos() {
-    const js = App.estado.janelas.filter(j => !j.excluidoEm).slice().sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
+    const js = App.janelas();
     return js.map(j => ({ id: j.id, nome: App.u.nomeJanela(j), aplica: aplicaveis(j.id) }));
   }
 
