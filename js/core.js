@@ -467,6 +467,7 @@
     janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: ['kanbanAtivo'], ref: [], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
   };
   const SOLTAS = { pasta: 'pastas', nota: 'notas' };
+  const COLECOES = { janela: 'janelas', item: 'itens', projeto: 'projetos', ...SOLTAS };
   const GCAL_ID_OK = /^[A-Za-z0-9_-]{1,1024}$/;
   const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
   const tipoItem = i => (i && TIPOS_ITEM.includes(i.tipo) ? i.tipo : 'tarefa');
@@ -965,10 +966,7 @@
   function registrosDe(e) {
     const m = new Map();
     const por = (tipo, id, dados, t) => m.set(`${tipo}:${id}`, { tipo, id, dados, t: t || NUNCA });
-    e.janelas.forEach(x => por('janela', x.id, x, x.atualizadoEm));
-    e.itens.forEach(x => por('item', x.id, x, x.atualizadoEm));
-    e.projetos.forEach(x => por('projeto', x.id, x, x.atualizadoEm));
-    for (const [t, c] of Object.entries(SOLTAS)) e[c].forEach(x => por(t, x.id, x, x.atualizadoEm));
+    for (const [t, c] of Object.entries(COLECOES)) e[c].forEach(x => por(t, x.id, x, x.atualizadoEm));
     for (const t of UNICOS) if (e[t] !== undefined) por(t, 'geral', e[t], e.selos && e.selos[t]);
     if (e.vault) {
       por('vaultmeta', 'geral', { salt: e.vault.salt, iter: e.vault.iter, verificador: e.vault.verificador, atualizadoEm: e.vault.atualizadoEm }, e.vault.atualizadoEm);
@@ -1002,7 +1000,7 @@
     }
     if (mudados.length || apagados.length) App.emit('registros:mudaram', { mudados, apagados });
   }
-  const colecao = (e, tipo) => (tipo === 'item' ? e.itens : tipo === 'projeto' ? e.projetos : tipo === 'vault' ? e.vault.entradas : u.tem(SOLTAS, tipo) ? e[SOLTAS[tipo]] : e.janelas);
+  const colecao = (e, tipo) => (tipo === 'vault' ? e.vault.entradas : e[COLECOES[tipo]]);
   const trocaInterna = (destino, origem) => { for (const k of Object.keys(destino)) if (!(k in origem)) delete destino[k]; Object.assign(destino, origem); };
 
   function adotar(e, d, atual) {
@@ -1022,7 +1020,7 @@
       if (texto === null || texto === ultimoVisto) return;
       const disco = JSON.parse(texto);
       if (!disco || disco.versao !== 3 || !Array.isArray(disco.itens)) return;
-      for (const c of ['janelas', 'projetos', ...Object.values(SOLTAS)]) if (!Array.isArray(disco[c])) disco[c] = [];
+      for (const c of Object.values(COLECOES)) if (!Array.isArray(disco[c])) disco[c] = [];
       const e = App.estado, deles = registrosDe(disco), meus = registrosDe(e);
       for (const [k, d] of deles) {
         const m = meus.get(k), f = foto.get(k);
@@ -1084,10 +1082,7 @@
         const unico = UNICOS.includes(r.tipo);
         if (!r.dados) {
           if (unico) { delete e[r.tipo]; delete e.selos[r.tipo]; }
-          else if (r.tipo === 'item') e.itens = e.itens.filter(x => x.id !== r.id);
-          else if (r.tipo === 'projeto') e.projetos = e.projetos.filter(x => x.id !== r.id);
-          else if (u.tem(SOLTAS, r.tipo)) e[SOLTAS[r.tipo]] = e[SOLTAS[r.tipo]].filter(x => x.id !== r.id);
-          else e.janelas = e.janelas.filter(x => x.id !== r.id);
+          else e[COLECOES[r.tipo]] = e[COLECOES[r.tipo]].filter(x => x.id !== r.id);
           continue;
         }
         const novo = { ...r.dados };
@@ -1152,10 +1147,7 @@
         if (i < 0) lista.push(r);
         else if (ms(r.atualizadoEm) > ms(lista[i].atualizadoEm)) lista[i] = r;
       });
-      juntar(e.janelas, a.janelas);
-      juntar(e.projetos, a.projetos);
-      juntar(e.itens, a.itens);
-      for (const c of Object.values(SOLTAS)) juntar(e[c], a[c]);
+      for (const c of Object.values(COLECOES)) juntar(e[c], a[c]);
       for (const nome of Object.keys(a.categorias)) {
         const c = a.categorias[nome];
         if (!u.tem(e.categorias, nome)) { e.categorias[nome] = c; continue; }
@@ -1777,7 +1769,7 @@
       let novo = null, descartados = 0;
       if (obj && obj.versao === 3 && Array.isArray(obj.itens)) {
         novo = limparEstado(obj);
-        const contar = o => ['janelas', 'itens', 'projetos', ...Object.values(SOLTAS)].reduce((s, c) => s + (Array.isArray(o[c]) ? o[c].length : 0), 0);
+        const contar = o => Object.values(COLECOES).reduce((s, c) => s + (Array.isArray(o[c]) ? o[c].length : 0), 0);
         descartados = Math.max(0, contar(obj) - contar(novo));
         if (obj.vault && !novo.vault) descartados++;
         else if (novo.vault && Array.isArray(obj.vault.entradas)) descartados += Math.max(0, obj.vault.entradas.length - novo.vault.entradas.length);
@@ -1791,7 +1783,7 @@
   };
   App.aplicarImportacao = pronto => {
     const agora = resumir(pronto.novo), visto = pronto.resumo || {};
-    if (['itens', 'projetos', 'janelas', ...Object.values(SOLTAS), 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
+    if ([...Object.values(COLECOES), 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
       pronto.resumo = { ...agora, descartados: visto.descartados || 0, trocaVault: !!(pronto.novo.vault && App.estado.vault && pronto.novo.vault.salt !== App.estado.vault.salt) };
       return { ok: false };
     }
