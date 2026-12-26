@@ -170,9 +170,8 @@
     d.setDate(d.getDate() + passo);
     irPara(iso(d), foco);
   }
-  const achar = id => App.estado.itens.find(x => x.id === id);
   function concluir(id) {
-    const it = achar(id);
+    const it = App.itens.achar(id);
     if (!it) return;
     const feito = !it.feito;
     recemId = feito ? id : null;
@@ -188,11 +187,11 @@
     const resto = ev.target.closest('[data-dia-resto]');
     if (resto) {
       const r = resto.getBoundingClientRect();
-      App.menu.abrir(r.left, r.bottom, resto.dataset.diaResto.split(' ').map(achar).filter(Boolean).map(it => ({ rotulo: it.titulo, desc: ehCompromisso(it) ? App.calendario.quandoNoDia(it, atual.dia) : App.u.fmtHora(it.hora), fn: () => App.abrirItem(it) })), resto);
+      App.menu.abrir(r.left, r.bottom, resto.dataset.diaResto.split(' ').map(App.itens.achar).filter(Boolean).map(it => ({ rotulo: it.titulo, desc: ehCompromisso(it) ? App.calendario.quandoNoDia(it, atual.dia) : App.u.fmtHora(it.hora), fn: () => App.abrirItem(it) })), resto);
       return;
     }
     const li = ev.target.closest('.dia-item[data-id]');
-    if (li) { const it = achar(li.dataset.id); if (it) App.abrirItem(it); return; }
+    if (li) { const it = App.itens.achar(li.dataset.id); if (it) App.abrirItem(it); return; }
     const grade = ev.target.closest('.dia-grade');
     if (!grade) return;
     const r = grade.getBoundingClientRect();

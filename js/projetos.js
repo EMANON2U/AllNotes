@@ -38,8 +38,8 @@
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
               ${App.kanbanAtivo(j) ? `<div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="#/janela/${encodeURIComponent(j.id)}" aria-current="page" aria-label="${T('Grade')}" title="${T('Grade')}">${icone('grade')}</a>
-                <a href="#/janela/${encodeURIComponent(j.id)}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
+                <a href="${esc(App.u.rotaJanela(j))}" aria-current="page" aria-label="${T('Grade')}" title="${T('Grade')}">${icone('grade')}</a>
+                <a href="${esc(App.u.rotaJanela(j, '/kanban'))}" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
               </div>` : ''}
             </div>
             <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${T('{n} em andamento', { n: emAndamento })}` : ''}</p>
@@ -149,8 +149,8 @@
           if (b.dataset.copiar) return App.copiar(b.dataset.copiar);
           if (b.dataset.etapa != null) return App.projetos.atualizar(p.id, { etapas: p.etapas.map((x, n) => n === +b.dataset.etapa ? { ...x, feito: !x.feito } : x) });
           if (b.dataset.rm != null) return App.projetos.atualizar(p.id, { etapas: p.etapas.filter((x, n) => n !== +b.dataset.rm) });
-          if (b.dataset.tarefa) { const t = App.estado.itens.find(x => x.id === b.dataset.tarefa); return t && App.itens.concluir(t.id, !t.feito); }
-          if (b.dataset.abrirTarefa) { const t = App.estado.itens.find(x => x.id === b.dataset.abrirTarefa); if (!t) return; d.close(); return App.abrirItem(t); }
+          if (b.dataset.tarefa) { const t = App.itens.achar(b.dataset.tarefa); return t && App.itens.concluir(t.id, !t.feito); }
+          if (b.dataset.abrirTarefa) { const t = App.itens.achar(b.dataset.abrirTarefa); if (!t) return; d.close(); return App.abrirItem(t); }
           if (b.dataset.acao === 'nova-tarefa') { d.close(); return App.abrirItem(null, { janelaId: 'tarefas', projetoId: p.id }); }
           if (b.dataset.acao === 'editar') { d.close(); return App.abrirProjeto(p); }
           if (b.dataset.acao === 'excluir') { d.close(); return App.projetos.excluir(p.id); }

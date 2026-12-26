@@ -177,7 +177,7 @@
     ctx.espera = setTimeout(() => { if (atual === ctx) animar('foco'); }, App.mov.tempo('--dur-visto') + App.mov.tempo('--passo'));
   }
   function concluir(botao, id) {
-    const it = App.estado.itens.find(x => x.id === id);
+    const it = App.itens.achar(id);
     if (!it || it.feito) return;
     foco = null;
     if (!App.u.reduzMovimento()) { botao.classList.add('feito'); segurar(); }
@@ -278,7 +278,7 @@
     if (d.depois !== undefined) { foco = null; pulo = Number(d.depois) + 1; return desenhar(true); }
     if (d.focar) { foco = d.focar; desenhar(true); const c = atual.raiz.querySelector('.hj-concluir'); if (c && App.u.movel()) c.scrollIntoView({ block: 'center', behavior: App.u.reduzMovimento() ? 'auto' : 'smooth' }); return; }
     if (d.concluir) { if (ev.detail < 2) concluir(el, d.concluir); return; }
-    if (d.abrir) { const item = App.estado.itens.find(x => x.id === d.abrir); if (item) App.abrirItem(item); }
+    if (d.abrir) { const item = App.itens.achar(d.abrir); if (item) App.abrirItem(item); }
   }
 
   function montar(el) {

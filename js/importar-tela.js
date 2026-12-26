@@ -121,7 +121,7 @@
 
   function mostrarResultado(r) {
     const partes = [r.notas && [pl(r.notas, 'nota', 'notas')], r.tarefas && [pl(r.tarefas, 'tarefa', 'tarefas')], r.gastos && [pl(r.gastos, 'gasto', 'gastos')]].filter(Boolean);
-    const ir = [r.notas && ['#/notas', 'Ver notas'], r.janela ? [`#/janela/${encodeURIComponent(r.janela)}/kanban`, 'Ver quadro'] : r.tarefas && ['#/janela/tarefas', 'Ver tarefas'], r.gastos && !r.tarefas && ['#/gastos', 'Ver gastos']].filter(Boolean);
+    const ir = [r.notas && ['#/notas', 'Ver notas'], r.janela ? [App.u.rotaJanela(r.janela, '/kanban'), 'Ver quadro'] : r.tarefas && ['#/janela/tarefas', 'Ver tarefas'], r.gastos && !r.tarefas && ['#/gastos', 'Ver gastos']].filter(Boolean);
     App.folha({
       titulo: App.t('Importação concluída'), salvar: null, classe: 'folha-importar',
       html: `<div class="imp-fim">${icone('check')}<p class="imp-fim-tit">${esc(partes.join(' · '))}</p>

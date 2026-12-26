@@ -126,10 +126,10 @@
     ];
   }
   function acoesVazio() {
-    const v = visaoAtual(), j = janelaAtual(), fab = document.getElementById('btnFab');
-    const novo = fab && !fab.hidden ? { rotulo: fab.getAttribute('aria-label') || App.t('Nova tarefa'), fn: () => fab.click() } : null;
+    const v = visaoAtual(), j = janelaAtual();
+    const novo = App.criarAqui.disponivel() ? { rotulo: App.criarAqui.rotulo(), fn: App.criarAqui.fazer } : null;
     const alterna = j && App.kanbanAtivo(j) && (v === 'lista' || v === 'projetos' || v === 'kanban')
-      ? { rotulo: App.t(v === 'kanban' ? (j.tipo === 'projetos' ? 'Ver em grade' : 'Ver na Lista') : 'Ver no Kanban'), fn: () => App.ir(`#/janela/${encodeURIComponent(j.id)}${v === 'kanban' ? '' : '/kanban'}`) } : null;
+      ? { rotulo: App.t(v === 'kanban' ? (j.tipo === 'projetos' ? 'Ver em grade' : 'Ver na Lista') : 'Ver no Kanban'), fn: () => App.ir(App.u.rotaJanela(j, v === 'kanban' ? '' : '/kanban')) } : null;
     const trava = v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
     return [novo, alterna, trava, excluirJanela(j)];
   }

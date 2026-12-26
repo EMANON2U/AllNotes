@@ -97,17 +97,16 @@
     esvaziar();
     pintarAjustes();
   }
-  const item = id => App.estado.itens.find(x => x.id === id) || null;
   const quer = it => !it.excluidoEm && !!it.data && !App.u.ehGasto(it);
 
   async function executar(op) {
     let url = apiEventos(), metodo = 'POST', body = null;
     if (op.tipo === 'criar') {
-      const it = item(op.id);
+      const it = App.itens.achar(op.id);
       if (!it || !quer(it) || it.gcalId) return 'ok';
       body = corpo(it, false);
     } else if (op.tipo === 'atualizar') {
-      const it = item(op.id);
+      const it = App.itens.achar(op.id);
       if (!it || !quer(it) || !it.gcalId) return 'ok';
       url = `${apiEventos()}/${encodeURIComponent(it.gcalId)}`; metodo = 'PATCH'; body = corpo(it, true, op.eraCompromisso);
     } else {
@@ -125,7 +124,7 @@
       return 'recriar';
     }
     if ((r.status === 404 || r.status === 410) && metodo !== 'POST') {
-      if (metodo === 'PATCH') { const it = item(op.id); if (it && it.gcalId) { delete it.gcalId; App.salvar(); } }
+      if (metodo === 'PATCH') { const it = App.itens.achar(op.id); if (it && it.gcalId) { delete it.gcalId; App.salvar(); } }
       return 'ok';
     }
     if (!r.ok) return avisarErro(`HTTP ${r.status}`);
@@ -133,7 +132,7 @@
     if (op.tipo === 'criar') {
       let dados = null;
       try { dados = await r.json(); } catch (err) {}
-      const it = item(op.id);
+      const it = App.itens.achar(op.id);
       if (dados && App.u.gcalIdOk(dados.id)) {
         if (it && !it.gcalId) { it.gcalId = dados.id; App.salvar(); }
         else if (!it || quer(it) === false) { fila.push({ tipo: 'apagar', id: op.id, evento: dados.id }); }
@@ -246,7 +245,7 @@
       vistos.delete(id);
       if (agir && v.g) enfileirar('apagar', id, v.g);
     }
-    if (gravar) { App.salvar(); vistos.forEach((v, id) => { const it = item(id); if (it) v.g = it.gcalId || null; }); }
+    if (gravar) { App.salvar(); vistos.forEach((v, id) => { const it = App.itens.achar(id); if (it) v.g = it.gcalId || null; }); }
   }
   varrer(false);
   let vigiando = ativo();

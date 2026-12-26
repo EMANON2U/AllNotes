@@ -29,8 +29,7 @@
 
   const MAX_BYTES = 200000, FOLGA_TITULO = 1500, SEM_CONTAR = 30000, MAX_TITULO = 200, MAX_NOME = 60, POR_PAGINA = 60, ESPERA = 600;
   const codif = new TextEncoder();
-  const achar = (lista, id) => lista.find(x => x.id === id) || null;
-  const toque = o => { o.atualizadoEm = App.u.agora(); return o; };
+  const { achar, toque } = App.u;
   const limpo = s => { const t = String(s ?? '').replace(/\u0000/g, ''); return typeof t.toWellFormed === 'function' ? t.toWellFormed() : t; };
   const tituloDe = n => n.titulo || App.t('Sem título');
 
@@ -117,8 +116,6 @@
     menuPasta, menuNota
   };
 
-  const linkPasta = id => `#/notas/pasta/${encodeURIComponent(id)}`;
-  const linkNota = id => `#/notas/nota/${encodeURIComponent(id)}`;
   let atual = null;
 
   const procurados = new WeakMap();
@@ -160,7 +157,7 @@
     const lista = App.pastas.ativas(), i = lista.findIndex(x => x.id === id);
     const mover = passo => () => { App.pastas.mover(id, passo); focarDepois('pm:' + id); };
     return [
-      { rotulo: App.t('Abrir'), fn: () => App.ir(linkPasta(id)) },
+      { rotulo: App.t('Abrir'), fn: () => App.ir(App.u.rotaPasta(id)) },
       { rotulo: App.t('Editar pasta'), fn: () => abrirPasta(p) },
       { rotulo: App.t('Nova nota nesta pasta'), fn: () => App.ir(`#/notas/nova/${encodeURIComponent(id)}`) },
       i > 0 ? { rotulo: App.t('Mover para antes'), fn: mover(-1) } : null,
@@ -173,7 +170,7 @@
     const n = achar(App.estado.notas, id);
     if (!n || n.excluidoEm) return null;
     return [
-      { rotulo: App.t('Abrir'), fn: () => App.ir(linkNota(id)) },
+      { rotulo: App.t('Abrir'), fn: () => App.ir(App.u.rotaNota(id)) },
       { rotulo: App.t(n.fixada ? 'Desafixar' : 'Fixar'), fn: () => { App.notas.atualizar(id, { fixada: !n.fixada }); focarDepois('nm:' + id); } },
       'sep',
       { rotulo: App.t('Excluir'), perigo: true, fn: () => App.notas.excluir(id) }
@@ -228,14 +225,14 @@
   function cartaoPasta(p, contagem) {
     const id = esc(p.id);
     return `<li class="nt-pasta" data-id="${id}" style="--c:${cv(p.cor)};--p:${pastel(p.cor)}">
-      <a class="nt-pasta-a nt-link" href="${esc(linkPasta(p.id))}" data-foco="pa:${id}"><span class="nt-pasta-ic" aria-hidden="true">${App.u.iconeHtml(p.icone)}</span>
+      <a class="nt-pasta-a nt-link" href="${esc(App.u.rotaPasta(p.id))}" data-foco="pa:${id}"><span class="nt-pasta-ic" aria-hidden="true">${App.u.iconeHtml(p.icone)}</span>
         <span class="nt-pasta-nome">${App.u.marcar(p.nome, App.busca)}</span><span class="nt-pasta-n">${pl(contagem.get(p.id) || 0, 'nota', 'notas')}</span></a>
       <button type="button" class="nt-mais" data-acao="menu-pasta" data-foco="pm:${id}" aria-haspopup="menu" aria-label="${T('Opções da pasta {nome}', { nome: p.nome })}">${MAIS}</button></li>`;
   }
   function linhaNota(n, comPasta) {
     const id = esc(n.id), p = comPasta ? App.notas.pastaDe(n) : null, resumo = resumoAchado(n.texto, App.busca);
     return `<li class="nt-linha" data-id="${id}">
-      <a class="nt-abrir nt-link" href="${esc(linkNota(n.id))}" data-foco="na:${id}">
+      <a class="nt-abrir nt-link" href="${esc(App.u.rotaNota(n.id))}" data-foco="na:${id}">
         <span class="nt-tit">${n.fixada ? `<span class="nt-pino">${icone('fixar')}<span class="visually-hidden">${T('Fixada')}: </span></span>` : ''}<span class="nt-tit-txt">${n.titulo ? App.u.marcar(n.titulo, App.busca) : esc(tituloDe(n))}</span></span>
         ${resumo ? `<span class="nt-resumo">${App.u.marcar(resumo, App.busca)}</span>` : ''}
         <span class="nt-meta">${p ? `<span class="nt-onde" style="--c:${cv(p.cor)}"><i aria-hidden="true"></i><span>${esc(p.nome)}</span></span>` : ''}<span>${esc(quando(n.atualizadoEm))}</span></span></a>
@@ -311,7 +308,7 @@
       const prox = atual.raiz.querySelectorAll('.nt-linha .nt-abrir')[antes];
       if (prox) prox.focus({ preventScroll: true });
     } else if (acao === 'buscar-todas') App.ir('#/notas');
-    else if (acao === 'limpar-busca') document.getElementById('buscaCancelar').click();
+    else if (acao === 'limpar-busca') { App.limparBusca(); App.emit('mudou'); }
   }
 
   App.registrarVisao('notas', {
@@ -366,7 +363,7 @@
       ed.id = App.notas.criar({ titulo, texto, pastaId: ed.pastaId, fixada: ed.fixada, ligacoes: ed.ligacoes }).id;
       ed.nasceu = true;
       if (ed.raiz.isConnected) {
-        App.rota = { visao: 'nota', params: { notaId: ed.id }, hash: linkNota(ed.id) };
+        App.rota = { visao: 'nota', params: { notaId: ed.id }, hash: App.u.rotaNota(ed.id) };
         history.replaceState(null, '', App.rota.hash);
       }
     }
@@ -404,7 +401,7 @@
     ed.fixar.setAttribute('aria-pressed', String(!!fixada));
     ed.fixar.title = App.t(fixada ? 'Desafixar' : 'Fixar');
     ed.excluir.hidden = !n;
-    ed.migalha.innerHTML = pasta ? `<a href="${esc(linkPasta(pasta.id))}">${esc(pasta.nome)}</a><span class="sep" aria-hidden="true">/</span>` : '';
+    ed.migalha.innerHTML = pasta ? `<a href="${esc(App.u.rotaPasta(pasta.id))}">${esc(pasta.nome)}</a><span class="sep" aria-hidden="true">/</span>` : '';
     const sig = JSON.stringify([App.idioma(), pastas.map(p => [p.id, p.nome])]);
     if (sig !== ed.sigPastas) {
       ed.sigPastas = sig;
@@ -522,7 +519,7 @@
       } else if (b.dataset.ed === 'excluir') {
         salvarEd();
         const { id } = meu, n = achar(App.estado.notas, id), pasta = n && App.notas.pastaDe(n);
-        App.ir(pasta ? linkPasta(pasta.id) : '#/notas');
+        App.ir(pasta ? App.u.rotaPasta(pasta.id) : '#/notas');
         App.notas.excluir(id);
       }
     });

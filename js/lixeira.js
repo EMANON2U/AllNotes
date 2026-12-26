@@ -177,7 +177,7 @@
       return;
     }
     if (acao === 'restaurar') {
-      const qual = tipo === 'item' ? App.u.tipoItem(App.estado.itens.find(x => x.id === id)) : '';
+      const qual = tipo === 'item' ? App.u.tipoItem(App.itens.achar(id)) : '';
       restaurar(tipo, id);
       App.toast(t(RESTAURADOS[qual] || RESTAURADOS[tipo]));
     }

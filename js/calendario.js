@@ -155,7 +155,7 @@
     if (mais) { abrirDia(mais.dataset.calMais); return; }
     const tar = ev.target.closest('.cal-tar');
     if (tar) {
-      const it = App.estado.itens.find(x => x.id === tar.dataset.id);
+      const it = App.itens.achar(tar.dataset.id);
       if (it) App.abrirItem(it);
       return;
     }

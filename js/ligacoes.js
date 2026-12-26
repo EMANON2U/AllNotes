@@ -17,7 +17,6 @@
 
   const LINHAS = 6, CHIPS = 8, POR_GRUPO = 30;
   const nomeNota = n => n.titulo || App.t('Sem título');
-  const linkNota = id => `#/notas/nota/${encodeURIComponent(id)}`;
   const tem = (lista, t, id) => Array.isArray(lista) && lista.some(l => l.t === t && l.id === id);
   function trocar(lista, t, id, on) {
     const base = App.u.ligacoesLimpas(lista).filter(l => !(l.t === t && l.id === id));
@@ -142,7 +141,7 @@
       const lista = raiz.querySelector('[data-lg-lista]'), foco = App.u.chaveFoco(raiz), vistas = tudo ? notas : notas.slice(0, LINHAS);
       raiz.querySelector('[data-lg-n]').textContent = total ? ` · ${total}` : '';
       lista.innerHTML = vistas.map(n => soltas.has(n.id) ? `<li class="etapa solta"><span class="e"><span class="lg-ic" aria-hidden="true">${icone('doc')}</span><span class="lg-nome">${esc(nomeNota(n))}</span><span class="lg-sumiu">${T('desligada')}</span></span>
-        <button type="button" class="link forte" data-lg="religar" data-nota="${esc(n.id)}" data-foco="lg:x:${esc(n.id)}" aria-label="${T('Desfazer: ligar de novo a nota “{nome}”', { nome: nomeNota(n) })}">${T('Desfazer')}</button></li>` : `<li class="etapa"><a class="e" href="${esc(linkNota(n.id))}" data-lg="abrir" data-nota="${esc(n.id)}" data-foco="lg:a:${esc(n.id)}"><span class="lg-ic" aria-hidden="true">${icone('doc')}</span><span class="lg-nome">${esc(nomeNota(n))}</span></a>
+        <button type="button" class="link forte" data-lg="religar" data-nota="${esc(n.id)}" data-foco="lg:x:${esc(n.id)}" aria-label="${T('Desfazer: ligar de novo a nota “{nome}”', { nome: nomeNota(n) })}">${T('Desfazer')}</button></li>` : `<li class="etapa"><a class="e" href="${esc(App.u.rotaNota(n.id))}" data-lg="abrir" data-nota="${esc(n.id)}" data-foco="lg:a:${esc(n.id)}"><span class="lg-ic" aria-hidden="true">${icone('doc')}</span><span class="lg-nome">${esc(nomeNota(n))}</span></a>
         <button type="button" class="x" data-lg="desligar" data-nota="${esc(n.id)}" data-foco="lg:x:${esc(n.id)}" aria-label="${T('Desligar a nota “{nome}”', { nome: nomeNota(n) })}">${icone('x')}</button></li>`).join('')
         + (vistas.length < notas.length ? `<li class="etapa"><button type="button" class="link" data-lg="todas">${T('Mostrar todas ({n})', { n: notas.length })}</button></li>` : '');
       lista.hidden = !notas.length;
@@ -156,7 +155,7 @@
       if (lg === 'abrir') {
         if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
         ev.preventDefault();
-        dlg.sairPara(() => App.ir(linkNota(nota)));
+        dlg.sairPara(() => App.ir(App.u.rotaNota(nota)));
       } else if (lg === 'nova') dlg.sairPara(() => App.ir(`#/notas/nova/${t}/${encodeURIComponent(id)}`));
       else if (lg === 'ligar') escolherNota(t, id);
       else if (lg === 'todas') {

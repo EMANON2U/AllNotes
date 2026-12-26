@@ -8,7 +8,7 @@
   let assinatura = '';
 
   function destinoJanela(j) {
-    return `#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`;
+    return App.u.rotaJanela(j, App.visaoPara());
   }
   function itemRail(chave, href, nome, ico) {
     return `<a class="rail-item" href="${esc(href)}" data-chave="${esc(chave)}">${App.u.iconeHtml(ico)}<span class="rot">${esc(nome)}</span></a>`;
@@ -158,7 +158,7 @@
   }
   rail.addEventListener('click', e => {
     if (e.target.closest('[data-nova]')) App.abrirJanela(null);
-    else if (e.target.closest('[data-nova-item]')) document.getElementById('btnFab').click();
+    else if (e.target.closest('[data-nova-item]')) App.criarAqui.fazer();
   });
   App.on('mudou', montarRail);
   App.on('rota', montarRail);
@@ -202,7 +202,7 @@
     const j = App.janela(escopo);
     const jr = janelaDaRota();
     if (!j || (jr && jr.id === j.id)) return false;
-    App.ir(`#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`);
+    App.ir(App.u.rotaJanela(j, App.visaoPara()));
     return true;
   }
   let timerBusca = null;
@@ -233,13 +233,16 @@
     requestAnimationFrame(() => { if (document.activeElement !== busca) busca.focus(); });
   });
   busca.addEventListener('blur', () => { if (!busca.value && Date.now() - buscaAbertaEm > 150) buscaBox.classList.remove('aberta'); });
-  document.getElementById('buscaCancelar').addEventListener('mousedown', ev => ev.preventDefault());
-  document.getElementById('buscaCancelar').addEventListener('click', () => {
+  App.limparBusca = () => {
     clearTimeout(timerBusca);
-    const tinha = !!busca.value || !!App.busca;
     busca.value = '';
     App.busca = '';
     buscaBox.classList.remove('aberta');
+  };
+  document.getElementById('buscaCancelar').addEventListener('mousedown', ev => ev.preventDefault());
+  document.getElementById('buscaCancelar').addEventListener('click', () => {
+    const tinha = !!busca.value || !!App.busca;
+    App.limparBusca();
     if (buscaBox.contains(document.activeElement)) document.activeElement.blur();
     if (tinha) App.emit('mudou');
   });
@@ -255,6 +258,11 @@
     fab.hidden = !App.rota || App.rota.visao === 'vault';
     fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario', 'dia', 'notas'].includes(App.rota.visao));
   }
+  App.criarAqui = {
+    rotulo: () => fab.getAttribute('aria-label'),
+    disponivel: () => !fab.hidden,
+    fazer: () => fab.click()
+  };
   fab.addEventListener('click', () => {
     if (emNotas()) return App.notas.nova();
     const j = janelaDaRota();

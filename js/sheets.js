@@ -899,7 +899,7 @@
         if (janela) {
           App.janelas.atualizar(janela.id, patch);
           const r = App.rota;
-          if (!patch.kanbanAtivo && r && r.visao === 'kanban' && r.params.janelaId === janela.id) App.ir('#/janela/' + encodeURIComponent(janela.id));
+          if (!patch.kanbanAtivo && r && r.visao === 'kanban' && r.params.janelaId === janela.id) App.ir(App.u.rotaJanela(janela));
         } else App.ir('/janela/' + encodeURIComponent(App.janelas.criar(patch).id));
       }
     });

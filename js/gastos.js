@@ -251,7 +251,7 @@
   }
 
   function alternarPago(id) {
-    const i = App.estado.itens.find(x => x.id === id);
+    const i = App.itens.achar(id);
     if (!i || ehGasto(i)) return;
     if (i.pago) {
       const patch = { pago: false };
@@ -293,13 +293,11 @@
     }
     if (acao === 'exemplo') return App.gastoRapido.preencher(alvo.textContent);
     if (acao === 'limpar-busca') {
-      App.busca = '';
-      document.getElementById('busca').value = '';
-      document.getElementById('buscaBox').classList.remove('aberta');
+      App.limparBusca();
       return App.emit('mudou');
     }
     if (acao === 'novo') return App.abrirItem(null, { janelaId: 'tarefas' });
-    const item = App.estado.itens.find(x => x.id === alvo.dataset.id);
+    const item = App.itens.achar(alvo.dataset.id);
     if (item) App.abrirItem(item);
   }
 

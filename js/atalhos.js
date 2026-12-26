@@ -67,14 +67,13 @@
     if (k === '?') { ev.preventDefault(); abrirAjuda(); return; }
     if (ev.shiftKey) return;
     if (k === 'n' || k === 'N') {
-      const fab = document.getElementById('btnFab');
-      if (fab && !fab.hidden) { ev.preventDefault(); fab.click(); }
+      if (App.criarAqui.disponivel()) { ev.preventDefault(); App.criarAqui.fazer(); }
     } else if (k === '/') {
       ev.preventDefault();
       document.getElementById('btnBusca').click();
     } else if (/^[1-9]$/.test(k)) {
       const j = App.janelas()[Number(k) - 1];
-      if (j) { ev.preventDefault(); App.ir(`#/janela/${encodeURIComponent(j.id)}${App.visaoPara()}`); }
+      if (j) { ev.preventDefault(); App.ir(App.u.rotaJanela(j, App.visaoPara())); }
     } else if (k === 'g' || k === 'G') {
       if (!App.rota || App.rota.visao !== 'gastos') return;
       ev.preventDefault();
@@ -83,7 +82,7 @@
       const j = janelaDaRota();
       if (!j || !App.kanbanAtivo(j)) return;
       ev.preventDefault();
-      App.ir(`#/janela/${encodeURIComponent(j.id)}${App.rota.visao === 'kanban' ? '' : '/kanban'}`);
+      App.ir(App.u.rotaJanela(j, App.rota.visao === 'kanban' ? '' : '/kanban'));
     }
   });
 })();

@@ -247,8 +247,8 @@
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
               <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="#/janela/${encodeURIComponent(j.id)}" data-visao="lista" aria-label="${proj ? T('Grade') : T('Lista')}" title="${proj ? T('Grade') : T('Lista')}">${icone(proj ? 'grade' : 'lista')}</a>
-                <a href="#/janela/${encodeURIComponent(j.id)}/kanban" data-visao="kanban" aria-current="page" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
+                <a href="${esc(App.u.rotaJanela(j))}" data-visao="lista" aria-label="${proj ? T('Grade') : T('Lista')}" title="${proj ? T('Grade') : T('Lista')}">${icone(proj ? 'grade' : 'lista')}</a>
+                <a href="${esc(App.u.rotaJanela(j, '/kanban'))}" data-visao="kanban" aria-current="page" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
               </div>
             </div>
             <p class="subtitulo">${todos.length === 1 ? T('1 cartão') : T('{n} cartões', { n: todos.length })}</p>
@@ -702,7 +702,7 @@
       const p = App.estado.projetos.find(x => x.id === card.dataset.id);
       if (p) App.detalheProjeto(p);
     } else {
-      const item = App.estado.itens.find(x => x.id === card.dataset.id);
+      const item = App.itens.achar(card.dataset.id);
       if (item) App.abrirItem(item);
     }
   }

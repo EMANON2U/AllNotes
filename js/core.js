@@ -234,6 +234,9 @@
     },
     textoItem: i => [i.titulo, i.notas, i.categoria, i.subcategoria, ...(i.subtarefas || []).map(s => s.t)],
     somarDias(data, n) { const d = u.parse(data); d.setDate(d.getDate() + n); return u.iso(d); },
+    rotaJanela: (j, visao = '') => `#/janela/${encodeURIComponent(j.id || j)}${visao}`,
+    rotaNota: id => `#/notas/nota/${encodeURIComponent(id)}`,
+    rotaPasta: id => `#/notas/pasta/${encodeURIComponent(id)}`,
     maiuscula: s => s.charAt(0).toUpperCase() + s.slice(1),
     opcoes: (lista, sel) => lista.map(([v, t]) => `<option value="${u.esc(v)}"${v === sel ? ' selected' : ''}>${u.esc(t)}</option>`).join(''),
     anunciar(a, texto) {
@@ -1179,12 +1182,13 @@
   gravar();
 
   App.ativos = lista => lista.filter(x => !x.excluidoEm);
-  const toque = o => { o.atualizadoEm = u.agora(); return o; };
+  const toque = App.u.toque = o => { o.atualizadoEm = u.agora(); return o; };
 
-  const achar = (lista, id) => lista.find(x => x.id === id) || null;
+  const achar = App.u.achar = (lista, id) => lista.find(x => x.id === id) || null;
   const proximaOrdem = (lista, filtro) => lista.filter(filtro).reduce((m, x) => Math.max(m, x.ordem || 0), 0) + 1;
 
   App.itens = {
+    achar: id => achar(App.estado.itens, id),
     tarefas: () => App.ativos(App.estado.itens).filter(u.ehTarefa),
     compromissos: () => App.ativos(App.estado.itens).filter(u.ehCompromisso),
     criar(dados = {}) {

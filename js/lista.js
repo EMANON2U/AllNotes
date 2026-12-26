@@ -92,7 +92,7 @@
   };
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('.achado');
-    const it = b && App.estado.itens.find(x => x.id === b.dataset.id);
+    const it = b && App.itens.achar(b.dataset.id);
     if (it) App.abrirItem(it);
   });
 
@@ -239,8 +239,8 @@
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
               ${App.kanbanAtivo(j) ? `<div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="#/janela/${encodeURIComponent(j.id)}" aria-current="page" aria-label="${T('Lista')}" title="${T('Lista')}">${icone('lista')}</a>
-                <a href="#/janela/${encodeURIComponent(j.id)}/kanban" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
+                <a href="${esc(App.u.rotaJanela(j))}" aria-current="page" aria-label="${T('Lista')}" title="${T('Lista')}">${icone('lista')}</a>
+                <a href="${esc(App.u.rotaJanela(j, '/kanban'))}" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
               </div>` : ''}
             </div>
             <p class="subtitulo">${partes.join(' · ')}</p>
@@ -328,7 +328,7 @@
     if (i < 0 || n < 0 || n >= itens.length) return;
     const ids = itens.map(x => x.dataset.id);
     [ids[i], ids[n]] = [ids[n], ids[i]];
-    const it = App.estado.itens.find(x => x.id === li.dataset.id);
+    const it = App.itens.achar(li.dataset.id);
     reordenar(ids);
     anunciar(App.t('{titulo} movido: posição {pos} de {total}', { titulo: it ? it.titulo : '', pos: n + 1, total: itens.length }));
   }
@@ -434,13 +434,11 @@
     if (!el) return;
     const acao = el.dataset.acao;
     const li = el.closest('.tarefa');
-    const item = li && App.estado.itens.find(x => x.id === li.dataset.id);
+    const item = li && App.itens.achar(li.dataset.id);
     if (acao === 'filtro') { st.filtro = el.dataset.f; return desenhar(); }
     if (acao === 'limpar-busca' || acao === 'limpar') {
       if (acao === 'limpar') { st.filtro = 'todas'; st.cat = st.sub = null; }
-      App.busca = '';
-      const campo = document.getElementById('busca');
-      if (campo) campo.value = '';
+      App.limparBusca();
       return desenhar();
     }
     if (acao === 'cat') {

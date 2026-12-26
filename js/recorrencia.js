@@ -151,7 +151,7 @@
     if (!item.recorrenciaProx || processando.has(item.id)) return;
     processando.add(item.id);
     try {
-      const proxId = item.recorrenciaProx, prox = App.estado.itens.find(x => x.id === proxId);
+      const proxId = item.recorrenciaProx, prox = App.itens.achar(proxId);
       if (prox && !prox.excluidoEm && emUso(prox, item)) return;
       if (prox && !prox.excluidoEm) App.itens.apagar(prox.id);
       App.itens.atualizar(item.id, { recorrencia: item.recorrenciaOrig || null, recorrenciaProx: null, recorrenciaOrig: null });
@@ -261,7 +261,7 @@
     while (fila.length) {
       const id = fila.shift();
       const k = emEspera.get(id);
-      const it = App.estado.itens.find(x => x.id === id);
+      const it = App.itens.achar(id);
       if (!aindaVale(it, k)) { emEspera.delete(id); disparados.delete(id + '|' + k); continue; }
       mostrar(it);
       return true;
@@ -281,7 +281,7 @@
     const id = atual.id;
     atual = null;
     dlg.close();
-    const it = App.estado.itens.find(x => x.id === id);
+    const it = App.itens.achar(id);
     if (it) {
       if (acao === 'concluir') App.itens.concluir(id, true);
       else if (acao === 'adiar') adiar(it);
@@ -315,7 +315,7 @@
     const el = document.getElementById('toast');
     if (el && el.classList.contains('on')) { timerToast = setTimeout(bombearToast, 600); return; }
     const { id, k, perdido } = filaToast.shift();
-    const it = App.estado.itens.find(x => x.id === id);
+    const it = App.itens.achar(id);
     emEspera.delete(id);
     if (aindaVale(it, k)) {
       marcar(it);
