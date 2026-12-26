@@ -416,16 +416,12 @@
           <button type="button" class="botao" data-conta="cancelar">${T('Cancelar')}</button></div></div>`;
     }
     const fila = (rotulo, dica, botao) => `<div class="aj-linha"><span class="aj-linha-txt"><span class="aj-rotulo">${rotulo}</span>${dica ? `<span class="aj-dica">${dica}</span>` : ''}</span><span class="aj-ctl">${botao}</span></div>`;
-    sec.innerHTML = `<h2 class="aj-grupo-tit">${T('Conta')}</h2>
-      <div class="aj-lista">
-        <div class="aj-linha"><span class="aj-rotulo">${T('E-mail')}</span><span class="aj-ctl ct-email">${App.u.esc(usuario.email)}</span></div>
-        <div class="aj-linha"><span class="aj-rotulo">${T('Sincronização')}</span><span class="aj-ctl ct-situacao" role="status" data-conta-situacao data-situacao="${App.u.esc(s)}">${T(ROTULOS[s] || ROTULOS.sincronizando)}</span></div>
-        ${modoAjustes ? '' : `${fila(T('Exportar meus dados'), T('Baixa um arquivo com tudo, inclusive o Vault cifrado.'), `<button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>`)}
-        ${fila(T('Sair'), T('Seus dados continuam na conta.'), `<button type="button" class="botao" data-conta="sair">${T('Sair')}</button>`)}
-        ${fila(T('Sair dos outros aparelhos'), T('Encerra a sessão em outros celulares e computadores. O que já foi baixado neles continua lá.'), `<button type="button" class="botao" data-conta="outros">${T('Sair dos outros')}</button>`)}
-        ${fila(T('Excluir minha conta'), T('Apaga a conta e todos os dados dela, em todos os aparelhos.'), `<button type="button" class="botao perigo" data-conta="excluir">${T('Excluir conta')}</button>`)}`}
-        ${extra}
-      </div>
+    const lista = (titulo, corpo) => `<h2 class="aj-grupo-tit">${titulo}</h2><div class="aj-lista">${corpo}</div>`;
+    sec.innerHTML = `${lista(T('Conta'), `<div class="aj-linha"><span class="aj-linha-txt"><span class="aj-rotulo ct-email">${App.u.esc(usuario.email)}</span><span class="aj-dica ct-situacao" role="status" data-conta-situacao data-situacao="${App.u.esc(s)}">${T(ROTULOS[s] || ROTULOS.sincronizando)}</span></span></div>${extra}`)}
+      ${modoAjustes ? '' : `${lista(T('Aparelhos'), `${fila(T('Sair'), T('Seus dados continuam na conta.'), `<button type="button" class="botao" data-conta="sair">${T('Sair')}</button>`)}
+        ${fila(T('Sair dos outros aparelhos'), T('Encerra a sessão em outros celulares e computadores. O que já foi baixado neles continua lá.'), `<button type="button" class="botao" data-conta="outros">${T('Sair dos outros')}</button>`)}`)}
+      ${lista(T('Seus dados'), `${fila(T('Exportar meus dados'), T('Baixa um arquivo com tudo, inclusive o Vault cifrado.'), `<button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>`)}
+        ${fila(T('Excluir minha conta'), T('Apaga a conta e todos os dados dela, em todos os aparelhos.'), `<button type="button" class="botao perigo" data-conta="excluir">${T('Excluir conta')}</button>`)}`)}`}
       ${App.sync.cotaExcedida() ? `<p class="ct-cota" role="alert">${T('Limite da conta atingido (20 mil registros ou 50 MB). Seus dados continuam neste navegador, mas o que não coube não sobe. Apague itens e esvazie a Lixeira para liberar espaço; exportar uma cópia também ajuda.')}</p>` : ''}
       <p class="aviso" role="status" data-conta-msg>${App.u.esc(msgAjustes)}</p>`;
     const foco = sec.querySelector('[data-conta-confirma], [data-conta="sair-mesmo"]');

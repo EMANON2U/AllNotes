@@ -124,8 +124,10 @@ body.ct-bloqueado > :not(.ct-tela):not(script) { display: none !important; }
 .sync-ponto[data-situacao="erro"] { color: var(--erro); }
 @media (min-width: 721px) { .marca-nav:has(.com-icone:not([hidden])) { display: inline-flex; min-height: 36px; padding: 0 var(--esp-2); } }
 
-.ct-email { overflow-wrap: anywhere; color: var(--fg2); font-size: var(--t-m); text-align: right; }
-.ct-situacao { font-size: var(--t-m); color: var(--fg2); }
+.ct-email { overflow-wrap: anywhere; }
+.ct-situacao { color: var(--fg2); }
+[data-aj-conta] .aj-lista + .aj-grupo-tit { margin-top: var(--esp-5); }
+[data-aj-conta] .aj-ctl .botao { width: 140px; justify-content: center; }
 .ct-situacao[data-situacao="sincronizado"] { color: var(--dinheiro); }
 .ct-situacao[data-situacao="offline"] { color: var(--alerta); }
 .ct-situacao[data-situacao="erro"] { color: var(--erro); }

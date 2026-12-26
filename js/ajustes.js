@@ -12,15 +12,12 @@
     'Atalhos': 'Shortcuts', 'Legal': 'Legal',
     'Sem conta: seus dados ficam só neste navegador.': 'No account: your data stays only in this browser.',
     'Tema': 'Theme',
-    'Cantos': 'Corners', 'Densidade': 'Density', 'Compacta': 'Compact', 'Ampla': 'Roomy', 'Padrão': 'Default',
-    'Fonte': 'Font', 'Padrão (Geist)': 'Default (Geist)', 'Serifada': 'Serif', 'Monoespaçada': 'Monospace', 'Arredondada': 'Rounded', 'Humanista': 'Humanist',
-    'Restaurar padrão': 'Restore defaults', 'Aparência restaurada': 'Appearance restored',
+    'Restaurar padrão': 'Restore defaults', 'Aparelhos': 'Devices', 'Seus dados': 'Your data',
     'Digite um e-mail válido, como nome@exemplo.com.': 'Type a valid email, like name@example.com.',
     'Sincronização': 'Sync', 'Baixa um arquivo com tudo, inclusive o Vault cifrado.': 'Downloads a file with everything, including the encrypted Vault.',
     'Seus dados continuam na conta.': 'Your data stays in the account.', 'Apaga a conta e todos os dados dela, em todos os aparelhos.': 'Deletes the account and all its data, on every device.',
     'Excluir conta': 'Delete account', 'Sair dos outros aparelhos': 'Sign out of other devices', 'Sair dos outros': 'Sign out others', 'Encerra a sessão em outros celulares e computadores. O que já foi baixado neles continua lá.': 'Ends the session on other phones and computers. What they already downloaded stays there.', 'As outras sessões foram encerradas.': 'The other sessions were ended.', 'Não foi possível encerrar agora. Tente de novo em instantes.': 'Could not end them now. Try again in a moment.',
     'Restaurar': 'Restore', 'O tema Automático segue o claro ou escuro do seu aparelho.': 'Automatic follows the light or dark setting of your device.',
-    'Densidade, fonte e cantos voltam ao original. O tema não muda.': 'Density, font and corners go back to the original. The theme does not change.',
     'Exportar dados': 'Export data', 'Baixa um arquivo com tudo. As notas do Vault vão só como texto cifrado.': 'Downloads a file with everything. Vault notes go only as ciphertext.',
     'Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist e outros. Só adiciona: nada daqui é trocado.': 'Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist and others. Only adds: nothing here is replaced.',
     'Desfazer a importação?': 'Undo the import?', 'Saem daqui {n} registros que vieram de {app}. O que você alterou depois continua.': '{n} records from {app} leave here. What you changed later stays.',
@@ -56,43 +53,6 @@
     'Habilitar Kanban': 'Enable Kanban',
     'Desligado, a janela some do Kanban e da alternância entre Lista e Kanban. Nada é apagado.': 'When off, the window loses its Kanban and the List/Kanban switch. Nothing is deleted.'
   });
-
-  const FONTES = [
-    ['sistema', 'Padrão (Geist)', null],
-    ['serifa', 'Serifada', 'Georgia, "Times New Roman", serif'],
-    ['mono', 'Monoespaçada', 'ui-monospace, "SF Mono", Consolas, monospace'],
-    ['arredondada', 'Arredondada', 'ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif'],
-    ['humanista', 'Humanista', 'Optima, Candara, "Segoe UI", sans-serif']
-  ];
-  const CHAVES_AP = ['apCantos', 'apDensidade', 'apFonte'];
-  const CHAVES_ANTIGAS = ['apCor', 'apFundo', 'apSuperficie', 'apVidro'];
-  const ESPACOS = { compacta: .8, ampla: 1.2 };
-  const aplicadas = new Set();
-  let assinatura = null;
-
-  function limparAntigas() {
-    const p = (App.estado && App.estado.prefs) || null;
-    if (p) for (const k of CHAVES_ANTIGAS) if (k in p) delete p[k];
-  }
-  function aplicarAparencia() {
-    const p = (App.estado && App.estado.prefs) || {};
-    limparAntigas();
-    const sig = JSON.stringify(CHAVES_AP.map(k => p[k]));
-    if (sig === assinatura) return;
-    assinatura = sig;
-    const raiz = document.documentElement;
-    const def = (nome, valor) => { raiz.style.setProperty(nome, valor); aplicadas.add(nome); };
-    for (const n of aplicadas) raiz.style.removeProperty(n);
-    aplicadas.clear();
-    if (Number.isFinite(p.apCantos) && p.apCantos >= 0 && p.apCantos <= 200 && p.apCantos !== 100) {
-      for (const [n, px] of [['xs', 6], ['s', 10], ['m', 14], ['l', 20]]) def(`--raio-${n}`, `${Math.round(px * p.apCantos) / 100}px`);
-    }
-    if (Object.hasOwn(ESPACOS, p.apDensidade)) [4, 8, 12, 16, 24, 32].forEach((px, i) => def(`--esp-${i + 1}`, `${Math.round(px * ESPACOS[p.apDensidade])}px`));
-    const fonte = FONTES.find(f => f[0] === p.apFonte);
-    if (fonte && fonte[2]) def('--fonte', fonte[2]);
-  }
-  aplicarAparencia();
-  App.on('mudou', aplicarAparencia);
 
   const NOME_ICONE = { janela: 'Janela', lista: 'Lista', estrela: 'Estrela', casa: 'Casa', livro: 'Livro', coracao: 'Coração', carrinho: 'Carrinho', maleta: 'Maleta', raio: 'Raio',
     carro: 'Carro', pessoas: 'Pessoas', saude: 'Saúde', chip: 'Chip', tag: 'Etiqueta', sino: 'Sino', pin: 'Marcador', sol: 'Sol', gastos: 'Dinheiro', pasta: 'Pasta' };
@@ -340,14 +300,8 @@
 
   function blocoAparencia() {
     const p = App.estado.prefs;
-    const dens = Object.hasOwn(ESPACOS, p.apDensidade) ? p.apDensidade : 'padrao';
-    const cantos = Number.isFinite(p.apCantos) ? p.apCantos : 100;
     const tema = `<div class="aj-seg" role="radiogroup" aria-label="${T('Tema')}">${TEMAS.map(([v, r]) => `<label class="aj-seg-op"><input type="radio" name="aj-tema" value="${v}"${p.tema === v ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>`;
-    const corpo = `<div class="aj-linha aj-linha-seg"><span class="aj-rotulo">${T('Tema')}</span>${tema}</div>
-      ${linha(T('Densidade'), seletor('data-ap-sel="apDensidade"', [['compacta', App.t('Compacta')], ['padrao', App.t('Padrão')], ['ampla', App.t('Ampla')]], dens))}
-      ${linha(T('Fonte'), seletor('data-ap-sel="apFonte"', FONTES.map(([v, nome]) => [v, App.t(nome)]), p.apFonte || 'sistema'))}
-      <label class="aj-linha"><span class="aj-rotulo">${T('Cantos')}</span><span class="aj-ctl ap-faixa"><input type="range" data-ap-num="apCantos" min="0" max="200" step="10" value="${cantos}"><output>${cantos}%</output></span></label>
-      ${acaoLinha(T('Restaurar padrão'), T('Densidade, fonte e cantos voltam ao original. O tema não muda.'), `<button type="button" class="botao" data-ap-restaurar>${T('Restaurar')}</button>`)}`;
+    const corpo = `<div class="aj-linha aj-linha-seg"><span class="aj-rotulo">${T('Tema')}</span>${tema}</div>`;
     return grupo(T('Aparência'), corpo, T('O tema Automático segue o claro ou escuro do seu aparelho.'));
   }
 
@@ -446,7 +400,6 @@
       desenharAjustes(raiz);
       if (secaoAberta) raiz.dataset.ajNivel = 'secao';
       const msg = t => { const m = raiz.querySelector('[data-aj-msg]'); if (m) m.textContent = t; };
-      const salvarDepois = (() => { let t = null; return () => { clearTimeout(t); t = setTimeout(() => App.salvar(), 200); }; })();
       const focarCat = (acao, nome) => {
         const alvo = [...raiz.querySelectorAll(`[data-cat-acao="${acao}"]`)].find(b => b.dataset.cat === nome);
         if (alvo && !alvo.disabled) alvo.focus();
@@ -507,16 +460,6 @@
           window.scrollTo(0, 0);
           raiz.querySelectorAll('[data-aj-sec]').forEach(b => { if (b === nav) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
           raiz.querySelectorAll('[data-painel]').forEach(p => { p.hidden = p.dataset.painel !== secao; });
-          return;
-        }
-        if (ev.target.closest('[data-ap-restaurar]')) {
-          for (const k of [...CHAVES_AP, ...CHAVES_ANTIGAS]) delete App.estado.prefs[k];
-          App.salvar();
-          aplicarAparencia();
-          redesenhar();
-          const b = raiz.querySelector('[data-ap-restaurar]');
-          if (b) b.focus();
-          App.toast(App.t('Aparência restaurada'));
           return;
         }
         const gb = ev.target.closest('[data-gcat-acao]');
@@ -620,31 +563,9 @@
         else if (a === 'sim') { confirmando = false; App.restaurarExemplo(); App.toast(App.t('Exemplo restaurado')); }
       });
 
-      raiz.addEventListener('input', ev => {
-        const t = ev.target;
-        const p = App.estado.prefs;
-        if (t.matches('[data-ap-num]')) {
-          const k = t.dataset.apNum, n = Number(t.value);
-          if (!Number.isFinite(n)) return;
-          p[k] = n;
-          t.parentElement.querySelector('output').textContent = n + '%';
-        } else return;
-        aplicarAparencia();
-        salvarDepois();
-      });
-
       const salva = () => App.toast(App.t('Preferência salva'), { ms: 1600 });
       raiz.addEventListener('change', async ev => {
         const t = ev.target;
-        if (t.matches('[data-ap-num]')) { App.salvar(); return; }
-        if (t.matches('[data-ap-sel]')) {
-          const k = t.dataset.apSel, v = t.value;
-          if (k === 'apFonte') { if (v === 'sistema') delete App.estado.prefs[k]; else if (FONTES.some(f => f[0] === v)) App.estado.prefs[k] = v; }
-          else if (v === 'padrao') delete App.estado.prefs[k]; else if (Object.hasOwn(ESPACOS, v)) App.estado.prefs[k] = v;
-          aplicarAparencia();
-          App.salvar();
-          return;
-        }
         if (t.matches('[data-aj-trava]')) { App.travas.definir(t.dataset.ajTrava, t.checked, t.dataset.ajEscopo); salva(); return; }
         if (t.matches('[data-aj-atalhos]')) {
           if (t.checked) delete App.estado.prefs.atalhosTecla; else App.estado.prefs.atalhosTecla = false;

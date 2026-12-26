@@ -768,10 +768,7 @@
       const g = e.prefs.gcal;
       if (g && typeof g === 'object' && !Array.isArray(g)) e.prefs.gcal = { ativo: g.ativo === true, calendario: agendaOk(g.calendario) }; else delete e.prefs.gcal;
     }
-    for (const k of ['apCor', 'apFundo', 'apSuperficie', 'apVidro']) delete e.prefs[k];
-    if ('apCantos' in e.prefs && !(Number.isFinite(e.prefs.apCantos) && e.prefs.apCantos >= 0 && e.prefs.apCantos <= 200)) delete e.prefs.apCantos;
-    if ('apDensidade' in e.prefs && !['compacta', 'ampla'].includes(e.prefs.apDensidade)) delete e.prefs.apDensidade;
-    if ('apFonte' in e.prefs && !/^[a-z]{1,20}$/.test(e.prefs.apFonte)) delete e.prefs.apFonte;
+    for (const k of ['apCor', 'apFundo', 'apSuperficie', 'apVidro', 'apCantos', 'apDensidade', 'apFonte']) delete e.prefs[k];
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {

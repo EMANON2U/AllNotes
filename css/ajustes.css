@@ -75,9 +75,6 @@ label.aj-linha { cursor: pointer; }
 
 kbd.tecla { display: inline-block; min-width: 28px; padding: 2px var(--esp-2); border-radius: var(--raio-xs); border: 1px solid var(--linha); background: var(--card2); color: var(--fg); font: 500 var(--t-s)/20px ui-monospace, Consolas, monospace; text-align: center; }
 
-.ap-faixa { flex: 1 1 200px; max-width: 280px; flex-wrap: nowrap; }
-.ap-faixa input[type=range] { flex: 1; min-width: 0; accent-color: var(--acento); height: 28px; }
-.ap-faixa output { min-width: 44px; text-align: right; color: var(--fg2); font-size: var(--t-m); font-variant-numeric: tabular-nums; }
 
 .aj-cats > li { list-style: none; }
 .aj-cat { display: flex; align-items: center; gap: var(--esp-3); min-height: 52px; padding: var(--esp-1) var(--esp-2) var(--esp-1) var(--esp-4); }
@@ -133,12 +130,10 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 2px var(--esp-2); b
   .aj-seg { display: flex; }
   .aj-seg-op { flex: 1; }
   .aj-seg-op span { min-width: 0; height: 44px; }
-  .ap-faixa input[type=range] { height: 44px; }
   .aj-select, .aj-texto { font-size: 16px; height: 44px; min-width: 140px; }
   .aj-texto { min-width: 0; width: 100%; }
   .aj-linha:has(.aj-texto) .aj-ctl { flex: 1 1 50%; }
   .aj-ctl .botao { height: 44px; }
-  .ap-faixa { flex: 1 1 140px; }
   .aj-cat { flex-wrap: wrap; row-gap: 0; padding: var(--esp-1) var(--esp-2) var(--esp-1) var(--esp-4); }
   .aj-cat-nome { flex: 1 1 96px; }
   .aj-cat-acoes { margin-left: auto; }
