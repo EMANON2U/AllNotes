@@ -10,3 +10,4 @@ supabase/.branches/
 dist/
 
 .wrangler/
+__pycache__/

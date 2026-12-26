@@ -60,12 +60,12 @@
 .visao-lista .principal { padding-bottom: 96px; }
 
 .visao-lista .grupo-lista { margin-bottom: var(--esp-6); }
-.visao-lista .grupo-lista h3 {
+.visao-lista .grupo-lista h2 {
   position: relative; display: flex; align-items: center; gap: var(--esp-2); min-height: 28px; margin: 0 0 var(--esp-1);
   font-size: var(--t-s); line-height: 20px; font-weight: 500; color: var(--fg2); letter-spacing: var(--trk-texto);
 }
-.visao-lista .grupo-lista h3.atrasadas { color: var(--erro); }
-.visao-lista .grupo-lista h3 .c { font-size: var(--t-s); font-weight: 400; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.visao-lista .grupo-lista h2.atrasadas { color: var(--erro); }
+.visao-lista .grupo-lista h2 .c { font-size: var(--t-s); font-weight: 400; color: var(--fg2); font-variant-numeric: tabular-nums; }
 .visao-lista .grupo-acoes { margin-left: auto; align-items: center; gap: 0 var(--esp-4); font-size: var(--t-s); font-weight: 400; }
 .visao-lista .grupo-acoes .confirma { color: var(--fg2); font-size: var(--t-s); }
 .visao-lista .grupo-acoes .link, .menu-ord > .link { color: var(--fg2); font-weight: 400; font-size: var(--t-s); }
@@ -111,7 +111,7 @@
 .visao-lista .check-c svg, .visao-lista .mini svg { width: 16px; height: 16px; opacity: 1; }
 .visao-lista .check-c path, .visao-lista .mini path {
   stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
-  transition: stroke-dashoffset 180ms var(--ease) 60ms, opacity 60ms var(--ease) 60ms;
+  transition: stroke-dashoffset var(--dur-visto) var(--ease), opacity 60ms var(--ease);
 }
 @media (hover: hover) {
   .visao-lista .check:hover .check-c { border-color: var(--fg2); }
@@ -121,6 +121,7 @@
 .visao-lista .check:focus-visible .check-c { box-shadow: var(--anel-foco); }
 .visao-lista .tarefa.feita .check-c, .visao-lista .subs .on .mini { background-color: var(--acento); border-color: var(--acento); }
 .visao-lista .tarefa.feita .check-c path, .visao-lista .subs .on .mini path { stroke-dashoffset: 0; opacity: 1; }
+.visao-lista .traca .mini path { animation: traca var(--dur-visto) var(--ease); }
 
 .visao-lista .corpo { flex: 1; min-width: 0; padding: 0; }
 .visao-lista .tarefa + .tarefa .corpo { border-top: 0; }
@@ -145,6 +146,8 @@
 .visao-lista .prazo-tag.vencido { color: var(--erro); font-weight: 400; }
 .visao-lista .prio { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--alerta); }
 .visao-lista .prio svg { width: 14px; height: 14px; }
+.visao-lista .subs-n, .visao-lista .subs-n > span:first-child { display: inline-flex; align-items: center; gap: var(--esp-1); }
+.visao-lista .subs-n svg { width: 14px; height: 14px; }
 .visao-lista .cat { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; }
 .visao-lista .cat i { width: 8px; height: 8px; margin: 0; border-radius: 50%; background: var(--c); flex: none; }
 .visao-lista .cat-nome { max-width: 128px; overflow: hidden; text-overflow: ellipsis; }
@@ -246,7 +249,7 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
   .visao-lista .tarefa .check { margin-top: var(--esp-2); }
   .visao-lista .subs button { min-height: 44px; }
   .visao-lista .acoes .link { min-height: 44px; }
-  .visao-lista .grupo-lista h3 { min-height: 44px; flex-wrap: wrap; }
+  .visao-lista .grupo-lista h2 { min-height: 44px; flex-wrap: wrap; }
   .visao-lista .grupo-acoes .link, .menu-ord > .link { min-height: 44px; padding: 0 var(--esp-1); }
   .menu-ord-lista { right: 0; left: auto; min-width: min(224px, 100%); max-width: 100%; top: calc(100% - var(--esp-1)); }
   .menu-ord-lista button { min-height: 44px; padding: 0 var(--esp-3); font-size: var(--t-l); }
@@ -268,6 +271,8 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .folha-edicao .campo { min-height: 48px; padding: var(--esp-2) var(--esp-4); }
 .folha-edicao .campo:not(.pilha) > span:first-child { min-width: 7em; color: var(--fg); font-size: var(--t-l); }
 .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select { text-align: left; text-align-last: left; color: var(--fg); font-size: var(--t-l); }
+.campo.rot-oculto { position: relative; }
+.folha-edicao .campo.rot-oculto:not(.pilha) > span:first-child { position: absolute; width: 1px; min-width: 0; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .folha-edicao .campo.pilha input, .folha-edicao .campo.pilha textarea { text-align: left; color: var(--fg); font-size: var(--t-l); }
 .folha-edicao .campo input[name="titulo"], .folha-edicao .campo input[name="nome"] { font-size: var(--t-xl); line-height: 24px; font-weight: 500; }
 .folha-edicao .campo input::placeholder, .folha-edicao .campo textarea::placeholder { color: var(--fg3); font-weight: 400; }
@@ -284,7 +289,7 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .folha-edicao .etapa .on span:last-child { color: var(--fg2); text-decoration: line-through; text-decoration-color: var(--contorno); }
 .folha-edicao .etapa .on .mini { background-color: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
 .folha-edicao .etapa .mini svg { width: 14px; height: 14px; }
-.folha-edicao .etapa .mini path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 180ms var(--ease) 60ms, opacity 60ms var(--ease) 60ms; }
+.folha-edicao .etapa .mini path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset var(--dur-visto) var(--ease), opacity 60ms var(--ease); }
 .folha-edicao .etapa .on .mini path { stroke-dashoffset: 0; opacity: 1; }
 .folha-edicao .etapa .mais { background: var(--acento); color: var(--sobre-acento); }
 
@@ -304,7 +309,7 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .folha-edicao .campos-par .campo:not(.pilha) > span:first-child { min-width: 0; }
 .campos-par + .campo { border-top: 1px solid var(--linha); }
 @media (min-width: 721px) { .campos-par { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
-@media (max-width: 360px) { .campos-par { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+@media (max-width: 360px) { .campos-par { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
 @media (max-width: 720px) {
   .campos-par > .campo { flex-wrap: wrap; row-gap: 0; }
   .folha-edicao .campos-par .campo:not(.pilha) > span:first-child { flex: 0 0 100%; font-size: var(--t-xs); color: var(--fg2); }

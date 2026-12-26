@@ -15,14 +15,13 @@
   for (const [k, v] of Object.entries(EN)) if (!Object.hasOwn(App.I18N.en, k)) App.I18N.en[k] = v;
 
   const INI_H = 8, FIM_H = 19, ALTURA_MAX = 140, TITULO_NOTA = 80;
-  const sv = p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const VISTO = sv('<path d="M5.5 10.5l3 3L14.5 7"/>');
+  const VISTO = App.u.CHECK;
   const fmt = (dia, opc) => parse(dia).toLocaleDateString(App.u.locale, opc);
   const nomeDia = dia => cap(fmt(dia, { weekday: 'long' }).replace(/-feira$/, ''));
   const diaLongo = dia => `${dia === hoje() ? App.t('Hoje') : nomeDia(dia)}, ${fmt(dia, { day: 'numeric', month: 'long' })}`;
 
   let atual = null, sel = '', semana = 0, foco = null, pulo = 0, vistoHoje = '';
-  let modo = 'nota', rascunhoNota = '', tocando = false, assentando = 0, travaRoda = 0;
+  let modo = 'nota', rascunhoNota = '', tocando = false, assentando = 0, travaRoda = 0, pulsar = false;
 
   function inicioDaSemana(dia) {
     const t = parse(dia);
@@ -92,7 +91,7 @@
     return `<span class="hj-rot">${T(sel === d.h ? 'Agora' : sel < d.h ? 'Ficou pendente' : 'Primeiro do dia')}</span>
       <h2 class="hj-foco-t"><button type="button" data-abrir="${esc(x.id)}" data-foco="dia:abrir" aria-label="${T('Abrir')}: ${esc(x.titulo)}">${esc(x.titulo)}</button></h2>
       ${sub ? `<p class="hj-sub">${esc(sub)}</p>` : ''}
-      <div class="hj-acoes"><button type="button" class="botao primario hj-concluir" data-concluir="${esc(x.id)}" data-foco="dia:concluir">${T('Concluir')}</button>
+      <div class="hj-acoes"><button type="button" class="botao primario hj-concluir" data-concluir="${esc(x.id)}" data-foco="dia:concluir"><span class="hj-visto" aria-hidden="true">${VISTO}</span><span>${T('Concluir')}</span></button>
       ${d.pendentes.length > 1 ? `<button type="button" class="botao hj-depois" data-depois="${d.i}" data-foco="dia:depois">${T('Depois')}</button>` : ''}</div>`;
   }
 
@@ -123,7 +122,7 @@
     if (!d.semHora.length) return '';
     return `<h2 class="hj-tit">${T('Sem horário')}<span>${d.semHora.length}</span></h2><ul>${d.semHora.map(x => {
       const sub = quandoTarefa(x, d.h);
-      return `<li><button type="button" class="hj-check" data-concluir="${esc(x.id)}" data-foco="dia:c:${esc(x.id)}" aria-label="${T('Concluir')}: ${esc(x.titulo)}"><span>${VISTO}</span></button>
+      return `<li data-id="${esc(x.id)}"><button type="button" class="hj-check" data-concluir="${esc(x.id)}" data-foco="dia:c:${esc(x.id)}" aria-label="${T('Concluir')}: ${esc(x.titulo)}"><span>${VISTO}</span></button>
         <button type="button" class="hj-item" data-abrir="${esc(x.id)}" data-foco="dia:i:${esc(x.id)}" aria-label="${T('Abrir')}: ${esc(x.titulo)}"><span>${esc(x.titulo)}</span>${sub ? `<small${x.data < d.h ? ' class="atrasada"' : ''}>${esc(sub)}</small>` : ''}</button></li>`;
     }).join('')}</ul>`;
   }
@@ -136,25 +135,64 @@
 
   function desenhar(anima) {
     if (!atual || !atual.raiz.isConnected) return;
-    const r = atual.raiz, chave = App.u.chaveFoco(r), d = dados(), s = atual.slots;
+    soltar();
+    const r = atual.raiz, chave = App.u.chaveFoco(r), viz = vizinhas(chave), d = dados(), s = atual.slots;
     s.semana.innerHTML = semanaHtml();
+    if (pulsar) s.semana.children[1].querySelector('.hj-d.on')?.classList.add('escolhido');
+    pulsar = false;
     centrar();
     s.hoje.hidden = semana === 0 && sel === d.h;
     s.foco.innerHTML = focoHtml(d);
+    const focoAntes = s.foco.dataset.id || '', focoAgora = d.emFoco ? d.emFoco.id : '';
+    s.foco.dataset.id = focoAgora;
     s.agenda.innerHTML = d.linha.length ? linhaHtml(d) : '';
     s.agenda.hidden = !d.linha.length;
     s.fila.innerHTML = filaHtml(d);
     s.fila.hidden = !d.semHora.length;
     s.total.textContent = App.gastoRapido.reais(gastoDoDia(d.h));
+    aplicarModulos();
     const anim = anima && !App.u.reduzMovimento();
     for (const el of [s.foco, s.agenda, s.fila]) {
       el.classList.remove('entra');
-      if (anim) { void el.offsetWidth; el.classList.add('entra'); }
+      if (anim && (anima !== 'foco' || (el === s.foco && focoAntes !== focoAgora))) { void el.offsetWidth; el.classList.add('entra'); }
     }
-    if (chave) App.u.focarChave(r, chave, { preventScroll: true });
+    if (chave && !App.u.focarChave(r, chave, { preventScroll: true })) {
+      const alvo = [...viz, 'dia:concluir', 'dia:' + sel].map(k => r.querySelector(`[data-foco="${CSS.escape(k)}"]`)).find(Boolean);
+      if (alvo) alvo.focus();
+    }
+  }
+  const animar = anima => { if (atual) App.mov.assentar(atual.raiz, '.hj-fila li', () => desenhar(anima)); };
+
+  function vizinhas(chave) {
+    const li = chave && document.activeElement.closest('.hj-fila li');
+    if (!li) return [];
+    const ids = [...li.parentElement.children].map(x => x.dataset.id), n = ids.indexOf(li.dataset.id), prefixo = chave.slice(0, 6);
+    return [...ids.slice(n + 1), ...ids.slice(0, n).reverse()].map(id => prefixo + id);
+  }
+  function soltar() {
+    clearTimeout(atual.espera);
+    atual.espera = 0;
+  }
+  function segurar() {
+    const ctx = atual;
+    clearTimeout(ctx.espera);
+    ctx.espera = setTimeout(() => { if (atual === ctx) animar('foco'); }, App.mov.tempo('--dur-visto') + App.mov.tempo('--passo'));
+  }
+  function concluir(botao, id) {
+    const it = App.estado.itens.find(x => x.id === id);
+    if (!it || it.feito) return;
+    foco = null;
+    if (!App.u.reduzMovimento()) { botao.classList.add('feito'); segurar(); }
+    App.itens.concluir(id, true);
+    App.toast(App.t('Tarefa concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => {
+      if (atual) soltar();
+      foco = id;
+      App.itens.concluir(id, false);
+      App.realcar(id, { rolar: false });
+    } } });
   }
 
-  function escolher(dia) { sel = dia; foco = null; pulo = 0; desenhar(true); }
+  function escolher(dia) { sel = dia; foco = null; pulo = 0; pulsar = true; desenhar(true); }
 
   function virarSemana(k) {
     semana += k;
@@ -196,6 +234,14 @@
     if (c.scrollHeight) c.style.height = Math.min(c.scrollHeight, ALTURA_MAX) + 'px';
   }
 
+  function aplicarModulos() {
+    const tem = { nota: App.modulos.ligado('notas'), gasto: App.modulos.ligado('gastos') };
+    const caixa = atual.raiz.querySelector('.hj-anota');
+    caixa.hidden = !tem.nota && !tem.gasto;
+    caixa.querySelectorAll('[data-modo]').forEach(b => { b.hidden = !tem[b.dataset.modo]; });
+    if (!caixa.hidden && !tem[modo]) trocarModo(tem.nota ? 'nota' : 'gasto');
+  }
+
   function trocarModo(novo) {
     modo = novo;
     const r = atual.raiz;
@@ -233,14 +279,7 @@
     if (d.hoje !== undefined) { semana = 0; return escolher(hoje()); }
     if (d.depois !== undefined) { foco = null; pulo = Number(d.depois) + 1; return desenhar(true); }
     if (d.focar) { foco = d.focar; desenhar(true); const c = atual.raiz.querySelector('.hj-concluir'); if (c && App.u.movel()) c.scrollIntoView({ block: 'center', behavior: App.u.reduzMovimento() ? 'auto' : 'smooth' }); return; }
-    if (d.concluir) {
-      const id = d.concluir;
-      foco = null;
-      App.itens.concluir(id, true);
-      desenhar(true);
-      App.toast(App.t('Tarefa concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.itens.concluir(id, false); foco = id; desenhar(true); } } });
-      return;
-    }
+    if (d.concluir) { if (ev.detail < 2) concluir(el, d.concluir); return; }
     if (d.abrir) { const item = App.estado.itens.find(x => x.id === d.abrir); if (item) App.abrirItem(item); }
   }
 
@@ -265,7 +304,7 @@
     const slots = {};
     raiz.querySelectorAll('[data-s]').forEach(n => { slots[n.dataset.s] = n; });
     slots.hoje = raiz.querySelector('.hj-hoje');
-    atual = { raiz, slots };
+    atual = { raiz, slots, espera: 0 };
     semana = 0; sel = vistoHoje = hoje(); foco = null; pulo = 0; tocando = false;
     raiz.addEventListener('click', clicar);
     const forma = raiz.querySelector('.hj-nota'), texto = slots.texto, faixa = slots.semana;
@@ -289,7 +328,7 @@
     desenhar(true);
   }
 
-  App.on('mudou', () => desenhar(false));
+  App.on('mudou', () => { if (atual && !atual.espera) animar('foco'); });
   App.on('dia', () => {
     const h = hoje();
     if (sel === vistoHoje) { sel = h; semana = 0; foco = null; pulo = 0; }

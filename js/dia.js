@@ -155,8 +155,10 @@
     return ehHoje ? agoraMin() * porMin - rolo.clientHeight / 3 : (primeiro - 30) * porMin;
   }
 
+  let sentido = 0;
   function irPara(dia, foco) {
     focoAoAbrir = foco || null;
+    sentido = dia > atual.dia ? 1 : -1;
     location.replace(rota(dia));
   }
   function navegar(passo, foco) {
@@ -175,7 +177,7 @@
     const feito = !it.feito;
     recemId = feito ? id : null;
     App.itens.concluir(id, feito);
-    if (feito) App.toast(App.t('Concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.concluir(id, false) } });
+    if (feito) App.toast(App.t('Concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.itens.concluir(id, false); App.realcar(id, { rolar: false }); } } });
   }
   function clicar(ev) {
     const nav = ev.target.closest('[data-dia-nav]');
@@ -213,6 +215,8 @@
       raiz.addEventListener('click', clicar);
       ligarDeslize(raiz);
       desenhar(true);
+      if (sentido) raiz.querySelectorAll('.dia-topo, .dia-vazio, .dia-rolo').forEach(x => App.mov.deslizar(x, sentido));
+      sentido = 0;
       if (focoAoAbrir) App.u.focarChave(raiz, focoAoAbrir, { preventScroll: true });
       focoAoAbrir = null;
       clearInterval(timer);

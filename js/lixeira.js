@@ -111,7 +111,7 @@
     const meta = confirmando
       ? `<span class="lx-aviso" role="alert">${esc(t(aviso))}</span>`
       : `${esc(quando)}<span aria-hidden="true"> · </span><span class="${restam <= 3 ? 'lx-urgente' : ''}">${esc(falta)}</span>`;
-    return `<li class="lx-linha${confirmando ? ' confirma' : ''}">
+    return `<li class="lx-linha${confirmando ? ' confirma' : ''}" data-mov="${esc(chave)}">
       <div class="lx-txt">
         <div class="lx-titulo">${esc(titulo)}</div>
         <div class="lx-meta">${meta}</div>
@@ -137,7 +137,7 @@
       : '';
 
     const corpo = total
-      ? grupos.map(g => `<section class="lx-grupo" aria-label="${esc(t(g.nome))}"><h2>${esc(t(g.nome))}<span class="c">${g.itens.length}</span></h2>
+      ? grupos.map(g => `<section class="lx-grupo" data-mov="g:${esc(g.tipo)}" aria-label="${esc(t(g.nome))}"><h2>${esc(t(g.nome))}<span class="c">${g.itens.length}</span></h2>
           <ul class="lx-lista">${g.itens.map(x => linha(g, x, st)).join('')}</ul></section>`).join('')
       : `<div class="vazio">${icone('lixeira')}<p class="vazio-tit">${esc(t('A lixeira está vazia.'))}</p><p class="vazio-txt">${esc(t('Itens excluídos ficam aqui por {n} dias e depois somem. Dá para restaurar até lá.', { n: PRAZO_DIAS }))}</p></div>`;
 
@@ -195,7 +195,7 @@
       desenhar();
     }
   });
-  App.on('mudou', () => { if (!lote && atual && atual.raiz.isConnected) desenhar(); });
+  App.on('mudou', () => { if (!lote && atual && atual.raiz.isConnected) App.mov.assentar(atual.raiz, '.lx-grupo, .lx-linha', desenhar); });
 
   App.lixeira = { purgar };
 

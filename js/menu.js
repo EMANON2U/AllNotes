@@ -5,7 +5,7 @@
   Object.assign(App.I18N.en, {
     'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Reabrir': 'Reopen',
     'Nova tarefa nesta coluna': 'New task in this column', 'Novo compromisso neste dia': 'New appointment on this day',
-    'Opções da coluna': 'Column options', 
+    'Opções da coluna': 'Column options', 'Mover para cima': 'Move up', 'Mover para baixo': 'Move down',
     'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
   });
 
@@ -50,8 +50,10 @@
     } else {
       document.body.append(caixa);
       const w = caixa.offsetWidth, h = caixa.offsetHeight, m = 8;
-      caixa.style.left = Math.max(m, Math.min(x, window.innerWidth - w - m)) + 'px';
-      caixa.style.top = Math.max(m, Math.min(y, window.innerHeight - h - m)) + 'px';
+      const esq = Math.max(m, Math.min(x, document.documentElement.getBoundingClientRect().width - w - m)), topo = Math.max(m, Math.min(y, window.innerHeight - h - m));
+      caixa.style.left = esq + 'px';
+      caixa.style.top = topo + 'px';
+      caixa.style.transformOrigin = `${x - esq}px ${y - topo}px`;
     }
     const botoes = () => [...caixa.querySelectorAll('.menu-app-i:not(:disabled)')];
     caixa.addEventListener('click', ev => {
@@ -94,9 +96,13 @@
     if (!it) return null;
     if (!App.u.ehTarefa(it)) return [{ rotulo: tx('Abrir'), fn: () => App.abrirItem(it) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }];
     const j = App.janela(it.janelaId), v = visaoAtual(), kanban = j && App.kanbanAtivo(j);
+    const ordem = App.ordemManual.pode(it.id), amanha = App.u.somarDias(App.u.hoje(), 1);
     return [
       { rotulo: tx('Abrir'), fn: () => App.abrirItem(it) },
       { rotulo: tx(it.feito ? 'Reabrir' : 'Concluir'), fn: () => App.itens.concluir(it.id, !it.feito) },
+      !it.feito && it.data !== amanha ? { rotulo: tx('Mover para amanhã'), fn: () => App.moverParaAmanha(it.id) } : null,
+      ordem.cima ? { rotulo: tx('Mover para cima'), fn: () => App.ordemManual.mover(it.id, -1) } : null,
+      ordem.baixo ? { rotulo: tx('Mover para baixo'), fn: () => App.ordemManual.mover(it.id, 1) } : null,
       kanban && v === 'lista' ? { rotulo: tx(it.noKanban ? 'Tirar do Kanban' : 'Enviar ao Kanban'), fn: () => App.itens.definirLugar(it.id, 'kanban', !it.noKanban) } : null,
       kanban && v === 'kanban' ? { rotulo: tx(it.noLista ? 'Tirar da Lista' : 'Enviar à Lista'), fn: () => App.itens.definirLugar(it.id, 'lista', !it.noLista) } : null,
       'sep',

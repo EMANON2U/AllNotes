@@ -89,29 +89,30 @@ Proibido: gradiente de matiz para matiz, texto em gradiente, brilho colorido, so
 - **Escuro:** degraus de superfície e linha fina, sem sombra, exceto em elementos flutuantes.
 - **Raios:** campo e botão 10, cartão 14, painel e folha 20, etiqueta 6. Raio interno = raio externo menos o espaço entre os dois, nunca menos de 4.
 - **Movimento:** uma curva só, `cubic-bezier(0.22, 1, 0.36, 1)`. Passar o mouse e pressionar 140 ms; menus 200 ms; entrada de folha 320 ms; saída de folha e diálogo 140 ms (desce 8 px e some; no celular a folha desce inteira em 200 ms). Troca de tela: o conteúdo sobe 8 px e aparece em 200 ms. Entrada sobe de 8 px. Pressionar encolhe a 0,98.
-- Animar só `color`, `background-color`, `border-color`, `opacity` e `transform`. Nunca largura, altura, margem ou desfoque grande.
+- Concluir, excluir e desfazer: as linhas vizinhas deslizam para o lugar novo em 200 ms e o item que volta acende. Mês e dia entram 12 px do lado para onde a pessoa foi. Senha errada e gasto sem valor tremem uma vez, 4 px. Nada disso vale para filtro, busca ou setas do teclado no mês. O visto de concluir é o mesmo na lista, no Kanban e no Início: cresce de 0,6 a 1 em 180 ms.
+- Animar só `color`, `background-color`, `border-color`, `opacity`, `transform` e `stroke-dashoffset` (o visto). Nunca largura, altura, margem ou desfoque grande.
 - Nada se move em laço (a arte do login para sozinha 5 s depois de cada mudança). Sem `hover` que escale cartão. Ações repetidas (filtrar, trocar de aba) quase sem animação.
-- `prefers-reduced-motion: reduce` desliga tudo, e nada fica escondido por causa disso.
+- `prefers-reduced-motion: reduce` desliga tudo, e nada fica escondido por causa disso. O realce do item salvo continua, como cor parada.
 
 ## 6. Ícones
 
-Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou discreto). O mesmo espaço de 8 px até o rótulo. Nada de emoji. A cor de categoria é um ponto pequeno, nunca o ícone colorido.
+Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou discreto). O mesmo espaço de 8 px até o rótulo. Nada de emoji. A cor de categoria é um ponto pequeno, nunca o ícone colorido. Lápis é editar; os controles deslizantes são só de Ajustes. Sem internet e erro de sincronização têm ícone próprio na barra, além da cor.
 
 ## 7. Componentes
 
 - **Botão principal:** cor de acento, texto sobre acento, 40 de altura (44 no celular), raio 10. Um por tela.
 - **Botão secundário:** superfície elevada com linha fina, texto 1.
 - **Botão de texto:** sem fundo, para ações de baixo peso.
-- **Campo:** superfície elevada, linha fina, foco com anel de 2 px no acento mais 2 px de afastamento. Rótulo sempre visível; o placeholder nunca substitui o rótulo.
+- **Campo:** superfície elevada, linha fina, foco com anel de 2 px no acento mais 2 px de afastamento. Rótulo sempre visível; o placeholder nunca substitui o rótulo. Dentro de folha o anel de 2 px fica por dentro da linha; campo com erro e foco mostra os dois, erro por fora e acento por dentro. Rótulo que repete o título da seção fica só para leitor de tela.
 - **Campo rápido (Gastos):** uma linha de texto com botão quadrado de enviar (44) dentro dela, texto 17 e contorno forte, porque é a ação principal da tela. O botão só ganha o acento quando a frase já tem valor. No computador fica no topo, com até 640 de largura; no celular fica fixo sobre as abas e sobe com o teclado (com a tela vazia, fica no topo, junto dos exemplos). No celular o rótulo existe só para leitor de tela, exceção à regra acima: a barra é única na tela e o exemplo no campo já diz o que escrever.
 - **Linha de prévia:** mostra o que vai ser gravado antes de gravar ("R$ 25,00 · Mercado · Casa · hoje"), com um seletor pequeno para corrigir a categoria. Aparece 180 ms depois de parar de digitar, é lida por `aria-live="polite"` e some com o campo vazio. Erro ocupa o mesmo lugar, em vermelho e com contorno no campo.
 - **Selo de tipo:** ícone e nome em fundo neutro ("Gasto"), sem cor própria; separa gasto avulso de tarefa com valor.
-- **Linha de tarefa:** círculo de concluir (assinatura), título, meta discreta à direita (data, categoria). Uma altura só.
+- **Linha de tarefa:** círculo de concluir (assinatura), título, meta discreta à direita (data, categoria). Uma altura só. Com subtarefas, a meta mostra as feitas e o total ("2/5"). Na busca, o termo achado ganha fundo `--selecao` e peso 600.
 - **Compromisso no calendário:** etiqueta preenchida com o fundo claro da categoria (`App.u.pastel`), hora e título, sem círculo e sem ponto. É o oposto da tarefa, que é contorno com círculo: a forma diz o tipo mesmo sem a cor. De vários dias, vira uma barra contínua entre as células, com canto redondo só no começo e no fim. No Início e na busca vale a mesma etiqueta preenchida.
 - **Seletor de tipo:** o controle segmentado de Ajustes (`.aj-seg`) em largura cheia, no topo da folha.
 - **Folha e diálogo:** só quando a tarefa pede interrupção. Fecham com Esc e toque fora (exceto lembrete). Foco preso dentro e devolvido ao fechar.
 - **Menu:** aparece em 200 ms a partir de onde abriu, teclas de seta navegam.
-- **Aviso (toast):** diz o que aconteceu e oferece Desfazer. Fica acima de folha aberta, empilha até 3, dura pelo tamanho do texto (no mínimo 8 s com Desfazer), pausa com o mouse ou o foco, tem botão de fechar, fecha com Esc, desfaz com Ctrl/Cmd+Z e não atravessa a troca de tela. Diz qual objeto (nome cortado em 28 caracteres): "Tarefa “Comprar pão” excluída". Ajuste sem efeito visível na hora confirma com "Preferência salva" (1,6 s); os que mudam a tela não avisam.
+- **Aviso (toast):** diz o que aconteceu e oferece Desfazer. Fica acima de folha aberta, empilha até 3, dura pelo tamanho do texto (no mínimo 8 s com Desfazer), pausa com o mouse ou o foco, tem botão de fechar, fecha com Esc, desfaz com Ctrl/Cmd+Z e não atravessa a troca de tela. Diz qual objeto (nome cortado em 28 caracteres): "Tarefa “Comprar pão” excluída". Ajuste sem efeito visível na hora confirma com "Preferência salva" (1,6 s); os que mudam a tela não avisam. No toque, deslizar para o lado fecha.
 - **Retorno de ação:** criar e salvar mostram aviso curto, e o item novo ou editado rola para a vista e acende o fundo em verde suave por 1,2 s.
 - **Passar o mouse, pressionar, desabilitado:** linha clicável ganha o fundo neutro no hover e um tom a mais ao pressionar; cartão encolhe a 0,98. Desabilitado é sempre 50% de opacidade com cursor de proibido, e não reage ao hover; quando o motivo não é óbvio, o botão aponta para a dica por `aria-describedby`. Ação destrutiva ao lado de uma segura fica mais afastada (16 px a mais) e com 40 px de altura. Rótulos de navegação, cartões e botões não são selecionáveis; texto de conteúdo é.
 - **Chip de vínculo (nota):** ícone do tipo, nome em uma linha e "x" para desligar, 36 de altura (44 no celular). O corpo abre a tarefa ou o projeto por cima da nota. Alvo removido: contorno tracejado, texto 2 e a palavra "removida" ou "removido"; na Lixeira, leva a ela. Tarefa concluída traz "concluída" em texto 2, e a data quando outra tarefa da nota tem o mesmo nome. "Ligar" é o último da fila, tracejado como "Nova pasta". Até 8 à vista, o resto em "Mostrar todas (n)".
@@ -136,7 +137,9 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 - Todo controle tem nome acessível. Imagens têm `alt`. Títulos em ordem.
 - Tab chega primeiro ao "Pular para o conteúdo". O anel de foco aparece na hora e nunca fica sob o cabeçalho.
 - Cor nunca é o único sinal.
-- Toque ≥ 44 px. Campo ≥ 16 px no celular para evitar o zoom do iOS.
+- Toque ≥ 44 px. Campo ≥ 16 px no celular para evitar o zoom do iOS. Vale para todo aparelho de toque (`pointer: coarse`), não só abaixo de 720 px.
+- Atalhos de uma tecla podem ser desligados em Ajustes; Esc e Ctrl + Z continuam.
+- Com cores forçadas pelo sistema, seleção, barras, caixas e foco usam as cores do sistema.
 
 ## 10. Faça e não faça
 

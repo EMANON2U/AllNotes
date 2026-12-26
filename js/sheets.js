@@ -3,10 +3,18 @@
   const { esc, icone, cv, hoje, T, alfa, opcoes } = App.u;
   const movel = App.u.movel;
 
+  function chavesVizinhas(origem, chave) {
+    const li = chave && origem.closest('#view li');
+    if (!li) return [];
+    const irmas = [...li.parentElement.children], n = irmas.indexOf(li), prefixo = chave.slice(0, chave.lastIndexOf(':') + 1);
+    return [...irmas.slice(n + 1, n + 30), ...irmas.slice(0, n).reverse().slice(0, 30)]
+      .map(x => (prefixo && x.querySelector(`[data-foco^="${CSS.escape(prefixo)}"]`)) || x.querySelector('[data-foco]:not([data-alca])')).filter(Boolean).map(x => x.dataset.foco);
+  }
   App.folha = function (opc) {
     document.querySelectorAll('dialog.saindo').forEach(d => { if (d.fecharJa) d.fecharJa(); });
     const origem = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     const chaveOrigem = origem && origem.dataset ? origem.dataset.foco || null : null;
+    const vizinhas = chavesVizinhas(origem, chaveOrigem);
     const dlg = document.createElement('dialog');
     dlg.className = 'folha' + (opc.classe ? ' ' + opc.classe : '');
     App.u.saidaAnimada(dlg);
@@ -178,8 +186,9 @@
       if (origem && origem.isConnected) { origem.focus(); return; }
       if (!chaveOrigem) return;
       const raiz = [...document.querySelectorAll('dialog[open]')].pop() || document.getElementById('view');
-      const alvo = raiz && raiz.querySelector(`[data-foco="${CSS.escape(chaveOrigem)}"]`);
-      if (alvo) alvo.focus();
+      if (!raiz) return;
+      const alvo = [chaveOrigem, ...vizinhas].map(k => raiz.querySelector(`[data-foco="${CSS.escape(k)}"]`)).find(Boolean);
+      if (alvo) alvo.focus(); else if (raiz.id === 'view') raiz.focus({ preventScroll: true });
     };
     (document.getElementById('folhas') || document.body).append(dlg);
     dlg.showModal();
@@ -191,10 +200,11 @@
   };
 
   const campo = (rotulo, ctl, extra = '') => `<label class="campo" ${extra}><span>${T(rotulo)}</span>${ctl}</label>`;
-  const area = (nome, ph, v) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}">${esc(v || '')}</textarea></label>`;
+  const campoRepetido = (rotulo, ctl) => `<label class="campo rot-oculto"><span>${T(rotulo)}</span>${ctl}</label>`;
+  const area = (nome, ph, v, rotulo = ph) => `<label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}" aria-label="${T(rotulo)}">${esc(v || '')}</textarea></label>`;
   Object.assign(App.I18N.en, { 'Há alterações não salvas.': 'There are unsaved changes.', 'Salvar e abrir': 'Save and open' });
   Object.assign(App.I18N.en, { 'Prévia': 'Preview', 'Nada para mostrar.': 'Nothing to show.' });
-  const areaNotas = (nome, ph, v) => `<div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>${area(nome, ph, v)}<div class="notas md md-previa" data-md-previa hidden></div>`;
+  const areaNotas = (nome, ph, v) => `<div class="md-troca" role="group" aria-label="${T('Notas')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>${area(nome, ph, v, 'Notas')}<div class="notas md md-previa" data-md-previa hidden></div>`;
   function ligarPrevia(dlg) {
     const troca = dlg.querySelector('.md-troca'), ta = dlg.querySelector('textarea[name="notas"]'), box = dlg.querySelector('[data-md-previa]');
     if (!troca || !ta || !box) return;
@@ -220,7 +230,7 @@
   const fmtData = s => !s ? '' : App.u.fmtData(s);
   const lerData = t => App.u.lerData(t);
   const ICONE_CAL = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>';
-  const campoData = (rotulo, nome, isoVal) => `<label class="campo campo-data"><span>${T(rotulo)}</span>
+  const campoData = (rotulo, nome, isoVal, classe = '') => `<label class="campo campo-data${classe}"><span>${T(rotulo)}</span>
     <input type="text" name="${nome}" inputmode="numeric" placeholder="${esc(App.u.modeloData())}" maxlength="10" autocomplete="off" value="${esc(fmtData(isoVal))}">
     <button type="button" class="cal-btn" data-cal aria-label="${T('Abrir calendário')}" title="${T('Abrir calendário')}">${ICONE_CAL}</button>
     <input type="date" class="cal-nativo" tabindex="-1" aria-hidden="true"></label>`;
@@ -451,7 +461,7 @@
   };
 
   Object.assign(App.I18N.en, {
-    'Tipo': 'Type', 'Tarefa': 'Task', 'Compromisso': 'Appointment', 'Novo compromisso': 'New appointment', 'Editar compromisso': 'Edit appointment', 'Excluir compromisso': 'Delete appointment',
+    'Tipo': 'Type', 'Escolha Lista, Kanban ou os dois.': 'Choose List, Kanban or both.', 'Tarefa': 'Task', 'Compromisso': 'Appointment', 'Novo compromisso': 'New appointment', 'Editar compromisso': 'Edit appointment', 'Excluir compromisso': 'Delete appointment',
     'Compromisso criado': 'Appointment created', 'Data final': 'End date', 'Hora final': 'End time', 'Local': 'Location', 'Endereço ou link': 'Address or link', 'Escolha a data.': 'Pick a date.',
     'Informe a hora de início.': 'Enter the start time.', 'O fim precisa ser diferente do início.': 'The end must differ from the start.', 'O fim precisa ser depois do início.': 'The end must be after the start.',
     'A data final não pode ser antes do início.': 'The end date cannot be before the start.', 'Repetindo todo mês, dura no máximo 28 dias.': 'Repeating monthly, it can last up to 28 days.', 'Repetindo todo ano, dura no máximo 365 dias.': 'Repeating yearly, it can last up to 365 days.', 'Termina no dia seguinte.': 'Ends on the next day.',
@@ -467,7 +477,9 @@
     const e = App.estado;
     const v = item || {};
     const eraCompromisso = item ? App.u.ehCompromisso(item) : false;
-    const tipoInicial = eraCompromisso || (!item && opc.tipo === 'compromisso') ? 'compromisso' : 'tarefa';
+    const comCalendario = App.modulos.ligado('calendario');
+    const tipoInicial = eraCompromisso || (!item && opc.tipo === 'compromisso' && comCalendario) ? 'compromisso' : 'tarefa';
+    const semModulo = [...(App.modulos.ligado('projetos') ? [] : ['projeto']), ...(App.modulos.ligado('gastos') ? [] : ['valor', 'pagamento'])];
     const janelasItens = App.janelas().filter(j => j.tipo !== 'projetos');
     const jId = item ? item.janelaId : (janelasItens.some(j => j.id === opc.janelaId) ? opc.janelaId : 'tarefas');
     const cats = App.categorias.nomes();
@@ -499,14 +511,14 @@
       catSel && 'lista', (v.subcategoria || opc.subcategoria) && 'subcategoria',
       (v.projetoId || opc.projetoId) && 'projeto', (v.valorMin != null || v.valorMax != null) && 'valor',
       (v.valorPago != null || v.pago) && 'pagamento', v.recorrencia && 'repeticao', (v.subtarefas || []).length && 'subtarefas'
-    ].filter(Boolean));
+    ].filter(id => id && !semModulo.includes(id)));
     const ligadas = item ? App.ligacoes.secao('item', item.id) : null;
     const html = `
-      <div class="aj-seg tipo-item" role="radiogroup" aria-label="${T('Tipo')}" data-neutro>${[['tarefa', 'Tarefa'], ['compromisso', 'Compromisso']].map(([k, r]) =>
+      <div class="aj-seg tipo-item" role="radiogroup" aria-label="${T('Tipo')}" data-neutro${comCalendario || eraCompromisso ? '' : ' hidden'}>${[['tarefa', 'Tarefa'], ['compromisso', 'Compromisso']].map(([k, r]) =>
         `<label class="aj-seg-op"><input type="radio" name="tipoItem" value="${k}"${k === tipoInicial ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>
       <p class="tipo-aviso" role="status" data-tipo-aviso hidden></p>
       <div class="grupo">
-        <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
+        <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" aria-label="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
         <div class="campos-par">
           ${campoData('Data', 'data', v.data || opc.data || '')}
           ${campo('Hora', `<input type="time" name="hora" value="${esc(v.hora || opc.hora || '')}">`)}
@@ -518,7 +530,7 @@
             <label class="onde-op"><input type="checkbox" name="noKanban"${noKanban ? ' checked' : ''}><span>${T('Kanban')}</span></label>
           </span>
         </div>
-        <p class="onde-erro" role="alert" data-onde-erro hidden>${T('Sem data, escolha Lista, Kanban ou os dois.')}</p>
+        <p class="onde-erro" role="alert" data-onde-erro hidden>${T(comCalendario ? 'Sem data, escolha Lista, Kanban ou os dois.' : 'Escolha Lista, Kanban ou os dois.')}</p>
         <p class="dica-campo onde-solto" data-so="tarefa" data-solto hidden>${T('Fica só no calendário.')}</p>
         <div class="so-compromisso" data-so="compromisso" hidden>
           <div class="campos-par">
@@ -534,19 +546,19 @@
       <div class="op-det">
         <div class="det-lista">
       ${det('notas', 'Notas', `<div class="grupo">${areaNotas('notas', 'Notas', v.notas)}</div>`)}
-      ${det('lembrete', 'Lembrete', `<div class="grupo">${campo('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}
+      ${det('lembrete', 'Lembrete', `<div class="grupo">${campoRepetido('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}
         ${campo('Tipo de aviso', `<select name="lembreteModo">${opcoes([['', App.t('Padrão')], ['popup', App.t('Pop-up')], ['sutil', App.t('Sutil')]], v.lembreteModo || '')}</select>`)}</div>`)}
-      ${det('prazo', 'Prazo', `<div class="grupo">${campoData('Prazo', 'prazo', v.prazo || '')}</div>`)}
-      ${det('prioridade', 'Prioridade', `<div class="grupo">${campo('Prioridade', `<select name="prioridade">${opcoes(PRIORIDADES, v.prioridade || 'nenhuma')}</select>`)}</div>`)}
+      ${det('prazo', 'Prazo', `<div class="grupo">${campoData('Prazo', 'prazo', v.prazo || '', ' rot-oculto')}</div>`)}
+      ${det('prioridade', 'Prioridade', `<div class="grupo">${campoRepetido('Prioridade', `<select name="prioridade">${opcoes(PRIORIDADES, v.prioridade || 'nenhuma')}</select>`)}</div>`)}
       ${janelasItens.length > 1 ? det('janela', 'Mover para', `<div class="grupo">
-        ${campo('Mover para', `<select name="janelaId">${opcoes(janelasItens.map(j => [j.id, App.u.nomeJanela(j)]).sort((a, b) => alfa(a[1], b[1])), jId)}</select>`)}</div>`) : ''}
+        ${campoRepetido('Mover para', `<select name="janelaId">${opcoes(janelasItens.map(j => [j.id, App.u.nomeJanela(j)]).sort((a, b) => alfa(a[1], b[1])), jId)}</select>`)}</div>`) : ''}
       ${det('coluna', 'Status', `<div class="grupo">
-        ${campo('Status', `<select name="coluna">${colunasHtml(jId)}</select>`)}</div>`)}
+        ${campoRepetido('Status', `<select name="coluna">${colunasHtml(jId)}</select>`)}</div>`)}
       ${det('lista', 'Categoria', `<div class="grupo">
-        ${campo('Categoria', `<select name="categoria">${opcoes([['', App.t('Nenhuma')], ...cats.map(c => [c, c])], catSel)}<option value="__nova">${T('Nova categoria…')}</option></select>`)}
+        ${campoRepetido('Categoria', `<select name="categoria">${opcoes([['', App.t('Nenhuma')], ...cats.map(c => [c, c])], catSel)}<option value="__nova">${T('Nova categoria…')}</option></select>`)}
         ${campo('Nome da categoria', `<input name="novaLista" placeholder="${T('Nova categoria')}" autocomplete="off">`, 'data-nova hidden')}</div>`)}
-      ${det('subcategoria', 'Subcategoria', `<div class="grupo">${campo('Subcategoria', `<input name="subcategoria" list="dlSubs" placeholder="${T('Nenhuma')}" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
-      ${det('projeto', 'Projeto', `<div class="grupo">${campo('Projeto', `<select name="projetoId">${opcoes([['', App.t('Nenhum')], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
+      ${det('subcategoria', 'Subcategoria', `<div class="grupo">${campoRepetido('Subcategoria', `<input name="subcategoria" list="dlSubs" placeholder="${T('Nenhuma')}" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
+      ${det('projeto', 'Projeto', `<div class="grupo">${campoRepetido('Projeto', `<select name="projetoId">${opcoes([['', App.t('Nenhum')], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
       ${det('valor', 'Valor previsto', `<div class="grupo">
         ${campo('Mínimo', `<input type="number" name="valorMin" min="0" step="any" placeholder="R$ 0" value="${v.valorMin ?? ''}">`)}
         ${campo('Máximo', `<input type="number" name="valorMax" min="0" step="any" placeholder="R$ 0" value="${v.valorMax ?? ''}">`)}</div>`)}
@@ -557,7 +569,7 @@
         ${campo('Repetir', `<select name="freq">${opcoes([['', App.t('Não repete')], ['diaria', App.t('Diária')], ['semanal', App.t('Semanal')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
         ${campo('A cada', `<input type="number" name="intervalo" min="1" max="999" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}
         ${campo('Horário', '<input type="time" name="horario">', `data-horario${rec ? '' : ' hidden'}`)}</div>`)}
-      ${det('subtarefas', 'Subtarefas', `<div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'))}</div>`)}
+      ${det('subtarefas', 'Subtarefas', `<div class="grupo">${area('subtarefas', 'Uma por linha', (v.subtarefas || []).map(s => s.t).join('\n'), 'Subtarefas')}</div>`)}
         </div>
         ${App.opcoesTarefa.html(DETALHES.map(d => d[0]))}
       </div>
@@ -593,6 +605,7 @@
         if (ligadas) ligadas.ligar(dlg);
         const mais = dlg.querySelector('.op-det');
         const opcoesAdd = App.opcoesTarefa.ligar(dlg, DETALHES.map(d => d[0]));
+        semModulo.forEach(id => { const c = dlg.querySelector(`[data-chip="${id}"]`); c.hidden = true; c.setAttribute('data-fora', ''); });
         const mostrar = (id, on, focar) => {
           const bloco = dlg.querySelector(`[data-det="${id}"]`), chip = dlg.querySelector(`[data-chip="${id}"]`);
           if (on && focar) { bloco.parentElement.append(bloco); bloco.classList.add('op-entra'); }
@@ -606,7 +619,7 @@
         const aplicarOnde = () => {
           chipStatus.hidden = f.tipoItem.value === 'compromisso' || !f.noKanban.checked;
           blocoStatus.hidden = chipStatus.hidden || chipStatus.getAttribute('aria-pressed') !== 'true';
-          const temLugar = f.noLista.checked || f.noKanban.checked, temData = !!(lerData(f.data.value) || f.freq.value);
+          const temLugar = f.noLista.checked || f.noKanban.checked, temData = comCalendario && !!(lerData(f.data.value) || f.freq.value);
           if (temLugar || temData) ondeErro.hidden = true;
           solto.hidden = temLugar || !temData || f.tipoItem.value === 'compromisso';
           opcoesAdd.atualizar();
@@ -739,7 +752,7 @@
           if (salvo) App.realcar(salvo.id);
           return;
         }
-        if (!f.noLista.checked && !f.noKanban.checked && !lerData(f.data.value) && !f.freq.value) {
+        if (!f.noLista.checked && !f.noKanban.checked && !(comCalendario && (lerData(f.data.value) || f.freq.value))) {
           dlg.querySelector('[data-onde-erro]').hidden = false;
           f.noLista.focus();
           return false;
@@ -774,7 +787,7 @@
     const ligadas = projeto ? App.ligacoes.secao('projeto', projeto.id) : null;
     const html = `
       <div class="grupo">
-        <label class="campo pilha"><input name="nome" placeholder="${T('Nome do projeto')}" required autocomplete="off" value="${esc(p.nome || '')}"></label>
+        <label class="campo pilha"><input name="nome" placeholder="${T('Nome do projeto')}" aria-label="${T('Nome do projeto')}" required autocomplete="off" value="${esc(p.nome || '')}"></label>
         ${area('descricao', 'Descrição', p.descricao)}
       </div>
       <div class="grupo">
@@ -788,7 +801,7 @@
         ${campo('Pasta', `<input name="local" placeholder="C:\\Users\\..." autocomplete="off" value="${esc(p.local || '')}">`)}
         ${campo('Link', `<input name="link" type="text" inputmode="url" placeholder="https://…" autocomplete="off" value="${esc(p.link || '')}">`)}
       </div>
-      <div><p class="ghead">${T('Etapas')}</p><div class="grupo">${area('etapas', 'Uma por linha', (p.etapas || []).map(s => s.t).join('\n'))}</div></div>
+      <div><p class="ghead">${T('Etapas')}</p><div class="grupo">${area('etapas', 'Uma por linha', (p.etapas || []).map(s => s.t).join('\n'), 'Etapas')}</div></div>
       <div><p class="ghead">${T('Notas')}</p><div class="grupo">${areaNotas('notas', 'Anotações', p.notas)}</div></div>
       ${ligadas ? ligadas.html : ''}
       ${projeto ? `<div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir projeto')}</button></div>` : ''}`;
@@ -838,7 +851,7 @@
       <div><p class="ghead">${T('Cor')}</p><div class="grupo">${App.corCampo.html(j.cor)}</div></div>`;
     const html = `
       <div class="grupo">
-        <label class="campo pilha"><input name="nome" placeholder="${T('Nome da janela')}" required autocomplete="off" value="${esc(nomeExib)}"></label>
+        <label class="campo pilha"><input name="nome" placeholder="${T('Nome da janela')}" aria-label="${T('Nome da janela')}" required autocomplete="off" value="${esc(nomeExib)}"></label>
       </div>
       ${blocoIconeCor}
       <div class="grupo">${campo('Habilitar Kanban', `<input type="checkbox" name="kanbanAtivo" class="chave" role="switch"${App.kanbanAtivo(j) ? ' checked' : ''}>`)}

@@ -18,7 +18,7 @@
     'Digite um e-mail válido, como nome@exemplo.com.': 'Type a valid email, like name@example.com.',
     'Sincronização': 'Sync', 'Baixa um arquivo com tudo, inclusive o Vault cifrado.': 'Downloads a file with everything, including the encrypted Vault.',
     'Seus dados continuam na conta.': 'Your data stays in the account.', 'Apaga a conta e todos os dados dela, em todos os aparelhos.': 'Deletes the account and all its data, on every device.',
-    'Excluir conta': 'Delete account',
+    'Excluir conta': 'Delete account', 'Sair dos outros aparelhos': 'Sign out of other devices', 'Sair dos outros': 'Sign out others', 'Encerra a sessão em outros celulares e computadores. O que já foi baixado neles continua lá.': 'Ends the session on other phones and computers. What they already downloaded stays there.', 'As outras sessões foram encerradas.': 'The other sessions were ended.', 'Não foi possível encerrar agora. Tente de novo em instantes.': 'Could not end them now. Try again in a moment.',
     'Restaurar': 'Restore', 'O tema Automático segue o claro ou escuro do seu aparelho.': 'Automatic follows the light or dark setting of your device.',
     'Densidade, fonte e cantos voltam ao original. O tema não muda.': 'Density, font and corners go back to the original. The theme does not change.',
     'Exportar dados': 'Export data', 'Baixa um arquivo com tudo. As notas do Vault vão só como texto cifrado.': 'Downloads a file with everything. Vault notes go only as ciphertext.',
@@ -50,7 +50,7 @@
     'Não foi possível ler a imagem.': 'Could not read the image.',
     'Lista': 'List',
     'Carro': 'Car', 'Pessoas': 'People', 'Saúde': 'Health', 'Chip': 'Chip', 'Etiqueta': 'Tag', 'Sino': 'Bell', 'Marcador': 'Marker', 'Sol': 'Sun', 'Dinheiro': 'Money',
-    'Atalhos de teclado': 'Keyboard shortcuts',
+    'Atalhos de teclado': 'Keyboard shortcuts', 'Atalhos de uma tecla': 'Single-key shortcuts', 'Desligado, só Esc e Ctrl + Z continuam valendo.': 'When off, only Esc and Ctrl + Z keep working.',
     'Os atalhos não funcionam enquanto você digita num campo.': 'Shortcuts do not work while you are typing in a field.',
     'Abre em outra aba.': 'Opens in another tab.',
     'Habilitar Kanban': 'Enable Kanban',
@@ -234,7 +234,7 @@
         <span class="aj-cat-acoes">
           <button type="button" class="botao-icone" data-cat-acao="sobe" data-cat="${q}" aria-label="${T('Subir')}: ${q}" title="${T('Subir')}"${i === 0 ? ' disabled' : ''}>${SETA('m5 12.5 5-5 5 5')}</button>
           <button type="button" class="botao-icone" data-cat-acao="desce" data-cat="${q}" aria-label="${T('Descer')}: ${q}" title="${T('Descer')}"${i === nomes.length - 1 ? ' disabled' : ''}>${SETA('m5 7.5 5 5 5-5')}</button>
-          <button type="button" class="botao-icone" data-cat-acao="editar" data-cat="${q}" aria-label="${T('Editar')}: ${q}" title="${T('Editar')}">${icone('ajustes')}</button>
+          <button type="button" class="botao-icone" data-cat-acao="editar" data-cat="${q}" aria-label="${T('Editar')}: ${q}" title="${T('Editar')}">${icone('lapis')}</button>
           <button type="button" class="botao-icone perigo" data-cat-acao="excluir" data-cat="${q}" aria-label="${T('Excluir')}: ${q}" title="${T('Excluir')}">${icone('lixeira')}</button>
         </span></div>${confirma}</li>`;
     };
@@ -261,7 +261,7 @@
       return `<li><div class="aj-cat" style="--c:${App.u.cv(c.cor)}">
         ${c.icone ? `<span class="aj-cat-ic" aria-hidden="true">${App.u.iconeHtml(c.icone)}</span>` : ''}
         <span class="aj-cat-nome"><i class="aj-ponto" aria-hidden="true"></i><span>${q}</span></span><span class="aj-cat-n">${n}</span>
-        <span class="aj-cat-acoes">${botao('sobe', 'Subir', SETA('m5 12.5 5-5 5 5'))}${botao('desce', 'Descer', SETA('m5 7.5 5 5 5-5'))}${botao('editar', 'Editar', icone('ajustes'))}${botao('excluir', 'Excluir', icone('lixeira'), ' perigo')}</span></div>${confirma}</li>`;
+        <span class="aj-cat-acoes">${botao('sobe', 'Subir', SETA('m5 12.5 5-5 5 5'))}${botao('desce', 'Descer', SETA('m5 7.5 5 5 5-5'))}${botao('editar', 'Editar', icone('lapis'))}${botao('excluir', 'Excluir', icone('lixeira'), ' perigo')}</span></div>${confirma}</li>`;
     };
     return `<section class="aj-grupo"><h2 class="aj-grupo-tit">${T('Categorias de gastos')}</h2>
       ${nomes.length ? `<ul class="aj-lista aj-cats">${nomes.map(linha).join('')}</ul>` : `<div class="aj-lista"><p class="aj-vazio">${T('Nenhuma categoria ainda.')}</p></div>`}
@@ -284,9 +284,20 @@
   const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
   const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
   const SECOES = [['conta', 'Conta'], ['aparencia', 'Aparência'], ['categorias', 'Categorias'], ['workspace', 'Workspace'], ['tarefas', 'Tarefas e lembretes'],
-    ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['legal', 'Legal']];
+    ['modulos', 'Módulos'], ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['legal', 'Legal']];
   const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', atalhos: 'teclado',
-    idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc' };
+    idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc', modulos: 'janela' };
+  const MODULO_DA_SECAO = { vault: 'vault', gcal: 'calendario' };
+  Object.assign(App.I18N.en, {
+    'Módulos': 'Modules', 'Desativar': 'Turn off', 'Desativar {nome}?': 'Turn off {nome}?', 'Nada é apagado. Ligando de novo, volta como estava.': 'Nothing is deleted. Turn it on again and it comes back as before.', 'Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.': 'When off, a module leaves every screen. Nothing is deleted. Tasks are always on.', 'As telas de mês e dia saem do menu.': 'The month and day screens leave the menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.': 'Appointments are turned off: they leave Home and search and no reminder fires.', 'A sincronização com o Google Calendar para.': 'Google Calendar sync stops.', 'As tarefas continuam, com a data delas.': 'Tasks stay, with their dates.', 'A tela de Gastos e o lançamento no Início saem.': 'The Spending screen and quick entry on Home go away.', 'Valor previsto e pagamento saem do formulário de tarefa.': 'Estimate and payment leave the task form.', 'A janela Projetos sai do menu.': 'The Projects window leaves the menu.', 'O campo Projeto sai do formulário de tarefa.': 'The Project field leaves the task form.', 'A tela de Notas, a nota rápida e as notas ligadas saem.': 'The Notes screen, quick note and linked notes go away.', 'O campo de notas dentro da tarefa continua.': 'The notes field inside a task stays.', 'O Vault sai do menu e trava agora.': 'The Vault leaves the menu and locks now.', 'Calendário desligado': 'Calendar is off', 'Gastos desligado': 'Spending is off', 'Projetos desligado': 'Projects is off', 'Notas desligadas': 'Notes are off', 'Vault desligado': 'Vault is off'
+  });
+  const INFO_MODULO = {
+    calendario: ['Calendário', 'Mês, dia e compromissos.', ['As telas de mês e dia saem do menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.', 'A sincronização com o Google Calendar para.', 'As tarefas continuam, com a data delas.']],
+    gastos: ['Gastos', 'Lançamentos e valores.', ['A tela de Gastos e o lançamento no Início saem.', 'Valor previsto e pagamento saem do formulário de tarefa.']],
+    projetos: ['Projetos', 'Quadro de projetos.', ['A janela Projetos sai do menu.', 'O campo Projeto sai do formulário de tarefa.']],
+    notas: ['Notas', 'Pastas, notas e nota rápida.', ['A tela de Notas, a nota rápida e as notas ligadas saem.', 'O campo de notas dentro da tarefa continua.']],
+    vault: ['Vault', 'Notas cifradas.', ['O Vault sai do menu e trava agora.']]
+  };
   let secao = 'conta';
   let secaoAberta = false;
   let confirmando = false;
@@ -378,13 +389,16 @@
         <p class="subtitulo">${App.u.pl(App.ativos(e.itens).filter(i => !App.u.ehGasto(i)).length, 'item', 'itens')}${App.ativos(e.itens).some(App.u.ehGasto) ? ' · ' + App.u.pl(App.ativos(e.itens).filter(App.u.ehGasto).length, 'gasto', 'gastos') : ''} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
         <button type="button" class="aj-voltar" data-aj-voltar aria-label="${T('Ajustes')}"><span class="aj-voltar-seta" aria-hidden="true"></span><span>${T('Ajustes')}</span></button>
-        <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${SECOES.map(([id, nome]) =>
+        <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${SECOES.filter(([id]) => !MODULO_DA_SECAO[id] || App.modulos.ligado(MODULO_DA_SECAO[id])).map(([id, nome]) =>
           `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}><span class="aj-menu-ic" aria-hidden="true">${icone(ICONE_SECAO[id])}</span><span class="aj-menu-nome">${T(nome)}</span></button>`).join('')}</nav>
         <div class="aj-paineis">
           ${painel('conta', () => `${App.contaAtiva ? '<section class="aj-grupo" data-aj-conta></section>' : ''}
             ${grupo(T('Perfil'), linha(T('Seu nome'), `<input type="text" class="aj-texto" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60">`), App.contaAtiva ? '' : T('Sem conta: seus dados ficam só neste navegador.'))}`)}
           ${painel('aparencia', () => blocoAparencia())}
-          ${painel('categorias', () => blocoCategorias() + blocoCategoriasGasto())}
+          ${painel('categorias', () => blocoCategorias() + (App.modulos.ligado('gastos') ? blocoCategoriasGasto() : ''))}
+          ${painel('modulos', () => grupo(T('Módulos'), linha(T('Tarefas'), `<input type="checkbox" class="chave" checked disabled aria-label="${T('Tarefas')}">`) +
+              App.modulos.lista.map(id => linha(T(INFO_MODULO[id][0]), `<input type="checkbox" class="chave" data-aj-modulo="${id}" aria-label="${T(INFO_MODULO[id][0])}"${App.modulos.ligado(id) ? ' checked' : ''}>`)).join(''),
+              T('Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.')))}
           ${painel('workspace', () => `${grupo(T('Ao trocar de janela'), opcao('aj-troca', 'manter', 'Manter a visualização atual', e.prefs.trocarLista !== 'lista') + opcao('aj-troca', 'lista', 'Sempre abrir em Lista', e.prefs.trocarLista === 'lista'))}
             ${App.travas.escopos().map(a => grupo(esc(a.nome), a.aplica.map(k =>
               linha(T(k === 'layout' ? 'Travar layout' : 'Travar cards'), `<input type="checkbox" class="chave" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}>`)).join(''))).join('')}
@@ -393,7 +407,7 @@
               linha(T('Onde criar'), seletor('data-aj-novo="destinoNovo"', DESTINOS.map(([v, r]) => [v, App.t(r)]), e.prefs.destinoNovo)) +
               linha(T('Horário padrão'), `<input type="time" class="aj-texto aj-hora" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}">`) +
               linha(T('Aviso de lembrete'), seletor('data-aj-novo="lembreteModo"', MODOS_LEMBRETE.map(([v, r]) => [v, App.t(r)]), e.prefs.lembreteModo))))}
-          ${painel('atalhos', () => grupo(T('Atalhos de teclado'), atalhos.map(([tecla, desc]) => `<div class="aj-linha"><span class="aj-rotulo">${T(desc)}</span><span class="aj-ctl"><kbd class="tecla">${esc(tecla)}</kbd></span></div>`).join(''), T('Os atalhos não funcionam enquanto você digita num campo.')))}
+          ${painel('atalhos', () => grupo('', linha(T('Atalhos de uma tecla'), `<input type="checkbox" class="chave" role="switch" data-aj-atalhos${App.atalhos.ligados() ? ' checked' : ''}>`), T('Desligado, só Esc e Ctrl + Z continuam valendo.')) + grupo(T('Atalhos de teclado'), atalhos.map(([tecla, desc]) => `<div class="aj-linha"><span class="aj-rotulo">${T(desc)}</span><span class="aj-ctl"><kbd class="tecla">${esc(tecla)}</kbd></span></div>`).join(''), T('Os atalhos não funcionam enquanto você digita num campo.')))}
           ${painel('idioma', () => grupo(T('Idioma e região'), camposRegiao().map(([pref, rotulo, opcoes]) =>
               linha(T(rotulo), seletor(`data-aj-pref="${pref}"`, opcoes, e.prefs[pref]))).join('')))}
           ${painel('dados', () => grupo(T('Dados'), `${dadosBotoes()}<input type="file" accept="application/json,.json" hidden data-aj-arquivo>`,
@@ -446,6 +460,35 @@
 
       const comDesfazer = foto => ({ acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
 
+      const trocarModulo = (id, on) => {
+        App.modulos.definir(id, on);
+        redesenhar();
+        const c = raiz.querySelector(`[data-aj-modulo="${id}"]`);
+        if (!c) return;
+        c.focus();
+        if (App.u.reduzMovimento()) return;
+        c.checked = !on;
+        void c.offsetWidth;
+        c.checked = on;
+      };
+      const confirmarModulo = id => {
+        const [nome, , itens] = INFO_MODULO[id];
+        App.folha({
+          titulo: App.t('Desativar {nome}?', { nome: App.t(nome) }), salvar: App.t('Desativar'),
+          html: `<ul class="aj-avisos">${itens.map(i => `<li>${T(i)}</li>`).join('')}</ul><p class="aj-grupo-desc">${T('Nada é apagado. Ligando de novo, volta como estava.')}</p>`,
+          aoSalvar() {
+            trocarModulo(id, false);
+          }
+        });
+      };
+      raiz.addEventListener('change', ev => {
+        const c = ev.target.closest('[data-aj-modulo]');
+        if (!c) return;
+        const id = c.dataset.ajModulo;
+        if (c.checked) return trocarModulo(id, true);
+        c.checked = true;
+        return confirmarModulo(id);
+      });
       raiz.addEventListener('click', ev => {
         const nav = ev.target.closest('[data-aj-sec]');
         if (ev.target.closest('[data-aj-voltar]')) {
@@ -602,6 +645,14 @@
           return;
         }
         if (t.matches('[data-aj-trava]')) { App.travas.definir(t.dataset.ajTrava, t.checked, t.dataset.ajEscopo); salva(); return; }
+        if (t.matches('[data-aj-atalhos]')) {
+          if (t.checked) delete App.estado.prefs.atalhosTecla; else App.estado.prefs.atalhosTecla = false;
+          App.salvar();
+          redesenhar();
+          raiz.querySelector('[data-aj-atalhos]').focus();
+          salva();
+          return;
+        }
         if (t.matches('[data-aj-nome]')) {
           App.estado.perfil.nome = t.value.trim();
           App.salvar();

@@ -24,13 +24,15 @@
 
 .menu-app-veu { display: none; }
 @media (max-width: 720px) {
-  .menu-app-veu { display: block; position: fixed; inset: 0; z-index: 89; background: var(--folha-veu); }
+  .menu-app-veu { display: block; position: fixed; inset: 0; z-index: 89; background: var(--folha-veu); animation: veu-entra var(--dur) var(--ease); }
   .menu-app.menu-app-baixo {
     left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); top: auto; bottom: max(8px, env(safe-area-inset-bottom, 0px));
     min-width: 0; max-width: none; max-height: min(70dvh, calc(100dvh - 24px)); padding: var(--esp-2); border-radius: var(--raio-l); background: var(--folha); animation: menu-sobe .22s var(--ease);
   }
   .menu-app-baixo .menu-app-i { min-height: 52px; font-size: var(--t-xl); }
 }
+@media (prefers-reduced-motion: no-preference) { .menu-app:not(.menu-app-baixo) { animation: menu-abre var(--dur) var(--ease); } }
+@keyframes menu-abre { from { opacity: 0; transform: scale(.94); } }
 @keyframes menu-sobe { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .menu-app.menu-app-baixo { animation: none; } }
 

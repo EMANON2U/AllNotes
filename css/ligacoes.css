@@ -29,7 +29,7 @@
 
 .lg-folha .folha-corpo { min-height: min(480px, 60dvh); gap: var(--esp-4); }
 .lg-busca { display: flex; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 0 var(--esp-3); border: 1px solid var(--contorno); border-radius: var(--raio-s); background: var(--card); color: var(--fg2); }
-.lg-busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.lg-busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .lg-busca svg { display: block; width: 18px; height: 18px; }
 .lg-busca input { flex: 1; min-width: 0; height: 42px; padding: 0; border: 0; outline: 0; background: none; color: var(--fg); }
 .lg-busca input::placeholder { color: var(--fg3); }

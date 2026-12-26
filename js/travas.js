@@ -38,9 +38,9 @@
   const rotulo = k => (k === 'layout' ? 'Travar layout' : 'Travar cards');
   const descricao = k => (k === 'layout' ? 'Mantém colunas no lugar.' : 'Mantém cards e tarefas no lugar.');
 
-  const menuHtml = () => {
+  const menuHtml = novo => {
     const escopo = escopoAtual();
-    return `<div class="travas-menu" role="menu" aria-label="${T('Travas')}">
+    return `<div class="travas-menu${novo ? ' abre-menu' : ''}" role="menu" aria-label="${T('Travas')}">
       <p class="travas-cab">${T('Nesta janela: {nome}', { nome: nomeDe(escopo) })}</p>${aplicaveis(escopo).map(k => {
     const on = ler(k, escopo);
     return `<button type="button" role="menuitemcheckbox" class="travas-i${on ? ' on' : ''}" aria-checked="${on}" data-travas="${k}" data-foco="travas:${k}">
@@ -64,7 +64,7 @@
     if (menu) menu.remove();
     btn.setAttribute('aria-expanded', String(aberto));
     if (aberto) {
-      btn.insertAdjacentHTML('afterend', menuHtml());
+      btn.insertAdjacentHTML('afterend', menuHtml(true));
       if (focar) { const i = box.querySelector('.travas-i'); if (i) i.focus(); }
     } else if (focar) btn.focus();
   }

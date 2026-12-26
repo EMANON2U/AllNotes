@@ -182,10 +182,10 @@
   function rascunhos() {
     const lista = [];
     for (const [d, f] of folhas) {
-      if (!f.ler || !d.isConnected) continue;
+      if (!f.ler || !d.isConnected || d.classList.contains('saindo')) continue;
       const { titulo, texto } = f.ler(), t = titulo.trim();
       if ((t === f.titulo0 && texto === f.texto0) || (!f.id && !t && !texto)) continue;
-      lista.push({ id: f.id, nota: { titulo: t, texto } });
+      lista.push({ id: f.id, novo: f.novo, nota: { titulo: t, texto } });
     }
     return lista;
   }
@@ -197,7 +197,7 @@
         let v = App.estado.vault;
         if (!v) break;
         const x = r.id && v.entradas.find(e => e.id === r.id);
-        const id = x && (x.salt || v.salt) === salt && (x.iter || v.iter) === iter ? r.id : App.u.id('v');
+        const id = x && (x.salt || v.salt) === salt && (x.iter || v.iter) === iter ? r.id : r.id ? App.u.id('v') : r.novo;
         const { iv, ct } = await fecharNota(k, id, r.nota);
         v = App.estado.vault;
         if (!v) break;
@@ -417,7 +417,7 @@
     const vivas = new Set(ativas.map(n => n.id));
     for (const id of cache.keys()) if (!vivas.has(id)) cache.delete(id);
     if (assinatura(ativas) === sigLista) return;
-    desenharLista();
+    App.mov.assentar(raiz, '.vault-nota, .vault-bloco', desenharLista);
   }
   const assinatura = ativas => JSON.stringify([ativas.map(n => [n.id, n.iv, n.ct, n.atualizadoEm]), busca, apagandoNota, senhaAntigaPara]);
   function desenharLista() {
@@ -444,7 +444,7 @@
         : n.antiga
           ? `<button type="button" class="vault-nota-abrir vault-nota-erro" data-vault="antiga-abrir" data-id="${id}"><span class="vault-nota-titulo">${T('Nota com senha antiga')}</span><span class="vault-nota-data">${T('precisa da senha antiga')} · ${quando} · ${T('Informar senha antiga')}</span></button>`
           : `<button type="button" class="vault-nota-abrir" data-vault="nota-abrir" data-id="${id}"><span class="vault-nota-titulo">${esc(n.titulo || App.t('Sem título'))}</span><span class="vault-nota-data">${quando}</span></button>`;
-      return `<li class="vault-nota"><div class="vault-nota-linha">${corpo}<button type="button" class="link perigo" data-vault="nota-apagar" data-id="${id}">${T('Apagar')}</button></div>${antiga}${confirma}</li>`;
+      return `<li class="vault-nota" data-mov="${id}"><div class="vault-nota-linha">${corpo}<button type="button" class="link perigo" data-vault="nota-apagar" data-id="${id}">${T('Apagar')}</button></div>${antiga}${confirma}</li>`;
     }).join('');
     const novo = ul.querySelector('input[name="antiga"]');
     if (novo && digitado) novo.value = digitado;
@@ -452,6 +452,7 @@
   }
 
   const msgEm = (el, texto) => { const m = el && el.querySelector('[data-vault-msg]'); if (m) m.textContent = texto; };
+  const tremerSenha = form => App.mov.tremer(form.querySelector('input[name="senha"], input[name="antiga"]'));
   async function ocupar(form, fn, rotuloOcupado = 'Abrindo…') {
     if (ocupado) return;
     ocupado = true;
@@ -501,7 +502,7 @@
       form.elements.senha.value = '';
       const vAtual = App.estado.vault;
       if (!vAtual || vAtual.salt !== meta.salt || vAtual.iter !== meta.iter || !vAtual.verificador || vAtual.verificador.ct !== meta.verificador.ct) { desenhar(); return; }
-      if (!k) { msgEm(form, App.t('Não foi possível destravar. Tente de novo em {n} s.', { n: errou() })); return; }
+      if (!k) { msgEm(form, App.t('Não foi possível destravar. Tente de novo em {n} s.', { n: errou() })); tremerSenha(form); return; }
       abrirCom(k, meta.salt, meta.iter, meta.verificador);
       desenhar();
     });
@@ -524,7 +525,7 @@
       try { ok = await confere(await derivar(senha, v.salt, v.iter), v.verificador); } catch (err) { ok = false; }
       form.elements.senha.value = '';
       if (g !== geracao || App.estado.vault !== v) return;
-      if (!ok) { msgEm(form, App.t('Senha atual incorreta ou indisponível. Tente de novo em {n} s.', { n: errou() })); return; }
+      if (!ok) { msgEm(form, App.t('Senha atual incorreta ou indisponível. Tente de novo em {n} s.', { n: errou() })); tremerSenha(form); return; }
       apagando = 2;
       redesenharApagar();
     }, 'Conferindo a senha…');
@@ -561,7 +562,7 @@
       } catch (err) { msgEm(form, App.t('Não foi possível concluir. Nada foi alterado.')); return; }
       if (form.isConnected) form.elements.antiga.value = '';
       if (g !== geracao || !naMemoria()) return;
-      if (!refeitas.length) { msgEm(form, App.t('Senha antiga incorreta. Tente de novo em {n} s.', { n: errou() })); return; }
+      if (!refeitas.length) { msgEm(form, App.t('Senha antiga incorreta. Tente de novo em {n} s.', { n: errou() })); tremerSenha(form); return; }
       const agora = App.u.agora();
       let feitas = 0;
       for (const r of refeitas) {
@@ -584,13 +585,12 @@
   async function salvarNota(id, nota) {
     const g = geracao, k = chave;
     if (!cabe(nota)) return 'grande';
-    const novoId = id || App.u.id('v');
-    const { iv, ct } = await fecharNota(k, novoId, nota);
+    const { iv, ct } = await fecharNota(k, id, nota);
     if (g !== geracao || !naMemoria()) return 'travado';
-    const v = App.estado.vault, agora = App.u.agora(), atual = v.entradas.find(x => x.id === novoId);
+    const v = App.estado.vault, agora = App.u.agora(), atual = v.entradas.find(x => x.id === id);
     if (atual) Object.assign(atual, { iv, ct, salt: saltAtual, iter: iterAtual, atualizadoEm: agora });
-    else v.entradas.push({ id: novoId, iv, ct, salt: saltAtual, iter: iterAtual, criadoEm: agora, atualizadoEm: agora, excluidoEm: null });
-    cache.set(novoId, { iv, ct, ...nota });
+    else v.entradas.push({ id, iv, ct, salt: saltAtual, iter: iterAtual, criadoEm: agora, atualizadoEm: agora, excluidoEm: null });
+    cache.set(id, { iv, ct, ...nota });
     App.salvar();
     App.salvarAgora();
     return 'ok';
@@ -598,6 +598,7 @@
   function abrirFolhaNota(id) {
     const n = id ? cache.get(id) : null;
     if (id && (!n || n.erro)) return;
+    const novo = id ? null : App.u.id('v');
     let salvando = false;
     let esta = null;
     App.folha({
@@ -610,7 +611,7 @@
       aoMontar(dlg) {
         esta = dlg;
         const troca = dlg.querySelector('.md-troca'), ta = dlg.querySelector('textarea[name="texto"]'), box = dlg.querySelector('[data-md-previa]'), campoTitulo = dlg.querySelector('input[name="titulo"]');
-        folhas.set(dlg, { id, titulo0: n ? n.titulo : '', texto0: n ? n.texto : '', ler: () => ({ titulo: campoTitulo.value, texto: ta.value }) });
+        folhas.set(dlg, { id, novo, titulo0: n ? n.titulo : '', texto0: n ? n.texto : '', ler: () => ({ titulo: campoTitulo.value, texto: ta.value }) });
         troca.addEventListener('click', ev => {
           const b = ev.target.closest('[data-md]');
           if (!b) return;
@@ -626,7 +627,7 @@
       aoSalvar(form, dlg) {
         if (salvando) return false;
         salvando = true;
-        salvarNota(id, { titulo: form.elements.titulo.value.trim(), texto: form.elements.texto.value }).then(r => {
+        salvarNota(id || novo, { titulo: form.elements.titulo.value.trim(), texto: form.elements.texto.value }).then(r => {
           salvando = false;
           if (r === 'grande') msgEm(dlg, App.t('A nota é grande demais para o Vault.'));
           else if (r === 'ok') { dlg.close(); App.toast(App.t('Nota salva.')); }

@@ -76,10 +76,18 @@
   const RE_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
   const RE_FENCE = /^\s*(```|~~~)/;
   const RE_HR = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
-  const RE_H = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+  const RE_H = /^\s{0,3}(#{1,6})\s+(.*)$/;
   const RE_Q = /^\s{0,3}&gt;\s?(.*)$/;
 
-  function blocos(linhas, videos, nivel) {
+  const RE_TAREFA = /^((?:\s{0,3}>\s?)*\s*(?:[-*+]|\d+[.)])\s+\[)( |x|X)(?=\]\s)/;
+  function alternar(texto, n, on) {
+    const linhas = String(texto).split('\n');
+    if (!RE_TAREFA.test(linhas[n] || '')) return null;
+    linhas[n] = linhas[n].replace(RE_TAREFA, (m, antes) => antes + (on ? 'x' : ' '));
+    return linhas.join('\n');
+  }
+
+  function blocos(linhas, videos, nivel, nums) {
     const saida = [];
     let par = [];
     const fechaPar = () => { if (par.length) saida.push(`<p>${par.map(inline).join('<br>')}</p>`); par = []; };
@@ -98,14 +106,14 @@
         saida.push(`<pre class="md-code"><code>${cod.join('\n')}</code></pre>`);
         continue;
       }
-      const h = l.match(RE_H);
-      if (h) { fechaPar(); saida.push(`<div class="md-h md-h${h[1].length}" role="heading" aria-level="${Math.min(6, h[1].length + 2)}">${inline(h[2])}</div>`); i++; continue; }
+      const h = l.trimEnd().match(RE_H);
+      if (h) { fechaPar(); saida.push(`<div class="md-h md-h${h[1].length}" role="heading" aria-level="${Math.min(6, h[1].length + 2)}">${inline(h[2].replace(/(?<!#)#+$/, '').trimEnd())}</div>`); i++; continue; }
       if (RE_HR.test(l)) { fechaPar(); saida.push('<hr>'); i++; continue; }
       if (RE_Q.test(l) && nivel < 6) {
         fechaPar();
-        const q = [];
+        const q = [], ini = i;
         while (i < linhas.length && RE_Q.test(linhas[i])) q.push(linhas[i++].match(RE_Q)[1]);
-        saida.push(`<blockquote>${blocos(q, videos, nivel + 1)}</blockquote>`);
+        saida.push(`<blockquote>${blocos(q, videos, nivel + 1, nums && nums.slice(ini, i))}</blockquote>`);
         continue;
       }
       if (RE_ITEM.test(l) && nivel < 6) {
@@ -116,17 +124,19 @@
         while (i < linhas.length) {
           const m = linhas[i].match(RE_ITEM);
           if (!m || m[1].length !== base || /\d/.test(m[2]) !== ord) break;
-          const sub = [];
+          const sub = [], n = nums && nums[i];
           i++;
+          const ini = i;
           while (i < linhas.length && linhas[i].trim() && (linhas[i].match(/^\s*/)[0].length > base)) sub.push(linhas[i++].slice(Math.min(linhas[i - 1].match(/^\s*/)[0].length, base + 2)));
-          itens.push({ t: m[3], sub });
+          itens.push({ t: m[3], sub, n, nums: nums && nums.slice(ini, i) });
         }
         const tag = ord ? 'ol' : 'ul';
         saida.push(`<${tag}>${itens.map(it => {
           const tk = it.t.match(/^\[( |x|X)\]\s+(.*)$/);
           const corpo = (tk ? tk[2] : it.t);
-          const caixa = tk ? `<input type="checkbox" disabled${tk[1] === ' ' ? '' : ' checked'} aria-label="${T(tk[1] === ' ' ? 'Tarefa pendente' : 'Tarefa concluída')}"> ` : '';
-          return `<li${tk ? ' class="md-task"' : ''}>${caixa}${inline(corpo)}${it.sub.length ? blocos(it.sub, videos, nivel + 1) : ''}</li>`;
+          const viva = tk && nums ? ` data-md-linha="${it.n}" aria-label="${corpo.replace(/[*_~`]/g, '')}"` : ` disabled aria-label="${T(tk && tk[1] !== ' ' ? 'Tarefa concluída' : 'Tarefa pendente')}"`;
+          const caixa = tk ? `<input type="checkbox"${viva}${tk[1] === ' ' ? '' : ' checked'}> ` : '';
+          return `<li${tk ? ' class="md-task"' : ''}>${caixa}${inline(corpo)}${it.sub.length ? blocos(it.sub, videos, nivel + 1, it.nums) : ''}</li>`;
         }).join('')}</${tag}>`);
         continue;
       }
@@ -142,7 +152,8 @@
   function html(texto, opc) {
     const videos = !opc || opc.videos !== false;
     const t = esc(String(texto == null ? '' : texto).replace(/[\u0001\u0002]/g, '').replace(/\r\n?/g, '\n'));
-    return blocos(t.split('\n'), videos, 0);
+    const linhas = t.split('\n');
+    return blocos(linhas, videos, 0, opc && opc.marcar ? linhas.map((l, i) => i) : null);
   }
 
   document.addEventListener('click', ev => {
@@ -163,5 +174,20 @@
     box.querySelector('.md-video-card').replaceWith(f);
   }, true);
 
-  App.md = { html };
+  const RE_LISTA = /^((?:\s{0,3}>\s?)*\s*)([-*+]|(\d+)([.)]))(\s+)(\[[ xX]\]\s+)?(.*)$/;
+  function continuar(texto, pos) {
+    const ini = texto.lastIndexOf('\n', pos - 1) + 1, quebra = texto.indexOf('\n', pos), fim = quebra < 0 ? texto.length : quebra;
+    const linha = texto.slice(ini, fim), m = linha.match(RE_LISTA);
+    if (!m || RE_HR.test(linha) || pos < fim - m[7].length) return null;
+    let cerca = '';
+    for (const l of texto.slice(0, ini).split('\n')) {
+      const t = l.trim().slice(0, 3);
+      if (cerca ? t === cerca : RE_FENCE.test(l)) cerca = cerca ? '' : t;
+    }
+    if (cerca) return null;
+    if (!m[7].trim()) return { apagar: [ini, fim] };
+    return { inserir: `\n${m[1]}${m[3] ? Number(m[3]) + 1 + m[4] : m[2]}${m[5]}${m[6] ? '[ ] ' : ''}` };
+  }
+
+  App.md = { html, alternar, continuar };
 })();

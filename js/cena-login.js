@@ -10,7 +10,7 @@
     const dias = Array.from({ length: 7 }, (_, i) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - ((hoje.getDay() + 6) % 7) + i));
     const linha = (texto, valor, classe) => `<div class="ct-ln${classe ? ' ' + classe : ''}"><i class="ct-ck"></i><span class="ct-txt">${texto}</span><span class="ct-val">${valor || ''}</span></div>`;
     const ponto = (cor, texto, valor) => `<div class="ct-ln"><i class="ct-pt" style="--c:var(${cor})"></i><span>${texto}</span><span class="ct-val">${valor || ''}</span></div>`;
-    const peca = (titulo, corpo) => `<div class="ct-peca"><div><h2>${titulo}</h2>${corpo}</div></div>`;
+    const peca = (titulo, corpo) => `<div class="ct-peca"><div><p class="ct-tit">${titulo}</p>${corpo}</div></div>`;
 
     const pecas = peca(T('Hoje'), linha(T('Revisar contrato'), '09:00') + linha(T('Ligar para o encanador'), '11:30') + linha(T('Pagar o condomínio')))
       + peca(App.u.esc(App.t('Gastos de {mes}', { mes: data(hoje, { month: 'long' }) })), `<b class="ct-total">R$ 600,40</b><div class="ct-barras">${[30, 62, 20, 45, 78, 36, 90].map((h, i) => `<i style="--h:${h}%;animation-delay:${i * .07}s"></i>`).join('')}</div>`)

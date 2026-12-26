@@ -351,7 +351,7 @@
     const agora = Date.now();
     let pendente = false;
     for (const it of [...App.itens.tarefas(), ...App.itens.compromissos()]) {
-      if (!it.lembrete || !it.data || it.feito) continue;
+      if (!it.lembrete || !it.data || it.feito || App.u.oculto(it)) continue;
       const k = chave(it);
       if (emEspera.get(it.id) === k) continue;
       const adiado = it.lembreteAdiadoAte && it.lembreteDisparadoEm === k ? Date.parse(it.lembreteAdiadoAte) : NaN;

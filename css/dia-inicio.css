@@ -7,7 +7,7 @@
 .hj-topo [hidden] { display: none; }
 
 .hj-anota { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "modo lado" "campo campo"; gap: var(--esp-3); align-items: center; margin-bottom: var(--esp-5); }
-.hj-anota [hidden] { display: none; }
+.hj-anota[hidden], .hj-anota [hidden] { display: none; }
 .hj-modo { grid-area: modo; justify-self: start; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--linha); border-radius: var(--raio-m); }
 .hj-modo button { min-width: 72px; min-height: 44px; padding: 0 var(--esp-4); border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-m); font-weight: 500; }
 .hj-modo button[aria-pressed="true"] { background: var(--card-hover); color: var(--fg); box-shadow: inset 0 0 0 1px var(--contorno); }
@@ -60,7 +60,7 @@
 .hj-sub { color: var(--fg2); font-size: var(--t-m); }
 .hj-acoes { display: flex; gap: var(--esp-2); margin-top: var(--esp-2); }
 .hj-acoes .botao { min-height: 44px; justify-content: center; }
-.hj-vista .hj-concluir { flex: 1; background: var(--a-tarefa); border-color: transparent; color: var(--bg); }
+.hj-vista .hj-concluir { position: relative; flex: 1; background: var(--a-tarefa); border-color: transparent; color: var(--bg); }
 .hj-vista .hj-concluir:hover:not(:disabled) { background: var(--a-tarefa); filter: brightness(1.08); }
 
 .hj-vista .hj-tit { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-3); font-size: var(--t-xl); line-height: 24px; font-weight: 500; }
@@ -87,9 +87,19 @@
 .hj-fila ul { list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .hj-fila li { display: flex; align-items: center; gap: var(--esp-1); border-radius: var(--raio-s); }
 .hj-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
-.hj-check span { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--contorno); border-radius: var(--raio-xs); }
+.hj-check span { display: grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid var(--contorno); border-radius: 50%; transition: background-color var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease); }
 .hj-check svg { width: 16px; height: 16px; color: var(--a-tarefa); opacity: 0; }
 .hj-check:focus-visible svg { opacity: .6; }
+.hj-check path, .hj-visto path { stroke-dasharray: 1; }
+.hj-visto { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; }
+.hj-vista .hj-visto svg { width: 22px; height: 22px; }
+.hj-concluir > span { transition: opacity var(--dur-hover) var(--ease); }
+.hj-concluir.feito > span { opacity: 0; }
+.hj-concluir.feito > .hj-visto { opacity: 1; }
+.hj-vista .hj-check.feito span { background: var(--a-tarefa); border-color: var(--a-tarefa); }
+.hj-vista .hj-check.feito svg { opacity: 1; color: var(--bg); }
+.hj-check.feito + .hj-item span { color: var(--fg3); text-decoration: line-through; }
+.hj-check.feito path, .hj-concluir.feito path { animation: traca var(--dur-visto) var(--ease); }
 .hj-item { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 52px; padding: var(--esp-1) var(--esp-2); border: 0; border-radius: var(--raio-s); background: none; color: var(--fg); text-align: left; }
 .hj-item span { overflow-wrap: anywhere; font-weight: 500; }
 .hj-item small { font-size: var(--t-s); color: var(--fg3); }
@@ -112,7 +122,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .hj-d, .hj-bloco { transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--mola); }
   .hj-d:active, .hj-bloco:active { transform: scale(.97); }
-  .hj-d.on { animation: hj-pop var(--dur-entra) var(--mola); }
+  .hj-d.escolhido { animation: hj-pop var(--dur-entra) var(--mola); }
   .hj-foco.entra > *, .hj-fila.entra li { animation: hj-sobe var(--dur-entra) var(--ease) backwards; }
   .hj-agenda.entra .hj-h:not(.vaga), .hj-agenda.entra .hj-tit { animation: hj-sobe var(--dur-entra) var(--ease) backwards; }
   .hj-foco.entra > :nth-child(2), .hj-fila.entra li:nth-child(2), .hj-agenda.entra .hj-h:nth-child(2n) { animation-delay: var(--passo); }

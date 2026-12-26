@@ -11,7 +11,7 @@
     const pr = App.projetos.progresso(p);
     return `<button type="button" class="cartao-projeto" data-id="${esc(p.id)}" style="--c:${cv(p.cor)}">
       <span class="proj-col"><i aria-hidden="true"></i>${esc(col ? App.u.nomeColuna(j, col) : '')}</span>
-      <span class="nome">${esc(p.nome)}</span>
+      <span class="nome">${App.u.marcar(p.nome, App.busca)}</span>
       ${p.descricao ? `<span class="desc">${esc(p.descricao)}</span>` : ''}
       <span class="progresso">${pr.total
         ? `<span class="barra" aria-hidden="true"><b style="width:${pr.pct}%"></b></span><span>${pr.feitas}/${pr.total}</span>`
@@ -46,7 +46,7 @@
             <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${T('{n} em andamento', { n: emAndamento })}` : ''}</p>
           </div>
           <div class="cabeca-ctl">
-            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('ajustes')}</button>
+            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('lapis')}</button>
           </div>
         </div>
         <div class="pilulas filtros-linha" role="group" aria-label="${T('Filtrar por coluna')}">

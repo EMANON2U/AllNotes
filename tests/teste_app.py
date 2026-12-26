@@ -1,0 +1,504 @@
+import fnmatch, functools, http.server, json, pathlib, sys, threading, time, unittest, urllib.parse
+from playwright.sync_api import sync_playwright
+
+RAIZ = pathlib.Path(sys.argv.pop(1) if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else __file__).resolve()
+if RAIZ.is_file():
+    RAIZ = RAIZ.parents[1]
+
+
+class Quieto(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
+
+    def log_message(self, *a):
+        pass
+
+SEM_REDE = ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']
+CONFIG_CONTA = "window.App={};App.CONFIG={supabaseUrl:'https://falso.invalid',supabaseAnonKey:'chave-falsa'};"
+CONFIG_LOCAL = 'window.App={};App.CONFIG={};'
+SUPABASE_FALSO = """
+window.supabase = { createClient() {
+  const user = { id: '00000000-0000-4000-8000-000000000001', email: 'teste@exemplo.com' };
+  const consulta = data => {
+    const q = {};
+    for (const m of ['select', 'eq', 'order', 'limit', 'gte', 'in']) q[m] = () => q;
+    q.then = (ok, ruim) => Promise.resolve({ data, error: null, status: 200 }).then(ok, ruim);
+    return q;
+  };
+  return {
+    auth: {
+      storageKey: 'falso',
+      getSession: async () => ({ data: { session: { user } }, error: null }),
+      getUser: async () => navigator.onLine ? { data: { user }, error: null } : { data: null, error: { status: 0, message: 'Failed to fetch' } },
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      signOut: async () => ({ error: null })
+    },
+    from: () => ({ select: () => consulta([]), upsert: linhas => consulta(linhas) })
+  };
+} };
+"""
+
+
+def ler_cabecalhos():
+    regras, atual = [], None
+    for linha in (RAIZ / '_headers').read_text(encoding='utf-8').splitlines():
+        if linha.startswith('/'):
+            atual = (linha.strip(), [])
+            regras.append(atual)
+        elif linha.strip():
+            atual[1].append(tuple(linha.strip().split(': ', 1)))
+    return regras
+
+
+class Nuvem(Quieto):
+    def end_headers(self):
+        caminho = urllib.parse.urlsplit(self.path).path
+        for padrao, pares in self.server.cabecalhos:
+            if fnmatch.fnmatch(caminho, padrao):
+                for nome, valor in pares:
+                    self.send_header(nome, valor)
+        super().end_headers()
+
+    def responder(self, status, corpo, tipo):
+        corpo = corpo.encode() if isinstance(corpo, str) else corpo
+        self.send_response(status)
+        self.send_header('Content-Type', tipo)
+        self.send_header('Content-Length', str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_GET(self):
+        srv = self.server
+        srv.pedidos.append(self.path)
+        partes = urllib.parse.urlsplit(self.path)
+        caminho = partes.path
+        if srv.modo == 'parado':
+            srv.solto.wait(60)
+            return
+        if srv.modo == '503' or caminho in srv.quebrados:
+            return self.responder(503, 'fora do ar', 'text/html')
+        if srv.redireciona and caminho.endswith('.html'):
+            destino = caminho[:-len('.html')]
+            destino = destino[:-len('index')] if destino.endswith('/index') else destino
+            self.send_response(308)
+            self.send_header('Location', destino + ('?' + partes.query if partes.query else ''))
+            self.send_header('Content-Length', '0')
+            return self.end_headers()
+        js = 'text/javascript'
+        if caminho == '/js/config.js':
+            return self.responder(200, CONFIG_CONTA if srv.conta else CONFIG_LOCAL, js)
+        if caminho.startswith('/js/vendor/supabase-'):
+            return self.responder(200, SUPABASE_FALSO, js)
+        if caminho == '/dados.local.js':
+            return self.responder(200, '', js)
+        arquivo = RAIZ / (caminho.lstrip('/') or 'index.html')
+        if not arquivo.suffix and arquivo.with_suffix('.html').is_file():
+            arquivo = arquivo.with_suffix('.html')
+        if not arquivo.is_file():
+            return self.responder(404, (RAIZ / '404.html').read_bytes(), 'text/html')
+        self.responder(200, arquivo.read_bytes(), self.guess_type(str(arquivo)))
+
+
+class Fila(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 128
+
+
+class Servidor(Fila):
+    def __init__(self, conta=False, redireciona=True):
+        super().__init__(('127.0.0.1', 0), Nuvem)
+        self.conta, self.redireciona = conta, redireciona
+        self.modo, self.quebrados, self.pedidos = 'ok', set(), []
+        self.solto, self.no_ar = threading.Event(), True
+        self.cabecalhos = ler_cabecalhos()
+        self.base = f'http://127.0.0.1:{self.server_port}/'
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+    def handle_error(self, *a):
+        pass
+
+    def parar(self):
+        if self.no_ar:
+            self.no_ar = False
+            self.solto.set()
+            self.shutdown()
+            self.server_close()
+
+
+
+class App(unittest.TestCase):
+    @classmethod
+    def subir(cls, porta):
+        cls.srv = Fila(('127.0.0.1', porta), functools.partial(Quieto, directory=str(RAIZ)))
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def setUpClass(cls):
+        cls.subir(0)
+        cls.base = f'http://127.0.0.1:{cls.srv.server_port}/'
+        cls.pw = sync_playwright().start()
+        cls.nav = cls.pw.chromium.launch(args=SEM_REDE)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.nav.close()
+        cls.pw.stop()
+        cls.srv.shutdown()
+
+    def abrir(self, largura):
+        ctx = self.nav.new_context(viewport={'width': largura, 'height': 844}, locale='pt-BR')
+        self.addCleanup(ctx.close)
+        pg = ctx.new_page()
+        self.erros = []
+        pg.on('pageerror', lambda e: self.erros.append(str(e)))
+        pg.route('**/js/config.js*', lambda r: r.fulfill(body='window.App={};App.CONFIG={};', content_type='text/javascript'))
+        pg.route('**/dados.local.js', lambda r: r.fulfill(body='', content_type='text/javascript'))
+        pg.route(lambda u: not u.startswith(self.base), lambda r: r.abort())
+        pg.goto(self.base + 'index.html')
+        return pg
+
+    def test_telas_abrem(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            for rota in ('inicio', 'calendario', 'gastos', 'notas', 'vault', 'ajustes', 'lixeira'):
+                with self.subTest(largura=largura, rota=rota):
+                    pg.evaluate('r => location.hash = "#/" + r', rota)
+                    pg.wait_for_timeout(200)
+                    self.assertTrue(pg.locator('#view h1').count())
+                    self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+            self.assertEqual(self.erros, [])
+
+    def test_tarefa_nova_sobrevive_ao_recarregar(self):
+        pg = self.abrir(390)
+        pg.locator('#abas a', has_text='Tarefas').click()
+        pg.click('#btnFab')
+        pg.fill('dialog[open] input[name=titulo]', 'tarefa de teste')
+        pg.keyboard.press('Enter')
+        pg.wait_for_timeout(600)
+        pg.reload()
+        self.assertIn('tarefa de teste', pg.evaluate('localStorage.getItem("organizador-v3")'))
+        self.assertEqual(self.erros, [])
+
+    def test_modulo_desligado_some_e_volta(self):
+        pg = self.abrir(1440)
+        pg.evaluate('App.modulos.definir("gastos", false)')
+        pg.evaluate('location.hash = "#/gastos"')
+        pg.wait_for_timeout(300)
+        self.assertTrue(pg.evaluate('location.hash').startswith('#/inicio'))
+        pg.evaluate('App.modulos.definir("gastos", true); location.hash = "#/gastos"')
+        pg.wait_for_timeout(300)
+        self.assertEqual(pg.evaluate('location.hash'), '#/gastos')
+        self.assertEqual(self.erros, [])
+
+    def test_paginas_legais(self):
+        for arquivo in ('termos.html', 'privacidade.html'):
+            with self.subTest(arquivo=arquivo):
+                pg = self.abrir(390)
+                pg.goto(self.base + arquivo)
+                self.assertEqual(pg.locator('h1').count(), 1)
+                self.assertTrue(pg.locator('meta[name=description]').count())
+                self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+
+    def test_abre_sem_internet(self):
+        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR')
+        self.addCleanup(ctx.close)
+        ctx.route('**/js/config.js*', lambda r: r.fulfill(body='window.App={};App.CONFIG={};', content_type='text/javascript'))
+        pg = ctx.new_page()
+        pg.goto(self.base + 'index.html')
+        pg.evaluate('navigator.serviceWorker.ready.then(() => true)')
+        pg.reload()
+        pg.wait_for_selector('#view h1')
+        ctx.set_offline(True)
+        self.srv.shutdown()
+        self.srv.server_close()
+        try:
+            pg.reload()
+            pg.wait_for_selector('#view h1', timeout=5000)
+        finally:
+            type(self).subir(self.srv.server_port)
+
+    def servir(self, **opc):
+        srv = Servidor(**opc)
+        self.addCleanup(srv.parar)
+        return srv
+
+    def contexto(self, **opc):
+        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', **opc)
+        self.addCleanup(ctx.close)
+        pg = ctx.new_page()
+        self.erros = []
+        pg.on('pageerror', lambda e: self.erros.append(str(e)))
+        return ctx, pg
+
+    def esperar(self, pg, expressao, prazo=10):
+        fim = time.monotonic() + prazo
+        while not pg.evaluate(expressao):
+            self.assertLess(time.monotonic(), fim, expressao)
+            pg.wait_for_timeout(50)
+
+    def primeira_visita(self, srv):
+        ctx, pg = self.contexto()
+        pg.goto(srv.base)
+        if srv.conta:
+            pg.check('#contaTela input[name=aceite]')
+            pg.click('#contaTela button[type=submit]')
+        pg.wait_for_selector('#view h1')
+        pg.evaluate('navigator.serviceWorker.ready.then(() => true)')
+        self.esperar(pg, '!!navigator.serviceWorker.controller')
+        ctx.new_cdp_session(pg).send('Network.clearBrowserCache')
+        return ctx, pg
+
+    def cair(self, srv, ctx):
+        srv.parar()
+        ctx.set_offline(True)
+
+    def conferir_app(self, pg):
+        pg.wait_for_selector('#view h1', timeout=8000)
+        self.assertTrue(pg.evaluate('App.contaAtiva && !!App.sync && !!App.cenaLogin && !!window.supabase'))
+        self.assertEqual(pg.locator('#contaTela').count(), 0)
+        self.assertEqual(self.erros, [])
+
+    def test_primeira_visita_com_conta_e_depois_sem_internet(self):
+        srv = self.servir(conta=True)
+        ctx, pg = self.primeira_visita(srv)
+        self.cair(srv, ctx)
+        pg.goto(srv.base)
+        self.conferir_app(pg)
+        pg.goto(srv.base + 'index.html')
+        self.conferir_app(pg)
+
+    def test_paginas_legais_sem_internet(self):
+        for redireciona in (True, False):
+            srv = self.servir(conta=True, redireciona=redireciona)
+            ctx, pg = self.primeira_visita(srv)
+            self.cair(srv, ctx)
+            for caminho, titulo in (('termos', 'Termos de Uso'), ('termos.html', 'Termos de Uso'), ('privacidade', 'Política de Privacidade'), ('privacidade.html?x=1', 'Política de Privacidade')):
+                with self.subTest(caminho=caminho, redireciona=redireciona):
+                    pg.goto(srv.base + caminho)
+                    self.assertEqual(pg.locator('h1').first.inner_text(), titulo)
+                    self.assertEqual(pg.locator('#view').count(), 0)
+                    self.assertTrue(pg.evaluate('document.styleSheets[0].cssRules.length'))
+
+    def test_endereco_desconhecido_sem_internet_nao_mostra_o_app(self):
+        srv = self.servir(conta=True)
+        ctx, pg = self.primeira_visita(srv)
+        self.cair(srv, ctx)
+        with self.assertRaises(Exception):
+            pg.goto(srv.base + 'nao-existe')
+        self.assertEqual(pg.locator('#view').count(), 0)
+
+    def test_paginas_legais_com_internet_seguem_o_redirecionamento(self):
+        srv = self.servir(conta=True)
+        ctx, pg = self.primeira_visita(srv)
+        for caminho in ('termos', 'privacidade'):
+            resposta = pg.goto(f'{srv.base}{caminho}.html')
+            self.assertEqual(resposta.status, 200)
+            self.assertEqual(pg.url, srv.base + caminho)
+            self.assertEqual(pg.locator('h1').count(), 1)
+
+    def test_servidor_com_erro_503_abre_do_cache(self):
+        srv = self.servir(conta=True)
+        ctx, pg = self.primeira_visita(srv)
+        srv.modo = '503'
+        for _ in range(2):
+            pg.goto(srv.base)
+            self.conferir_app(pg)
+        pg.goto(srv.base + 'termos')
+        self.assertEqual(pg.locator('h1').first.inner_text(), 'Termos de Uso')
+
+    def test_servidor_que_nao_responde_abre_do_cache(self):
+        srv = self.servir(conta=True)
+        ctx, pg = self.primeira_visita(srv)
+        srv.modo = 'parado'
+        inicio = time.monotonic()
+        pg.goto(srv.base, wait_until='commit', timeout=8000)
+        self.conferir_app(pg)
+        self.assertLess(time.monotonic() - inicio, 8)
+
+    def test_codigo_de_login_nao_fica_no_cache(self):
+        srv = self.servir(conta=True)
+        ctx, pg = self.primeira_visita(srv)
+        pg.goto(srv.base + '?code=segredo123')
+        self.conferir_app(pg)
+        pg.wait_for_timeout(800)
+        guardados = pg.evaluate("""async () => {
+          const l = [];
+          for (const nome of await caches.keys()) {
+            const c = await caches.open(nome);
+            for (const p of await c.keys()) l.push(p.url, (await c.match(p)).url);
+          }
+          return l;
+        }""")
+        self.assertIn(srv.base, guardados)
+        self.assertEqual([u for u in guardados if 'code' in u], [])
+        self.cair(srv, ctx)
+        pg.goto(srv.base + '?code=outro456')
+        self.conferir_app(pg)
+
+    def test_instalacao_falha_se_faltar_arquivo_obrigatorio(self):
+        for quebrado in ('/js/cena-login.js', '/css/legal.css', '/js/kanban.js', '/privacidade'):
+            with self.subTest(quebrado=quebrado):
+                srv = self.servir()
+                srv.quebrados.add(quebrado)
+                ctx, pg = self.contexto()
+                pg.goto(srv.base)
+                prazo = time.monotonic() + 10
+                while '/sw.js' not in srv.pedidos and time.monotonic() < prazo:
+                    pg.wait_for_timeout(50)
+                self.assertIn('/sw.js', srv.pedidos)
+                pg.wait_for_timeout(300)
+                self.esperar(pg, 'navigator.serviceWorker.getRegistration().then(r => !r || !r.installing)')
+                self.assertFalse(pg.evaluate('navigator.serviceWorker.getRegistration().then(r => !!(r && r.active))'))
+                self.assertEqual(pg.evaluate('caches.keys()'), [])
+
+    def test_arquivo_com_versao_vem_do_cache_primeiro(self):
+        srv = self.servir(conta=True)
+        ctx, pg = self.primeira_visita(srv)
+        for _ in range(2):
+            self.assertEqual(pg.evaluate("fetch('js/menu.js?v=teste').then(r => r.status)"), 200)
+            pg.wait_for_timeout(300)
+            ctx.new_cdp_session(pg).send('Network.clearBrowserCache')
+        self.assertEqual(srv.pedidos.count('/js/menu.js?v=teste'), 1)
+
+    def test_csp_vale_com_rede_e_com_a_pagina_do_cache(self):
+        srv = self.servir(conta=True)
+        ctx, pg = self.contexto()
+        injetar = "() => { const s = document.createElement('script'); s.textContent = 'window.invadiu = 1'; document.head.append(s); return window.invadiu === undefined; }"
+        pg.goto(srv.base)
+        self.assertTrue(pg.evaluate(injetar))
+        ctx, pg = self.primeira_visita(srv)
+        self.cair(srv, ctx)
+        pg.goto(srv.base)
+        self.assertTrue(pg.evaluate(injetar))
+
+    def test_nomes_com_html_nao_executam(self):
+        srv = self.servir()
+        ctx, pg = self.contexto(bypass_csp=True, service_workers='block')
+        pg.goto(srv.base)
+        pg.wait_for_selector('#view h1')
+        ids = pg.evaluate("""() => {
+          const mau = n => `${n}"'><img data-invadiu src=x onerror="window.invadiu=1">`;
+          const hoje = App.u.hoje();
+          const janela = App.janelas.criar({ nome: mau('jan') });
+          const projeto = App.projetos.criar({ nome: mau('proj') });
+          const pasta = App.pastas.criar({ nome: mau('pasta') });
+          const nota = App.notas.criar({ titulo: mau('nota'), texto: mau('texto') + ' [x](javascript:window.invadiu=1)', pastaId: pasta.id });
+          App.categorias.criar(mau('cat'));
+          App.categoriasGasto.criar(mau('catg'));
+          App.itens.criar({ titulo: mau('tarefa'), notas: mau('obs'), data: hoje, categoria: mau('cat'), projetoId: projeto.id, noLista: true, noKanban: true });
+          const item = App.itens.criar({ titulo: mau('item'), janelaId: janela.id, data: hoje });
+          App.estado.perfil.nome = mau('eu');
+          App.salvar();
+          App.salvarAgora();
+          return { janela: janela.id, pasta: pasta.id, nota: nota.id, item: item.id, hoje };
+        }""")
+        pg.reload()
+        rotas = {'inicio': 'tarefa', 'calendario': None, 'calendario/' + ids['hoje']: 'tarefa', 'gastos': None, 'notas': 'nota', 'notas/pasta/' + ids['pasta']: 'nota', 'notas/nota/' + ids['nota']: 'texto',
+                 'janela/tarefas': 'tarefa', 'janela/tarefas/kanban': 'tarefa', 'janela/projetos': 'proj', 'janela/' + ids['janela']: 'item', 'ajustes': None, 'ajustes?secao=categorias': 'cat', 'lixeira': None}
+        for rota, visto in rotas.items():
+            with self.subTest(rota=rota):
+                pg.evaluate('r => location.hash = "#/" + r', rota)
+                pg.wait_for_timeout(300)
+                self.assertEqual(pg.locator('[data-invadiu]').count(), 0)
+                self.assertEqual(pg.locator('a[href^="javascript:"]').count(), 0)
+                self.assertIsNone(pg.evaluate('window.invadiu ?? null'))
+                if visto:
+                    self.assertIn(visto + '"\'><img', pg.evaluate("document.querySelector('#view').textContent + [...document.querySelectorAll('#view input, #view textarea')].map(c => c.value).join(' ')"))
+        pg.evaluate('id => App.abrirItem(App.estado.itens.find(i => i.id === id))', ids['item'])
+        pg.wait_for_selector('dialog[open]')
+        pg.wait_for_timeout(300)
+        self.assertEqual(pg.locator('[data-invadiu]').count(), 0)
+        self.assertIsNone(pg.evaluate('window.invadiu ?? null'))
+        pg.keyboard.press('Escape')
+        pg.evaluate('id => App.itens.excluir(id)', ids['item'])
+        pg.wait_for_timeout(300)
+        self.assertEqual(pg.locator('[data-invadiu]').count(), 0)
+        self.assertIsNone(pg.evaluate('window.invadiu ?? null'))
+        self.assertEqual(self.erros, [])
+
+    SENHA = 'girafa lenta come trovoada 47'
+
+    def criar_vault(self, pg):
+        pg.evaluate('location.hash = "#/vault"')
+        form = pg.locator('[data-vault-form=criar]')
+        form.locator('input[name=senha]').fill(self.SENHA)
+        form.locator('input[name=confirma]').fill(self.SENHA)
+        form.locator('input[name=ciente]').check()
+        form.locator('button[type=submit]').click()
+        pg.click('[data-vault=nova] >> nth=0', timeout=20000)
+        pg.fill('dialog[open] input[name=titulo]', 'nota secreta')
+        pg.fill('dialog[open] textarea[name=texto]', 'conteúdo sigiloso')
+        pg.evaluate("document.querySelector('dialog[open] form').requestSubmit()")
+        pg.wait_for_selector('.vault-nota-titulo')
+        pg.wait_for_selector('dialog', state='detached')
+        self.assertEqual(pg.locator('.vault-nota-titulo').inner_text(), 'nota secreta')
+
+    def abrir_vault(self, pg, senha):
+        pg.fill('[data-vault-form=destravar] input[name=senha]', senha)
+        pg.click('[data-vault-form=destravar] button[type=submit]')
+
+    def test_vault_cria_trava_e_recusa_senha_errada(self):
+        srv = self.servir()
+        ctx, pg = self.contexto()
+        pg.goto(srv.base)
+        self.criar_vault(pg)
+        pg.click('[data-vault=travar]')
+        pg.wait_for_selector('[data-vault-form=destravar]')
+        self.assertFalse(pg.evaluate('App.vault.aberto()'))
+        self.assertNotIn('nota secreta', pg.content())
+        guardado = pg.evaluate('JSON.stringify({ ...localStorage })')
+        for segredo in ('nota secreta', 'sigiloso', self.SENHA):
+            self.assertNotIn(segredo, guardado)
+        self.abrir_vault(pg, 'senha errada de teste')
+        self.esperar(pg, "document.querySelector('[data-vault-form=destravar] [data-vault-msg]').textContent.includes('Não foi possível destravar')", 20)
+        self.assertFalse(pg.evaluate('App.vault.aberto()'))
+        self.assertEqual(pg.locator('.vault-nota-titulo').count(), 0)
+        pg.reload()
+        pg.wait_for_selector('[data-vault-form=destravar]')
+        self.abrir_vault(pg, self.SENHA)
+        pg.wait_for_selector('.vault-nota-titulo', timeout=20000)
+        self.assertEqual(pg.locator('.vault-nota-titulo').inner_text(), 'nota secreta')
+        self.assertEqual(self.erros, [])
+
+    def test_backup_exporta_e_restaura(self):
+        srv = self.servir()
+        ctx, pg = self.contexto()
+        pg.goto(srv.base)
+        self.criar_vault(pg)
+        pg.evaluate("""() => {
+          App.itens.criar({ titulo: 'tarefa do backup', data: App.u.hoje() });
+          App.notas.criar({ titulo: 'nota do backup', texto: 'texto guardado' });
+        }""")
+        pg.evaluate('location.hash = "#/ajustes"')
+        pg.wait_for_selector('[data-aj=exportar]', state='attached')
+        with pg.expect_download() as espera:
+            pg.evaluate("document.querySelector('[data-aj=exportar]').click()")
+        texto = pathlib.Path(espera.value.path()).read_text(encoding='utf-8')
+        dados = json.loads(texto)
+        self.assertIn('tarefa do backup', [i['titulo'] for i in dados['itens']])
+        self.assertNotIn('nota secreta', texto)
+        self.assertNotIn('sigiloso', texto)
+        antes = pg.evaluate("['itens', 'projetos', 'notas', 'janelas'].map(c => App.estado[c].map(x => x.id).sort())")
+
+        ctx, pg = self.contexto()
+        pg.goto(srv.base)
+        pg.evaluate("App.itens.criar({ titulo: 'só deste aparelho' })")
+        pg.evaluate('location.hash = "#/ajustes"')
+        pg.wait_for_selector('[data-aj-arquivo]', state='attached')
+        pg.set_input_files('[data-aj-arquivo]', {'name': 'backup.json', 'mimeType': 'application/json', 'buffer': texto.encode()})
+        pg.wait_for_selector('[data-aj=importar-sim]', state='attached')
+        self.assertNotIn('tarefa do backup', pg.evaluate('JSON.stringify(App.estado.itens)'))
+        pg.evaluate("document.querySelector('[data-aj=importar-sim]').click()")
+        pg.reload()
+        pg.wait_for_selector('#view h1')
+        self.assertEqual(pg.evaluate("['itens', 'projetos', 'notas', 'janelas'].map(c => App.estado[c].map(x => x.id).sort())"), antes)
+        self.assertEqual(pg.evaluate("App.estado.notas.find(n => n.titulo === 'nota do backup').texto"), 'texto guardado')
+        self.assertNotIn('só deste aparelho', pg.evaluate('JSON.stringify(App.estado.itens)'))
+        pg.evaluate('location.hash = "#/vault"')
+        self.abrir_vault(pg, self.SENHA)
+        pg.wait_for_selector('.vault-nota-titulo', timeout=20000)
+        self.assertEqual(pg.locator('.vault-nota-titulo').inner_text(), 'nota secreta')
+        self.assertEqual(self.erros, [])
+
+
+if __name__ == '__main__':
+    unittest.main()

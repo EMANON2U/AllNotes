@@ -146,7 +146,7 @@
       return `<div ${comum} style="--c:${cv(x.cor)}">
         ${grip}
         <div class="kb-txt">
-          <div class="kb-titulo">${esc(x.nome)}</div>
+          <div class="kb-titulo">${App.u.marcar(x.nome, App.busca)}</div>
           ${pr.total ? `<div class="kb-meta"><span class="kb-sub">${icone('check')}${pr.feitas}/${pr.total}</span></div>` : ''}
         </div>
       </div>`;
@@ -166,7 +166,7 @@
       ${grip}
       <span class="check-c" aria-hidden="true">${CHECK}</span>
       <div class="kb-txt">
-        <div class="kb-titulo">${esc(x.titulo)}</div>
+        <div class="kb-titulo">${App.u.marcar(x.titulo, App.busca)}</div>
         ${meta.length ? `<div class="kb-meta">${meta.join('')}</div>` : ''}
       </div>
     </div>`;
@@ -179,7 +179,7 @@
       : `<h2 class="kb-col-nome">${nome}</h2>`;
     const aberto = st.menu === c.id;
     const travado = App.travas.layout();
-    const menu = aberto ? `<div class="kb-menu" role="menu" aria-label="${T('Opções da coluna {nome}', { nome: nomeTxt })}">
+    const menu = aberto ? `<div class="kb-menu${st.focoApos === 'i:renomear' ? ' abre-menu' : ''}" role="menu" aria-label="${T('Opções da coluna {nome}', { nome: nomeTxt })}">
         <button type="button" role="menuitem" data-acao="renomear" data-col="${id}" data-foco="i:renomear">${T('Renomear')}</button>
         <button type="button" role="menuitem" data-acao="esq" data-col="${id}" data-foco="i:esq"${n === 0 || travado ? ' disabled' : ''}>${T('Mover para a esquerda')}</button>
         <button type="button" role="menuitem" data-acao="dir" data-col="${id}" data-foco="i:dir"${ultima || travado ? ' disabled' : ''}>${T('Mover para a direita')}</button>
@@ -264,7 +264,7 @@
           </div>
           <div class="cabeca-ctl">
             ${App.travas.html()}
-            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('ajustes')}</button>
+            <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('lapis')}</button>
           </div>
         </div>
       </div>

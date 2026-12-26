@@ -14,7 +14,7 @@
   let ajustesEl = null;
 
   const clientId = () => (App.CONFIG && typeof App.CONFIG.googleClientId === 'string' ? App.CONFIG.googleClientId.trim() : '');
-  const ativo = () => !!(App.estado.prefs.gcal && App.estado.prefs.gcal.ativo === true);
+  const ativo = () => !!(App.modulos.ligado('calendario') && App.estado.prefs.gcal && App.estado.prefs.gcal.ativo === true);
   const tokenValido = () => !!token && Date.now() < expira;
 
   let carregando = null;
@@ -268,10 +268,13 @@
     pintarAjustes();
     return true;
   }
-  function desconectar() {
+  function revogar() {
     const t = token;
     token = null; expira = 0; fila = []; avisouReconectar = false;
     try { if (t && window.google && window.google.accounts && window.google.accounts.oauth2) window.google.accounts.oauth2.revoke(t, () => {}); } catch (err) {}
+  }
+  function desconectar() {
+    revogar();
     App.estado.prefs.gcal = { ativo: false, calendario: agenda() };
     App.salvar();
     pintarAjustes();
@@ -304,5 +307,5 @@
     });
   }
 
-  App.gcal = { montarAjustes };
+  App.gcal = { montarAjustes, revogar };
 })();

@@ -11,7 +11,7 @@ Vale quando `js/config.js` está preenchido. Com os campos vazios o app roda só
 | Visitante sem login mexer no banco | Privilégios de `anon` revogados; políticas só para `authenticated` |
 | Script injetado por dado salvo ou importado | Escape com `App.u.esc`, validação na importação e no pull, CSP sem `unsafe-inline` em scripts |
 | Link de e-mail interceptado | PKCE: o código só troca por sessão no navegador que pediu o link |
-| Descobrir quem tem conta | Mensagens genéricas na tela do app. **Não testado contra a API do Auth**, que pode responder de forma diferente a quem a chama direto: ver o teste no passo 7 de "Antes de abrir ao público" |
+| Descobrir quem tem conta | Mensagens genéricas na tela do app. A API do Auth responde `otp_disabled` para e-mail inexistente, então quem a chama direto distingue os dois casos (passo 7 de "Antes de abrir ao público"). O CAPTCHA do passo 5 dificulta a varredura |
 | Relógio errado ou adulterado vencer para sempre | O gatilho do banco troca data mais de 5 minutos no futuro por agora |
 | Duas pessoas no mesmo navegador | `localStorage` separado por usuário; Sair apaga o que é da conta |
 | Encher o banco | Limite de 256 KB por registro e cota por pessoa de 20 mil registros ativos, 200 mil lápides (`lapides`, contadas à parte) ou 50 MB (`public.uso` e gatilho `registros_cota`). Escrito e coberto por `teste-rls.sql`, mas só vale depois que o teste passar no seu projeto. Contas criadas em massa continuam possíveis: ver CAPTCHA e "Confirm email" abaixo |

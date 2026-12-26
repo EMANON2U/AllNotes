@@ -30,7 +30,7 @@
   --chave-off: rgba(29, 27, 24, .22); --chave-botao: #ffffff;
   --ease: cubic-bezier(.22, 1, .36, 1); --ease-folha: cubic-bezier(.22, 1, .36, 1);
   --op-desab: .5; --dur-realce: 1.2s;
-  --dur-press: .12s; --dur-hover: .14s; --dur: .2s; --dur-folha: .32s; --dur-saida: .14s;
+  --dur-press: .12s; --dur-hover: .14s; --dur: .2s; --dur-folha: .32s; --dur-saida: .14s; --dur-visto: .18s;
   --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px; --esp-5: 24px; --esp-6: 32px;
   --gap-secao: var(--esp-6);
   --t-xs: 12px; --t-s: 13px; --t-m: 14px; --t-l: 15px; --t-xl: 17px; --t-2xl: 20px; --t-3xl: 24px; --t-4xl: clamp(26px, 2.4vw, 28px);
@@ -85,6 +85,7 @@ button, .pilula, .alterna a, a.rail-item, .rail-marca, .aba { transition: backgr
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  dialog::backdrop { animation: none !important; }
 }
 svg { display: block; }
 a { color: var(--acento-texto); }
@@ -109,6 +110,7 @@ body:has(dialog[open]) { overflow: hidden; }
   background: var(--bg); border-right: 1px solid var(--linha); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
 .rail::-webkit-scrollbar { display: none; }
+.rail > * { flex: none; }
 .rail-topo { display: flex; align-items: center; min-height: 44px; padding: 0 var(--esp-2); }
 .rail-marca { display: inline-flex; align-items: center; gap: var(--esp-2); color: var(--fg); text-decoration: none; font-size: var(--t-xl); font-weight: 500; letter-spacing: var(--trk-titulo); border-radius: var(--raio-s); }
 .rail .marca { width: 28px; height: 28px; border-radius: var(--raio-s); background: var(--tinta); color: var(--sobre-tinta); display: grid; place-items: center; flex: none; }
@@ -142,7 +144,7 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
   display: flex; align-items: center; gap: var(--esp-1); flex: 1 1 auto; max-width: 420px; height: 36px; min-width: 0; padding: 0 var(--esp-2);
   color: var(--fg2); background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-s);
 }
-.busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento-suave); }
+.busca:focus-within { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .busca-ico { flex: none; width: 28px; height: 28px; border: 0; border-radius: var(--raio-xs); background: none; padding: 0; color: var(--fg3); display: grid; place-items: center; cursor: pointer; }
 .busca svg { width: 16px; height: 16px; flex: none; }
 .busca input { flex: 1 1 auto; min-width: 0; border: 0; background: none; outline: 0; font-size: var(--t-m); padding: 0 var(--esp-1); }
@@ -228,7 +230,13 @@ form[aria-busy="true"] { cursor: progress; }
 @keyframes esq-entra { to { opacity: 1; } }
 .realce-novo { animation: realce-novo var(--dur-realce) var(--ease); }
 @keyframes realce-novo { from { background-color: var(--acento-suave); } }
-@media (prefers-reduced-motion: reduce) { :root .esq { animation: esq-entra .01ms linear 150ms forwards !important; } }
+mark.achou { background: var(--selecao); color: inherit; font-weight: 600; }
+@keyframes traca { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :root .esq { animation: esq-entra .01ms linear 150ms forwards !important; }
+  .realce-novo { background-color: var(--acento-suave) !important; }
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
 .em-breve { max-width: 420px; margin: 72px auto; padding: 48px var(--esp-6); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .em-breve p { margin: 0 0 var(--esp-2); color: var(--fg2); }
 
@@ -243,6 +251,8 @@ form[aria-busy="true"] { cursor: progress; }
   border: 1px solid var(--vidro-escuro-borda); box-shadow: var(--vidro-escuro-brilho), var(--sombra-m);
   padding: var(--esp-1) var(--esp-1) var(--esp-1) 18px; border-radius: var(--raio-m); animation: toast-entra var(--dur) var(--ease);
 }
+.toast { touch-action: pan-y; transition: transform var(--dur-saida) var(--ease), opacity var(--dur-saida) var(--ease); }
+.toast.desliza { transition: none; }
 .toast.sai { animation: toast-sai var(--dur-saida) var(--ease) forwards; }
 @keyframes toast-entra { from { opacity: 0; transform: translateY(8px); } }
 @keyframes toast-sai { to { opacity: 0; transform: translateY(8px); } }
@@ -281,9 +291,11 @@ dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
 @keyframes sobe { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes sobe-folha { from { transform: translateY(100%); } to { transform: none; } }
 dialog.saindo[open], dialog.folha.saindo[open] { animation: desce var(--dur-saida) var(--ease) forwards; pointer-events: none; }
+dialog[open]:not(.saindo)::backdrop { animation: veu-entra var(--dur) var(--ease); }
 dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwards; }
 @keyframes desce { to { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes veu-sai { to { opacity: 0; } }
+@keyframes veu-entra { from { opacity: 0; } }
 .folha-topo {
   position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: var(--esp-4) 20px;
   background: var(--folha-topo);
@@ -296,7 +308,9 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
 .campo { display: flex; align-items: center; gap: var(--esp-3); min-height: 48px; padding: 10px var(--esp-4); }
 .campo + .campo, .etapa + .etapa { border-top: 1px solid var(--linha); }
 .campo:has(:focus-visible) { background: var(--realce); }
+.campo:has(> :is(input:not([type=checkbox]):not([type=radio]), select, textarea):focus-visible), .etapa:has(input:focus-visible) { border-radius: var(--raio-in); box-shadow: inset 0 0 0 2px var(--acento); }
 .campo:has([aria-invalid="true"]) { box-shadow: inset 0 0 0 1.5px var(--erro); }
+.campo:has(> [aria-invalid="true"]:focus-visible) { box-shadow: inset 0 0 0 2px var(--erro), inset 0 0 0 4px var(--acento); }
 .campo-erro { margin: 0; padding: var(--esp-1) var(--esp-4) 10px; font-size: var(--t-s); line-height: 18px; color: var(--erro); animation: aparece var(--dur-hover) var(--ease); }
 .campo-erro + .campo { border-top: 1px solid var(--linha); }
 @keyframes aparece { from { opacity: 0; } }
@@ -487,7 +501,7 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
   }
   .aba {
     flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    padding: 0 2px; border: 0; background: none; color: var(--fg2); text-decoration: none; font: inherit; font-size: 11px; font-weight: 500; line-height: 14px;
+    padding: 0 2px; border: 0; background: none; color: var(--fg2); text-decoration: none; font: inherit; font-size: var(--t-xs); font-weight: 500; line-height: 14px;
   }
   .aba svg { width: 24px; height: 24px; flex: none; }
   .aba span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
