@@ -14,7 +14,6 @@
   let chipTab = null;
 
   const primeiroDoMes = d => new Date(d.getFullYear(), d.getMonth(), 1);
-  const comecoSemana = () => (App.idioma() === 'pt' ? 1 : 0);
   const chevron = dir => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'M12 5l-5 5 5 5' : 'M8 5l5 5-5 5'}"/></svg>`;
 
   let porDia = new Map();
@@ -80,7 +79,7 @@
     const ativo = document.activeElement;
     const tinhaFoco = raiz.contains(ativo);
     const focoAnterior = App.u.chaveFoco(raiz);
-    const ini = comecoSemana();
+    const ini = App.u.inicioSemana();
     const fmt = new Intl.DateTimeFormat(App.u.locale, { weekday: 'short' });
     const nomes = Array.from({ length: 7 }, (_, i) => fmt.format(new Date(2024, 0, 7 + (ini + i) % 7)).replace(/\.$/, ''));
     const ano = mes.getFullYear(), m = mes.getMonth();

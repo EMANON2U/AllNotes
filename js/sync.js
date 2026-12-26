@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const DEBOUNCE = 2000, INTERVALO = 3 * 60 * 1000, ESPERA_BASE = 2000, ESPERA_MAX = 5 * 60 * 1000;
-  const PAGINA = 500, LOTE = 200, LOTE_BYTES = 1500000, LIMITE_REGISTRO = 230000, TROCADOS_MAX = 50;
+  const PAGINA = 500, LOTE = 200, LOTE_BYTES = 1500000, LIMITE_ENVIO = 230000, TROCADOS_MAX = 50;
   const FOLGA_CURSOR = 2 * 60 * 1000;
   const CHAVE_PERGUNTA = 'organizador-v3-migracao', CHAVE_ANON_BACKUP = 'organizador-v3-anonimo-backup';
 
@@ -217,7 +217,7 @@
         if (m.rejeitados[k] === r.t) continue;
         const dados = App.registros.paraEnvio(r.tipo, r.dados);
         const tam = bytes.encode(JSON.stringify(dados)).length;
-        if (tam > LIMITE_REGISTRO) { m.rejeitados[k] = r.t; continue; }
+        if (tam > LIMITE_ENVIO) { m.rejeitados[k] = r.t; continue; }
         linhas.push({ k, tam, tipo: r.tipo, id: r.id, dados, atualizado_em: r.t, apagado: false });
       } else if (lap) {
         const [tipo, id] = partir(k);

@@ -22,7 +22,7 @@
 
   function titulo(dia) {
     const d = parse(dia), f = o => new Intl.DateTimeFormat(App.u.locale, o).format(d);
-    return `${maiuscula(f({ weekday: 'long' }).replace(/-feira$/, ''))}, ${f({ day: 'numeric', month: 'long' })}`;
+    return `${App.u.nomeDia(dia)}, ${f({ day: 'numeric', month: 'long' })}`;
   }
   const nomeMes = dia => maiuscula(new Intl.DateTimeFormat(App.u.locale, { month: 'long' }).format(parse(dia))) + ' ' + dia.slice(0, 4);
   function rotuloHora(h) {

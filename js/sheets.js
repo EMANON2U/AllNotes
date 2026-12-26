@@ -427,7 +427,7 @@
     const cats = App.categoriasGasto.nomes(), g = App.gastoRapido;
     if (item.categoria && !cats.includes(item.categoria)) cats.push(item.categoria);
     const valor = item.valorPago;
-    const texto = valor == null ? '' : valor.toLocaleString(App.u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const texto = valor == null ? '' : App.u.decimais2(valor);
     App.folha({
       titulo: App.t('Editar gasto'), classe: 'folha-edicao folha-gasto',
       html: `<div class="grupo">

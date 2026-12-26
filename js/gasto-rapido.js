@@ -11,7 +11,7 @@
     '{valor} lançado em {categoria}': '{valor} added to {categoria}', '{valor} lançado sem categoria': '{valor} added with no category'
   });
 
-  const CENTAVOS_MAX = 999999900, TEXTO_MAX = 200, TITULO_MAX = 80, PALAVRAS_MAX = 200;
+  const { GASTO_MAX, PALAVRAS_MAX } = App.u, TEXTO_MAX = 200, TITULO_MAX = 80;
   const DATA = '\u0001', VALOR = '\u0002';
   const FIM = '(?![\\p{L}\\p{N}])', INI = '(?<![\\p{L}\\p{N}])';
   const re = (fonte, f = 'iu') => new RegExp(fonte, f);
@@ -51,7 +51,7 @@
   const lerValor = txt => {
     const m = /^\s*(?:r?\$\s*)?(\d+(?:[.,]\d+)*)\s*$/i.exec(String(txt ?? ''));
     const c = m ? centavosDe(m[1]) : null;
-    return c > 0 && c <= CENTAVOS_MAX ? c / 100 : null;
+    return c > 0 && c <= GASTO_MAX ? c / 100 : null;
   };
 
   function acharData(texto, hoje, ordem) {
@@ -162,13 +162,13 @@
     const d = acharData(limpo, hojeISO, opc.ordem);
     const v = acharValor(d.texto);
     if (!v) return nada('valor');
-    if (!(v.centavos > 0) || v.centavos > CENTAVOS_MAX) return nada('limite');
+    if (!(v.centavos > 0) || v.centavos > GASTO_MAX) return nada('limite');
     const centavos = Math.round(v.centavos);
     const titulo = limparTitulo(`${d.texto.slice(0, v.ini)} ${VALOR} ${d.texto.slice(v.fim)}`);
     return { ok: true, erro: '', centavos, valor: centavos / 100, titulo, data: d.data, ...acharCategoria(titulo, categorias || {}, aprendido || {}) };
   }
 
-  const reais = n => 'R$ ' + Number(n).toLocaleString(App.u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const reais = n => 'R$ ' + App.u.decimais2(n);
   const categorias = () => App.categoriasGasto.mapa();
   const lerTexto = txt => interpretar(txt, App.u.hoje(), categorias(), App.estado.prefs.gastoPalavras, { ordem: App.u.ordemData() });
 

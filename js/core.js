@@ -238,6 +238,9 @@
     rotaNota: id => `#/notas/nota/${encodeURIComponent(id)}`,
     rotaPasta: id => `#/notas/pasta/${encodeURIComponent(id)}`,
     maiuscula: s => s.charAt(0).toUpperCase() + s.slice(1),
+    inicioSemana: () => (App.idioma() === 'pt' ? 1 : 0),
+    nomeDia: dia => u.maiuscula(u.parse(dia).toLocaleDateString(u.locale, { weekday: 'long' }).replace(/-feira$/, '')),
+    decimais2: n => Number(n).toLocaleString(u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     opcoes: (lista, sel) => lista.map(([v, t]) => `<option value="${u.esc(v)}"${v === sel ? ' selected' : ''}>${u.esc(t)}</option>`).join(''),
     anunciar(a, texto) {
       if (!a) return;
@@ -401,7 +404,7 @@
   const REPETICOES = ['diaria', 'semanal', 'mensal', 'anual'];
   const TIPOS_ITEM = ['tarefa', 'compromisso', 'gasto'];
   const TIPOS_LIGACAO = ['item', 'projeto'], LIGACOES_MAX = 50;
-  const GASTO_MAX = 999999900, PALAVRAS_MAX = 200, LOCAL_MAX = 200;
+  const GASTO_MAX = u.GASTO_MAX = 999999900, PALAVRAS_MAX = u.PALAVRAS_MAX = 200, LOCAL_MAX = 200;
   const PALAVRA_OK = /^(?=.*\p{L})[\p{L}\p{N}]{2,40}$/u;
   const ms = u.ms;
   const objeto = v => !!v && typeof v === 'object' && !Array.isArray(v);

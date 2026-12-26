@@ -15,7 +15,7 @@
   const INI_H = 8, FIM_H = 19, ALTURA_MAX = 140, TITULO_NOTA = 80;
   const VISTO = App.u.CHECK;
   const fmt = (dia, opc) => parse(dia).toLocaleDateString(App.u.locale, opc);
-  const nomeDia = dia => cap(fmt(dia, { weekday: 'long' }).replace(/-feira$/, ''));
+  const { nomeDia } = App.u;
   const diaLongo = dia => `${dia === hoje() ? App.t('Hoje') : nomeDia(dia)}, ${fmt(dia, { day: 'numeric', month: 'long' })}`;
 
   let atual = null, sel = '', semana = 0, foco = null, pulo = 0, vistoHoje = '';
@@ -23,7 +23,7 @@
 
   function inicioDaSemana(dia) {
     const t = parse(dia);
-    const ini = App.idioma() === 'pt' ? 1 : 0;
+    const ini = App.u.inicioSemana();
     return new Date(t.getFullYear(), t.getMonth(), t.getDate() - (t.getDay() - ini + 7) % 7);
   }
 
