@@ -76,7 +76,7 @@
   const RE_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
   const RE_FENCE = /^\s*(```|~~~)/;
   const RE_HR = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
-  const RE_H = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
+  const RE_H = /^\s{0,3}(#{1,6})\s+(.*)$/;
   const RE_Q = /^\s{0,3}&gt;\s?(.*)$/;
 
   function blocos(linhas, videos, nivel) {
@@ -98,8 +98,8 @@
         saida.push(`<pre class="md-code"><code>${cod.join('\n')}</code></pre>`);
         continue;
       }
-      const h = l.match(RE_H);
-      if (h) { fechaPar(); saida.push(`<div class="md-h md-h${h[1].length}" role="heading" aria-level="${Math.min(6, h[1].length + 2)}">${inline(h[2])}</div>`); i++; continue; }
+      const h = l.trimEnd().match(RE_H);
+      if (h) { fechaPar(); saida.push(`<div class="md-h md-h${h[1].length}" role="heading" aria-level="${Math.min(6, h[1].length + 2)}">${inline(h[2].replace(/(?<!#)#+$/, '').trimEnd())}</div>`); i++; continue; }
       if (RE_HR.test(l)) { fechaPar(); saida.push('<hr>'); i++; continue; }
       if (RE_Q.test(l) && nivel < 6) {
         fechaPar();

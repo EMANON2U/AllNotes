@@ -114,6 +114,7 @@ create policy uso_ler on public.uso
   using (user_id = (select auth.uid()));
 
 revoke all on table public.uso from public, anon, authenticated;
+alter default privileges in schema public revoke all on tables from anon, authenticated;
 grant select on table public.uso to authenticated;
 
 -- Tetos por pessoa: 20 mil registros ativos, 200 mil lápides e 50 MB. As lápides têm teto próprio (e bem maior) porque cada exclusão
@@ -145,12 +146,12 @@ begin
   if tg_op in ('UPDATE', 'DELETE') then
     ol := case when old.apagado then 0 else 1 end;
     ot := 1 - ol;
-    ob := octet_length(old.dados::text);
+    ob := octet_length(old.dados::text) + octet_length(old.id);
   end if;
   if tg_op in ('INSERT', 'UPDATE') then
     nl := case when new.apagado then 0 else 1 end;
     nt := 1 - nl;
-    nb := octet_length(new.dados::text);
+    nb := octet_length(new.dados::text) + octet_length(new.id);
   end if;
 
   -- Troca de dono da linha (service_role): sai de um, entra no outro.
@@ -205,7 +206,7 @@ begin
   lock table public.registros in share row exclusive mode;
   delete from public.uso u where not exists (select 1 from public.registros r where r.user_id = u.user_id);
   insert into public.uso (user_id, linhas, lapides, bytes)
-    select user_id, count(*) filter (where not apagado), count(*) filter (where apagado), coalesce(sum(octet_length(dados::text)), 0)
+    select user_id, count(*) filter (where not apagado), count(*) filter (where apagado), coalesce(sum(octet_length(dados::text) + octet_length(id)), 0)
       from public.registros group by user_id
   on conflict (user_id) do update set linhas = excluded.linhas, lapides = excluded.lapides, bytes = excluded.bytes;
 end;

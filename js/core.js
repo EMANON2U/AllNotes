@@ -324,9 +324,29 @@
   const ICONE_IMG = /^data:image\/(?:png;base64,iVBORw0KGgo|jpeg;base64,\/9j\/)[A-Za-z0-9+/]+={0,2}$/;
   const ICONE_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️)+$/u;
   const LIMITE_ICONE_IMG = 24000;
+  const LADO_MAXIMO = 256;
+  function ladosOk(url) {
+    let b;
+    try { b = atob(url.slice(url.indexOf(',') + 1)); } catch (err) { return false; }
+    const n = i => b.charCodeAt(i) * 256 + b.charCodeAt(i + 1);
+    const cabe = (l, a) => l > 0 && a > 0 && l <= LADO_MAXIMO && a <= LADO_MAXIMO;
+    if (url.startsWith('data:image/png')) return b.slice(12, 16) === 'IHDR' && n(16) === 0 && n(20) === 0 && cabe(n(18), n(22));
+    let achou = false;
+    for (let i = 2; i + 8 < b.length && b.charCodeAt(i) === 255;) {
+      const m = b.charCodeAt(i + 1);
+      if (m === 255) { i++; continue; }
+      if (m === 218) break;
+      if (m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204) {
+        if (!cabe(n(i + 7), n(i + 5))) return false;
+        achou = true;
+      }
+      i += 2 + n(i + 2);
+    }
+    return achou;
+  }
   function iconeValido(v) {
     if (typeof v !== 'string') return false;
-    if (v.startsWith('img:')) return v.length <= LIMITE_ICONE_IMG && ICONE_IMG.test(v.slice(4));
+    if (v.startsWith('img:')) return v.length <= LIMITE_ICONE_IMG && ICONE_IMG.test(v.slice(4)) && ladosOk(v.slice(4));
     if (v.startsWith('emoji:')) return v.length <= 30 && ICONE_EMOJI.test(v.slice(6)) && /\p{Extended_Pictographic}/u.test(v);
     return /^[\w-]{1,40}$/.test(v);
   }

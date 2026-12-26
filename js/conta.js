@@ -418,6 +418,7 @@
         <div class="aj-linha"><span class="aj-rotulo">${T('Sincronização')}</span><span class="aj-ctl ct-situacao" role="status" data-conta-situacao data-situacao="${App.u.esc(s)}">${T(ROTULOS[s] || ROTULOS.sincronizando)}</span></div>
         ${modoAjustes ? '' : `${fila(T('Exportar meus dados'), T('Baixa um arquivo com tudo, inclusive o Vault cifrado.'), `<button type="button" class="botao" data-aj="exportar">${T('Exportar')}</button>`)}
         ${fila(T('Sair'), T('Seus dados continuam na conta.'), `<button type="button" class="botao" data-conta="sair">${T('Sair')}</button>`)}
+        ${fila(T('Sair dos outros aparelhos'), T('Encerra a sessão em outros celulares e computadores. O que já foi baixado neles continua lá.'), `<button type="button" class="botao" data-conta="outros">${T('Sair dos outros')}</button>`)}
         ${fila(T('Excluir minha conta'), T('Apaga a conta e todos os dados dela, em todos os aparelhos.'), `<button type="button" class="botao perigo" data-conta="excluir">${T('Excluir conta')}</button>`)}`}
         ${extra}
       </div>
@@ -445,6 +446,7 @@
       if (a === 'sair') { b.disabled = true; sair(false); }
       else if (a === 'sair-mesmo') { b.disabled = true; sair(true); }
       else if (a === 'excluir-mesmo') excluir();
+      else if (a === 'outros') sairDosOutros(b);
       else { modoAjustes = a === 'excluir' ? 'excluir' : null; desenharConta(); }
     });
   }
@@ -452,6 +454,14 @@
   function avisoAjustes(texto) {
     const m = secaoAjustes && secaoAjustes.querySelector('[data-conta-msg]');
     if (m) m.textContent = texto;
+  }
+
+  async function sairDosOutros(b) {
+    b.disabled = true;
+    let error = null;
+    try { ({ error } = await cliente.auth.signOut({ scope: 'others' })); } catch (err) { error = err; }
+    b.disabled = false;
+    avisoAjustes(App.t(!error ? 'As outras sessões foram encerradas.' : erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível encerrar agora. Tente de novo em instantes.'));
   }
 
   async function sair(forcar) {
@@ -493,6 +503,7 @@
       avisoAjustes(App.t(erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.'));
       return;
     }
+    if (App.gcal) App.gcal.revogar();
     try { sessionStorage.setItem(CHAVE_AVISO, 'Sua conta foi excluída.'); } catch (err) {}
     await encerrar();
   }

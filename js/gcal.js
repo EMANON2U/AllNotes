@@ -268,10 +268,13 @@
     pintarAjustes();
     return true;
   }
-  function desconectar() {
+  function revogar() {
     const t = token;
     token = null; expira = 0; fila = []; avisouReconectar = false;
     try { if (t && window.google && window.google.accounts && window.google.accounts.oauth2) window.google.accounts.oauth2.revoke(t, () => {}); } catch (err) {}
+  }
+  function desconectar() {
+    revogar();
     App.estado.prefs.gcal = { ativo: false, calendario: agenda() };
     App.salvar();
     pintarAjustes();
@@ -304,5 +307,5 @@
     });
   }
 
-  App.gcal = { montarAjustes };
+  App.gcal = { montarAjustes, revogar };
 })();

@@ -227,7 +227,7 @@ begin
   -- ---------- Cota: uso confere com as linhas, ninguém edita uso, teto de linhas ----------
   select count(*) into n from public.uso;
   if n <> 1 then raise exception 'FALHA: A devia ver só a própria linha de uso, viu %', n; end if;
-  select count(*) filter (where not apagado), count(*) filter (where apagado), coalesce(sum(octet_length(dados::text)), 0)
+  select count(*) filter (where not apagado), count(*) filter (where apagado), coalesce(sum(octet_length(dados::text) + octet_length(id)), 0)
     into n, lap2, bts2 from public.registros;
   select linhas, lapides, bytes into l, lap, bts from public.uso;
   if l <> n or lap <> lap2 or bts <> bts2 then
@@ -300,7 +300,7 @@ begin
   if l <> 20000 or lap <> 101 then raise exception 'FALHA: a lápide que não reviveu mudou os contadores (% ativos, % lápides)', l, lap; end if;
 
   -- O recálculo (schema.sql) chega aos mesmos números, mesmo partindo de um contador estragado, e rodar de novo não muda nada.
-  select count(*) filter (where not apagado), count(*) filter (where apagado), coalesce(sum(octet_length(dados::text)), 0)
+  select count(*) filter (where not apagado), count(*) filter (where apagado), coalesce(sum(octet_length(dados::text) + octet_length(id)), 0)
     into n, lap2, bts2 from public.registros;
   reset role;
   update public.uso set linhas = 1, lapides = 1, bytes = 1 where user_id = a;
