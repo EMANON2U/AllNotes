@@ -176,7 +176,7 @@
           <details class="imp-ajuda" name="imp-ajuda"><summary>${T('Outro app ou texto')}${SETA}</summary><div class="imp-colar"><p class="imp-dica">${T('Também lê TickTick, Google Tasks e qualquer planilha em CSV com uma coluna de título.')}</p>
             <textarea class="imp-texto" rows="4" placeholder="${T('Ou cole uma lista, com uma tarefa por linha')}" aria-label="${T('Ou cole uma lista, com uma tarefa por linha')}" data-imp-texto></textarea>
             <button type="button" class="botao" data-imp-colar disabled>${T('Ver lista colada')}</button></div></details></div>
-        <p class="imp-dica imp-rodape">${T('Nada sai deste aparelho durante a leitura. O que já existe aqui não muda.')}</p>
+        <p class="imp-dica">${T('Nada sai deste aparelho durante a leitura. O que já existe aqui não muda.')}</p>
       </div>`;
     const abriu = App.folha({
       titulo: App.t('Importar de outro app'), salvar: App.t('Importar'), html, classe: 'folha-importar', sujo: () => false,
@@ -292,5 +292,5 @@
     abriu.corpo.querySelector('[data-imp-file]').click();
   }
 
-  Object.assign(App.importador, { abrir, ultima, desfazer, _gravar: gravar });
+  Object.assign(App.importador, { abrir, ultima, desfazer });
 })();

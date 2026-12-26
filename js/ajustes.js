@@ -252,11 +252,11 @@
     'Módulos': 'Modules', 'Desativar': 'Turn off', 'Desativar {nome}?': 'Turn off {nome}?', 'Nada é apagado. Ligando de novo, volta como estava.': 'Nothing is deleted. Turn it on again and it comes back as before.', 'Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.': 'When off, a module leaves every screen. Nothing is deleted. Tasks are always on.', 'As telas de mês e dia saem do menu.': 'The month and day screens leave the menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.': 'Appointments are turned off: they leave Home and search and no reminder fires.', 'A sincronização com o Google Calendar para.': 'Google Calendar sync stops.', 'As tarefas continuam, com a data delas.': 'Tasks stay, with their dates.', 'A tela de Gastos e o lançamento no Início saem.': 'The Spending screen and quick entry on Home go away.', 'Valor previsto e pagamento saem do formulário de tarefa.': 'Estimate and payment leave the task form.', 'A janela Projetos sai do menu.': 'The Projects window leaves the menu.', 'O campo Projeto sai do formulário de tarefa.': 'The Project field leaves the task form.', 'A tela de Notas, a nota rápida e as notas ligadas saem.': 'The Notes screen, quick note and linked notes go away.', 'O campo de notas dentro da tarefa continua.': 'The notes field inside a task stays.', 'O Vault sai do menu e trava agora.': 'The Vault leaves the menu and locks now.', 'Calendário desligado': 'Calendar is off', 'Gastos desligado': 'Spending is off', 'Projetos desligado': 'Projects is off', 'Notas desligadas': 'Notes are off', 'Vault desligado': 'Vault is off'
   });
   const INFO_MODULO = {
-    calendario: ['Calendário', 'Mês, dia e compromissos.', ['As telas de mês e dia saem do menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.', 'A sincronização com o Google Calendar para.', 'As tarefas continuam, com a data delas.']],
-    gastos: ['Gastos', 'Lançamentos e valores.', ['A tela de Gastos e o lançamento no Início saem.', 'Valor previsto e pagamento saem do formulário de tarefa.']],
-    projetos: ['Projetos', 'Quadro de projetos.', ['A janela Projetos sai do menu.', 'O campo Projeto sai do formulário de tarefa.']],
-    notas: ['Notas', 'Pastas, notas e nota rápida.', ['A tela de Notas, a nota rápida e as notas ligadas saem.', 'O campo de notas dentro da tarefa continua.']],
-    vault: ['Vault', 'Notas cifradas.', ['O Vault sai do menu e trava agora.']]
+    calendario: ['Calendário', ['As telas de mês e dia saem do menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.', 'A sincronização com o Google Calendar para.', 'As tarefas continuam, com a data delas.']],
+    gastos: ['Gastos', ['A tela de Gastos e o lançamento no Início saem.', 'Valor previsto e pagamento saem do formulário de tarefa.']],
+    projetos: ['Projetos', ['A janela Projetos sai do menu.', 'O campo Projeto sai do formulário de tarefa.']],
+    notas: ['Notas', ['A tela de Notas, a nota rápida e as notas ligadas saem.', 'O campo de notas dentro da tarefa continua.']],
+    vault: ['Vault', ['O Vault sai do menu e trava agora.']]
   };
   let secao = 'conta';
   let secaoAberta = false;
@@ -317,7 +317,7 @@
       }
       return `<div class="aj-painel" data-painel="${id}"${id === secao ? '' : ' hidden'}>${html}</div>`;
     };
-    const atalhos = (App.atalhos && App.atalhos.lista()) || [];
+    const atalhos = App.atalhos.lista();
     el.dataset.ajNivel = secaoAberta ? 'secao' : 'lista';
     const dadosBotoes = () => {
       if (importacao) return blocoImportacao();
@@ -425,7 +425,7 @@
         c.checked = on;
       };
       const confirmarModulo = id => {
-        const [nome, , itens] = INFO_MODULO[id];
+        const [nome, itens] = INFO_MODULO[id];
         App.folha({
           titulo: App.t('Desativar {nome}?', { nome: App.t(nome) }), salvar: App.t('Desativar'),
           html: `<ul class="aj-avisos">${itens.map(i => `<li>${T(i)}</li>`).join('')}</ul><p class="aj-grupo-desc">${T('Nada é apagado. Ligando de novo, volta como estava.')}</p>`,

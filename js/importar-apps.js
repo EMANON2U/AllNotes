@@ -846,5 +846,5 @@
     return r;
   }
 
-  Object.assign(App.importador, { NOMES, analisar, contar, montar, _teste: { lerQuando, lerRepete, lerValor, lerIntervalo, dividir, embaralhar, limparMd, novoPlano, situacao } });
+  Object.assign(App.importador, { NOMES, analisar, contar, montar });
 })();

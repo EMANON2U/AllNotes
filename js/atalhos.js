@@ -56,13 +56,13 @@
   document.addEventListener('keydown', ev => {
     if (ev.defaultPrevented || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === 'Escape') {
-      if (App.menu && App.menu.aberto()) { ev.preventDefault(); App.menu.fechar(); return; }
+      if (App.menu.aberto()) { ev.preventDefault(); App.menu.fechar(); return; }
       if (digitando(ev.target) || document.querySelector('dialog[open]')) return;
       const aberto = document.querySelector('[aria-haspopup][aria-expanded="true"]');
       if (aberto) { ev.preventDefault(); aberto.click(); }
       return;
     }
-    if (!ligados() || ev.repeat || digitando(ev.target) || document.querySelector('dialog[open]') || (App.menu && App.menu.aberto())) return;
+    if (!ligados() || ev.repeat || digitando(ev.target) || document.querySelector('dialog[open]') || App.menu.aberto()) return;
     const k = ev.key;
     if (k === '?') { ev.preventDefault(); abrirAjuda(); return; }
     if (ev.shiftKey) return;

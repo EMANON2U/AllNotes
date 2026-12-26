@@ -1,7 +1,6 @@
 (function () {
   'use strict';
   const { esc, icone, cv, norm, T, reduzMovimento, alfa, CHECK } = App.u;
-  const nomeCol = (j, c) => App.u.nomeColuna(j, c);
 
   const MAIS = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="15.5" cy="10" r="1.5"/></svg>';
   const ALCA = icone('alca');
@@ -39,12 +38,6 @@
     return ordenados(j, cartoesDa(j).filter(x => colDe(j, x) === colId && casa(j, x, q)));
   };
 
-  function escrever(fn) {
-    const ctx = atual, antes = ctx.reordenando;
-    ctx.reordenando = true;
-    try { fn(); } finally { ctx.reordenando = antes; }
-  }
-
   function renumerar(j, ...grupos) {
     const lote = ehProjetos(j) ? App.projetos.atualizarLote : App.itens.atualizarLote;
     const porId = new Map((ehProjetos(j) ? App.estado.projetos : App.estado.itens).map(y => [y.id, y]));
@@ -77,7 +70,7 @@
   const anunciar = texto => App.u.anunciar(atual && atual.aviso, texto);
   const textoMovido = (j, id, colId, idx, total) => {
     const x = cartoesDa(j).find(i => i.id === id), c = j.colunas.find(k => k.id === colId);
-    return App.t('{titulo} movido para {coluna}, posição {pos} de {total}', { titulo: x ? nomeDe(j, x) : '', coluna: c ? nomeCol(j, c) : '', pos: idx + 1, total });
+    return App.t('{titulo} movido para {coluna}, posição {pos} de {total}', { titulo: x ? nomeDe(j, x) : '', coluna: c ? App.u.nomeColuna(j, c) : '', pos: idx + 1, total });
   };
 
   const salvarColunas = (j, colunas) => App.janelas.atualizar(j.id, { colunas });
@@ -99,7 +92,7 @@
     if (n < 0 || m < 0 || m >= arr.length) return;
     [arr[n], arr[m]] = [arr[m], arr[n]];
     salvarColunas(j, arr);
-    anunciar(App.t('Coluna {nome} movida: posição {pos} de {total}', { nome: nomeCol(j, arr[m]), pos: m + 1, total: arr.length }));
+    anunciar(App.t('Coluna {nome} movida: posição {pos} de {total}', { nome: App.u.nomeColuna(j, arr[m]), pos: m + 1, total: arr.length }));
   }
 
   const ultimaConcluida = (j, c) => c.concluida && j.colunas.filter(k => k.concluida).length === 1;
@@ -121,13 +114,11 @@
     const depois = antes.filter(c => c.id !== id);
     const removida = antes.find(c => c.id === id), posicao = antes.findIndex(c => c.id === id);
     if (seus.length && !depois.some(c => c.id === destino)) return;
-    escrever(() => {
-      if (seus.length) {
-        const doDestino = ordenados(j, todos.filter(x => colDe(j, x) === destino)).map(x => x.id);
-        renumerar(j, [[...doDestino, ...seus], destino]);
-      }
-      salvarColunas(j, depois);
-    });
+    if (seus.length) {
+      const doDestino = ordenados(j, todos.filter(x => colDe(j, x) === destino)).map(x => x.id);
+      renumerar(j, [[...doDestino, ...seus], destino]);
+    }
+    salvarColunas(j, depois);
     desenhar();
     if (seus.length) App.toast(App.t('Coluna removida'));
     else App.toast(App.t('Coluna removida'), { acao: { rotulo: App.t('Desfazer'), fn: () => devolverColuna(j.id, removida, posicao) } });
@@ -173,7 +164,7 @@
   }
 
   function colunaHtml(j, c, n, st, its, total, recentes) {
-    const id = esc(c.id), nomeTxt = nomeCol(j, c), nome = esc(nomeTxt), ultima = n === j.colunas.length - 1, unica = j.colunas.length === 1 || ultimaConcluida(j, c);
+    const id = esc(c.id), nomeTxt = App.u.nomeColuna(j, c), nome = esc(nomeTxt), ultima = n === j.colunas.length - 1, unica = j.colunas.length === 1 || ultimaConcluida(j, c);
     const titulo = st.renomeando === c.id
       ? `<input class="kb-renome" data-col="${id}" data-foco="r:${id}" value="${nome}" maxlength="60" aria-label="${T('Nome da coluna')}" autocomplete="off">`
       : `<h2 class="kb-col-nome">${nome}</h2>`;
@@ -191,7 +182,7 @@
       const dest = outras.some(o => o.id === st.destino) ? st.destino : (j.colunas[n - 1] || j.colunas[n + 1]).id;
       confirma = `<div class="kb-confirma" role="group" aria-label="${T('Remover coluna')}">
         <p>${total === 1 ? T('1 cartão será movido para:') : T('{n} cartões serão movidos para:', { n: total })}</p>
-        <select data-dest data-foco="c:dest" aria-label="${T('Mover cartão para')}">${outras.map(o => `<option value="${esc(o.id)}"${o.id === dest ? ' selected' : ''}>${esc(nomeCol(j, o))}</option>`).join('')}</select>
+        <select data-dest data-foco="c:dest" aria-label="${T('Mover cartão para')}">${outras.map(o => `<option value="${esc(o.id)}"${o.id === dest ? ' selected' : ''}>${esc(App.u.nomeColuna(j, o))}</option>`).join('')}</select>
         <div class="kb-confirma-acoes">
           <button type="button" class="link perigo" data-acao="remover-sim" data-col="${id}" data-foco="c:sim">${T('Remover')}</button>
           <button type="button" class="link" data-acao="remover-nao" data-col="${id}" data-foco="c:nao">${T('Cancelar')}</button>
@@ -330,7 +321,7 @@
       idx = np;
     }
     ctx.mostrarFoco = true;
-    escrever(() => colocar(j, id, destino, ids, idx));
+    colocar(j, id, destino, ids, idx);
     desenhar();
     anunciar(textoMovido(j, id, destino, idx, ids.length + 1));
   }
@@ -464,7 +455,7 @@
         if (c === d.fantasma) idx = vis.length;
         else if (c !== card && c.classList.contains('kb-cartao')) vis.push(c.dataset.id);
       });
-      escrever(() => colocar(j, d.id, col, vis, idx));
+      colocar(j, d.id, col, vis, idx);
       const moveu = col !== d.col0 || idx !== d.idx0;
       const fr = d.fantasma.getBoundingClientRect();
       card.classList.add('solta');
@@ -614,7 +605,7 @@
       const ordem = [...quadro.children].filter(c => c !== col && (c === d.fantasma || c.classList.contains('kb-col'))).map(c => c === d.fantasma ? d.id : c.dataset.col);
       const novo = ordem.map(id => j.colunas.find(c => c.id === id)).filter(Boolean);
       const moveu = novo.length === j.colunas.length && ordem.some((id, n) => id !== j.colunas[n].id);
-      if (moveu) escrever(() => salvarColunas(j, novo));
+      if (moveu) salvarColunas(j, novo);
       const fr = d.fantasma.getBoundingClientRect();
       col.classList.add('solta');
       col.style.transform = `translate(${fr.left - d.r.left}px, ${fr.top - d.r.top}px)`;
@@ -625,7 +616,7 @@
         if (atual === ctx && ctx.raiz.isConnected) {
           desenhar();
           const c = j.colunas.find(k => k.id === d.id);
-          if (moveu && c) anunciar(App.t('Coluna {nome} movida: posição {pos} de {total}', { nome: nomeCol(j, c), pos: ordem.indexOf(d.id) + 1, total: ordem.length }));
+          if (moveu && c) anunciar(App.t('Coluna {nome} movida: posição {pos} de {total}', { nome: App.u.nomeColuna(j, c), pos: ordem.indexOf(d.id) + 1, total: ordem.length }));
         }
       };
       if (reduz) fim(); else setTimeout(fim, 200);
@@ -760,7 +751,7 @@
     st.renomeando = null;
     st.focoApos = 'm:' + id;
     const nome = input.value.trim(), c = j.colunas.find(k => k.id === id);
-    if (salvar && nome && c && nome !== nomeCol(j, c)) renomearColuna(j, id, nome);
+    if (salvar && nome && c && nome !== App.u.nomeColuna(j, c)) renomearColuna(j, id, nome);
     else desenhar();
   }
 
@@ -779,7 +770,7 @@
       raiz.querySelector('#kb-dica').textContent = App.t('Alt + setas movem o cartão entre colunas e dentro da coluna. Enter abre.');
       el.append(raiz);
       const ctx = atual = { raiz, conteudo: raiz.firstElementChild, aviso: raiz.lastElementChild, janelaId: params.janelaId,
-        reordenando: false, arraste: null, pendente: false, semClique: false, mostrarFoco: false };
+        arraste: null, pendente: false, semClique: false, mostrarFoco: false };
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('pointerdown', iniciarArraste);
       raiz.addEventListener('pointerdown', iniciarArrasteColuna);
@@ -791,5 +782,5 @@
       desenhar();
     }
   });
-  App.on('mudou', () => { if (atual && atual.raiz.isConnected && !atual.reordenando && !atual.arraste && !atual.pendente) desenhar(); });
+  App.on('mudou', () => { if (atual && atual.raiz.isConnected && !atual.arraste && !atual.pendente) desenhar(); });
 })();

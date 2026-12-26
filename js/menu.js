@@ -89,57 +89,56 @@
   const janelaAtual = () => App.rota && App.rota.params && App.rota.params.janela;
   const visaoAtual = () => App.rota && App.rota.visao;
   const clicar = (raiz, seletor) => { const b = raiz && raiz.querySelector(seletor); if (b && !b.disabled) b.click(); };
-  const tx = t => App.t(t);
 
   function acoesItem(id) {
     const it = App.estado.itens.find(x => x.id === id && !x.excluidoEm);
     if (!it) return null;
-    if (!App.u.ehTarefa(it)) return [{ rotulo: tx('Abrir'), fn: () => App.abrirItem(it) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }];
+    if (!App.u.ehTarefa(it)) return [{ rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) }, 'sep', { rotulo: App.t('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }];
     const j = App.janela(it.janelaId), v = visaoAtual(), kanban = j && App.kanbanAtivo(j);
     const ordem = App.ordemManual.pode(it.id), amanha = App.u.somarDias(App.u.hoje(), 1);
     return [
-      { rotulo: tx('Abrir'), fn: () => App.abrirItem(it) },
-      { rotulo: tx(it.feito ? 'Reabrir' : 'Concluir'), fn: () => App.itens.concluir(it.id, !it.feito) },
-      !it.feito && it.data !== amanha ? { rotulo: tx('Mover para amanhã'), fn: () => App.moverParaAmanha(it.id) } : null,
-      ordem.cima ? { rotulo: tx('Mover para cima'), fn: () => App.ordemManual.mover(it.id, -1) } : null,
-      ordem.baixo ? { rotulo: tx('Mover para baixo'), fn: () => App.ordemManual.mover(it.id, 1) } : null,
-      kanban && v === 'lista' ? { rotulo: tx(it.noKanban ? 'Tirar do Kanban' : 'Enviar ao Kanban'), fn: () => App.itens.definirLugar(it.id, 'kanban', !it.noKanban) } : null,
-      kanban && v === 'kanban' ? { rotulo: tx(it.noLista ? 'Tirar da Lista' : 'Enviar à Lista'), fn: () => App.itens.definirLugar(it.id, 'lista', !it.noLista) } : null,
+      { rotulo: App.t('Abrir'), fn: () => App.abrirItem(it) },
+      { rotulo: App.t(it.feito ? 'Reabrir' : 'Concluir'), fn: () => App.itens.concluir(it.id, !it.feito) },
+      !it.feito && it.data !== amanha ? { rotulo: App.t('Mover para amanhã'), fn: () => App.moverParaAmanha(it.id) } : null,
+      ordem.cima ? { rotulo: App.t('Mover para cima'), fn: () => App.ordemManual.mover(it.id, -1) } : null,
+      ordem.baixo ? { rotulo: App.t('Mover para baixo'), fn: () => App.ordemManual.mover(it.id, 1) } : null,
+      kanban && v === 'lista' ? { rotulo: App.t(it.noKanban ? 'Tirar do Kanban' : 'Enviar ao Kanban'), fn: () => App.itens.definirLugar(it.id, 'kanban', !it.noKanban) } : null,
+      kanban && v === 'kanban' ? { rotulo: App.t(it.noLista ? 'Tirar da Lista' : 'Enviar à Lista'), fn: () => App.itens.definirLugar(it.id, 'lista', !it.noLista) } : null,
       'sep',
-      { rotulo: tx('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }
+      { rotulo: App.t('Excluir'), perigo: true, fn: () => App.itens.excluir(it.id) }
     ];
   }
-  const acoesDia = data => [{ rotulo: tx('Nova tarefa neste dia'), fn: () => App.abrirItem(null, { janelaId: 'tarefas', data }) },
-    { rotulo: tx('Novo compromisso neste dia'), fn: () => App.abrirItem(null, { tipo: 'compromisso', data }) }];
+  const acoesDia = data => [{ rotulo: App.t('Nova tarefa neste dia'), fn: () => App.abrirItem(null, { janelaId: 'tarefas', data }) },
+    { rotulo: App.t('Novo compromisso neste dia'), fn: () => App.abrirItem(null, { tipo: 'compromisso', data }) }];
   function acoesProjeto(id) {
     const p = App.estado.projetos.find(x => x.id === id && !x.excluidoEm);
     if (!p) return null;
-    return [{ rotulo: tx('Abrir'), fn: () => App.abrirProjeto(p) }, 'sep', { rotulo: tx('Excluir'), perigo: true, fn: () => App.projetos.excluir(p.id) }];
+    return [{ rotulo: App.t('Abrir'), fn: () => App.abrirProjeto(p) }, 'sep', { rotulo: App.t('Excluir'), perigo: true, fn: () => App.projetos.excluir(p.id) }];
   }
-  const travaLayout = () => ({ rotulo: tx(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: tx('Mantém colunas no lugar.'), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
-  const travaCards = () => ({ rotulo: tx(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: tx('Mantém cards e tarefas no lugar.'), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
+  const travaLayout = () => ({ rotulo: App.t(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: App.t('Mantém colunas no lugar.'), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
+  const travaCards = () => ({ rotulo: App.t(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: App.t('Mantém cards e tarefas no lugar.'), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
 
   function acoesColuna(col) {
     return [
-      col.querySelector('[data-acao="novo"]') ? { rotulo: tx('Nova tarefa nesta coluna'), fn: () => clicar(col, '[data-acao="novo"]') } : null,
-      col.querySelector('[data-acao="menu"]') ? { rotulo: tx('Opções da coluna'), fn: () => clicar(col, '[data-acao="menu"]') } : null,
+      col.querySelector('[data-acao="novo"]') ? { rotulo: App.t('Nova tarefa nesta coluna'), fn: () => clicar(col, '[data-acao="novo"]') } : null,
+      col.querySelector('[data-acao="menu"]') ? { rotulo: App.t('Opções da coluna'), fn: () => clicar(col, '[data-acao="menu"]') } : null,
       'sep', travaLayout()
     ];
   }
   function acoesVazio() {
     const v = visaoAtual(), j = janelaAtual(), fab = document.getElementById('btnFab');
-    const novo = fab && !fab.hidden ? { rotulo: fab.getAttribute('aria-label') || tx('Nova tarefa'), fn: () => fab.click() } : null;
+    const novo = fab && !fab.hidden ? { rotulo: fab.getAttribute('aria-label') || App.t('Nova tarefa'), fn: () => fab.click() } : null;
     const alterna = j && App.kanbanAtivo(j) && (v === 'lista' || v === 'projetos' || v === 'kanban')
-      ? { rotulo: tx(v === 'kanban' ? (j.tipo === 'projetos' ? 'Ver em grade' : 'Ver na Lista') : 'Ver no Kanban'), fn: () => App.ir(`#/janela/${encodeURIComponent(j.id)}${v === 'kanban' ? '' : '/kanban'}`) } : null;
+      ? { rotulo: App.t(v === 'kanban' ? (j.tipo === 'projetos' ? 'Ver em grade' : 'Ver na Lista') : 'Ver no Kanban'), fn: () => App.ir(`#/janela/${encodeURIComponent(j.id)}${v === 'kanban' ? '' : '/kanban'}`) } : null;
     const trava = v === 'kanban' ? travaLayout() : v === 'lista' ? travaCards() : null;
     return [novo, alterna, trava, excluirJanela(j)];
   }
   const excluivel = j => !!j && j.id !== 'tarefas' && j.id !== 'projetos';
-  const excluirJanela = j => excluivel(j) ? { rotulo: tx('Excluir janela'), perigo: true, fn: () => App.janelas.excluir(j.id) } : null;
+  const excluirJanela = j => excluivel(j) ? { rotulo: App.t('Excluir janela'), perigo: true, fn: () => App.janelas.excluir(j.id) } : null;
   function acoesRail(a) {
     const j = App.janela(String(a.dataset.chave).slice(2));
     if (!j) return null;
-    return [{ rotulo: tx('Abrir'), fn: () => App.ir(a.getAttribute('href')) }, excluivel(j) ? 'sep' : null, excluirJanela(j)];
+    return [{ rotulo: App.t('Abrir'), fn: () => App.ir(a.getAttribute('href')) }, excluivel(j) ? 'sep' : null, excluirJanela(j)];
   }
 
   function contexto(alvo) {
@@ -159,7 +158,7 @@
   function acoesGerais() {
     const l = acoesVazio();
     const lista = l.filter(Boolean);
-    if (!lista.length) lista.push({ rotulo: tx('Ir para o Início'), fn: () => App.ir('#/inicio') }, { rotulo: tx('Ajustes'), fn: () => App.ir('#/ajustes') });
+    if (!lista.length) lista.push({ rotulo: App.t('Ir para o Início'), fn: () => App.ir('#/inicio') }, { rotulo: App.t('Ajustes'), fn: () => App.ir('#/ajustes') });
     return lista;
   }
   function comCabecalho(itens) {

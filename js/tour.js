@@ -32,7 +32,7 @@
   };
   const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
   const IDIOMAS = [['auto', 'Automático'], ['pt', 'Português'], ['en', 'Inglês']];
-  let dlg = null, passos = [], n = 0, espera = 0, tentativas = 0, volta = '';
+  let dlg = null, n = 0, espera = 0, tentativas = 0, volta = '';
 
   const prefs = () => App.estado.prefs;
   const visto = () => prefs().tourVisto === true;
@@ -58,7 +58,7 @@
       <ul class="tour-modulos">${App.modulos.lista.map(id => `<li><label><span><strong>${T(FRASES[id][0])}</strong><small>${T(FRASES[id][1])}</small></span><input type="checkbox" class="chave" data-modulo="${id}"${App.modulos.ligado(id) ? ' checked' : ''}></label></li>`).join('')}</ul>` },
     { titulo: 'O menu', alvo: () => (movel() ? '#abas' : '#rail'), html: () => `<p>${T('Por aqui você troca de tela.')}</p>` },
     { titulo: 'Criar', alvo: () => (movel() ? '#btnFab' : '#rail [data-nova-item]'), html: () => `<p>${T('Este botão cria uma tarefa. Em Notas e Projetos, cria uma nota ou um projeto.')}</p>` },
-    { titulo: 'Mudou de ideia?', alvo: () => (movel() ? '#abas [data-aba-mais]' : '#rail a[data-chave="ajustes"]'), ultimo: true,
+    { titulo: 'Mudou de ideia?', alvo: () => (movel() ? '#abas [data-aba-mais]' : '#rail a[data-chave="ajustes"]'),
       html: () => `<p>${T(movel() ? 'Tema, idioma e módulos ficam em Ajustes. No celular, toque em Mais.' : 'Tema, idioma e módulos ficam em Ajustes.')}</p>` }
   ];
 
@@ -72,7 +72,7 @@
 
   function posicionar() {
     if (!dlg) return;
-    const passo = passos[n], foco = dlg.querySelector('.tour-foco'), caixa = dlg.querySelector('.tour-caixa');
+    const passo = TELAS[n], foco = dlg.querySelector('.tour-foco'), caixa = dlg.querySelector('.tour-caixa');
     const r = passo.alvo ? medir(passo.alvo()) : null;
     dlg.classList.toggle('focando', !!r);
     foco.hidden = !r;
@@ -92,8 +92,8 @@
   }
 
   function desenhar() {
-    const passo = passos[n], fim = n === passos.length - 1;
-    dlg.querySelector('.tour-passo').textContent = App.t('Passo {n} de {total}', { n: n + 1, total: passos.length });
+    const passo = TELAS[n], fim = n === TELAS.length - 1;
+    dlg.querySelector('.tour-passo').textContent = App.t('Passo {n} de {total}', { n: n + 1, total: TELAS.length });
     dlg.querySelector('h2').textContent = App.t(passo.titulo);
     dlg.querySelector('.tour-corpo').innerHTML = passo.html();
     dlg.querySelector('[data-pular]').textContent = App.t('Pular');
@@ -114,7 +114,7 @@
   function ir(i) {
     guardarCampos();
     n = i;
-    if (passos[n].alvo) { App.ir('#/inicio'); window.scrollTo(0, 0); }
+    if (TELAS[n].alvo) { App.ir('#/inicio'); window.scrollTo(0, 0); }
     desenhar();
     requestAnimationFrame(posicionar);
     dlg.querySelector('h2').focus({ preventScroll: true });
@@ -134,7 +134,6 @@
 
   function abrir() {
     if (dlg) return;
-    passos = TELAS;
     n = 0;
     volta = location.hash;
     dlg = document.createElement('dialog');
@@ -147,7 +146,7 @@
     dlg.addEventListener('close', () => { if (dlg) fechar(); });
     dlg.querySelector('form').addEventListener('submit', e => {
       e.preventDefault();
-      if (n === passos.length - 1) fechar(); else ir(n + 1);
+      if (n === TELAS.length - 1) fechar(); else ir(n + 1);
     });
     dlg.addEventListener('click', async e => {
       if (e.target.closest('[data-pular]')) return fechar();

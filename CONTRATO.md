@@ -72,7 +72,7 @@ vault = { salt, iter /*600000 a 2000000; maior que 600000 mostra aviso de parâm
 pasta = { id, nome, cor, icone, ordem, criadoEm, atualizadoEm, excluidoEm }
 nota = { id, pastaId /*null, ou id de pasta que pode estar excluída ou não existir mais: vale como sem pasta*/, titulo, texto /*Markdown*/, fixada, ligacoes: [{ t: 'item'|'projeto', id }] /*vínculos; ver abaixo*/, criadoEm, atualizadoEm, excluidoEm }
 
-// ligacoes: única cópia do vínculo. Tarefa, compromisso e projeto não guardam nada: as notas deles são calculadas (App.notas.ligadas). Até 50 por nota (App.u.LIGACOES_MAX),
+// ligacoes: única cópia do vínculo. Tarefa, compromisso e projeto não guardam nada: as notas deles são calculadas (App.ligacoes.tem sobre as notas ativas). Até 50 por nota (App.u.LIGACOES_MAX),
 //   sem repetição, só { t, id }, id no formato dos outros ids. App.u.ligacoesLimpas faz essa conta em criar, registros.validar (importar, puxar) e registros.paraEnvio.
 //   O id pode apontar para algo na Lixeira ou que não existe mais: é estado válido, a tela mostra "removida". Gasto não recebe nota: `alvo` em ligacoes.js o trata como inexistente.
 
@@ -205,7 +205,7 @@ App.mov = { assentar(raiz, seletor, redesenhar, vale), valorAntes(dono, nome, va
 App.realcar(id, { rolar: true })               // acende a linha nova ou editada; rolar: false não tira a pessoa do campo
 App.pastas = { ativas(), ativa(id), notas(id), criar({ nome, cor, icone }), atualizar(id, patch), mover(id, ±1), excluir(id), restaurar(id) }   // notas.js; ativa(id) devolve null se a pasta está na Lixeira
 App.notas = { ativas() /*fixadas primeiro, depois a mais recente*/, pastaDe(nota), criar({ titulo, texto, pastaId, fixada, ligacoes }), atualizar(id, patch), excluir(id), restaurar(id), apagar(id), nova(), menuPasta(id), menuNota(id),
-              ligadas(t, alvoId) /*notas ativas ligadas ao alvo*/, ligar(id, t, alvoId, on = true) /*false se a nota não existe ou já tem 50*/ }   // notas.js
+              ligar(id, t, alvoId, on = true) /*false se a nota não existe ou já tem 50*/ }   // notas.js
 App.ligacoes = { tem(lista, t, id), trocar(lista, t, id, on) /*lista nova, ou null se cheia*/, anteriores(item) /*ids das concluídas da série, da mais antiga à mais nova*/,
                  avancar(lista, item, proxId, serie), voltar(lista, item, proxId) /*lista nova, ou null se nada muda; usadas ao concluir e reabrir repetição*/, secao(t, id) /*{ html, pintar(), ligar(dlg) } para folha*/, chips(raiz, { ler, mudar }) /*{ pintar(ligacoes) }*/ }   // ligacoes.js
 App.folha(opc)                                 // sheets.js. opc.sujo(dlg) troca a detecção de alteração não salva; dlg.sairPara(fn) fecha a folha e só então chama fn, perguntando antes (Descartar, Continuar editando, Salvar e abrir) se houver alteração

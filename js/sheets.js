@@ -230,29 +230,27 @@
   };
   const NOME_COR = { blue: 'Azul', indigo: 'Índigo', purple: 'Roxo', pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', yellow: 'Amarelo', green: 'Verde', teal: 'Verde-água', gray: 'Cinza' };
 
-  const fmtData = s => !s ? '' : App.u.fmtData(s);
-  const lerData = t => App.u.lerData(t);
   const ICONE_CAL = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2.5"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg>';
   const campoData = (rotulo, nome, isoVal, classe = '') => `<label class="campo campo-data${classe}"><span>${T(rotulo)}</span>
-    <input type="text" name="${nome}" inputmode="numeric" placeholder="${esc(App.u.modeloData())}" maxlength="10" autocomplete="off" value="${esc(fmtData(isoVal))}">
+    <input type="text" name="${nome}" inputmode="numeric" placeholder="${esc(App.u.modeloData())}" maxlength="10" autocomplete="off" value="${esc(App.u.fmtData(isoVal))}">
     <button type="button" class="cal-btn" data-cal aria-label="${T('Abrir calendário')}" title="${T('Abrir calendário')}">${ICONE_CAL}</button>
     <input type="date" class="cal-nativo" tabindex="-1" aria-hidden="true"></label>`;
   const ligarDatas = raiz => raiz.querySelectorAll('.campo-data').forEach(c => {
     const txt = c.querySelector('input[type=text]'), nat = c.querySelector('.cal-nativo'), btn = c.querySelector('[data-cal]');
-    const validar = () => txt.setCustomValidity(!txt.value ? (txt.dataset.exige ? App.t('Escolha a data.') : '') : lerData(txt.value) ? '' : App.t('Data inválida. Use {completo} ou {curto}.', { completo: App.u.modeloData(), curto: App.u.modeloData(true) }));
+    const validar = () => txt.setCustomValidity(!txt.value ? (txt.dataset.exige ? App.t('Escolha a data.') : '') : App.u.lerData(txt.value) ? '' : App.t('Data inválida. Use {completo} ou {curto}.', { completo: App.u.modeloData(), curto: App.u.modeloData(true) }));
     txt.addEventListener('input', () => {
       txt.value = App.u.maskData(txt.value);
       validar();
     });
     txt.addEventListener('blur', () => {
-      const iso = lerData(txt.value);
-      if (iso) { txt.value = fmtData(iso); validar(); }
+      const iso = App.u.lerData(txt.value);
+      if (iso) { txt.value = App.u.fmtData(iso); validar(); }
     });
     btn.addEventListener('click', () => {
-      nat.value = lerData(txt.value) || '';
+      nat.value = App.u.lerData(txt.value) || '';
       try { nat.showPicker(); } catch (err) { txt.focus(); }
     });
-    nat.addEventListener('change', () => { txt.value = fmtData(nat.value); validar(); });
+    nat.addEventListener('change', () => { txt.value = App.u.fmtData(nat.value); validar(); });
     validar();
   });
   const nomeCor = c => T(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c);
@@ -451,7 +449,7 @@
         dlg.querySelector('[data-excluir]').addEventListener('click', () => { dlg.close(); App.itens.excluir(item.id); });
       },
       aoSalvar(f) {
-        const v = g.lerValor(f.valor.value), data = lerData(f.data.value), titulo = f.descricao.value.trim(), categoria = f.categoria.value;
+        const v = g.lerValor(f.valor.value), data = App.u.lerData(f.data.value), titulo = f.descricao.value.trim(), categoria = f.categoria.value;
         if (v == null || !data || !titulo) return false;
         const mudou = categoria !== (item.categoria || '');
         if (mudou && categoria) App.categoriasGasto.garantir(categoria);
@@ -622,7 +620,7 @@
         const aplicarOnde = () => {
           chipStatus.hidden = f.tipoItem.value === 'compromisso' || !f.noKanban.checked;
           blocoStatus.hidden = chipStatus.hidden || chipStatus.getAttribute('aria-pressed') !== 'true';
-          const temLugar = f.noLista.checked || f.noKanban.checked, temData = comCalendario && !!(lerData(f.data.value) || f.freq.value);
+          const temLugar = f.noLista.checked || f.noKanban.checked, temData = comCalendario && !!(App.u.lerData(f.data.value) || f.freq.value);
           if (temLugar || temData) ondeErro.hidden = true;
           solto.hidden = temLugar || !temData || f.tipoItem.value === 'compromisso';
           opcoesAdd.atualizar();
@@ -652,7 +650,7 @@
         const ehComp = () => f.tipoItem.value === 'compromisso';
         const vira = dlg.querySelector('[data-vira]'), dicaRepete = dlg.querySelector('[data-repete-dica]'), avisoTipo = dlg.querySelector('[data-tipo-aviso]');
         const validarFim = () => {
-          const ini = f.hora.value, fimV = f.horaFim.value, de = lerData(f.data.value), ate = lerData(f.dataFim.value);
+          const ini = f.hora.value, fimV = f.horaFim.value, de = App.u.lerData(f.data.value), ate = App.u.lerData(f.dataFim.value);
           const noites = de && ate ? App.u.noites(de, ate) : 0;
           if (ate) f.dataFim.setCustomValidity(noites < 0 ? App.t('A data final não pode ser antes do início.')
             : f.repete.value === 'mensal' && noites > 27 ? App.t('Repetindo todo mês, dura no máximo 28 dias.')
@@ -741,7 +739,7 @@
           const subcategoria = f.subcategoria.value.trim();
           if (categoria) categoria = App.categorias.garantir(categoria, subcategoria) || categoria;
           const patch = {
-            tipo: 'compromisso', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(), data: lerData(f.data.value), dataFim: lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(),
+            tipo: 'compromisso', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(), data: App.u.lerData(f.data.value), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(),
             categoria, subcategoria, lembrete: f.lembrete.value || null, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value, projetoId: f.projetoId.value || null,
             valorMin: num(f.valorMin.value), valorMax: num(f.valorMax.value), valorPago: f.pago.checked ? num(f.valorPago.value) : null, pago: f.pago.checked,
             subtarefas: comEstado(f.subtarefas.value, v.subtarefas || []),
@@ -754,7 +752,7 @@
           if (salvo) App.realcar(salvo.id);
           return;
         }
-        if (!f.noLista.checked && !f.noKanban.checked && !(comCalendario && (lerData(f.data.value) || f.freq.value))) {
+        if (!f.noLista.checked && !f.noKanban.checked && !(comCalendario && (App.u.lerData(f.data.value) || f.freq.value))) {
           dlg.querySelector('[data-onde-erro]').hidden = false;
           f.noLista.focus();
           return false;
@@ -766,7 +764,7 @@
         const freq = f.freq.value;
         const patch = {
           tipo: 'tarefa', titulo: f.titulo.value.trim(), notas: f.notas.value.trim(),
-          data: lerData(f.data.value) || (freq ? hoje() : null), prazo: lerData(f.prazo.value) || null,
+          data: App.u.lerData(f.data.value) || (freq ? hoje() : null), prazo: App.u.lerData(f.prazo.value) || null,
           hora: (freq ? f.horario.value : f.hora.value) || null, lembrete: (freq ? f.horario.value : f.lembrete.value) || null, lembreteModo: f.lembreteModo.value || null, prioridade: f.prioridade.value,
           noLista: f.noLista.checked, noKanban: f.noKanban.checked,
           janelaId: f.janelaId ? f.janelaId.value : jId, coluna: f.coluna.value,
@@ -825,7 +823,7 @@
         if (!f.nome.value.trim()) { f.nome.focus(); return false; }
         const patch = {
           nome: f.nome.value.trim(), descricao: f.descricao.value.trim(), coluna: f.coluna.value,
-          ferramenta: f.ferramenta.value.trim(), inicio: lerData(f.inicio.value) || null,
+          ferramenta: f.ferramenta.value.trim(), inicio: App.u.lerData(f.inicio.value) || null,
           local: f.local.value.trim(), link: f.link.value.trim(),
           cor: (f.querySelector('input[name=cor]:checked') || {}).value || 'blue',
           notas: f.notas.value.trim(), etapas: comEstado(f.etapas.value, p.etapas || [])

@@ -97,7 +97,6 @@
       App.toast(App.t('Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.notas.restaurar(id); App.realcar(id, { rolar: false }); } } });
     },
     restaurar: id => { App.notas.atualizar(id, { excluidoEm: null }); },
-    ligadas: (t, id) => App.notas.ativas().filter(n => App.ligacoes.tem(n.ligacoes, t, id)),
     ligar(id, t, alvoId, on = true) {
       const n = achar(App.estado.notas, id);
       const nova = n && App.ligacoes.trocar(n.ligacoes, t, alvoId, on);

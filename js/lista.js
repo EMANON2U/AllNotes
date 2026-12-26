@@ -21,9 +21,9 @@
     { id: 'semdata', nome: 'Sem data', f: i => !i.feito && !i.data },
     { id: 'feitas', nome: 'Concluídas', f: i => i.feito }
   ];
-  App.migalhas = function (j, nomeVisao, pai) {
+  App.migalhas = function (j, nomeVisao) {
     const nome = esc(App.u.nomeJanela(j));
-    return `<nav class="migalhas" aria-label="${T('Você está em')}">${pai ? `<a href="${esc(pai)}">${nome}</a>` : `<span>${nome}</span>`}<span class="sep" aria-hidden="true">/</span><span aria-current="page">${T(nomeVisao)}</span></nav>`;
+    return `<nav class="migalhas" aria-label="${T('Você está em')}"><span>${nome}</span><span class="sep" aria-hidden="true">/</span><span aria-current="page">${T(nomeVisao)}</span></nav>`;
   };
 
   const estados = Object.create(null);
@@ -234,7 +234,7 @@
       <div class="cabeca cabeca-col">
         <div class="cabeca-linha">
           <div class="cabeca-txt">
-            ${st.cat ? App.migalhas(j, 'Lista', null) : ''}
+            ${st.cat ? App.migalhas(j, 'Lista') : ''}
             ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : App.u.nomeJanela(j))}</p>` : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
@@ -314,11 +314,8 @@
     const novos = ids.map(id => porId.get(id)).filter(Boolean), movidos = new Set(novos);
     let k = 0;
     const final = grupo.map(i => (movidos.has(i) ? novos[k++] : i));
-    atual.reordenando = true;
-    try {
-      App.itens.atualizarLote(final.map((it, n) => ({ it, ordemLista: n + 1 })).filter(p => p.it.ordemLista !== p.ordemLista)
-        .map(p => ({ id: p.it.id, patch: { ordemLista: p.ordemLista } })));
-    } finally { atual.reordenando = false; }
+    App.itens.atualizarLote(final.map((it, n) => ({ it, ordemLista: n + 1 })).filter(p => p.it.ordemLista !== p.ordemLista)
+      .map(p => ({ id: p.it.id, patch: { ordemLista: p.ordemLista } })));
     desenhar();
   }
 
@@ -470,8 +467,7 @@
     if (acao === 'apagar-sim') {
       st.confirmaApagar = false;
       const ids = feitasVisiveis().map(i => i.id);
-      atual.reordenando = true;
-      try { ids.forEach(id => App.itens.excluir(id, { silencioso: true })); } finally { atual.reordenando = false; }
+      ids.forEach(id => App.itens.excluir(id, { silencioso: true }));
       animar();
       if (ids.length) App.toast(App.t(ids.length === 1 ? '1 concluída apagada' : '{n} concluídas apagadas', { n: ids.length }),
         { acao: { rotulo: App.t('Desfazer'), fn: () => ids.forEach(id => { App.itens.restaurar(id); App.realcar(id, { rolar: false }); }) } });
@@ -479,8 +475,7 @@
     }
     if (acao === 'reabrir-todas') {
       const ids = feitasVisiveis().map(i => i.id);
-      atual.reordenando = true;
-      try { App.itens.atualizarLote(ids.map(id => ({ id, patch: { feito: false } }))); } finally { atual.reordenando = false; }
+      App.itens.atualizarLote(ids.map(id => ({ id, patch: { feito: false } })));
       return animar();
     }
     if (!item) return;
@@ -538,7 +533,7 @@
     }
   });
   App.on('mudou', () => {
-    if (!atual || !atual.raiz.isConnected || atual.reordenando || atual.seguro) return;
+    if (!atual || !atual.raiz.isConnected || atual.seguro) return;
     if (atual.arraste) { atual.redesenhar = true; return; }
     animar();
   });

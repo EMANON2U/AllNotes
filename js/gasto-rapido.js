@@ -32,9 +32,7 @@
   const GENERICAS = new Set(('de do da dos das com no na nos nas em por pra para pro um uma uns umas os as ao aos meu minha meus minhas seu sua e a o ' +
     'compra compras conta contas pagamento parcela parcelas gasto gastos vez vezes kg quilo quilos litro litros the of for my and').split(' '));
 
-  const isoDe = d => App.u.iso(d);
-  const somarDias = (data, n) => App.u.somarDias(data, n);
-  const dataReal = (a, m, d) => { const x = new Date(a, m - 1, d); return x.getFullYear() === a && x.getMonth() === m - 1 && x.getDate() === d ? isoDe(x) : null; };
+  const dataReal = (a, m, d) => { const x = new Date(a, m - 1, d); return x.getFullYear() === a && x.getMonth() === m - 1 && x.getDate() === d ? App.u.iso(x) : null; };
 
   function centavosDe(txt) {
     const partes = txt.split(/[.,]/), seps = txt.replace(/\d/g, ''), ult = seps.slice(-1), fim = partes[partes.length - 1];
@@ -69,7 +67,7 @@
       }
       for (let a = ha; a > ha - 9; a--) { const data = dataReal(a, mes, d); if (data && data <= hoje) return cobrir(m, data); }
     }
-    for (const [r, n] of RELATIVAS) { const m = r.exec(texto); if (m) return cobrir(m, somarDias(hoje, -n)); }
+    for (const [r, n] of RELATIVAS) { const m = r.exec(texto); if (m) return cobrir(m, App.u.somarDias(hoje, -n)); }
     const so = DIA_SO.exec(texto);
     if (so) for (let k = 0; k < 12; k++) {
       const base = new Date(ha, hm - 1 - k, 1), data = dataReal(base.getFullYear(), base.getMonth() + 1, Number(so[1]));
@@ -79,7 +77,7 @@
     for (let i = 0; i < 7; i++) {
       const solto = i === 0 || i === 6 ? '' : `(?:\\s*-?\\s*feira${FIM}|\\s+passada${FIM}|(?=(?:[\\s.,;$]|\\d|r\\$|reais${FIM}|mil${FIM})*$))`;
       const m = re(`${INI}(?:(?:na|no|nesta|neste|[úu]ltim[ao])\\s+)?${SEMANA[i]}${FIM}${solto}(?:\\s+passad[ao]${FIM})?`).exec(texto);
-      if (m) return cobrir(m, somarDias(hoje, -((semana - i + 7) % 7 || 7)));
+      if (m) return cobrir(m, App.u.somarDias(hoje, -((semana - i + 7) % 7 || 7)));
     }
     return { data: hoje, texto };
   }
