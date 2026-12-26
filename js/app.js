@@ -19,15 +19,16 @@
     return r.visao === 'dia' ? 'calendario' : r.visao === 'nota' ? 'notas' : r.visao;
   }
   const abas = document.getElementById('abas');
+  const mod = id => App.modulos.ligado(id);
   let assinaturaAbas = '';
   const itemAba = (chave, href, nome, ico) => `<a class="aba" href="${esc(href)}" data-chave="${esc(chave)}" aria-label="${esc(nome)}">${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
   function montarAbas(janelas) {
     const fixas = janelas.slice(0, 2);
-    const sig = JSON.stringify([App.idioma(), ...fixas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
+    const sig = JSON.stringify([App.idioma(), App.modulos.assinatura(), ...fixas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
     if (sig !== assinaturaAbas) {
       assinaturaAbas = sig;
       abas.innerHTML = `${itemAba('inicio', '#/inicio', App.t('Início'), 'inicio')}
-        ${itemAba('calendario', '#/calendario', App.t('Calendário'), 'cal')}
+        ${mod('calendario') ? itemAba('calendario', '#/calendario', App.t('Calendário'), 'cal') : ''}
         ${fixas.map(j => itemAba('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
         <button type="button" class="aba" data-aba-mais aria-haspopup="dialog" aria-label="${esc(App.t('Mais'))}">${icone('mais')}<span>${T('Mais')}</span></button>`;
     }
@@ -46,11 +47,11 @@
     const ativa = chaveAtiva();
     const linha = (chave, href, nome, ico) => `<a class="mais-item" href="${esc(href)}" data-chave="${esc(chave)}"${chave === ativa ? ' aria-current="page"' : ''}>${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
     const conteudo = [...janelas.map(j => linha('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)),
-      linha('notas', '#/notas', App.t('Notas'), 'doc'), linha('gastos', '#/gastos', App.t('Gastos'), 'gastos'), linha('vault', '#/vault', App.t('Vault'), 'cadeado')];
+      ...[['notas', 'Notas', 'doc'], ['gastos', 'Gastos', 'gastos'], ['vault', 'Vault', 'cadeado']].filter(([id]) => mod(id)).map(([id, nome, ico]) => linha(id, '#/' + id, App.t(nome), ico))];
     const dlg = App.folha({
       titulo: App.t('Mais'), salvar: null, classe: 'folha-mais',
       html: `<nav class="mais-grupos" aria-label="${T('Mais')}">
-        <div class="mais-lista">${conteudo.join('')}</div>
+        ${conteudo.length ? `<div class="mais-lista">${conteudo.join('')}</div>` : ''}
         <div class="mais-par">${linha('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}${linha('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}</div>
         <button type="button" class="mais-nova" data-mais-nova>${icone('plus')}<span>${T('Nova janela')}</span></button>
       </nav>`
@@ -69,7 +70,7 @@
   function montarRail() {
     const janelas = App.janelas();
     montarAbas(janelas);
-    const sig = JSON.stringify([App.idioma(), ...janelas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
+    const sig = JSON.stringify([App.idioma(), App.modulos.assinatura(), ...janelas.map(j => [j.id, App.u.nomeJanela(j), j.icone])]);
     if (sig !== assinatura) {
       assinatura = sig;
       rail.innerHTML = `
@@ -78,14 +79,14 @@
         <div class="rail-grupo">
           <span class="rail-rotulo">${T('Planejar')}</span>
           ${itemRail('inicio', '#/inicio', App.t('Início'), 'inicio')}
-          ${itemRail('calendario', '#/calendario', App.t('Calendário'), 'cal')}
+          ${mod('calendario') ? itemRail('calendario', '#/calendario', App.t('Calendário'), 'cal') : ''}
           ${janelas.map(j => itemRail('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)).join('')}
           <button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>
         </div>
         <div class="rail-grupo rodape">
-          ${itemRail('notas', '#/notas', App.t('Notas'), 'doc')}
-          ${itemRail('gastos', '#/gastos', App.t('Gastos'), 'gastos')}
-          ${itemRail('vault', '#/vault', App.t('Vault'), 'cadeado')}
+          ${mod('notas') ? itemRail('notas', '#/notas', App.t('Notas'), 'doc') : ''}
+          ${mod('gastos') ? itemRail('gastos', '#/gastos', App.t('Gastos'), 'gastos') : ''}
+          ${mod('vault') ? itemRail('vault', '#/vault', App.t('Vault'), 'cadeado') : ''}
           ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
           ${itemRail('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
         </div>`;
@@ -115,12 +116,12 @@
   const emNotas = () => !!App.rota && (App.rota.visao === 'notas' || App.rota.visao === 'nota');
   function atualizarEscopo(daRota) {
     const lista = App.janelas();
-    const sig = JSON.stringify([App.idioma(), ...lista.map(j => [j.id, App.u.nomeJanela(j)])]);
+    const sig = JSON.stringify([App.idioma(), App.modulos.assinatura(), ...lista.map(j => [j.id, App.u.nomeJanela(j)])]);
     if (daRota) { const jr = janelaDaRota(); escopo = jr ? jr.id : App.rota && App.rota.visao === 'gastos' ? GASTOS : emNotas() ? ESCOPO_NOTAS : 'tarefas'; }
-    if (escopo !== GASTOS && escopo !== ESCOPO_NOTAS && !lista.some(j => j.id === escopo)) escopo = 'tarefas';
+    if (!(escopo === GASTOS && mod('gastos')) && !(escopo === ESCOPO_NOTAS && mod('notas')) && !lista.some(j => j.id === escopo)) escopo = 'tarefas';
     if (sig !== assinaturaEscopo) {
       assinaturaEscopo = sig;
-      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(App.u.nomeJanela(j))}</option>`).join('') + `<option value="${esc(GASTOS)}">${T('Gastos')}</option><option value="${ESCOPO_NOTAS}">${T('Notas')}</option>`;
+      escopoSel.innerHTML = lista.map(j => `<option value="${esc(j.id)}">${esc(App.u.nomeJanela(j))}</option>`).join('') + (mod('gastos') ? `<option value="${esc(GASTOS)}">${T('Gastos')}</option>` : '') + (mod('notas') ? `<option value="${ESCOPO_NOTAS}">${T('Notas')}</option>` : '');
     }
     escopoSel.value = escopo;
     const j = App.janela(escopo);

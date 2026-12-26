@@ -77,7 +77,7 @@
   App.compromissosAchados = {
     lista(cat, sub) {
       const q = norm(App.busca);
-      if (!q) return [];
+      if (!q || !App.modulos.ligado('calendario')) return [];
       const h = App.u.hoje(), { daVez, fim } = App.recorrencia;
       return App.itens.compromissos()
         .filter(i => norm([i.titulo, i.notas, i.categoria, i.subcategoria, i.local].join(' ')).includes(q) && (!cat || i.categoria === cat && (!sub || i.subcategoria === sub)))
@@ -107,12 +107,13 @@
     const prio = i.prioridade === 'alta' && !i.feito ? App.u.seloPrioridade() : '';
     const catHtml = i.categoria ? `<span class="cat"><i aria-hidden="true"></i><span class="cat-nome">${esc(i.categoria)}</span></span>` : '';
     const metaDe = () => {
-      const proj = i.projetoId && App.ativos(e.projetos).find(p => p.id === i.projetoId);
+      const proj = i.projetoId && App.modulos.ligado('projetos') && App.ativos(e.projetos).find(p => p.id === i.projetoId);
+      const gastos = App.modulos.ligado('gastos');
       const col = i.noKanban && j.tipo !== 'tarefas' && j.colunas.find(c => c.id === i.coluna);
       const meta = [];
       if (i.subcategoria) meta.push(`<span>${esc(i.subcategoria)}</span>`);
-      if (temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
-      if (i.pago) meta.push(`<span>${T('Pago')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
+      if (gastos && temValor(i)) meta.push(`<span>${faixa(i.valorMin, i.valorMax)}</span>`);
+      if (gastos && i.pago) meta.push(`<span>${T('Pago')}${i.valorPago != null ? ' ' + App.u.brl(i.valorPago) : ''}</span>`);
       if (proj) meta.push(`<span>${T('Projeto: {nome}', { nome: proj.nome })}</span>`);
       if (col) meta.push(`<span>${esc(App.u.nomeColuna(j, col))}</span>`);
       if (i.recorrencia) meta.push(`<span>${esc(App.u.repeticao(i.recorrencia))}</span>`);
@@ -184,7 +185,7 @@
     const comValor = pend.filter(temValor);
     const partes = [App.busca ? pl(noContexto.length + achados.length, 'resultado', 'resultados') : pl(pend.length, 'pendente', 'pendentes')];
     if (feitas && !App.busca) partes.push(pl(feitas, 'concluída', 'concluídas'));
-    if (comValor.length) partes.push(App.t('{valor} previstos', { valor: faixa(comValor.reduce((s, i) => s + (i.valorMin ?? i.valorMax), 0), comValor.reduce((s, i) => s + (i.valorMax ?? i.valorMin), 0)) }));
+    if (comValor.length && App.modulos.ligado('gastos')) partes.push(App.t('{valor} previstos', { valor: faixa(comValor.reduce((s, i) => s + (i.valorMin ?? i.valorMax), 0), comValor.reduce((s, i) => s + (i.valorMax ?? i.valorMin), 0)) }));
 
     const grupos = new Map(ORDEM_GRUPOS.map(g => [g, []]));
     lista.forEach(i => grupos.get(grupoData(i)).push(i));

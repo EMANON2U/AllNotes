@@ -118,15 +118,16 @@
       titulo: App.t('Ligar a tarefa ou projeto'), rotuloBusca: App.t('Buscar tarefa ou projeto'), vazio: App.t('Nenhuma tarefa ou projeto para ligar.'), dica: App.t('Crie uma tarefa ou um projeto e volte aqui.'),
       grupos: [
         { nome: App.t('Ligadas'), itens: ligadas.map(alvo).map(a => (a.vivo ? opcao(a.t)(a.x) : { chave: `${a.t}:${a.id}`, nome: a.nome, icone: a.icone, on: true, sub: a.x ? a.sumiu : App.t('Não existe mais') })) },
-        { nome: App.t('Projetos'), itens: fora(recentes(App.ativos(App.estado.projetos)).map(opcao('projeto'))) },
+        { nome: App.t('Projetos'), itens: App.modulos.ligado('projetos') ? fora(recentes(App.ativos(App.estado.projetos)).map(opcao('projeto'))) : [] },
         { nome: App.t('Tarefas'), itens: fora(recentes(App.itens.tarefas()).map(opcao('item'))) },
-        { nome: App.t('Compromissos'), itens: fora(recentes(App.ativos(App.estado.itens).filter(App.u.ehCompromisso)).map(opcao('item'))) }
+        { nome: App.t('Compromissos'), itens: App.modulos.ligado('calendario') ? fora(recentes(App.ativos(App.estado.itens).filter(App.u.ehCompromisso)).map(opcao('item'))) : [] }
       ],
       mudar: (chave, on) => { const i = chave.indexOf(':'); return mudar(chave.slice(0, i), chave.slice(i + 1), on); }
     });
   }
 
   function secao(t, id) {
+    if (!App.modulos.ligado('notas')) return { html: '', ligar() {}, pintar() {} };
     const idTit = App.u.id('lg');
     const soltas = new Set();
     let dlg = null, tudo = false, ordem = [];
@@ -192,7 +193,7 @@
     };
     const comSub = (a, i, todos) => ({ ...a, sub: a.x ? [a.t === 'item' && a.x.data && todos.some(o => o !== a && o.t === a.t && o.nome === a.nome) && App.u.rotuloData(a.x.data), a.x.feito && App.t('concluída'), !a.vivo && a.sumiu].filter(Boolean).join(' · ') : '' });
     const pintar = ligacoes => {
-      const alvos = ligacoes.map(alvo).map(comSub), nova = JSON.stringify([App.idioma(), tudo, alvos.map(a => [a.t, a.id, a.nome, a.tipo, a.vivo, !!a.x, a.sub])]);
+      const alvos = ligacoes.map(alvo).filter(a => (a.t !== 'projeto' || App.modulos.ligado('projetos')) && (a.tipo !== 'compromisso' || App.modulos.ligado('calendario'))).map(comSub), nova = JSON.stringify([App.idioma(), tudo, alvos.map(a => [a.t, a.id, a.nome, a.tipo, a.vivo, !!a.x, a.sub])]);
       if (nova === sig) return;
       sig = nova;
       const foco = App.u.chaveFoco(raiz), vistos = tudo ? alvos : alvos.slice(0, CHIPS);

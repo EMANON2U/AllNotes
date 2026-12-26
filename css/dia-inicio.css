@@ -7,7 +7,7 @@
 .hj-topo [hidden] { display: none; }
 
 .hj-anota { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "modo lado" "campo campo"; gap: var(--esp-3); align-items: center; margin-bottom: var(--esp-5); }
-.hj-anota [hidden] { display: none; }
+.hj-anota[hidden], .hj-anota [hidden] { display: none; }
 .hj-modo { grid-area: modo; justify-self: start; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--linha); border-radius: var(--raio-m); }
 .hj-modo button { min-width: 72px; min-height: 44px; padding: 0 var(--esp-4); border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-m); font-weight: 500; }
 .hj-modo button[aria-pressed="true"] { background: var(--card-hover); color: var(--fg); box-shadow: inset 0 0 0 1px var(--contorno); }

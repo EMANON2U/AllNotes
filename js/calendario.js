@@ -35,7 +35,7 @@
     return [App.t('Dia {n} de {total}', t), t.n === 1 && it.hora && App.t('Início {hora}', { hora: App.u.fmtHora(it.hora) }),
       t.n === t.total && it.horaFim && App.t('Fim {hora}', { hora: App.u.fmtHora(it.horaFim) })].filter(Boolean).join(' · ');
   }
-  App.calendario = { doDia: dia => agruparPorDia(dia, dia).get(dia) || [], quandoNoDia, corDe, fundoDe, seta: chevron, diaVisto: null };
+  App.calendario = { doDia: dia => (agruparPorDia(dia, dia).get(dia) || []).filter(x => !App.u.oculto(x)), quandoNoDia, corDe, fundoDe, seta: chevron, diaVisto: null };
   const corCategoria = it => (it.categoria && App.u.tem(App.estado.categorias, it.categoria) ? App.estado.categorias[it.categoria].cor : null);
   function corDe(it) { return App.u.cv(corCategoria(it)); }
   function fundoDe(it) { return App.u.pastel(corCategoria(it)); }

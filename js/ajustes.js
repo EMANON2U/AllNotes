@@ -284,9 +284,20 @@
   const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
   const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
   const SECOES = [['conta', 'Conta'], ['aparencia', 'Aparência'], ['categorias', 'Categorias'], ['workspace', 'Workspace'], ['tarefas', 'Tarefas e lembretes'],
-    ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['legal', 'Legal']];
+    ['modulos', 'Módulos'], ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['legal', 'Legal']];
   const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', atalhos: 'teclado',
-    idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc' };
+    idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc', modulos: 'janela' };
+  const MODULO_DA_SECAO = { vault: 'vault', gcal: 'calendario' };
+  Object.assign(App.I18N.en, {
+    'Módulos': 'Modules', 'Desativar': 'Turn off', 'Desativar {nome}?': 'Turn off {nome}?', 'Nada é apagado. Ligando de novo, volta como estava.': 'Nothing is deleted. Turn it on again and it comes back as before.', 'Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.': 'When off, a module leaves every screen. Nothing is deleted. Tasks are always on.', 'As telas de mês e dia saem do menu.': 'The month and day screens leave the menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.': 'Appointments are turned off: they leave Home and search and no reminder fires.', 'A sincronização com o Google Calendar para.': 'Google Calendar sync stops.', 'As tarefas continuam, com a data delas.': 'Tasks stay, with their dates.', 'A tela de Gastos e o lançamento no Início saem.': 'The Spending screen and quick entry on Home go away.', 'Valor previsto e pagamento saem do formulário de tarefa.': 'Estimate and payment leave the task form.', 'A janela Projetos sai do menu.': 'The Projects window leaves the menu.', 'O campo Projeto sai do formulário de tarefa.': 'The Project field leaves the task form.', 'A tela de Notas, a nota rápida e as notas ligadas saem.': 'The Notes screen, quick note and linked notes go away.', 'O campo de notas dentro da tarefa continua.': 'The notes field inside a task stays.', 'O Vault sai do menu e trava agora.': 'The Vault leaves the menu and locks now.', 'Calendário desligado': 'Calendar is off', 'Gastos desligado': 'Spending is off', 'Projetos desligado': 'Projects is off', 'Notas desligadas': 'Notes are off', 'Vault desligado': 'Vault is off'
+  });
+  const INFO_MODULO = {
+    calendario: ['Calendário', 'Mês, dia e compromissos.', ['As telas de mês e dia saem do menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.', 'A sincronização com o Google Calendar para.', 'As tarefas continuam, com a data delas.']],
+    gastos: ['Gastos', 'Lançamentos e valores.', ['A tela de Gastos e o lançamento no Início saem.', 'Valor previsto e pagamento saem do formulário de tarefa.']],
+    projetos: ['Projetos', 'Quadro de projetos.', ['A janela Projetos sai do menu.', 'O campo Projeto sai do formulário de tarefa.']],
+    notas: ['Notas', 'Pastas, notas e nota rápida.', ['A tela de Notas, a nota rápida e as notas ligadas saem.', 'O campo de notas dentro da tarefa continua.']],
+    vault: ['Vault', 'Notas cifradas.', ['O Vault sai do menu e trava agora.']]
+  };
   let secao = 'conta';
   let secaoAberta = false;
   let confirmando = false;
@@ -378,13 +389,16 @@
         <p class="subtitulo">${App.u.pl(App.ativos(e.itens).filter(i => !App.u.ehGasto(i)).length, 'item', 'itens')}${App.ativos(e.itens).some(App.u.ehGasto) ? ' · ' + App.u.pl(App.ativos(e.itens).filter(App.u.ehGasto).length, 'gasto', 'gastos') : ''} · ${App.u.pl(App.ativos(e.projetos).length, 'projeto', 'projetos')} · ${App.u.pl(App.janelas().length, 'janela', 'janelas')}</p></div></div>
       <div class="ajustes">
         <button type="button" class="aj-voltar" data-aj-voltar aria-label="${T('Ajustes')}"><span class="aj-voltar-seta" aria-hidden="true"></span><span>${T('Ajustes')}</span></button>
-        <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${SECOES.map(([id, nome]) =>
+        <nav class="aj-menu" aria-label="${T('Seções de Ajustes')}">${SECOES.filter(([id]) => !MODULO_DA_SECAO[id] || App.modulos.ligado(MODULO_DA_SECAO[id])).map(([id, nome]) =>
           `<button type="button" data-aj-sec="${id}"${id === secao ? ' aria-current="true"' : ''}><span class="aj-menu-ic" aria-hidden="true">${icone(ICONE_SECAO[id])}</span><span class="aj-menu-nome">${T(nome)}</span></button>`).join('')}</nav>
         <div class="aj-paineis">
           ${painel('conta', () => `${App.contaAtiva ? '<section class="aj-grupo" data-aj-conta></section>' : ''}
             ${grupo(T('Perfil'), linha(T('Seu nome'), `<input type="text" class="aj-texto" data-aj-nome value="${esc(e.perfil.nome)}" autocomplete="name" maxlength="60">`), App.contaAtiva ? '' : T('Sem conta: seus dados ficam só neste navegador.'))}`)}
           ${painel('aparencia', () => blocoAparencia())}
-          ${painel('categorias', () => blocoCategorias() + blocoCategoriasGasto())}
+          ${painel('categorias', () => blocoCategorias() + (App.modulos.ligado('gastos') ? blocoCategoriasGasto() : ''))}
+          ${painel('modulos', () => grupo(T('Módulos'), linha(T('Tarefas'), `<input type="checkbox" class="chave" checked disabled aria-label="${T('Tarefas')}">`) +
+              App.modulos.lista.map(id => linha(T(INFO_MODULO[id][0]), `<input type="checkbox" class="chave" data-aj-modulo="${id}" aria-label="${T(INFO_MODULO[id][0])}"${App.modulos.ligado(id) ? ' checked' : ''}>`)).join(''),
+              T('Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.')))}
           ${painel('workspace', () => `${grupo(T('Ao trocar de janela'), opcao('aj-troca', 'manter', 'Manter a visualização atual', e.prefs.trocarLista !== 'lista') + opcao('aj-troca', 'lista', 'Sempre abrir em Lista', e.prefs.trocarLista === 'lista'))}
             ${App.travas.escopos().map(a => grupo(esc(a.nome), a.aplica.map(k =>
               linha(T(k === 'layout' ? 'Travar layout' : 'Travar cards'), `<input type="checkbox" class="chave" data-aj-trava="${k}" data-aj-escopo="${esc(a.id)}"${App.travas[k](a.id) ? ' checked' : ''}>`)).join(''))).join('')}
@@ -446,6 +460,27 @@
 
       const comDesfazer = foto => ({ acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
 
+      const confirmarModulo = id => {
+        const [nome, , itens] = INFO_MODULO[id];
+        App.folha({
+          titulo: App.t('Desativar {nome}?', { nome: App.t(nome) }), salvar: App.t('Desativar'),
+          html: `<ul class="aj-avisos">${itens.map(i => `<li>${T(i)}</li>`).join('')}</ul><p class="aj-grupo-desc">${T('Nada é apagado. Ligando de novo, volta como estava.')}</p>`,
+          aoSalvar() {
+            App.modulos.definir(id, false);
+            redesenhar();
+            const c = raiz.querySelector(`[data-aj-modulo="${id}"]`);
+            if (c) c.focus();
+          }
+        });
+      };
+      raiz.addEventListener('change', ev => {
+        const c = ev.target.closest('[data-aj-modulo]');
+        if (!c) return;
+        const id = c.dataset.ajModulo;
+        if (c.checked) { App.modulos.definir(id, true); redesenhar(); const novo = raiz.querySelector(`[data-aj-modulo="${id}"]`); if (novo) novo.focus(); return; }
+        c.checked = true;
+        confirmarModulo(id);
+      });
       raiz.addEventListener('click', ev => {
         const nav = ev.target.closest('[data-aj-sec]');
         if (ev.target.closest('[data-aj-voltar]')) {

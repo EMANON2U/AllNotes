@@ -451,7 +451,7 @@
   };
 
   Object.assign(App.I18N.en, {
-    'Tipo': 'Type', 'Tarefa': 'Task', 'Compromisso': 'Appointment', 'Novo compromisso': 'New appointment', 'Editar compromisso': 'Edit appointment', 'Excluir compromisso': 'Delete appointment',
+    'Tipo': 'Type', 'Escolha Lista, Kanban ou os dois.': 'Choose List, Kanban or both.', 'Tarefa': 'Task', 'Compromisso': 'Appointment', 'Novo compromisso': 'New appointment', 'Editar compromisso': 'Edit appointment', 'Excluir compromisso': 'Delete appointment',
     'Compromisso criado': 'Appointment created', 'Data final': 'End date', 'Hora final': 'End time', 'Local': 'Location', 'Endereço ou link': 'Address or link', 'Escolha a data.': 'Pick a date.',
     'Informe a hora de início.': 'Enter the start time.', 'O fim precisa ser diferente do início.': 'The end must differ from the start.', 'O fim precisa ser depois do início.': 'The end must be after the start.',
     'A data final não pode ser antes do início.': 'The end date cannot be before the start.', 'Repetindo todo mês, dura no máximo 28 dias.': 'Repeating monthly, it can last up to 28 days.', 'Repetindo todo ano, dura no máximo 365 dias.': 'Repeating yearly, it can last up to 365 days.', 'Termina no dia seguinte.': 'Ends on the next day.',
@@ -467,7 +467,9 @@
     const e = App.estado;
     const v = item || {};
     const eraCompromisso = item ? App.u.ehCompromisso(item) : false;
-    const tipoInicial = eraCompromisso || (!item && opc.tipo === 'compromisso') ? 'compromisso' : 'tarefa';
+    const comCalendario = App.modulos.ligado('calendario');
+    const tipoInicial = eraCompromisso || (!item && opc.tipo === 'compromisso' && comCalendario) ? 'compromisso' : 'tarefa';
+    const semModulo = [...(App.modulos.ligado('projetos') ? [] : ['projeto']), ...(App.modulos.ligado('gastos') ? [] : ['valor', 'pagamento'])];
     const janelasItens = App.janelas().filter(j => j.tipo !== 'projetos');
     const jId = item ? item.janelaId : (janelasItens.some(j => j.id === opc.janelaId) ? opc.janelaId : 'tarefas');
     const cats = App.categorias.nomes();
@@ -499,10 +501,10 @@
       catSel && 'lista', (v.subcategoria || opc.subcategoria) && 'subcategoria',
       (v.projetoId || opc.projetoId) && 'projeto', (v.valorMin != null || v.valorMax != null) && 'valor',
       (v.valorPago != null || v.pago) && 'pagamento', v.recorrencia && 'repeticao', (v.subtarefas || []).length && 'subtarefas'
-    ].filter(Boolean));
+    ].filter(id => id && !semModulo.includes(id)));
     const ligadas = item ? App.ligacoes.secao('item', item.id) : null;
     const html = `
-      <div class="aj-seg tipo-item" role="radiogroup" aria-label="${T('Tipo')}" data-neutro>${[['tarefa', 'Tarefa'], ['compromisso', 'Compromisso']].map(([k, r]) =>
+      <div class="aj-seg tipo-item" role="radiogroup" aria-label="${T('Tipo')}" data-neutro${comCalendario || eraCompromisso ? '' : ' hidden'}>${[['tarefa', 'Tarefa'], ['compromisso', 'Compromisso']].map(([k, r]) =>
         `<label class="aj-seg-op"><input type="radio" name="tipoItem" value="${k}"${k === tipoInicial ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>
       <p class="tipo-aviso" role="status" data-tipo-aviso hidden></p>
       <div class="grupo">
@@ -518,7 +520,7 @@
             <label class="onde-op"><input type="checkbox" name="noKanban"${noKanban ? ' checked' : ''}><span>${T('Kanban')}</span></label>
           </span>
         </div>
-        <p class="onde-erro" role="alert" data-onde-erro hidden>${T('Sem data, escolha Lista, Kanban ou os dois.')}</p>
+        <p class="onde-erro" role="alert" data-onde-erro hidden>${T(comCalendario ? 'Sem data, escolha Lista, Kanban ou os dois.' : 'Escolha Lista, Kanban ou os dois.')}</p>
         <p class="dica-campo onde-solto" data-so="tarefa" data-solto hidden>${T('Fica só no calendário.')}</p>
         <div class="so-compromisso" data-so="compromisso" hidden>
           <div class="campos-par">
@@ -593,6 +595,7 @@
         if (ligadas) ligadas.ligar(dlg);
         const mais = dlg.querySelector('.op-det');
         const opcoesAdd = App.opcoesTarefa.ligar(dlg, DETALHES.map(d => d[0]));
+        semModulo.forEach(id => { const c = dlg.querySelector(`[data-chip="${id}"]`); c.hidden = true; c.setAttribute('data-fora', ''); });
         const mostrar = (id, on, focar) => {
           const bloco = dlg.querySelector(`[data-det="${id}"]`), chip = dlg.querySelector(`[data-chip="${id}"]`);
           if (on && focar) { bloco.parentElement.append(bloco); bloco.classList.add('op-entra'); }
@@ -606,7 +609,7 @@
         const aplicarOnde = () => {
           chipStatus.hidden = f.tipoItem.value === 'compromisso' || !f.noKanban.checked;
           blocoStatus.hidden = chipStatus.hidden || chipStatus.getAttribute('aria-pressed') !== 'true';
-          const temLugar = f.noLista.checked || f.noKanban.checked, temData = !!(lerData(f.data.value) || f.freq.value);
+          const temLugar = f.noLista.checked || f.noKanban.checked, temData = comCalendario && !!(lerData(f.data.value) || f.freq.value);
           if (temLugar || temData) ondeErro.hidden = true;
           solto.hidden = temLugar || !temData || f.tipoItem.value === 'compromisso';
           opcoesAdd.atualizar();
@@ -739,7 +742,7 @@
           if (salvo) App.realcar(salvo.id);
           return;
         }
-        if (!f.noLista.checked && !f.noKanban.checked && !lerData(f.data.value) && !f.freq.value) {
+        if (!f.noLista.checked && !f.noKanban.checked && !(comCalendario && (lerData(f.data.value) || f.freq.value))) {
           dlg.querySelector('[data-onde-erro]').hidden = false;
           f.noLista.focus();
           return false;

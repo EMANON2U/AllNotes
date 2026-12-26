@@ -14,7 +14,7 @@
   let ajustesEl = null;
 
   const clientId = () => (App.CONFIG && typeof App.CONFIG.googleClientId === 'string' ? App.CONFIG.googleClientId.trim() : '');
-  const ativo = () => !!(App.estado.prefs.gcal && App.estado.prefs.gcal.ativo === true);
+  const ativo = () => !!(App.modulos.ligado('calendario') && App.estado.prefs.gcal && App.estado.prefs.gcal.ativo === true);
   const tokenValido = () => !!token && Date.now() < expira;
 
   let carregando = null;

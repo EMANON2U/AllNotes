@@ -146,6 +146,7 @@
     s.fila.innerHTML = filaHtml(d);
     s.fila.hidden = !d.semHora.length;
     s.total.textContent = App.gastoRapido.reais(gastoDoDia(d.h));
+    aplicarModulos();
     const anim = anima && !App.u.reduzMovimento();
     for (const el of [s.foco, s.agenda, s.fila]) {
       el.classList.remove('entra');
@@ -194,6 +195,14 @@
     const c = atual.slots.texto;
     c.style.height = 'auto';
     if (c.scrollHeight) c.style.height = Math.min(c.scrollHeight, ALTURA_MAX) + 'px';
+  }
+
+  function aplicarModulos() {
+    const tem = { nota: App.modulos.ligado('notas'), gasto: App.modulos.ligado('gastos') };
+    const caixa = atual.raiz.querySelector('.hj-anota');
+    caixa.hidden = !tem.nota && !tem.gasto;
+    caixa.querySelectorAll('[data-modo]').forEach(b => { b.hidden = !tem[b.dataset.modo]; });
+    if (!caixa.hidden && !tem[modo]) trocarModo(tem.nota ? 'nota' : 'gasto');
   }
 
   function trocarModo(novo) {

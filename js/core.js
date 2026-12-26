@@ -1345,7 +1345,21 @@
     }
   };
 
-  const janelasAtivas = () => App.estado.janelas.filter(j => !j.excluidoEm).sort((a, b) => a.ordem - b.ordem);
+  const MODULOS = ['calendario', 'gastos', 'projetos', 'notas', 'vault'];
+  const campoModulo = id => 'mod' + id[0].toUpperCase() + id.slice(1);
+  const ligado = id => !App.estado || App.estado.prefs[campoModulo(id)] !== false;
+  App.modulos = {
+    lista: MODULOS, ligado,
+    assinatura: () => MODULOS.map(id => +ligado(id)).join(''),
+    definir(id, on) {
+      if (!MODULOS.includes(id)) return;
+      App.estado.prefs[campoModulo(id)] = !!on;
+      if (id === 'vault' && !on && App.vault) App.vault.travar();
+      App.salvar();
+    }
+  };
+  u.oculto = i => u.ehCompromisso(i) && !ligado('calendario');
+  const janelasAtivas = () => App.estado.janelas.filter(j => !j.excluidoEm && (j.id !== 'projetos' || ligado('projetos'))).sort((a, b) => a.ordem - b.ordem);
   App.janelas = Object.assign(janelasAtivas, {
     criar(dados = {}) {
       const j = { id: u.id('j'), nome: String(dados.nome || 'Nova janela').trim(), tipo: 'custom', icone: iconeValido(dados.icone) ? dados.icone : 'janela', cor: dados.cor || 'blue', kanbanAtivo: dados.kanbanAtivo !== false,
@@ -1895,6 +1909,14 @@
     return { ...raiz, corrigir: true, sumiu: b === 'pasta' ? 'Pasta não encontrada' : b === 'nota' ? 'Nota não encontrada' : null };
   }
 
+  const DESLIGADO = { calendario: 'Calendário desligado', gastos: 'Gastos desligado', projetos: 'Projetos desligado', notas: 'Notas desligadas', vault: 'Vault desligado' };
+  const moduloDe = r => {
+    if (r.visao === 'calendario' || r.visao === 'dia') return 'calendario';
+    if (r.visao === 'gastos' || r.visao === 'vault') return r.visao;
+    if (r.visao === 'notas' || r.visao === 'nota') return 'notas';
+    return r.params.janelaId === 'projetos' ? 'projetos' : '';
+  };
+
   function resolver(hash) {
     let partes = null;
     try { partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); } catch (err) { return null; }
@@ -1934,6 +1956,13 @@
 
   function rotear() {
     const r = resolver(location.hash);
+    const fora = r && moduloDe(r);
+    if (fora && !App.modulos.ligado(fora)) {
+      history.replaceState(null, '', '#/inicio');
+      rotear();
+      App.toast(App.t(DESLIGADO[fora]));
+      return;
+    }
     if (!r) {
       const janela = /^#\/?janela\//.test(location.hash);
       history.replaceState(null, '', '#/inicio');

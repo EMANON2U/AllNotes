@@ -21,7 +21,7 @@
     ['G', 'Ir para o campo Gasto rápido, dentro de Gastos'],
     ['?', 'Mostrar a lista de atalhos']
   ];
-  App.atalhos = { lista: () => LISTA.map(x => x.slice()) };
+  App.atalhos = { lista: () => LISTA.filter(x => x[0] !== 'G' || App.modulos.ligado('gastos')).map(x => x.slice()) };
 
   let ajuda = null;
   function abrirAjuda() {
@@ -32,7 +32,7 @@
     ajuda.setAttribute('aria-labelledby', 'atalhos-t');
     ajuda.innerHTML = `<div class="atalhos-corpo"><h2 id="atalhos-t">${T('Atalhos de teclado')}</h2>
       <p class="subtitulo">${T('Os atalhos não funcionam enquanto você digita num campo.')}</p>
-      <dl class="aj-atalhos">${LISTA.map(([t, d]) => `<dt><kbd class="tecla">${esc(t)}</kbd></dt><dd>${T(d)}</dd>`).join('')}</dl>
+      <dl class="aj-atalhos">${App.atalhos.lista().map(([t, d]) => `<dt><kbd class="tecla">${esc(t)}</kbd></dt><dd>${T(d)}</dd>`).join('')}</dl>
       <button type="button" class="botao" data-fechar>${T('Fechar')}</button></div>`;
     ajuda.addEventListener('click', ev => { if (ev.target.closest('[data-fechar]') || ev.target === ajuda) ajuda.close(); });
     ajuda.addEventListener('close', () => { ajuda.remove(); });
