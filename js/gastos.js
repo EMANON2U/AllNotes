@@ -179,7 +179,7 @@
         const its = grupos.get(k).sort(ordenar), soma = gasto(its);
         const nome = k === '!' ? t('A pagar') : k ? nomeDia(k) : t('Sem data');
         const total = k === '!' ? mostrarFaixa(somar(its, falta)) : soma ? brl(soma) : '';
-        return `<div class="gs-cartao gs-grupo"><div class="gs-grupo-cab"><h3>${esc(nome)}</h3><span>${esc(total)}</span></div><ul class="gs-itens">${its.map(linha).join('')}</ul></div>`;
+        return `<div class="gs-cartao gs-grupo" data-mov="d:${esc(k)}"><div class="gs-grupo-cab"><h3>${esc(nome)}</h3><span>${esc(total)}</span></div><ul class="gs-itens">${its.map(linha).join('')}</ul></div>`;
       }).join('') || `<p class="gs-nada">${esc(filtro === 'todos' ? t('Nenhum gasto neste período.') : t('Nada em {filtro}', { filtro: t(FILTROS.find(x => x.id === filtro).nome) }))}</p>`}
     </section>`;
   }
@@ -190,6 +190,7 @@
     const todos = itens(), vazia = !todos.length && !App.busca;
     const { m, noMes, escopo } = recorte(todos);
     if (dia && dia.slice(0, 7) !== m) dia = null;
+    atual.busca = App.busca;
     const f = FILTROS.find(x => x.id === filtro) || FILTROS[0];
     const base = escopo.filter(i => (cat === null || (i.categoria || '') === cat) && (!dia || i.data === dia));
     const anima = visto !== m;
@@ -218,6 +219,14 @@
       <div class="gs-linha-total">${seta('mes-antes', 'Mês anterior', 'm12 5-5 5 5 5', false)}<p class="gs-valor-total" aria-live="polite">${esc(brl(soma))}</p>${seta('mes-depois', 'Próximo mês', 'm8 5 5 5-5 5', m >= ultimo)}</div>`;
     tela.innerHTML = corpo;
     raiz.classList.toggle('vazia', vazia);
+    const ctx = [m, cat, dia, App.busca].join('|'), prog = tela.querySelector('.gs-prog');
+    if (prog) {
+      const pct = Number(prog.getAttribute('aria-valuenow')), antes = App.mov.valorAntes(atual, 'prog' + ctx, pct);
+      if (pct && antes !== pct) App.mov.crescer(prog.firstElementChild, antes / pct);
+    }
+    const somaAntes = App.mov.valorAntes(atual, 'soma' + ctx, soma), sentido = atual.sentido;
+    atual.sentido = 0;
+    App.mov.deslizar(total.querySelector('.gs-valor-total'), sentido, sentido ? 0 : Math.sign(soma - somaAntes));
     const novaRolagem = raiz.querySelector('.gs-cats');
     if (novaRolagem) novaRolagem.scrollLeft = lateral;
     const viz = atual.vizinhos;
@@ -228,6 +237,8 @@
       if (prox) prox.focus();
     }
   }
+
+  const animar = vale => App.mov.assentar(atual.raiz, '.gs-grupo, .gs-linha', desenhar, vale && atual.busca === App.busca);
 
   function focoDepoisDe(id) {
     const ids = [...atual.raiz.querySelectorAll('.gs-linha')].map(l => l.dataset.id);
@@ -266,6 +277,7 @@
       mes = outroMes(mes || mesAtual(), acao === 'mes-antes' ? -1 : 1);
       if (mes === mesAtual()) mes = null;
       dia = cat = null;
+      atual.sentido = acao === 'mes-antes' ? -1 : 1;
       return desenhar();
     }
     if (acao === 'editar-cats') { ev.preventDefault(); return App.ir('#/ajustes?secao=categorias'); }
@@ -320,12 +332,12 @@
   });
   App.on('gasto', ({ item }) => {
     if (!atual || !atual.raiz.isConnected) return;
-    const m = item.data.slice(0, 7);
+    const m = item.data.slice(0, 7), mesma = m === (mes || mesAtual()) && !dia && cat === null && filtro !== 'apagar';
     mes = m === mesAtual() ? null : m;
     dia = cat = null;
     if (filtro === 'apagar') filtro = 'todos';
-    desenhar();
+    animar(mesma);
   });
-  App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+  App.on('mudou', () => { if (atual && atual.raiz.isConnected) animar(true); });
   App.on('dia', () => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();

@@ -67,7 +67,7 @@
       p.excluidoEm = App.u.agora();
       toque(p);
       App.salvar();
-      App.toast(App.t('Pasta “{titulo}” excluída', { titulo: App.u.curto(p.nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.pastas.restaurar(id) } });
+      App.toast(App.t('Pasta “{titulo}” excluída', { titulo: App.u.curto(p.nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.pastas.restaurar(id); App.realcar(id, { rolar: false }); } } });
     },
     restaurar: id => { App.pastas.atualizar(id, { excluidoEm: null }); }
   };
@@ -94,7 +94,7 @@
       const n = achar(App.estado.notas, id);
       if (!n || n.excluidoEm) return;
       App.notas.atualizar(id, { excluidoEm: App.u.agora() });
-      App.toast(App.t('Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.notas.restaurar(id) } });
+      App.toast(App.t('Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.notas.restaurar(id); App.realcar(id, { rolar: false }); } } });
     },
     restaurar: id => { App.notas.atualizar(id, { excluidoEm: null }); },
     ligadas: (t, id) => App.notas.ativas().filter(n => App.ligacoes.tem(n.ligacoes, t, id)),
@@ -244,6 +244,7 @@
     const { raiz, pastaId } = atual;
     const pasta = pastaId ? App.pastas.ativa(pastaId) : null;
     if (pastaId && !pasta) return;
+    atual.busca = App.busca;
     const q = norm(App.busca), todas = App.notas.ativas(), pastas = App.pastas.ativas();
     const contagem = new Map();
     for (const n of todas) contagem.set(n.pastaId, (contagem.get(n.pastaId) || 0) + 1);
@@ -264,15 +265,15 @@
           <div class="cabeca-ctl"><button type="button" class="botao-icone" data-acao="editar-pasta" data-foco="pe" aria-label="${T('Editar pasta')}" title="${T('Editar pasta')}">${icone('ajustes')}</button></div></div>`
       : `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Notas')}</h1>
           <p class="subtitulo">${q ? pl(achadas.length + pastasVistas.length, 'resultado', 'resultados') : `${pl(todas.length, 'nota', 'notas')} · ${pl(pastas.length, 'pasta', 'pastas')}`}</p></div></div>`;
-    const secaoPastas = pasta || (q && !pastasVistas.length) ? '' : `<section class="nt-secao" aria-labelledby="nt-h-pastas"><h2 id="nt-h-pastas">${T('Pastas')}</h2>
-        <ul class="nt-grade">${pastasVistas.map(p => cartaoPasta(p, contagem)).join('')}${q ? '' : `<li class="nt-nova-li"><button type="button" class="nt-nova" data-acao="nova-pasta" data-foco="np">${icone('plus')}<span>${T('Nova pasta')}</span></button></li>`}</ul></section>`;
+    const secaoPastas = pasta || (q && !pastasVistas.length) ? '' : `<section class="nt-secao" data-mov="s:pastas" aria-labelledby="nt-h-pastas"><h2 id="nt-h-pastas">${T('Pastas')}</h2>
+        <ul class="nt-grade">${pastasVistas.map(p => cartaoPasta(p, contagem)).join('')}${q ? '' : `<li class="nt-nova-li" data-mov="nova"><button type="button" class="nt-nova" data-acao="nova-pasta" data-foco="np">${icone('plus')}<span>${T('Nova pasta')}</span></button></li>`}</ul></section>`;
     const pilula = (f, rotulo, n) => `<button type="button" class="pilula ${atual.filtro === f ? 'on' : ''}" data-acao="filtro" data-f="${f}" data-foco="f:${f}" aria-pressed="${atual.filtro === f}">${T(rotulo)}<span class="n">${n}</span></button>`;
     const topoNotas = pasta ? '' : `<div class="nt-secao-topo"><h2 id="nt-h-notas">${T('Notas')}</h2>
         ${pastas.length && achadas.length ? `<div class="pilulas" role="group" aria-label="${T('Filtrar notas')}">${pilula('', 'Todas', achadas.length)}${pilula('soltas', 'Sem pasta', soltas.length)}</div>` : ''}</div>`;
     const corpo = lista.length
       ? `<ul class="nt-lista">${visiveis.map(n => linhaNota(n, !pasta)).join('')}</ul>${resto ? `<div class="nt-resto"><button type="button" class="botao" data-acao="mais" data-foco="mais">${T('Mostrar mais {n}', { n: Math.min(resto, POR_PAGINA) })}</button></div>` : ''}`
       : q && pastasVistas.length && !pasta ? '' : vazio(pasta, todas.length);
-    const secaoNotas = !corpo ? '' : `<section class="nt-secao" ${pasta ? `aria-label="${T('Notas')}"` : 'aria-labelledby="nt-h-notas"'}>${topoNotas}${corpo}</section>`;
+    const secaoNotas = !corpo ? '' : `<section class="nt-secao" data-mov="s:notas" ${pasta ? `aria-label="${T('Notas')}"` : 'aria-labelledby="nt-h-notas"'}>${topoNotas}${corpo}</section>`;
     raiz.innerHTML = `${cabeca}${blocoRecusa()}${secaoPastas}${secaoNotas}`;
     App.u.focarChave(raiz, foco, { preventScroll: true });
   }
@@ -496,7 +497,7 @@
     tituloDaAba();
   });
   App.on('mudou', () => {
-    if (atual && atual.raiz.isConnected) desenhar();
+    if (atual && atual.raiz.isConnected) App.mov.assentar(atual.raiz, '.nt-secao, .nt-pasta, .nt-linha, .nt-nova-li', desenhar, atual.busca === App.busca);
     if (ed && ed.raiz.isConnected) { sincronizarEd(); tituloDaAba(); }
   });
   App.on('sync:tipoRecusado', () => { if (atual && atual.raiz.isConnected) desenhar(); });

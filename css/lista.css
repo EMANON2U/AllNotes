@@ -121,6 +121,7 @@
 .visao-lista .check:focus-visible .check-c { box-shadow: var(--anel-foco); }
 .visao-lista .tarefa.feita .check-c, .visao-lista .subs .on .mini { background-color: var(--acento); border-color: var(--acento); }
 .visao-lista .tarefa.feita .check-c path, .visao-lista .subs .on .mini path { stroke-dashoffset: 0; opacity: 1; }
+.visao-lista .traca .mini path { animation: traca var(--dur-visto) var(--ease); }
 
 .visao-lista .corpo { flex: 1; min-width: 0; padding: 0; }
 .visao-lista .tarefa + .tarefa .corpo { border-top: 0; }

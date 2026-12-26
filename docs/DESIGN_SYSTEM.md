@@ -89,9 +89,10 @@ Proibido: gradiente de matiz para matiz, texto em gradiente, brilho colorido, so
 - **Escuro:** degraus de superfície e linha fina, sem sombra, exceto em elementos flutuantes.
 - **Raios:** campo e botão 10, cartão 14, painel e folha 20, etiqueta 6. Raio interno = raio externo menos o espaço entre os dois, nunca menos de 4.
 - **Movimento:** uma curva só, `cubic-bezier(0.22, 1, 0.36, 1)`. Passar o mouse e pressionar 140 ms; menus 200 ms; entrada de folha 320 ms; saída de folha e diálogo 140 ms (desce 8 px e some; no celular a folha desce inteira em 200 ms). Troca de tela: o conteúdo sobe 8 px e aparece em 200 ms. Entrada sobe de 8 px. Pressionar encolhe a 0,98.
-- Animar só `color`, `background-color`, `border-color`, `opacity` e `transform`. Nunca largura, altura, margem ou desfoque grande.
+- Concluir, excluir e desfazer: as linhas vizinhas deslizam para o lugar novo em 200 ms e o item que volta acende. Mês e dia entram 12 px do lado para onde a pessoa foi. Senha errada e gasto sem valor tremem uma vez, 4 px. Nada disso vale para filtro, busca ou setas do teclado no mês.
+- Animar só `color`, `background-color`, `border-color`, `opacity`, `transform` e `stroke-dashoffset` (o visto). Nunca largura, altura, margem ou desfoque grande.
 - Nada se move em laço (a arte do login para sozinha 5 s depois de cada mudança). Sem `hover` que escale cartão. Ações repetidas (filtrar, trocar de aba) quase sem animação.
-- `prefers-reduced-motion: reduce` desliga tudo, e nada fica escondido por causa disso.
+- `prefers-reduced-motion: reduce` desliga tudo, e nada fica escondido por causa disso. O realce do item salvo continua, como cor parada.
 
 ## 6. Ícones
 

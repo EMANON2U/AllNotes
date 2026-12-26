@@ -223,6 +223,7 @@
     if (!r.ok) {
       mostrarErro(r.erro === 'limite' ? 'O valor precisa ser maior que zero e até R$ 9.999.999.' : 'Não achei o valor. Ex.: 25 mercado.');
       campo.input.focus();
+      App.mov.tremer(campo.caixa);
       return;
     }
     if (r.categoria) App.categoriasGasto.garantir(r.categoria, r.subcategoria);
@@ -263,7 +264,7 @@
         <p class="gr-previa" id="${id}p" aria-live="polite"></p>
         <label class="gr-cat" hidden><span>${T('Categoria')}</span><select name="categoria" aria-label="${T('Categoria do gasto')}">${opcoes('')}</select></label></div>`;
     el.append(form);
-    campo = { form, input: form.querySelector('.gr-campo'), erro: form.querySelector('.gr-erro'), previa: form.querySelector('.gr-previa'), cat: form.querySelector('.gr-cat'), select: form.querySelector('select') };
+    campo = { form, caixa: form.querySelector('.gr-caixa'), input: form.querySelector('.gr-campo'), erro: form.querySelector('.gr-erro'), previa: form.querySelector('.gr-previa'), cat: form.querySelector('.gr-cat'), select: form.querySelector('select') };
     assinatura = assinar();
     campo.input.value = rascunho.texto;
     campo.input.addEventListener('input', () => {

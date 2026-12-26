@@ -3,10 +3,18 @@
   const { esc, icone, cv, hoje, T, alfa, opcoes } = App.u;
   const movel = App.u.movel;
 
+  function chavesVizinhas(origem, chave) {
+    const li = chave && origem.closest('#view li');
+    if (!li) return [];
+    const irmas = [...li.parentElement.children], n = irmas.indexOf(li), prefixo = chave.slice(0, chave.lastIndexOf(':') + 1);
+    return [...irmas.slice(n + 1, n + 30), ...irmas.slice(0, n).reverse().slice(0, 30)]
+      .map(x => (prefixo && x.querySelector(`[data-foco^="${CSS.escape(prefixo)}"]`)) || x.querySelector('[data-foco]:not([data-alca])')).filter(Boolean).map(x => x.dataset.foco);
+  }
   App.folha = function (opc) {
     document.querySelectorAll('dialog.saindo').forEach(d => { if (d.fecharJa) d.fecharJa(); });
     const origem = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     const chaveOrigem = origem && origem.dataset ? origem.dataset.foco || null : null;
+    const vizinhas = chavesVizinhas(origem, chaveOrigem);
     const dlg = document.createElement('dialog');
     dlg.className = 'folha' + (opc.classe ? ' ' + opc.classe : '');
     App.u.saidaAnimada(dlg);
@@ -178,8 +186,9 @@
       if (origem && origem.isConnected) { origem.focus(); return; }
       if (!chaveOrigem) return;
       const raiz = [...document.querySelectorAll('dialog[open]')].pop() || document.getElementById('view');
-      const alvo = raiz && raiz.querySelector(`[data-foco="${CSS.escape(chaveOrigem)}"]`);
-      if (alvo) alvo.focus();
+      if (!raiz) return;
+      const alvo = [chaveOrigem, ...vizinhas].map(k => raiz.querySelector(`[data-foco="${CSS.escape(k)}"]`)).find(Boolean);
+      if (alvo) alvo.focus(); else if (raiz.id === 'view') raiz.focus({ preventScroll: true });
     };
     (document.getElementById('folhas') || document.body).append(dlg);
     dlg.showModal();

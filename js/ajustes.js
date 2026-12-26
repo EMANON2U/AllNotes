@@ -460,16 +460,24 @@
 
       const comDesfazer = foto => ({ acao: { rotulo: App.t('Desfazer'), fn: () => { App.categorias.restaurar(foto); if (App.rota && App.rota.visao === 'ajustes') redesenhar(); } } });
 
+      const trocarModulo = (id, on) => {
+        App.modulos.definir(id, on);
+        redesenhar();
+        const c = raiz.querySelector(`[data-aj-modulo="${id}"]`);
+        if (!c) return;
+        c.focus();
+        if (App.u.reduzMovimento()) return;
+        c.checked = !on;
+        void c.offsetWidth;
+        c.checked = on;
+      };
       const confirmarModulo = id => {
         const [nome, , itens] = INFO_MODULO[id];
         App.folha({
           titulo: App.t('Desativar {nome}?', { nome: App.t(nome) }), salvar: App.t('Desativar'),
           html: `<ul class="aj-avisos">${itens.map(i => `<li>${T(i)}</li>`).join('')}</ul><p class="aj-grupo-desc">${T('Nada é apagado. Ligando de novo, volta como estava.')}</p>`,
           aoSalvar() {
-            App.modulos.definir(id, false);
-            redesenhar();
-            const c = raiz.querySelector(`[data-aj-modulo="${id}"]`);
-            if (c) c.focus();
+            trocarModulo(id, false);
           }
         });
       };
@@ -477,9 +485,9 @@
         const c = ev.target.closest('[data-aj-modulo]');
         if (!c) return;
         const id = c.dataset.ajModulo;
-        if (c.checked) { App.modulos.definir(id, true); redesenhar(); const novo = raiz.querySelector(`[data-aj-modulo="${id}"]`); if (novo) novo.focus(); return; }
+        if (c.checked) return trocarModulo(id, true);
         c.checked = true;
-        confirmarModulo(id);
+        return confirmarModulo(id);
       });
       raiz.addEventListener('click', ev => {
         const nav = ev.target.closest('[data-aj-sec]');

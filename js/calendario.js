@@ -115,10 +115,12 @@
     return h.slice(0, 7) === iso(mes).slice(0, 7) ? h : iso(mes);
   }
   function irParaMes(d, dia) {
+    const sentido = Math.sign(primeiroDoMes(d) - mes);
     mes = primeiroDoMes(d);
     foco = dia || null;
     sel = movel() ? (dia || diaInicial()) : null;
     desenhar();
+    App.mov.deslizar(atual.raiz.querySelector('.cal-grade'), sentido);
   }
   function abrirDia(dia) {
     foco = dia;

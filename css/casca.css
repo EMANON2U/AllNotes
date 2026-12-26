@@ -16,9 +16,18 @@ li.tarefa { touch-action: pan-y; }
 li.tarefa.arrasta { background: color-mix(in srgb, var(--a-tarefa) 10%, var(--card)); border-radius: var(--raio-s); }
 li.tarefa.arrasta-ok { background: color-mix(in srgb, var(--a-tarefa) 24%, var(--card)); }
 @media (prefers-reduced-motion: no-preference) {
-  li.tarefa.feita .check-c { animation: marca-pula .32s var(--mola); }
+  li.tarefa.marcou .check-c { animation: marca-pula .32s var(--mola); }
+  .chegou { animation: aparece var(--dur-folha) var(--ease); }
 }
 @keyframes marca-pula { from { transform: scale(.6); } }
+.arrasta-visto {
+  position: absolute; top: 0; bottom: 0; right: 100%; width: 56px; display: grid; place-items: center; color: var(--a-tarefa); pointer-events: none;
+  opacity: .5; transform: scale(.8); transition: opacity var(--dur-hover) var(--ease), transform var(--dur-hover) var(--ease);
+}
+.arrasta-visto svg { width: 24px; height: 24px; }
+.arrasta-ok .arrasta-visto { opacity: 1; transform: none; }
+.arrasta-visto path { stroke-dasharray: 1; stroke-dashoffset: .5; transition: stroke-dashoffset var(--dur-visto) var(--ease); }
+.arrasta-ok .arrasta-visto path { stroke-dashoffset: 0; }
 
 .vazio:has(> svg[data-ic="tarefas"])::before, .vazio:has(> svg[data-ic="doc"])::before, .vazio:has(> svg[data-ic="gastos"])::before {
   content: ""; width: min(240px, 70vw); aspect-ratio: 4 / 3; margin-bottom: var(--esp-2); background: center / contain no-repeat;
@@ -52,5 +61,10 @@ li.tarefa.arrasta-ok { background: color-mix(in srgb, var(--a-tarefa) 24%, var(-
   }
 }
 
+@media (max-width: 360px) {
+  .aba { flex: 1 1 auto; }
+  .aba svg { padding: 2px 9px; }
+}
 html:has(> body.ct-bloqueado) { scrollbar-gutter: auto; }
 li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.arrastando) { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+.assenta li.tarefa.tarefa:not(.arrasta) { content-visibility: visible; }

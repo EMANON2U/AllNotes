@@ -50,8 +50,10 @@
     } else {
       document.body.append(caixa);
       const w = caixa.offsetWidth, h = caixa.offsetHeight, m = 8;
-      caixa.style.left = Math.max(m, Math.min(x, window.innerWidth - w - m)) + 'px';
-      caixa.style.top = Math.max(m, Math.min(y, window.innerHeight - h - m)) + 'px';
+      const esq = Math.max(m, Math.min(x, document.documentElement.getBoundingClientRect().width - w - m)), topo = Math.max(m, Math.min(y, window.innerHeight - h - m));
+      caixa.style.left = esq + 'px';
+      caixa.style.top = topo + 'px';
+      caixa.style.transformOrigin = `${x - esq}px ${y - topo}px`;
     }
     const botoes = () => [...caixa.querySelectorAll('.menu-app-i:not(:disabled)')];
     caixa.addEventListener('click', ev => {

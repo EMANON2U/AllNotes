@@ -417,7 +417,7 @@
     const vivas = new Set(ativas.map(n => n.id));
     for (const id of cache.keys()) if (!vivas.has(id)) cache.delete(id);
     if (assinatura(ativas) === sigLista) return;
-    desenharLista();
+    App.mov.assentar(raiz, '.vault-nota, .vault-bloco', desenharLista);
   }
   const assinatura = ativas => JSON.stringify([ativas.map(n => [n.id, n.iv, n.ct, n.atualizadoEm]), busca, apagandoNota, senhaAntigaPara]);
   function desenharLista() {
@@ -444,7 +444,7 @@
         : n.antiga
           ? `<button type="button" class="vault-nota-abrir vault-nota-erro" data-vault="antiga-abrir" data-id="${id}"><span class="vault-nota-titulo">${T('Nota com senha antiga')}</span><span class="vault-nota-data">${T('precisa da senha antiga')} · ${quando} · ${T('Informar senha antiga')}</span></button>`
           : `<button type="button" class="vault-nota-abrir" data-vault="nota-abrir" data-id="${id}"><span class="vault-nota-titulo">${esc(n.titulo || App.t('Sem título'))}</span><span class="vault-nota-data">${quando}</span></button>`;
-      return `<li class="vault-nota"><div class="vault-nota-linha">${corpo}<button type="button" class="link perigo" data-vault="nota-apagar" data-id="${id}">${T('Apagar')}</button></div>${antiga}${confirma}</li>`;
+      return `<li class="vault-nota" data-mov="${id}"><div class="vault-nota-linha">${corpo}<button type="button" class="link perigo" data-vault="nota-apagar" data-id="${id}">${T('Apagar')}</button></div>${antiga}${confirma}</li>`;
     }).join('');
     const novo = ul.querySelector('input[name="antiga"]');
     if (novo && digitado) novo.value = digitado;
@@ -452,6 +452,7 @@
   }
 
   const msgEm = (el, texto) => { const m = el && el.querySelector('[data-vault-msg]'); if (m) m.textContent = texto; };
+  const tremerSenha = form => App.mov.tremer(form.querySelector('input[name="senha"], input[name="antiga"]'));
   async function ocupar(form, fn, rotuloOcupado = 'Abrindo…') {
     if (ocupado) return;
     ocupado = true;
@@ -501,7 +502,7 @@
       form.elements.senha.value = '';
       const vAtual = App.estado.vault;
       if (!vAtual || vAtual.salt !== meta.salt || vAtual.iter !== meta.iter || !vAtual.verificador || vAtual.verificador.ct !== meta.verificador.ct) { desenhar(); return; }
-      if (!k) { msgEm(form, App.t('Não foi possível destravar. Tente de novo em {n} s.', { n: errou() })); return; }
+      if (!k) { msgEm(form, App.t('Não foi possível destravar. Tente de novo em {n} s.', { n: errou() })); tremerSenha(form); return; }
       abrirCom(k, meta.salt, meta.iter, meta.verificador);
       desenhar();
     });
@@ -524,7 +525,7 @@
       try { ok = await confere(await derivar(senha, v.salt, v.iter), v.verificador); } catch (err) { ok = false; }
       form.elements.senha.value = '';
       if (g !== geracao || App.estado.vault !== v) return;
-      if (!ok) { msgEm(form, App.t('Senha atual incorreta ou indisponível. Tente de novo em {n} s.', { n: errou() })); return; }
+      if (!ok) { msgEm(form, App.t('Senha atual incorreta ou indisponível. Tente de novo em {n} s.', { n: errou() })); tremerSenha(form); return; }
       apagando = 2;
       redesenharApagar();
     }, 'Conferindo a senha…');
@@ -561,7 +562,7 @@
       } catch (err) { msgEm(form, App.t('Não foi possível concluir. Nada foi alterado.')); return; }
       if (form.isConnected) form.elements.antiga.value = '';
       if (g !== geracao || !naMemoria()) return;
-      if (!refeitas.length) { msgEm(form, App.t('Senha antiga incorreta. Tente de novo em {n} s.', { n: errou() })); return; }
+      if (!refeitas.length) { msgEm(form, App.t('Senha antiga incorreta. Tente de novo em {n} s.', { n: errou() })); tremerSenha(form); return; }
       const agora = App.u.agora();
       let feitas = 0;
       for (const r of refeitas) {

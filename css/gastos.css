@@ -24,7 +24,7 @@
 .gs-rotulo { color: var(--fg2); font-size: var(--t-xs); line-height: 16px; }
 .gs-n { font-size: var(--t-xl); line-height: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .gs-prog { height: 6px; margin-top: var(--esp-3); border-radius: var(--raio-xs); background: var(--linha); overflow: hidden; }
-.gs-prog b { display: block; height: 100%; background: var(--acento); }
+.gs-prog b { display: block; height: 100%; transform-origin: left; background: var(--acento); }
 .gs-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-4); margin: var(--esp-2) 0 0; color: var(--fg2); font-size: var(--t-xs); line-height: 16px; }
 
 .gs-ritmo { margin-bottom: var(--esp-5); }
@@ -141,6 +141,8 @@
 .gr.lido .gr-dica { display: none; }
 .gr-previa { min-width: 0; color: var(--fg); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .gr-previa:empty { display: none; }
+.gr-previa, .gr-cat { animation: aparece var(--dur) var(--ease); }
+.gr:not(.lido) .gr-enviar { background: var(--card2); color: var(--fg2); }
 .gr-cat { flex: none; display: inline-flex; align-items: center; gap: var(--esp-2); color: var(--fg2); font-size: var(--t-s); }
 .gr-cat select { max-width: 180px; height: 36px; padding: 0 var(--esp-2); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card); color: var(--fg); font-size: var(--t-s); text-overflow: ellipsis; }
 

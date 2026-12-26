@@ -1204,7 +1204,7 @@
       App.salvar();
       if (opc.silencioso) return;
       const j = App.janela(it.janelaId);
-      App.toast(App.t(u.ehGasto(it) ? 'Gasto “{titulo}” excluído' : u.ehCompromisso(it) ? 'Compromisso “{titulo}” excluído' : j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.restaurar(id) } });
+      App.toast(App.t(u.ehGasto(it) ? 'Gasto “{titulo}” excluído' : u.ehCompromisso(it) ? 'Compromisso “{titulo}” excluído' : j && j.id !== 'tarefas' ? 'Item “{titulo}” excluído' : 'Tarefa “{titulo}” excluída', { titulo: u.curto(it.titulo) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.itens.restaurar(id); App.realcar(id, { rolar: false }); } } });
     },
     restaurar(id) {
       const it = achar(App.estado.itens, id);
@@ -1319,7 +1319,7 @@
       p.excluidoEm = u.agora();
       toque(p);
       App.salvar();
-      App.toast(App.t('Projeto “{titulo}” excluído', { titulo: u.curto(p.nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => App.projetos.restaurar(id) } });
+      App.toast(App.t('Projeto “{titulo}” excluído', { titulo: u.curto(p.nome) }), { acao: { rotulo: App.t('Desfazer'), fn: () => { App.projetos.restaurar(id); App.realcar(id, { rolar: false }); } } });
     },
     restaurar(id) {
       const p = achar(App.estado.projetos, id);
@@ -1757,13 +1757,15 @@
     } catch (err) {}
   };
   App.toastAcima = () => { if (toasts.length) abrirCaixa(true); };
+  const moverToasts = fn => { const el = caixaToast(); if (App.mov && el) App.mov.assentar(el, '.toast', fn); else fn(); };
   const tirarToast = (t, ja) => {
     const i = toasts.indexOf(t);
     if (i < 0) return;
     toasts.splice(i, 1);
     clearTimeout(t.timer);
     const fim = () => {
-      t.el.remove();
+      if (!t.el.isConnected) return;
+      moverToasts(() => t.el.remove());
       const el = caixaToast();
       if (el && !toasts.length) el.classList.remove('on');
     };
@@ -1813,18 +1815,21 @@
     el.addEventListener('mouseleave', () => seguirToast(t));
     el.addEventListener('focusout', () => setTimeout(() => seguirToast(t), 0));
     toasts.push(t);
-    caixa.append(el);
+    moverToasts(() => caixa.append(el));
     caixa.classList.add('on');
     while (toasts.length > TOAST_MAX) tirarToast(toasts[0], true);
     abrirCaixa(!!document.querySelector('dialog[open]'));
     armarToast(t, ms);
   };
+  const realces = new WeakMap();
   App.realcar = (id, { rolar = true } = {}) => setTimeout(() => {
     const el = document.querySelector(`#view [data-id="${CSS.escape(id)}"]`);
     if (!el) return;
+    clearTimeout(realces.get(el));
     el.classList.remove('realce-novo');
-    el.addEventListener('animationend', () => el.classList.remove('realce-novo'), { once: true });
+    void el.offsetWidth;
     el.classList.add('realce-novo');
+    realces.set(el, setTimeout(() => el.classList.remove('realce-novo'), tempoToken('--dur-realce')));
     if (rolar) el.scrollIntoView({ block: u.movel() ? 'center' : 'nearest', behavior: u.reduzMovimento() ? 'auto' : 'smooth' });
   }, 0);
   u.curto = (txt, max = 28) => { const t = String(txt || '').trim(); return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t; };

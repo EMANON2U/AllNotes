@@ -11,6 +11,7 @@
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
   const ALCA = icone('alca');
   const TEMPO_FEITO = 520;
+  const MOVEIS = '.grupo-lista, li.tarefa';
   const FILTROS = [
     { id: 'todas', nome: 'Todas', f: () => true },
     { id: 'hoje', nome: 'Hoje', f: i => !i.feito && i.data && dias(i.data) === 0 },
@@ -131,7 +132,7 @@
         ${aberta ? `<div class="detalhes">
           ${extras ? `<div class="meta">${extras}</div>` : ''}
           ${i.notas ? `<div class="notas md">${App.md.html(i.notas)}</div>` : ''}
-          ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}" data-acao="sub" data-n="${n}" aria-pressed="${!!s.feito}"><span class="mini">${CHECK}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
+          ${subs.length ? `<ul class="subs">${subs.map((s, n) => `<li><button type="button" class="${s.feito ? 'on' : ''}${atual.traco === i.id + ':' + n ? ' traca' : ''}" data-acao="sub" data-n="${n}" data-foco="s:${esc(i.id)}:${n}" aria-pressed="${!!s.feito}"><span class="mini">${CHECK}</span><span>${esc(s.t)}</span></button></li>`).join('')}</ul>` : ''}
           <div class="acoes">
             <button type="button" class="link" data-acao="editar" data-foco="e:${esc(i.id)}">${T('Editar')}</button>
             <button type="button" class="link" data-acao="amanha">${T('Mover para amanhã')}</button>
@@ -171,6 +172,7 @@
     const j = App.janela(janelaId);
     if (!j) return;
     const e = App.estado, st = ui(janelaId);
+    atual.busca = App.busca;
     const todos = App.itens.tarefas().filter(i => i.janelaId === j.id && (i.noLista || i.noKanban && !App.kanbanAtivo(j)));
     const q = norm(App.busca);
     const noContexto = todos
@@ -207,7 +209,7 @@
               <button type="button" class="link" data-acao="reabrir-todas" data-foco="a:reabrir">${T('Reabrir todas')}</button></span>`;
       }
       const teto = atual.limites.get(nome) || POR_GRUPO, resto = its.length - teto;
-      corpo += `<section class="grupo-lista"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${T(nome)}<span class="c">${its.length}</span>${acoes}</h3>
+      corpo += `<section class="grupo-lista" data-mov="g:${esc(nome)}"><h3 ${nome === 'Atrasadas' ? 'class="atrasadas"' : ''}>${T(nome)}<span class="c">${its.length}</span>${acoes}</h3>
         <ul class="linhas"${ordenavel ? ' data-ord-lista' : ''}>${its.slice(0, teto).map(i => linha(i, j, st.abertas.has(i.id), ordenavel)).join('')}</ul>${resto > 0 ? `<div class="grupo-resto"><button type="button" class="botao" data-acao="mais-grupo" data-grupo="${esc(nome)}" data-foco="mg:${esc(nome)}">${T('Mostrar mais {n}', { n: Math.min(resto, POR_GRUPO) })}</button></div>` : ''}</section>`;
     }
     atual.feitas = grupos.get('Concluídas');
@@ -221,7 +223,8 @@
       } else corpo = `<div class="vazio">${icone('tarefas')}<p class="vazio-tit">${T('Nenhuma tarefa ainda.')}</p><p class="vazio-txt">${T('Crie a primeira tarefa para ver o seu dia aqui.')}</p><button type="button" class="botao primario" data-acao="novo" data-foco="v:novo">${icone('plus')}${T('Nova tarefa')}</button>${j.id === 'tarefas' ? `<button type="button" class="botao" data-acao="importar" data-foco="v:importar">${T('Importar de outro app')}</button>` : ''}</div>`;
     }
 
-    const foco = App.u.chaveFoco(raiz);
+    const foco = App.u.chaveFoco(raiz), comFoco = raiz.contains(document.activeElement) && document.activeElement.closest('li.tarefa');
+    const viz = comFoco && vizinhosDe(comFoco, foco && foco.startsWith('c:') ? 'c' : 'l'), saiu = viz && (atual.concluida === viz.id || !lista.some(i => i.id === viz.id));
     const titulo = st.cat ? (st.sub || st.cat) : App.u.nomeJanela(j);
     raiz.style.setProperty('--c', cv(st.cat ? App.u.tem(e.categorias, st.cat) && e.categorias[st.cat].cor : j.cor));
     raiz.innerHTML = `
@@ -250,10 +253,23 @@
         <div class="principal">${App.compromissosAchados.html(achados)}${corpo}</div>
         ${painelListas(q ? todos.filter(i => norm(App.u.textoItem(i).join(' ')).includes(q)) : todos, st)}
       </div>`;
-    App.u.focarChave(raiz, foco);
+    atual.concluida = atual.traco = null;
+    if (saiu) focarVizinho(viz, st); else App.u.focarChave(raiz, foco);
     if (st.focarMenu) { st.focarMenu = false; const o = raiz.querySelector('[role=menuitemradio][aria-checked=true]'); if (o) o.focus(); }
     else if (st.focarBtn) { st.focarBtn = false; const b = raiz.querySelector('[data-foco="o:btn"]'); if (b) b.focus(); }
   }
+
+  function vizinhosDe(li, tipo) {
+    const ids = [...atual.raiz.querySelectorAll('li.tarefa')].map(x => x.dataset.id), n = ids.indexOf(li.dataset.id);
+    return { id: li.dataset.id, tipo, ids: [...ids.slice(n + 1), ...ids.slice(0, n).reverse()] };
+  }
+  function focarVizinho({ tipo, ids }, st) {
+    const linhas = new Map([...atual.raiz.querySelectorAll(tipo === 'c' ? 'li.tarefa:not(.feita)' : 'li.tarefa')].map(x => [x.dataset.id, x]));
+    const vivo = ids.find(id => linhas.has(id));
+    const alvo = vivo ? linhas.get(vivo).querySelector(`[data-foco^="${tipo}:"]`) : atual.raiz.querySelector(`[data-foco="p:${st.filtro}"]`);
+    if (alvo) alvo.focus();
+  }
+  const animar = () => App.mov.assentar(atual.raiz, MOVEIS, desenhar, atual.busca === App.busca);
 
   function fecharMenu(devolverFoco) {
     const st = atual && ui(atual.janelaId);
@@ -270,8 +286,20 @@
     clearTimeout(ctx.espera);
     ctx.espera = setTimeout(() => {
       ctx.seguro = false;
-      if (atual === ctx && ctx.raiz.isConnected) desenhar();
+      if (atual === ctx && ctx.raiz.isConnected) animar();
     }, TEMPO_FEITO);
+  }
+  function largar() { clearTimeout(atual.espera); atual.seguro = false; }
+  function reabrir(id) {
+    largar();
+    App.itens.concluir(id, false);
+    App.realcar(id, { rolar: false });
+  }
+  function marcar(li) {
+    atual.concluida = li.dataset.id;
+    if (reduzMovimento()) return;
+    li.classList.add('feita', 'marcou');
+    segurar();
   }
 
   const feitasVisiveis = () => (atual.feitas || []).filter(i => i.feito && !i.excluidoEm);
@@ -423,30 +451,33 @@
       const ids = feitasVisiveis().map(i => i.id);
       atual.reordenando = true;
       try { ids.forEach(id => App.itens.excluir(id, { silencioso: true })); } finally { atual.reordenando = false; }
-      desenhar();
+      animar();
       if (ids.length) App.toast(App.t(ids.length === 1 ? '1 concluída apagada' : '{n} concluídas apagadas', { n: ids.length }),
-        { acao: { rotulo: App.t('Desfazer'), fn: () => ids.forEach(id => App.itens.restaurar(id)) } });
+        { acao: { rotulo: App.t('Desfazer'), fn: () => ids.forEach(id => { App.itens.restaurar(id); App.realcar(id, { rolar: false }); }) } });
       return;
     }
     if (acao === 'reabrir-todas') {
       const ids = feitasVisiveis().map(i => i.id);
       atual.reordenando = true;
       try { App.itens.atualizarLote(ids.map(id => ({ id, patch: { feito: false } }))); } finally { atual.reordenando = false; }
-      return desenhar();
+      return animar();
     }
     if (!item) return;
     if (acao === 'toggle') {
       const id = item.id, concluindo = !item.feito;
-      if (concluindo && li && !reduzMovimento()) { li.classList.add('feita'); segurar(); }
+      if (!concluindo) largar(); else if (li) marcar(li);
       App.itens.concluir(id, concluindo);
-      if (concluindo) App.toast(App.t('Concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => App.itens.concluir(id, false) } });
+      if (concluindo) App.toast(App.t('Concluída'), { acao: { rotulo: App.t('Desfazer'), fn: () => reabrir(id) } });
       return;
     }
     if (acao === 'abrir') { st.abertas.has(item.id) ? st.abertas.delete(item.id) : st.abertas.add(item.id); return desenhar(); }
     if (acao === 'sub') {
       const subs = item.subtarefas.map((s, n) => n === +el.dataset.n ? { ...s, feito: !s.feito } : s);
+      const n = +el.dataset.n, acabou = subs.every(s => s.feito) && !item.feito;
+      if (acabou && li) { el.classList.add('on'); marcar(li); }
+      else if (subs[n].feito) atual.traco = item.id + ':' + n;
       App.itens.atualizar(item.id, { subtarefas: subs });
-      if (subs.every(s => s.feito) && !item.feito) App.itens.concluir(item.id, true);
+      if (acabou) App.itens.concluir(item.id, true);
       return;
     }
     if (acao === 'editar') return App.abrirItem(item);
@@ -488,7 +519,7 @@
   App.on('mudou', () => {
     if (!atual || !atual.raiz.isConnected || atual.reordenando || atual.seguro) return;
     if (atual.arraste) { atual.redesenhar = true; return; }
-    desenhar();
+    animar();
   });
   App.on('dia', () => { if (atual && atual.raiz.isConnected && !atual.arraste) desenhar(); });
 })();
