@@ -9,8 +9,8 @@
     'Ainda vai pagar?': 'Not paid yet?', 'Crie uma tarefa com valor previsto': 'Create a task with an expected amount',
     'Confira a grafia ou limpe a busca.': 'Check the spelling or clear the search.',
     'Gasto em {periodo}': 'Spent in {periodo}', 'Ritmo do mês': 'Month pace', 'Ritmo da busca': 'Search pace', 'por dia': 'per day', 'em destaque: {nome}': 'highlighted: {nome}',
-    'Dia {n}: {valor}': 'Day {n}: {valor}', 'Extrato': 'Statement', 'limpar': 'clear', 'Limpar filtro {nome}': 'Clear filter {nome}', 'Categorias': 'Categories', 'Editar categorias': 'Edit categories',
-    'Mês anterior': 'Previous month', 'Próximo mês': 'Next month', 'Sem data': 'No date', 'falta {valor}': '{valor} left', 'previsto {valor}': 'expected {valor}', 'a pagar': 'to pay',
+    'Dia {n}: {valor}': 'Day {n}: {valor}', 'Extrato': 'Statement', 'limpar': 'clear', 'Limpar filtro {nome}': 'Clear filter {nome}', 'Editar categorias': 'Edit categories',
+    'falta {valor}': '{valor} left', 'previsto {valor}': 'expected {valor}', 'a pagar': 'to pay',
     'Ver todos': 'See all', 'maior: {valor} no dia {n}': 'highest: {valor} on day {n}',
     'Nenhum gasto neste período.': 'No expenses in this period.'
   });

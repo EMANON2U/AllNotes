@@ -4,9 +4,9 @@
   const movel = App.u.movel;
 
   Object.assign(App.I18N.en, {
-    'Passo {n} de {total}': 'Step {n} of {total}', 'Pular': 'Skip', 'Voltar': 'Back', 'Continuar': 'Continue', 'Começar': 'Start',
+    'Passo {n} de {total}': 'Step {n} of {total}', 'Pular': 'Skip', 'Voltar': 'Back', 'Começar': 'Start',
     'Boas-vindas ao AllNotes': 'Welcome to AllNotes', 'Três ajustes rápidos e um passeio pelas telas. Dá para pular e mudar tudo depois.': 'Three quick settings and a walk through the screens. You can skip and change everything later.',
-    'Tema e idioma': 'Theme and language', 'Idioma': 'Language', 'Português': 'Portuguese', 'Inglês': 'English',
+    'Tema e idioma': 'Theme and language', 'Português': 'Portuguese', 'Inglês': 'English',
     'Lembretes': 'Reminders', 'O horário padrão vale para lembretes que você criar sem escolher a hora.': 'The default time applies to reminders you create without picking one.',
     'Os avisos mostram o lembrete mesmo com o AllNotes em outra aba.': 'Notifications show the reminder even when AllNotes is in another tab.',
     'Avisos ativados.': 'Notifications are on.', 'Avisos bloqueados. Libere nas permissões do site no navegador.': 'Notifications are blocked. Allow them in the site permissions of your browser.',

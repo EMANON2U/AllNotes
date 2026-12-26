@@ -53,7 +53,7 @@
     'Importação concluída': 'Import finished', 'Veio de {app}.': 'It came from {app}.', 'Dá para desfazer agora ou depois, em Ajustes › Dados.': 'You can undo now or later, in Settings › Data.',
     'Ver notas': 'View notes', 'Ver tarefas': 'View tasks', 'Ver quadro': 'View board', 'Ver gastos': 'View spending', 'Desfazer importação': 'Undo import',
     'Importação desfeita': 'Import undone', 'Importação desfeita. {n} registros alterados depois continuam aqui.': 'Import undone. {n} records changed later remain here.',
-    'Etiquetas': 'Tags', 'Responsáveis': 'Assignees', 'Responsável': 'Assignee', 'Comentários': 'Comments', 'Seção': 'Section', 'Duração': 'Duration', 'Data no Todoist': 'Date in Todoist', 'Repetição': 'Repeats',
+    'Etiquetas': 'Tags', 'Responsáveis': 'Assignees', 'Responsável': 'Assignee', 'Comentários': 'Comments', 'Seção': 'Section', 'Duração': 'Duration', 'Data no Todoist': 'Date in Todoist',
     'arquivo': 'file', 'arquivos': 'files', 'anexo': 'attachment', 'imagem': 'image', 'Texto simples': 'Plain text'
   });
   const { esc, icone, T, pl } = App.u;

@@ -335,7 +335,7 @@ Object.assign(App.I18N.en, {
 
 Object.assign(App.I18N.en, {
   'Abrir {dia}': 'Open {dia}', 'Calendário': 'Calendar', 'Mês anterior': 'Previous month', 'Próximo mês': 'Next month', 
-  'tarefas': 'tasks', 'Nova tarefa': 'New task', 'Nova tarefa neste dia': 'New task on this day',
+  'Nova tarefa': 'New task', 'Nova tarefa neste dia': 'New task on this day',
   'Google Calendar': 'Google Calendar', 'Conectar Google Calendar': 'Connect Google Calendar', 'Reconectar Google Calendar': 'Reconnect Google Calendar',
   'Reconectar': 'Reconnect', 'Desconectar': 'Disconnect', 'Google Calendar: {erro}': 'Google Calendar: {erro}', 'sem conexão': 'no connection',
   'Não foi possível conectar ao Google Calendar': 'Could not connect to Google Calendar', 'Entrar com Google': 'Sign in with Google', 'Não foi possível entrar com Google agora.': 'Could not sign in with Google right now.', '{n} envios pendentes': '{n} pending uploads',
@@ -362,4 +362,12 @@ Object.assign(App.I18N.en, {
   'Gasto “{titulo}” excluído': 'Expense “{titulo}” deleted',
   'Compromisso “{titulo}” excluído': 'Appointment “{titulo}” deleted', 'compromisso': 'appointment', 'compromissos': 'appointments',
   'Projeto “{titulo}” excluído': 'Project “{titulo}” deleted', 'Categoria “{titulo}” excluída': 'Category “{titulo}” deleted'
+});
+
+Object.assign(App.I18N.en, {
+  'Lista': 'List',
+  'Nova nota': 'New note',
+  'Nenhuma nota ainda.': 'No notes yet.',
+  'Reabrir': 'Reopen',
+  'Continuar': 'Continue'
 });

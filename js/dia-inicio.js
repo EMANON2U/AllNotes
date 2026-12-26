@@ -2,17 +2,15 @@
   'use strict';
   const { esc, hoje, iso, parse, pl, T, pesoPrioridade: peso, maiuscula: cap } = App.u;
 
-  const EN = {
+  Object.assign(App.I18N.en, {
     'Seu dia': 'Your day', 'Ir para hoje': 'Go to today',
-    'Anotação rápida': 'Quick capture', 'Tipo de anotação': 'Capture type', 'Nota rápida': 'Quick note', 'Ideia, número, link': 'Idea, number, link', 'Nota salva': 'Note saved', 'Ver notas': 'View notes',
+    'Anotação rápida': 'Quick capture', 'Tipo de anotação': 'Capture type', 'Nota rápida': 'Quick note', 'Ideia, número, link': 'Idea, number, link', 'Nota salva': 'Note saved',
     'Agora': 'Now', 'Primeiro do dia': 'First of the day', 'Ficou pendente': 'Left pending', 'Depois': 'Later',
-    'Nada pendente': 'Nothing pending', 'Aproveite o dia.': 'Enjoy your day.', 'Atrasada · {data}': 'Overdue · {data}',
-    'Linha do tempo': 'Timeline', 'Dia todo': 'All day',
-    'Sem horário': 'No time set', 'Ver gastos': 'See expenses',
-    'Pôr em foco: {titulo}': 'Focus on: {titulo}', 'Tarefa concluída': 'Task completed', 'Desfazer': 'Undo',
-    'Concluir': 'Done', 'Abrir': 'Open', 'Compromisso': 'Appointment', 'tarefa': 'task', 'tarefas': 'tasks', 'compromisso': 'appointment', 'compromissos': 'appointments'
-  };
-  for (const [k, v] of Object.entries(EN)) if (!Object.hasOwn(App.I18N.en, k)) App.I18N.en[k] = v;
+    'Nada pendente': 'Nothing pending', 'Aproveite o dia.': 'Enjoy your day.',
+    'Dia todo': 'All day',
+    'Sem horário': 'No time set',
+    'Pôr em foco: {titulo}': 'Focus on: {titulo}'
+  });
 
   const INI_H = 8, FIM_H = 19, ALTURA_MAX = 140, TITULO_NOTA = 80;
   const VISTO = App.u.CHECK;

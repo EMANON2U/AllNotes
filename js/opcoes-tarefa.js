@@ -2,7 +2,7 @@
   'use strict';
   const { esc, T } = App.u;
   Object.assign(App.I18N.en, {
-    'Adicionar': 'Add', 'Editar': 'Edit', 'Personalizar': 'Customize', 'Pronto': 'Done', 'Fixos e Mais': 'Pinned and More', 'Fileira que desliza': 'Sliding row',
+    'Adicionar': 'Add', 'Pronto': 'Done', 'Fixos e Mais': 'Pinned and More', 'Fileira que desliza': 'Sliding row',
     'A estrela deixa a opção à vista. As setas mudam a ordem.': 'The star keeps the option in view. The arrows change the order.',
     'Fixar {nome}': 'Pin {nome}', 'Subir {nome}': 'Move {nome} up', 'Descer {nome}': 'Move {nome} down', 'Voltar ao padrão': 'Restore default',
     'Mais {n}': 'More {n}', 'Menos': 'Less', 'Editar opções': 'Edit options', 'Modo': 'Mode'

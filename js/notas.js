@@ -3,10 +3,10 @@
   const { esc, icone, cv, pastel, pl, T, norm } = App.u;
 
   Object.assign(App.I18N.en, {
-    'Pastas': 'Folders', 'nota': 'note', 'notas': 'notes', 'pasta': 'folder', 'pastas': 'folders',
-    'Nota': 'Note', 'Nova nota': 'New note', 'Nova pasta': 'New folder', 'Editar pasta': 'Edit folder', 'Excluir pasta': 'Delete folder',
+    'Pastas': 'Folders', 'nota': 'note', 'pasta': 'folder', 'pastas': 'folders',
+    'Nota': 'Note', 'Nova pasta': 'New folder', 'Editar pasta': 'Edit folder', 'Excluir pasta': 'Delete folder',
     'Nome da pasta': 'Folder name', 'Sem pasta': 'No folder', 'Filtrar notas': 'Filter notes',
-    'Nenhuma nota ainda.': 'No notes yet.', 'Escreva a primeira nota ou crie uma pasta para começar organizado.': 'Write your first note, or create a folder to start organized.',
+    'Escreva a primeira nota ou crie uma pasta para começar organizado.': 'Write your first note, or create a folder to start organized.',
     'Nenhuma nota nesta pasta.': 'No notes in this folder.', 'O que você escrever aqui fica guardado nesta pasta.': 'Whatever you write here is kept in this folder.',
     'Nenhuma nota sem pasta.': 'No notes without a folder.', 'Ver todas': 'See all',
     'Confira a grafia ou busque em todas as notas.': 'Check the spelling or search all notes.', 'Buscar em todas as notas': 'Search all notes',

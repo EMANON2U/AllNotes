@@ -167,6 +167,17 @@ class App(unittest.TestCase):
                     self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
             self.assertEqual(self.erros, [])
 
+    def test_cada_traducao_tem_um_dono(self):
+        pg = self.abrir(390)
+        pg.add_init_script("""window.__chaves = []; const juntar = Object.assign; Object.assign = (alvo, ...fontes) => {
+            if (alvo && window.App?.I18N && alvo === window.App.I18N.en) fontes.forEach(f => window.__chaves.push(...Object.keys(f)));
+            return juntar(alvo, ...fontes); };""")
+        pg.reload()
+        pg.wait_for_selector('#view > *')
+        chaves = pg.evaluate('window.__chaves')
+        self.assertGreater(len(chaves), 900)
+        self.assertEqual(sorted({c for c in chaves if chaves.count(c) > 1}), [])
+
     def test_tarefa_nova_sobrevive_ao_recarregar(self):
         pg = self.abrir(390)
         pg.locator('#abas a', has_text='Tarefas').click()

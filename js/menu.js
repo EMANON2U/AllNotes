@@ -3,7 +3,7 @@
   const { esc } = App.u;
 
   Object.assign(App.I18N.en, {
-    'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Reabrir': 'Reopen',
+    'Menu de contexto': 'Context menu', 'Abrir': 'Open',
     'Nova tarefa nesta coluna': 'New task in this column', 'Novo compromisso neste dia': 'New appointment on this day',
     'Opções da coluna': 'Column options', 'Mover para cima': 'Move up', 'Mover para baixo': 'Move down',
     'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'

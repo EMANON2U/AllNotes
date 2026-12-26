@@ -471,7 +471,7 @@
     'Ao salvar, vira compromisso, sai da Lista e do Kanban e perde: {campos}.': 'When saved, it becomes an appointment, leaves the List and Kanban and loses: {campos}.',
     'Ao salvar, vira compromisso e sai da Lista e do Kanban.': 'When saved, it becomes an appointment and leaves the List and Kanban.',
     'Ao salvar, vira tarefa.': 'When saved, it becomes a task.', 'Ao salvar, vira tarefa e perde: {campos}.': 'When saved, it becomes a task and loses: {campos}.',
-    'Virou compromisso': 'Now an appointment', 'Virou tarefa': 'Now a task', 'Ver no calendário': 'View on calendar', 'concluída': 'completed'
+    'Virou compromisso': 'Now an appointment', 'Virou tarefa': 'Now a task', 'Ver no calendário': 'View on calendar',
   });
   App.abrirItem = function (item, opc = {}) {
     if (item && App.u.ehGasto(item)) return App.abrirGasto(item);

@@ -1,15 +1,14 @@
 (function () {
   'use strict';
   const { parse, iso, hoje } = App.u;
-  const EN = App.I18N.en;
-  EN['Próxima em {data}'] = 'Next on {data}';
-  EN['Lembrete: {titulo}'] = 'Reminder: {titulo}';
-  EN['Lembrete perdido: {titulo}'] = 'Missed reminder: {titulo}';
-  EN['Abrir'] = 'Open';
-  EN['Não foi possível calcular a próxima ocorrência.'] = 'Could not work out the next occurrence.';
-  EN['Fechar'] = 'Close';
-  EN['Ativar avisos'] = 'Enable alerts';
-  EN['Ative os avisos para receber lembretes fora do site'] = 'Enable alerts to get reminders outside the site';
+  Object.assign(App.I18N.en, {
+    'Próxima em {data}': 'Next on {data}',
+    'Lembrete: {titulo}': 'Reminder: {titulo}',
+    'Lembrete perdido: {titulo}': 'Missed reminder: {titulo}',
+    'Não foi possível calcular a próxima ocorrência.': 'Could not work out the next occurrence.',
+    'Ativar avisos': 'Enable alerts',
+    'Ative os avisos para receber lembretes fora do site': 'Enable alerts to get reminders outside the site'
+  });
 
   const processando = new Set();
 
