@@ -135,15 +135,18 @@
   }
   const excluivel = j => !!j && !App.janelas.fixa(j.id);
   const excluirJanela = j => excluivel(j) ? { rotulo: App.t('Excluir janela'), perigo: true, fn: () => App.janelas.excluir(j.id) } : null;
-  function acoesRail(a) {
-    const j = App.janela(String(a.dataset.chave).slice(2));
-    if (!j) return null;
-    return [{ rotulo: App.t('Abrir'), fn: () => App.ir(a.getAttribute('href')) }, excluivel(j) ? 'sep' : null, excluirJanela(j)];
+  function acoesDestino(a) {
+    const chave = String(a.dataset.chave), j = chave.startsWith('j:') ? App.janela(chave.slice(2)) : null;
+    const modulo = j ? j.id : chave;
+    const desativar = App.modulos.lista.includes(modulo) ? { rotulo: App.t('Desativar'), fn: () => { a.focus(); App.confirmarDesativar(modulo); } } : null;
+    const excluir = excluirJanela(j);
+    if (!j && !desativar) return null;
+    return [{ rotulo: App.t('Abrir'), fn: () => App.ir(a.getAttribute('href')) }, desativar || excluir ? 'sep' : null, desativar, excluir];
   }
 
   function contexto(alvo) {
     let el;
-    if ((el = alvo.closest('#rail a[data-chave^="j:"]'))) return acoesRail(el);
+    if ((el = alvo.closest('#rail a[data-chave], #abas a[data-chave]'))) { const l = acoesDestino(el); if (l) return l; }
     if ((el = alvo.closest('.tarefa[data-id], .gs-linha[data-id], .cal-tar[data-id], .dia-item[data-id], .achado[data-id]'))) return acoesItem(el.dataset.id);
     if ((el = alvo.closest('.cal-dia[data-dia]'))) return acoesDia(el.dataset.dia);
     if (alvo.closest('.visao-dia')) return acoesDia(App.rota.params.dia);

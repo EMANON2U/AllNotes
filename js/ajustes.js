@@ -256,6 +256,20 @@
     notas: ['Notas', ['A tela de Notas, a nota rápida e as notas ligadas saem.', 'O campo de notas dentro da tarefa continua.']],
     vault: ['Vault', ['O Vault sai do menu e trava agora.']]
   };
+  App.confirmarDesativar = (id, desativar = () => {
+    const redesenha = App.modulos.naTela() === id || (App.rota && App.rota.visao === 'ajustes');
+    App.modulos.definir(id, false);
+    if (redesenha) App.ir(location.hash);
+  }) => {
+    const [nome, itens] = INFO_MODULO[id];
+    App.folha({
+      titulo: App.t('Desativar {nome}?', { nome: App.t(nome) }), salvar: App.t('Desativar'),
+      html: `<ul class="aj-avisos">${itens.map(i => `<li>${T(i)}</li>`).join('')}</ul><p class="aj-grupo-desc">${T('Nada é apagado. Ligando de novo, volta como estava.')}</p>`,
+      aoSalvar() {
+        desativar();
+      }
+    });
+  };
   let secao = 'conta';
   let secaoAberta = false;
   let confirmando = false;
@@ -422,23 +436,13 @@
         void c.offsetWidth;
         c.checked = on;
       };
-      const confirmarModulo = id => {
-        const [nome, itens] = INFO_MODULO[id];
-        App.folha({
-          titulo: App.t('Desativar {nome}?', { nome: App.t(nome) }), salvar: App.t('Desativar'),
-          html: `<ul class="aj-avisos">${itens.map(i => `<li>${T(i)}</li>`).join('')}</ul><p class="aj-grupo-desc">${T('Nada é apagado. Ligando de novo, volta como estava.')}</p>`,
-          aoSalvar() {
-            trocarModulo(id, false);
-          }
-        });
-      };
       raiz.addEventListener('change', ev => {
         const c = ev.target.closest('[data-aj-modulo]');
         if (!c) return;
         const id = c.dataset.ajModulo;
         if (c.checked) return trocarModulo(id, true);
         c.checked = true;
-        return confirmarModulo(id);
+        return App.confirmarDesativar(id, () => trocarModulo(id, false));
       });
       raiz.addEventListener('click', ev => {
         if (ev.target.closest('[data-aj-tour]')) return App.tour.abrir();

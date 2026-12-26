@@ -201,6 +201,17 @@ class App(unittest.TestCase):
         self.assertEqual(link.count(), 1)
         self.assertEqual(self.erros, [])
 
+    def test_botao_direito_desativa_o_modulo(self):
+        pg = self.abrir(1440)
+        link = pg.locator('#rail [data-chave=gastos]')
+        link.click()
+        link.click(button='right')
+        pg.locator('.menu-app').get_by_text('Desativar').click()
+        pg.locator('dialog[open]').get_by_role('button', name='Desativar').click()
+        link.wait_for(state='detached')
+        self.esperar(pg, 'location.hash === "#/inicio"')
+        self.assertEqual(self.erros, [])
+
     def test_paginas_legais(self):
         for arquivo in ('termos.html', 'privacidade.html'):
             with self.subTest(arquivo=arquivo):

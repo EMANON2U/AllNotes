@@ -1405,6 +1405,7 @@
   const ligado = id => !App.estado || App.estado.prefs[campoModulo(id)] !== false;
   App.modulos = {
     lista: MODULOS, ligado,
+    naTela: () => (App.rota ? moduloDe(App.rota) : ''),
     assinatura: () => MODULOS.map(id => +ligado(id)).join(''),
     definir(id, on) {
       if (!MODULOS.includes(id)) return;
