@@ -174,8 +174,8 @@ main#view { max-width: 1200px; margin: 0 auto; padding-top: var(--esp-2); outlin
 }
 .botao svg { width: 16px; height: 16px; flex: none; }
 @media (hover: hover) { .botao:hover:not(:disabled) { background: var(--card-hover); } }
-.botao.primario, .ct-primario { border-color: transparent; background: var(--tinta); color: var(--sobre-tinta); }
-@media (hover: hover) { .botao.primario:hover:not(:disabled), .ct-primario:hover:not(:disabled) { background: var(--tinta-hover); } }
+.botao.primario { border-color: transparent; background: var(--tinta); color: var(--sobre-tinta); }
+@media (hover: hover) { .botao.primario:hover:not(:disabled) { background: var(--tinta-hover); } }
 .botao.perigo { color: var(--erro); }
 .botao-icone { width: 36px; height: 36px; border-radius: var(--raio-s); border: 1px solid var(--linha); background: var(--card); color: var(--fg2); display: grid; place-items: center; padding: 0; }
 .botao-icone svg { width: 18px; height: 18px; }
@@ -250,8 +250,8 @@ mark.achou { background: var(--selecao); color: inherit; font-weight: 600; }
   background: var(--vidro-escuro); color: var(--sobre-vidro-escuro); font-size: var(--t-m); font-weight: 500; line-height: 20px;
   border: 1px solid var(--vidro-escuro-borda); box-shadow: var(--vidro-escuro-brilho), var(--sombra-m);
   padding: var(--esp-1) var(--esp-1) var(--esp-1) 18px; border-radius: var(--raio-m); animation: toast-entra var(--dur) var(--ease);
+  touch-action: pan-y; transition: transform var(--dur-saida) var(--ease), opacity var(--dur-saida) var(--ease);
 }
-.toast { touch-action: pan-y; transition: transform var(--dur-saida) var(--ease), opacity var(--dur-saida) var(--ease); }
 .toast.desliza { transition: none; }
 .toast.sai { animation: toast-sai var(--dur-saida) var(--ease) forwards; }
 @keyframes toast-entra { from { opacity: 0; transform: translateY(8px); } }
@@ -285,6 +285,7 @@ dialog.folha {
   border: 1px solid var(--vidro-borda); padding: 0; border-radius: var(--raio-l); background: var(--folha); color: var(--fg);
  scrollbar-width: thin;
   width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); box-shadow: var(--vidro-brilho), var(--sombra-l); overflow: auto;
+  scroll-padding-block: 64px 84px;
 }
 dialog.folha::backdrop { background: var(--folha-veu); }
 dialog.folha[open] { animation: sobe var(--dur) var(--ease); }
@@ -296,7 +297,6 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
 @keyframes desce { to { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes veu-sai { to { opacity: 0; } }
 @keyframes veu-entra { from { opacity: 0; } }
-dialog.folha { scroll-padding-block: 64px 84px; }
 .folha-topo {
   position: sticky; top: 0; z-index: 2; padding: var(--esp-4) 20px var(--esp-3);
   background: var(--folha-topo);

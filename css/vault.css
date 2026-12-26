@@ -70,8 +70,7 @@
 .vault-nota-titulo { font-size: var(--t-l); font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
 .vault-nota-data { font-size: var(--t-s); line-height: 18px; color: var(--fg2); overflow-wrap: anywhere; }
 .vault-nota-erro .vault-nota-titulo { color: var(--erro); }
-.vault-nota-confirma { display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4) var(--esp-4); max-width: 520px; background: var(--card2); }
-.vault-nota-confirma { max-width: none; border-top: 1px solid var(--linha); }
+.vault-nota-confirma { display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4) var(--esp-4); background: var(--card2); border-top: 1px solid var(--linha); }
 .vault-nota-confirma p { margin: 0; font-size: var(--t-m); line-height: 20px; }
 .vault-nota-confirma .aj-campo { margin-top: 0; max-width: 420px; }
 .vault-nota-confirma .aviso { margin: 0; }

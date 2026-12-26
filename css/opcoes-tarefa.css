@@ -20,11 +20,10 @@
 .op-editar::backdrop { background: var(--folha-veu); }
 .op-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
 .op-topo h2 { margin: 0; font-size: var(--t-xl); }
-.op-pronto { min-height: 44px; padding: 0 var(--esp-5); border: 0; border-radius: var(--raio-m); background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+.op-pronto { flex: none; min-height: 44px; padding: 0 var(--esp-5); border: 0; border-radius: var(--raio-m); background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
 .op-seg { display: flex; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--raio-m); background: var(--card2); }
 .op-seg button { flex: 1; min-height: 44px; border: 1px solid transparent; border-radius: var(--raio-s); background: none; color: var(--fg2); font-size: var(--t-s); font-weight: 600; }
 .op-seg button[aria-pressed="true"] { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
-.op-pronto { flex: none; }
 .folha-barra .op-lista { flex: none; overflow: visible; }
 .folha-barra [data-barra] { display: flex; flex-direction: column; gap: var(--esp-3); }
 .folha-barra .op-nome svg { width: 20px; height: 20px; flex: none; }
