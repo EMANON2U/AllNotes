@@ -1,4 +1,4 @@
-import datetime, fnmatch, functools, http.server, json, pathlib, re, sys, threading, time, unittest, urllib.parse
+import datetime, fnmatch, functools, http.server, json, pathlib, re, shutil, subprocess, sys, threading, time, unittest, urllib.parse
 from playwright.sync_api import Error as ErroDoNavegador, sync_playwright
 
 RAIZ = pathlib.Path(sys.argv.pop(1) if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else __file__).resolve()
@@ -35,6 +35,37 @@ window.supabase = { createClient() {
     from: () => ({ select: () => consulta([]), upsert: linhas => consulta(linhas) })
   };
 } };
+"""
+
+CHAVE_PUSH = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
+CONFIG_PUSH = CONFIG_CONTA.replace("'};", "',pushChavePublica:'" + CHAVE_PUSH + "'};")
+SUPABASE_PUSH = SUPABASE_FALSO + """
+const criar = window.supabase.createClient;
+window.supabase.createClient = () => {
+  const c = criar(), de = c.from;
+  c.from = tabela => {
+    if (tabela !== 'push_inscricoes') return de(tabela);
+    const anotar = p => localStorage.setItem('teste-push', JSON.stringify([...JSON.parse(localStorage.getItem('teste-push') || '[]'), p]));
+    const consulta = p => {
+      const q = {};
+      for (const m of ['eq', 'neq']) q[m] = (k, v) => { p.push(m, k, v); return q; };
+      q.then = (ok, ruim) => { anotar(p); return Promise.resolve({ error: window.__erroPush || null }).then(ok, ruim); };
+      return q;
+    };
+    return { upsert: (linha, opc) => consulta(['upsert', linha, opc.onConflict]), delete: () => consulta(['delete']) };
+  };
+  return c;
+};
+"""
+NAVEGADOR_PUSH = """
+let sub = JSON.parse(localStorage.getItem('teste-sub') || 'null'), n = 0;
+const montar = d => d && ({ endpoint: d, options: {}, toJSON: () => ({ endpoint: d, keys: { p256dh: 'p', auth: 'a' } }),
+  unsubscribe: async () => { sub = null; localStorage.removeItem('teste-sub'); return true; } });
+PushManager.prototype.getSubscription = async () => montar(sub);
+PushManager.prototype.subscribe = async o => { window.__inscrever = o; sub = 'https://fcm.googleapis.com/fcm/send/' + Date.now() + n++; localStorage.setItem('teste-sub', JSON.stringify(sub)); return montar(sub); };
+window.__permissao = localStorage.getItem('teste-permissao') || 'default'; window.__pedidos = 0;
+Object.defineProperty(Notification, 'permission', { get: () => window.__permissao });
+Notification.requestPermission = async () => { window.__pedidos++; window.__permissao = window.__resposta || 'granted'; localStorage.setItem('teste-permissao', window.__permissao); return window.__permissao; };
 """
 
 
@@ -85,9 +116,9 @@ class Nuvem(Quieto):
             return self.end_headers()
         js = 'text/javascript'
         if caminho == '/js/config.js':
-            return self.responder(200, CONFIG_CONTA if srv.conta else CONFIG_LOCAL, js)
+            return self.responder(200, CONFIG_PUSH if srv.push else CONFIG_CONTA if srv.conta else CONFIG_LOCAL, js)
         if caminho.startswith('/js/vendor/supabase-'):
-            return self.responder(200, SUPABASE_FALSO, js)
+            return self.responder(200, SUPABASE_PUSH if srv.push else SUPABASE_FALSO, js)
         if caminho == '/dados.local.js':
             return self.responder(200, '', js)
         arquivo = RAIZ / (caminho.lstrip('/') or 'index.html')
@@ -104,9 +135,9 @@ class Fila(http.server.ThreadingHTTPServer):
 
 
 class Servidor(Fila):
-    def __init__(self, conta=False, redireciona=True):
+    def __init__(self, conta=False, redireciona=True, push=False):
         super().__init__(('127.0.0.1', 0), Nuvem)
-        self.conta, self.redireciona = conta, redireciona
+        self.conta, self.redireciona, self.push = conta or push, redireciona, push
         self.modo, self.quebrados, self.pedidos = 'ok', set(), []
         self.solto, self.no_ar = threading.Event(), True
         self.cabecalhos = ler_cabecalhos()
@@ -1008,6 +1039,141 @@ class App(unittest.TestCase):
         self.abrir_vault(pg, self.SENHA)
         pg.wait_for_selector('.vault-nota-titulo', timeout=20000)
         self.assertEqual(pg.locator('.vault-nota-titulo').inner_text(), 'nota secreta')
+        self.assertEqual(self.erros, [])
+
+    def test_worker_de_avisos(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node não está instalado')
+        r = subprocess.run([node, '--test', str(RAIZ / 'tests' / 'teste_push.mjs')], capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_avisos_somem_sem_a_chave(self):
+        for conta in (False, True):
+            with self.subTest(conta=conta):
+                srv = self.servir(conta=conta)
+                ctx, pg = self.contexto()
+                pg.goto(srv.base)
+                self.esperar(pg, 'document.readyState === "complete"')
+                self.assertEqual(pg.evaluate('typeof App.push'), 'undefined')
+                if not conta:
+                    pg.evaluate('location.hash = "#/ajustes"')
+                    pg.wait_for_selector('[data-aj-novo=lembreteModo]', state='attached')
+                    self.assertEqual(pg.locator('[data-aj-push], [data-push]').count(), 0)
+                self.assertEqual(self.erros, [])
+
+    def abrir_push(self, resposta='granted'):
+        srv = self.servir(push=True)
+        ctx, pg = self.contexto()
+        ctx.add_init_script(NAVEGADOR_PUSH + f"window.__resposta = '{resposta}';")
+        pg.goto(srv.base)
+        pg.wait_for_selector('#contaTela input[name=aceite]')
+        pg.evaluate('App.estado.prefs.tourVisto = true; App.salvar(); App.salvarAgora()')
+        pg.locator('#contaTela input[name=aceite]').check()
+        pg.click('#contaTela button[type=submit]')
+        pg.wait_for_selector('#contaTela', state='detached')
+        return ctx, pg
+
+    def ajustes_push(self, pg):
+        pg.evaluate("location.hash = '#/ajustes'")
+        pg.wait_for_selector('[data-aj-sec=tarefas]')
+        pg.click('[data-aj-sec=tarefas]')
+        return pg.locator('[data-push]')
+
+    def gravados(self, pg):
+        return json.loads(pg.evaluate("localStorage.getItem('teste-push') || '[]'"))
+
+    def test_avisos_ligam_so_com_o_clique_e_saem_com_a_conta(self):
+        ctx, pg = self.abrir_push()
+        chave = self.ajustes_push(pg)
+        self.assertFalse(chave.is_checked())
+        self.assertEqual(pg.evaluate('window.__pedidos'), 0)
+        self.assertEqual(self.gravados(pg), [])
+        self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+        chave.click()
+        self.esperar(pg, "document.querySelector('[data-push]').checked && !document.querySelector('[data-push]').disabled")
+        self.assertEqual(pg.evaluate('window.__pedidos'), 1)
+        self.assertEqual(pg.evaluate('[window.__inscrever.userVisibleOnly, window.__inscrever.applicationServerKey.length]'), [True, 65])
+        [[acao, linha, conflito]] = self.gravados(pg)
+        self.assertEqual([acao, conflito, sorted(linha)], ['upsert', 'endpoint', ['auth', 'endpoint', 'fuso', 'p256dh']])
+        pg.reload()
+        self.esperar(pg, "JSON.parse(localStorage.getItem('teste-push')).length === 2")
+        self.assertEqual(pg.evaluate('window.__pedidos'), 0)
+        self.assertEqual(self.gravados(pg)[1][1]['endpoint'], linha['endpoint'])
+        self.assertTrue(self.ajustes_push(pg).is_checked())
+        pg.click('[data-aj-voltar]')
+        pg.click('[data-aj-sec=conta]')
+        pg.click('[data-conta=sair]')
+        self.esperar(pg, "JSON.parse(localStorage.getItem('teste-push')).length === 3")
+        pg.wait_for_selector('#contaTela input[name=aceite]')
+        self.assertEqual(self.gravados(pg)[2], ['delete', 'eq', 'user_id', '00000000-0000-4000-8000-000000000001', 'eq', 'endpoint', linha['endpoint']])
+        self.assertIsNone(pg.evaluate("localStorage.getItem('teste-sub')"))
+        self.assertIsNone(pg.evaluate("localStorage.getItem('organizador-push')"))
+        self.assertEqual(self.erros, [])
+
+    def test_avisos_negados_ou_recusados_ficam_desligados(self):
+        ctx, pg = self.abrir_push('denied')
+        self.ajustes_push(pg).click()
+        pg.locator('[data-aj-push] [role=alert]').get_by_text('bloqueadas').wait_for()
+        self.assertFalse(pg.locator('[data-push]').is_checked())
+        self.assertEqual(self.gravados(pg), [])
+        ctx, pg = self.abrir_push()
+        pg.evaluate("window.__erroPush = { code: '23514' }")
+        self.ajustes_push(pg).click()
+        pg.locator('[data-aj-push] [role=alert]').get_by_text('não é aceito').wait_for()
+        self.assertFalse(pg.locator('[data-push]').is_checked())
+        self.assertIsNone(pg.evaluate("localStorage.getItem('teste-sub')"))
+        self.assertEqual(self.erros, [])
+
+    def test_inscricao_de_outra_conta_e_cancelada(self):
+        ctx, pg = self.abrir_push()
+        pg.evaluate("localStorage.setItem('teste-sub', JSON.stringify('https://fcm.googleapis.com/velha')); localStorage.setItem('organizador-push', JSON.stringify({ uid: 'outra', endpoint: 'https://fcm.googleapis.com/velha' }))")
+        pg.reload()
+        self.esperar(pg, "localStorage.getItem('teste-sub') === null && localStorage.getItem('organizador-push') === null")
+        self.assertEqual(self.gravados(pg), [])
+
+    def test_service_worker_mostra_o_aviso_e_o_toque_abre_o_item(self):
+        srv = self.servir()
+        try:
+            nav = self.pw.chromium.launch(args=SEM_REDE, channel='chromium')
+        except ErroDoNavegador:
+            self.skipTest('só o Chromium completo mostra notificações sem janela')
+        self.addCleanup(nav.close)
+        origem = srv.base.rstrip('/')
+        ctx = nav.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR')
+        ctx.grant_permissions(['notifications'], origin=origem)
+        pg = ctx.new_page()
+        cdp = ctx.new_cdp_session(pg)
+        registros = []
+        cdp.on('ServiceWorker.workerRegistrationUpdated', lambda e: registros.extend(e['registrations']))
+        cdp.send('ServiceWorker.enable')
+        pg.goto(srv.base)
+        self.esperar(pg, '!!navigator.serviceWorker.controller')
+        pg.wait_for_timeout(300)
+        for dados in ('{"id":"i1","titulo":"Dentista","corpo":"10:00"}', '{"id":"i1","titulo":"Dentista","corpo":"10:00"}', 'isto não é json'):
+            cdp.send('ServiceWorker.deliverPushMessage', {'origin': origem, 'registrationId': registros[-1]['registrationId'], 'data': dados})
+        listar = "(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(n => [n.title, n.body, n.tag]).sort())()"
+        fim = time.monotonic() + 10
+        while len(pg.evaluate(listar)) < 2 and time.monotonic() < fim:
+            pg.wait_for_timeout(100)
+        self.assertEqual(pg.evaluate(listar), [['AllNotes', '', 'allnotes'], ['Dentista', '10:00', 'i1']])
+        pg.evaluate("window.__recados = []; navigator.serviceWorker.addEventListener('message', e => window.__recados.push(e.data))")
+        ctx.service_workers[0].evaluate("""async () => {
+          const n = (await self.registration.getNotifications({ tag: 'i1' }))[0];
+          self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n }));
+        }""")
+        self.esperar(pg, 'window.__recados.length === 1')
+        self.assertEqual(pg.evaluate('window.__recados[0]'), {'tipo': 'abrir-lembrete', 'id': 'i1'})
+
+    def test_toque_no_aviso_abre_o_item(self):
+        ctx, pg = self.abrir_push()
+        pg.evaluate("App.itens.criar({ titulo: 'item do aviso', data: App.u.hoje() }); App.salvarAgora()")
+        item = pg.evaluate("App.estado.itens.find(i => i.titulo === 'item do aviso').id")
+        pg.evaluate("i => history.replaceState(null, '', '#lembrete=' + i)", item)
+        pg.reload()
+        pg.wait_for_selector('dialog[open] input[name=titulo]')
+        self.assertEqual(pg.input_value('dialog[open] input[name=titulo]'), 'item do aviso')
+        self.assertNotIn('lembrete', pg.url)
         self.assertEqual(self.erros, [])
 
 
