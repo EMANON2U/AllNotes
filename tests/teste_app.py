@@ -255,7 +255,7 @@ class App(unittest.TestCase):
     def test_telas_abrem(self):
         for largura in (390, 1440):
             pg = self.abrir(largura)
-            for rota in ('inicio', 'calendario', 'gastos', 'notas', 'vault', 'ajustes', 'lixeira'):
+            for rota in ('inicio', 'calendario', 'gastos', 'notas', 'habitos', 'vault', 'ajustes', 'lixeira'):
                 with self.subTest(largura=largura, rota=rota):
                     pg.evaluate('r => location.hash = "#/" + r', rota)
                     pg.wait_for_timeout(200)
@@ -575,6 +575,132 @@ class App(unittest.TestCase):
         self.esperar(pg, 'location.hash === "#/inicio"')
         self.assertEqual(self.erros, [])
 
+    def test_habito_criado_e_marcado_no_inicio_e_na_tela(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            pg.evaluate('location.hash = "#/habitos"')
+            pg.click('.visao-habitos [data-hab-novo]')
+            pg.locator('dialog[open]').get_by_role('button', name='Salvar').click()
+            self.assertIn('Escreva um nome.', pg.inner_text('dialog[open]'))
+            pg.fill('dialog[open] input[name=nome]', 'Beber água')
+            for caixa in pg.locator('dialog[open] input[name=dia]').all():
+                caixa.uncheck()
+            pg.locator('dialog[open]').get_by_role('button', name='Salvar').click()
+            self.assertIn('Escolha pelo menos um dia.', pg.inner_text('dialog[open]'))
+            for caixa in pg.locator('dialog[open] input[name=dia]').all():
+                self.assertGreaterEqual(caixa.bounding_box()['height'], 44)
+                caixa.check()
+            pg.locator('dialog[open]').get_by_role('button', name='Salvar').click()
+            pg.wait_for_selector('dialog', state='detached')
+            pg.locator('.hab .hab-hoje').click()
+            pg.locator('.hab .hab-seq').get_by_text('Sequência: 1 dia').wait_for()
+            ontem = pg.evaluate('App.u.somarDias(App.u.hoje(), -1)')
+            pg.locator(f'.hab .hab-cel[data-data="{ontem}"]').click()
+            pg.locator('.hab .hab-seq').get_by_text('Sequência: 2 dias').wait_for()
+            self.assertEqual(pg.evaluate('document.activeElement.dataset.data'), ontem)
+            pg.keyboard.press('ArrowLeft')
+            self.assertEqual(pg.evaluate('document.activeElement.dataset.data'), pg.evaluate('App.u.somarDias(App.u.hoje(), -2)'))
+            for alvo in ('.hab .hab-hoje', '.hab [data-hab-editar]', '.hab .hab-cel.hoje'):
+                caixa = pg.locator(alvo).bounding_box()
+                self.assertGreaterEqual(min(caixa['width'], caixa['height']), 44, alvo)
+            self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+            pg.evaluate('location.hash = "#/inicio"')
+            botao = pg.locator('.hj-habitos .hab-hoje')
+            self.assertEqual(botao.get_attribute('aria-pressed'), 'true')
+            botao.click()
+            self.esperar(pg, "document.querySelector('.hj-habitos .hab-hoje').getAttribute('aria-pressed') === 'false'")
+            self.assertIn('Sequência: 1 dia', botao.inner_text())
+            pg.reload()
+            pg.wait_for_selector('.hj-habitos .hab-hoje[aria-pressed=false]')
+            self.assertEqual(self.erros, [])
+
+    def test_sequencia_respeita_os_dias_e_a_mudanca_deles(self):
+        pg = self.abrir(390)
+        r = pg.evaluate("""() => {
+          const d = n => App.u.somarDias(App.u.hoje(), n), semana = n => App.u.parse(d(n)).getDay();
+          const h = App.habitos.criar({ nome: 'Correr', dias: [semana(0), semana(-2), semana(-4)] });
+          const marcar = (...ns) => ns.forEach(n => App.habitos.marcar(h.id, d(n), true));
+          marcar(-23, -21, -18, -16, -14, -4, -2);
+          const antes = App.habitos.sequencia(h);
+          marcar(0);
+          const comHoje = App.habitos.sequencia(h);
+          marcar(-3);
+          const foraDoDia = App.habitos.sequencia(h);
+          marcar(1);
+          const futuro = App.habitos.marcado(h.id, d(1));
+          h.criadoEm = new Date(Date.now() - 40 * 864e5).toISOString();
+          App.habitos.atualizar(h.id, { nome: 'Correr', dias: [0, 1, 2, 3, 4, 5, 6] });
+          return { antes, comHoje, foraDoDia, futuro, depois: App.habitos.sequencia(h), agenda: h.agenda.length };
+        }""")
+        self.assertEqual(r['antes'], {'atual': 2, 'melhor': 5})
+        self.assertEqual(r['comHoje'], {'atual': 3, 'melhor': 5})
+        self.assertEqual(r['foraDoDia'], r['comHoje'])
+        self.assertFalse(r['futuro'])
+        self.assertEqual(r['agenda'], 2)
+        self.assertEqual(r['depois']['melhor'], 5)
+        self.assertEqual(self.erros, [])
+
+    def test_habito_excluido_restaurado_e_apagado_de_vez(self):
+        pg = self.abrir(1440)
+        pg.evaluate("""() => {
+          const h = App.habitos.criar({ nome: 'Ler', dias: [0, 1, 2, 3, 4, 5, 6] });
+          App.habitos.marcar(h.id, App.u.hoje(), true);
+          location.hash = '#/habitos';
+        }""")
+        pg.click('.hab [data-hab-editar]')
+        pg.click('dialog[open] [data-hab-excluir]')
+        pg.locator('.visao-habitos .vazio').wait_for()
+        pg.evaluate('location.hash = "#/lixeira"')
+        pg.locator('.lx-linha', has_text='Ler').get_by_role('button', name='Restaurar').click()
+        self.esperar(pg, 'App.habitos.ativos().length === 1')
+        self.assertEqual(pg.evaluate('App.habitos.sequencia(App.habitos.ativos()[0]).atual'), 1)
+        pg.evaluate('App.habitos.excluir(App.habitos.ativos()[0].id)')
+        linha = pg.locator('.lx-linha', has_text='Ler')
+        linha.get_by_role('button', name='Excluir para sempre').click()
+        linha.get_by_role('button', name='Excluir para sempre').click()
+        self.esperar(pg, 'App.estado.habitos.length === 0')
+        self.assertEqual(self.erros, [])
+
+    def test_habitos_sincronizam_por_dia_e_entram_no_arquivo(self):
+        pg = self.abrir(390)
+        r = pg.evaluate("""() => {
+          const h = App.habitos.criar({ nome: 'Alongar', dias: [0, 1, 2, 3, 4, 5, 6] });
+          const ontem = App.u.somarDias(App.u.hoje(), -1), hoje = App.u.hoje(), t = new Date(Date.now() + 1000).toISOString();
+          App.habitos.marcar(h.id, hoje, true);
+          App.registros.aplicar([{ tipo: 'painel', id: h.id + '~' + ontem, t, dados: App.registros.validar('painel', { id: h.id + '~' + ontem, feito: true }) }]);
+          const chaves = [...App.registros.mapa().keys()].filter(k => k.startsWith('painel:'));
+          const antigo = App.registros.validar('painel', { blocos: [] });
+          const arquivo = App.exportar();
+          arquivo.habitos.push({ id: 'h<x', agenda: [{ de: '', dias: [1] }] }, { id: 'hruim', nome: 'x', agenda: [{ de: '', dias: [9] }] }, { id: h.id + '~2026-02-30', feito: true });
+          const pronto = App.prepararImportacao(arquivo);
+          const semHabitos = App.exportar();
+          delete semHabitos.habitos;
+          App.aplicarImportacao(App.prepararImportacao(semHabitos));
+          return { id: h.id, chaves, antigo, seq: App.habitos.sequencia(App.habitos.ativos()[0]), resumo: pronto.resumo.habitos, descartados: pronto.resumo.descartados, ficaram: App.estado.habitos.length };
+        }""")
+        self.assertEqual(len(r['chaves']), 3, r)
+        self.assertIsNone(r['antigo'])
+        self.assertEqual(r['seq'], {'atual': 2, 'melhor': 2})
+        self.assertEqual(r['resumo'], {'apaga': 0, 'mantem': 1, 'novos': 0})
+        self.assertEqual(r['descartados'], 3)
+        self.assertEqual(r['ficaram'], 3)
+        self.assertEqual(self.erros, [])
+
+    def test_habitos_desligados_somem_do_inicio_e_a_barra_nao_muda(self):
+        pg = self.abrir(390)
+        barra = pg.locator('#abas a').all_inner_texts()
+        self.assertNotIn('Hábitos', barra)
+        pg.evaluate("App.habitos.criar({ nome: 'Ler', dias: [0, 1, 2, 3, 4, 5, 6] })")
+        pg.locator('.hj-habitos .hab-hoje').wait_for()
+        pg.click('#abas [data-aba-mais]')
+        pg.locator('dialog[open] a[data-chave=habitos]').click()
+        pg.locator('.visao-habitos .hab').wait_for()
+        pg.evaluate('App.modulos.definir("habitos", false); location.hash = "#/inicio"')
+        pg.locator('.hj-habitos').wait_for(state='hidden')
+        pg.evaluate('location.hash = "#/habitos"')
+        self.esperar(pg, 'location.hash === "#/inicio"')
+        self.assertEqual(self.erros, [])
+
     def test_paginas_legais(self):
         for arquivo in ('termos.html', 'privacidade.html'):
             with self.subTest(arquivo=arquivo):
@@ -768,6 +894,7 @@ class App(unittest.TestCase):
           const nota = App.notas.criar({ titulo: mau('nota'), texto: mau('texto') + ' [x](javascript:window.invadiu=1)', pastaId: pasta.id });
           App.categorias.criar(mau('cat'));
           App.categoriasGasto.criar(mau('catg'));
+          App.habitos.criar({ nome: mau('hab'), dias: [0, 1, 2, 3, 4, 5, 6] });
           App.itens.criar({ titulo: mau('tarefa'), notas: mau('obs'), data: hoje, categoria: mau('cat'), projetoId: projeto.id, noLista: true, noKanban: true });
           const item = App.itens.criar({ titulo: mau('item'), janelaId: janela.id, data: hoje });
           App.estado.perfil.nome = mau('eu');
@@ -776,7 +903,7 @@ class App(unittest.TestCase):
           return { janela: janela.id, pasta: pasta.id, nota: nota.id, item: item.id, hoje };
         }""")
         pg.reload()
-        rotas = {'inicio': 'tarefa', 'calendario': None, 'calendario/' + ids['hoje']: 'tarefa', 'gastos': None, 'notas': 'nota', 'notas/pasta/' + ids['pasta']: 'nota', 'notas/nota/' + ids['nota']: 'texto',
+        rotas = {'inicio': 'tarefa', 'calendario': None, 'calendario/' + ids['hoje']: 'tarefa', 'gastos': None, 'habitos': 'hab', 'notas': 'nota', 'notas/pasta/' + ids['pasta']: 'nota', 'notas/nota/' + ids['nota']: 'texto',
                  'janela/tarefas': 'tarefa', 'janela/tarefas/kanban': 'tarefa', 'janela/projetos': 'proj', 'janela/' + ids['janela']: 'item', 'ajustes': None, 'ajustes?secao=categorias': 'cat', 'lixeira': None}
         for rota, visto in rotas.items():
             with self.subTest(rota=rota):

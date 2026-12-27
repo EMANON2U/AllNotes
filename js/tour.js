@@ -28,6 +28,7 @@
     gastos: ['Gastos', 'Anote o que gastou, veja o total do mês e separe por categoria.'],
     projetos: ['Projetos', 'Junte tarefas num projeto e acompanhe quanto falta.'],
     notas: ['Notas', 'Textos em pastas e uma nota rápida no Início.'],
+    habitos: ['Hábitos', 'Marque o que quer repetir e veja quantos dias seguidos fez.'],
     vault: ['Vault', 'Notas cifradas com uma senha só sua.']
   };
   const TEMAS = [['auto', 'Automático'], ['claro', 'Claro'], ['escuro', 'Escuro']];
