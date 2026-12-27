@@ -466,7 +466,7 @@
   Object.assign(App.I18N.en, {
     'Tipo': 'Type', 'Escolha Lista, Kanban ou os dois.': 'Choose List, Kanban or both.', 'Tarefa': 'Task', 'Compromisso': 'Appointment', 'Novo compromisso': 'New appointment', 'Editar compromisso': 'Edit appointment', 'Excluir compromisso': 'Delete appointment',
     'Compromisso criado': 'Appointment created', 'Data final': 'End date', 'Hora final': 'End time', 'Local': 'Location', 'Endereço ou link': 'Address or link', 'Escolha a data.': 'Pick a date.',
-    'Informe a hora de início.': 'Enter the start time.', 'O fim precisa ser diferente do início.': 'The end must differ from the start.', 'O fim precisa ser depois do início.': 'The end must be after the start.',
+    'O fim precisa ser diferente do início.': 'The end must differ from the start.', 'O fim precisa ser depois do início.': 'The end must be after the start.',
     'A data final não pode ser antes do início.': 'The end date cannot be before the start.', 'Repetindo todo mês, dura no máximo 28 dias.': 'Repeating monthly, it can last up to 28 days.', 'Repetindo todo ano, dura no máximo 365 dias.': 'Repeating yearly, it can last up to 365 days.', 'Termina no dia seguinte.': 'Ends on the next day.',
     'Aparece todo mês no calendário. Editar ou excluir vale para todas as datas.': 'Shows up every month on the calendar. Editing or deleting applies to every date.',
     'Aparece todo ano no calendário. Editar ou excluir vale para todas as datas.': 'Shows up every year on the calendar. Editing or deleting applies to every date.',
@@ -658,12 +658,12 @@
         const vira = dlg.querySelector('[data-vira]'), dicaRepete = dlg.querySelector('[data-repete-dica]'), avisoTipo = dlg.querySelector('[data-tipo-aviso]');
         const horaDeCriacao = () => horaDe(item && item.criadoEm);
         const validarFim = () => {
-          const ini = f.hora.value || (f.contagem.checked ? horaDeCriacao() : ''), fimV = f.horaFim.value, de = App.u.lerData(f.data.value), ate = App.u.lerData(f.dataFim.value);
-          const noites = de && ate ? App.u.noites(de, ate) : 0;
+          const fimV = f.horaFim.value, ini = f.hora.value || (fimV || f.contagem.checked ? horaDeCriacao() : ''), de = App.u.lerData(f.data.value) || hoje(), ate = App.u.lerData(f.dataFim.value);
+          const noites = ate ? App.u.noites(de, ate) : 0;
           if (ate) f.dataFim.setCustomValidity(noites < 0 ? App.t('A data final não pode ser antes do início.')
             : f.repete.value === 'mensal' && noites > 27 ? App.t('Repetindo todo mês, dura no máximo 28 dias.')
             : f.repete.value === 'anual' && noites > 364 ? App.t('Repetindo todo ano, dura no máximo 365 dias.') : '');
-          f.horaFim.setCustomValidity(!ehComp() || !fimV ? '' : !ini ? App.t('Informe a hora de início.') : noites > 0 ? ''
+          f.horaFim.setCustomValidity(!ehComp() || !fimV || noites > 0 ? ''
             : ate && fimV <= ini ? App.t('O fim precisa ser depois do início.') : fimV === ini ? App.t('O fim precisa ser diferente do início.') : '');
           vira.hidden = !ini || !fimV || fimV >= ini || !!ate;
         };
@@ -690,8 +690,7 @@
           if (!comp) aplicarOnde();
           opcoesAdd.atualizar();
           f.dataFim.disabled = !comp;
-          if (comp) f.data.dataset.exige = '1'; else delete f.data.dataset.exige;
-          if (!f.data.value) f.data.setCustomValidity(comp ? App.t('Escolha a data.') : '');
+          if (!f.data.value) f.data.setCustomValidity('');
           validarFim();
           dicaDaRepeticao();
           const perde = perdas(f.tipoItem.value);
@@ -748,7 +747,6 @@
           const pintar = () => {
             const r = dlg.lerFrase();
             caixa.hidden = !r;
-            f.data.setCustomValidity(!r && !f.data.value && ehComp() ? App.t('Escolha a data.') : '');
             if (r && r.hora) f.horaFim.setCustomValidity(''); else validarFim();
             if (r) caixa.firstElementChild.textContent = App.t('Vai salvar: {quando}', { quando: [r.titulo, App.u.fmtData(r.data), r.hora && App.u.fmtHora(r.hora)].filter(Boolean).join(' · ') });
           };
@@ -782,7 +780,7 @@
         };
         if (f.tipoItem.value === 'compromisso') {
           const patch = {
-            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || (f.contagem.checked ? horaDe(item && item.criadoEm) : null), horaFim: f.horaFim.value || null, local: f.local.value.trim(), contagem: f.contagem.checked,
+            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value) || hoje(), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || (f.horaFim.value || f.contagem.checked ? horaDe(item && item.criadoEm) : null), horaFim: f.horaFim.value || null, local: f.local.value.trim(), contagem: f.contagem.checked,
             lembrete: f.lembrete.value || null, recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
           };
           const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);

@@ -281,6 +281,20 @@ class App(unittest.TestCase):
         self.assertIn(['comprar', 'comprar\nleite\novos'], pg.evaluate('App.itens.tarefas().map(i => [i.titulo, i.notas])'))
         self.assertEqual(self.erros, [])
 
+    def test_compromisso_so_com_o_fim_salva_sem_inicio(self):
+        pg = self.abrir(390)
+        pg.evaluate('App.abrirItem(null, { tipo: "compromisso" })')
+        pg.fill('dialog[open] input[name=titulo]', 'So o fim')
+        fim = pg.evaluate('App.u.somarDias(App.u.hoje(), 3)')
+        pg.fill('dialog[open] input[name=dataFim]', pg.evaluate('d => App.u.fmtData(d)', fim))
+        pg.fill('dialog[open] input[name=horaFim]', '06:03')
+        pg.locator('dialog[open]').get_by_role('button', name='Salvar').click()
+        pg.wait_for_timeout(600)
+        c = pg.evaluate('App.itens.compromissos().find(c => c.titulo === "So o fim")')
+        self.assertEqual([c['data'], c['dataFim'], c['horaFim']], [pg.evaluate('App.u.hoje()'), fim, '06:03'])
+        self.assertTrue(c['hora'])
+        self.assertEqual(self.erros, [])
+
     def test_contagem_comecada_conta_ate_a_data_final(self):
         pg = self.abrir(390)
         pg.evaluate('App.itens.criar({ tipo: "compromisso", titulo: "Fim", data: App.u.hoje(), dataFim: App.u.somarDias(App.u.hoje(), 4), hora: "14:53", horaFim: "12:59", contagem: true })')
