@@ -295,6 +295,13 @@ class App(unittest.TestCase):
         self.assertTrue(c['hora'])
         self.assertEqual(self.erros, [])
 
+    def test_contagem_de_hoje_sem_data_final_some(self):
+        pg = self.abrir(390)
+        pg.evaluate('App.itens.criar({ tipo: "compromisso", titulo: "Hoje so", data: App.u.hoje(), contagem: true })')
+        pg.wait_for_timeout(600)
+        self.assertFalse(pg.locator('.hj-conta').is_visible())
+        self.assertEqual(self.erros, [])
+
     def test_contagem_comecada_conta_ate_a_data_final(self):
         pg = self.abrir(390)
         pg.evaluate('App.itens.criar({ tipo: "compromisso", titulo: "Fim", data: App.u.hoje(), dataFim: App.u.somarDias(App.u.hoje(), 4), hora: "14:53", horaFim: "12:59", contagem: true })')

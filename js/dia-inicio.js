@@ -10,7 +10,7 @@
     'Dia todo': 'All day',
     'Sem horário': 'No time set',
     'Pôr em foco: {titulo}': 'Focus on: {titulo}',
-    'Criar como tarefa: {quando}': 'Create as task: {quando}', 'O que fazer e quando': 'What to do and when', 'Tarefa rápida': 'Quick task', 'Termina hoje': 'Ends today', 'até {data}': 'until {data}', 'É hoje': 'Today', 'Falta 1 dia': '1 day left', 'Faltam {n} dias': '{n} days left'
+    'Criar como tarefa: {quando}': 'Create as task: {quando}', 'O que fazer e quando': 'What to do and when', 'Tarefa rápida': 'Quick task', 'Termina hoje': 'Ends today', 'até {data}': 'until {data}', 'Falta 1 dia': '1 day left', 'Faltam {n} dias': '{n} days left'
   });
 
   const INI_H = 8, FIM_H = 19, ALTURA_MAX = 140, TITULO_NOTA = 80;
@@ -127,10 +127,10 @@
       const inicio = App.recorrencia.daVez(c), fim = App.recorrencia.fim(c, inicio), ateFim = !!c.dataFim && inicio <= hoje();
       const dia = ateFim ? fim : inicio, hora = ateFim ? c.horaFim : c.hora;
       return { c, dia, hora, ateFim, n: App.u.dias(dia) };
-    }).filter(x => x.n >= 0).sort((a, b) => a.n - b.n);
+    }).filter(x => x.n > 0 || (x.n === 0 && x.ateFim)).sort((a, b) => a.n - b.n);
     if (!lista.length) return '';
     return `<h2 class="hj-tit">${T('Contagem regressiva')}</h2><ul>${lista.map(({ c, dia, hora, ateFim, n }) => `<li><button type="button" data-abrir="${esc(c.id)}" data-foco="dia:cr:${esc(c.id)}">
-      <strong>${n === 0 ? T(ateFim ? 'Termina hoje' : 'É hoje') : n === 1 ? T('Falta 1 dia') : T('Faltam {n} dias', { n })}</strong><span>${esc(c.titulo)}</span><small>${esc([ateFim ? App.t('até {data}', { data: App.u.fmtData(dia) }) : App.u.fmtData(dia), hora && App.u.fmtHora(hora)].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>`;
+      <strong>${n === 0 ? T('Termina hoje') : n === 1 ? T('Falta 1 dia') : T('Faltam {n} dias', { n })}</strong><span>${esc(c.titulo)}</span><small>${esc([ateFim ? App.t('até {data}', { data: App.u.fmtData(dia) }) : App.u.fmtData(dia), hora && App.u.fmtHora(hora)].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>`;
   }
 
   const passoSemana = () => {
