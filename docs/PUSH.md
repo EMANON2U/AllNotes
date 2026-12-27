@@ -48,7 +48,7 @@ Espere dois minutos. Cada execução deve mostrar uma linha com `"devidos":0,"en
 1. Em `js/config.js`, preencha `pushChavePublica: '...'` com a chave pública do passo 2.
 2. Faça o commit, rode `scripts/publicar.sh` e publique o site como de costume.
 
-A política de privacidade mudou para a versão 7, e quem já usa o app vai aceitar os termos de novo.
+A política de privacidade versão 7, que descreve os avisos, está guardada fora do ar até este passo. Antes de publicar, traga de volta com `git log --grep="adia a política"` e `git revert <commit>`, e atualize as datas. Quem já usa o app vai aceitar os termos de novo.
 
 ## 6. Testar de verdade
 

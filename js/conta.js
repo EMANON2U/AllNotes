@@ -10,7 +10,7 @@
     : '<script src="dados.exemplo.js"><\/script><script src="dados.local.js"><\/script>');
   if (!ativa) return;
 
-  const VERSAO_TERMOS = '2026-12-27.1';
+  const VERSAO_TERMOS = '2026-12-23.2';
   const novoAceite = () => ({ em: new Date().toISOString(), versao: VERSAO_TERMOS });
   const aceitou = (f, msg) => {
     if (f.aceite.checked) return true;
