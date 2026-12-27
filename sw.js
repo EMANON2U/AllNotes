@@ -58,6 +58,11 @@ self.addEventListener('activate', evento => {
 async function responder(evento) {
   const pedido = evento.request, url = new URL(pedido.url), navega = pedido.mode === 'navigate';
   const cache = await caches.open(CACHE);
+  if (navega && ['titulo', 'texto', 'url'].some(k => url.searchParams.has(k))) {
+    const semTexto = fetch(url.pathname).catch(() => null), copia = await cache.match('./');
+    const r = await (copia ? Promise.race([semTexto, new Promise(ok => setTimeout(ok, PRAZO))]) : semTexto);
+    return r && r.status < 500 ? r : copia || Response.error();
+  }
   const pagina = navega ? chaveDaPagina(url) : null;
   if (!navega && (url.searchParams.has('v') || abertosDoCache.has(evento.clientId))) {
     const exato = await cache.match(pedido);

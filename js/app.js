@@ -269,6 +269,14 @@
   });
   App.on('rota', atualizarFab);
   atualizarFab();
+  let chegou = false;
+  App.on('rota', () => {
+    if (chegou) return;
+    chegou = true;
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem('organizador-chegada')); localStorage.removeItem('organizador-chegada'); } catch (err) {}
+    if (c && Date.now() - c.em < 36e5) setTimeout(() => App.abrirItem(null, { janelaId: 'tarefas', titulo: c.titulo, notas: c.notas }), 0);
+  });
   document.getElementById('icoBusca').innerHTML = icone('search');
   document.getElementById('logo').innerHTML = icone('marca');
 

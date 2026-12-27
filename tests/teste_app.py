@@ -186,6 +186,85 @@ class App(unittest.TestCase):
         pg.locator('#view').get_by_text('tarefa de teste').wait_for()
         self.assertEqual(self.erros, [])
 
+    def test_frase_vira_data_e_hora(self):
+        pg = self.abrir(390)
+        casos = {
+            'dentista sexta 15h': ['Dentista', '2027-01-01', '15:00'],
+            'reunião amanhã às 9': ['Reunião', '2026-12-28', '09:00'],
+            'pagar luz 05/01': ['Pagar luz', '2027-01-05', None],
+            'ligar para a Ana 10:30': ['Ligar para a Ana', None, '10:30'],
+            'reunião às 3 da tarde': ['Reunião', None, '15:00'], 'reunião (amanhã)': ['Reunião', '2026-12-28', None],
+            'filme de 1h30': None, 'treino por 1:30': None, 'correr 1h30': None, 'estudar 2h': None, 'dormir 8 horas': None, 'jejum 16 horas': None,
+            'trocar pneu 3/4': None, 'parcela 2/12': None, 'capítulo 1/3': None, 'suporte 24/7': None, 'meet at 5 guys': None,
+            'academia todo dia 5': None, 'reunião toda segunda': None, 'aula de sexta a domingo': None, 'reunião 14h-15h': None,
+            'reunião das 14h às 15h': None, 'jornal de hoje': None, 'revisar capítulo da segunda': None,
+            'entregar dia 3': ['Entregar', '2027-01-03', None],
+            'call mom friday 3pm': ['Call mom', '2027-01-01', '15:00'],
+            'almoço meio-dia e meia depois de amanhã': ['Almoço', '2026-12-29', '12:30'],
+            'consulta na segunda': ['Consulta', '2026-12-28', None],
+            'segunda via do boleto': None, 'curso de 2h': None, 'comprar 2 pães': None,
+            'ler 1/2 livro': None, 'versão 2.5 do app': None, 'amanhã': None,
+        }
+        for texto, esperado in casos.items():
+            with self.subTest(texto=texto):
+                r = pg.evaluate('t => App.frase.ler(t, "2026-12-27", "dmy")', texto)
+                self.assertEqual(r and [r['titulo'], r['data'], r['hora']], esperado)
+
+    def test_tarefa_usa_a_frase_ou_mantem_como_texto(self):
+        pg = self.abrir(390)
+        for titulo, manter in (('dentista amanhã 15h', False), ('filme hoje 20h', True)):
+            pg.evaluate('App.abrirItem(null, { janelaId: "tarefas" })')
+            pg.fill('dialog[open] input[name=titulo]', titulo)
+            self.assertTrue(pg.locator('dialog[open] [data-frase]').is_visible())
+            if manter:
+                pg.click('dialog[open] [data-frase-nao]')
+            pg.keyboard.press('Enter')
+            pg.wait_for_timeout(600)
+        salvas = pg.evaluate('App.itens.tarefas().map(i => [i.titulo, i.data === App.u.somarDias(App.u.hoje(), 1), i.data, i.hora])')
+        self.assertIn(['Dentista', True], [s[:2] for s in salvas])
+        self.assertIn(['filme hoje 20h', False, None, None], salvas)
+        self.assertEqual(self.erros, [])
+
+    def test_frase_respeita_data_escolhida_e_vale_no_compromisso(self):
+        pg = self.abrir(390)
+        pg.evaluate('App.abrirItem(null, { janelaId: "tarefas", data: "2027-03-10" })')
+        pg.fill('dialog[open] input[name=titulo]', 'reunião 15h')
+        pg.keyboard.press('Enter')
+        pg.wait_for_timeout(600)
+        pg.evaluate('App.abrirItem(null, { tipo: "compromisso" })')
+        pg.fill('dialog[open] input[name=titulo]', 'médico 05/01 9h')
+        pg.keyboard.press('Enter')
+        pg.wait_for_timeout(600)
+        salvas = pg.evaluate('App.ativos(App.estado.itens).map(i => [i.titulo, i.data, i.hora])')
+        self.assertIn(['Reunião', '2027-03-10', '15:00'], salvas)
+        self.assertTrue(any(s[0] == 'Médico' and s[1].endswith('-01-05') and s[2] == '09:00' for s in salvas), salvas)
+        self.assertEqual(self.erros, [])
+
+    def test_atalho_e_compartilhar_abrem_tarefa_preenchida(self):
+        pg = self.abrir(390)
+        pg.goto(self.base + 'index.html?titulo=Artigo&url=https%3A%2F%2Fexemplo.com%2Fa')
+        pg.wait_for_selector('dialog[open] input[name=titulo]')
+        self.assertEqual(pg.input_value('dialog[open] input[name=titulo]'), 'Artigo')
+        self.assertEqual(pg.input_value('dialog[open] textarea[name=notas]'), 'https://exemplo.com/a')
+        self.assertNotIn('?', pg.evaluate('location.href'))
+        self.assertFalse(pg.locator('dialog[open] [data-frase]').is_visible())
+        pg.keyboard.press('Escape')
+        self.assertTrue(pg.locator('dialog[open] input[name=titulo]').is_visible())
+        pg.goto(self.base + 'index.html?nova=tarefa')
+        pg.wait_for_selector('dialog[open] input[name=titulo]')
+        self.assertEqual(pg.input_value('dialog[open] input[name=titulo]'), '')
+        self.assertEqual(self.erros, [])
+
+    def test_contagem_regressiva_no_inicio(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            pg.evaluate('App.itens.criar({ tipo: "compromisso", titulo: "Viagem", data: App.u.somarDias(App.u.hoje(), 12), contagem: true })')
+            pg.locator('.hj-conta').get_by_text('Faltam 12 dias').wait_for()
+            self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+            pg.locator('.hj-conta button').click()
+            self.assertTrue(pg.locator('dialog[open] input[name=contagem]').is_checked())
+            self.assertEqual(self.erros, [])
+
     def test_modulo_desligado_some_e_volta(self):
         pg = self.abrir(1440)
         link = pg.locator('#rail [data-chave=gastos]')

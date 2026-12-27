@@ -132,3 +132,10 @@
   @keyframes hj-pop { from { transform: scale(.92); } }
 }
 @media (prefers-reduced-motion: reduce) { .visao-inicio *, .visao-inicio *::before, .visao-inicio *::after { animation: none !important; transition: none !important; } }
+.hj-conta { margin-top: var(--esp-5); min-width: 0; }
+.hj-conta[hidden] { display: none; }
+.hj-conta ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--esp-2); }
+.hj-conta button { display: flex; flex-direction: column; gap: var(--esp-1); width: 100%; min-height: 44px; padding: var(--esp-3); border: 0; border-radius: var(--raio-m); background: var(--card); color: var(--fg); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.hj-conta strong { font-size: var(--t-l); font-weight: 500; color: var(--acento-texto); }
+.hj-conta small { font-size: var(--t-xs); color: var(--fg2); }
+@media (hover: hover) { .hj-conta button:hover { background: var(--card2); } }

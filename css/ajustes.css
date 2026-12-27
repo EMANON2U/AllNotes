@@ -148,3 +148,4 @@ kbd.tecla { display: inline-block; min-width: 28px; padding: 2px var(--esp-2); b
 .aj-cat-acoes .botao-icone.perigo { color: var(--fg2); }
 @media (hover: hover) { .aj-cat-acoes .botao-icone.perigo:hover { color: var(--erro); } }
 .aj-avisos { display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding-left: var(--esp-5); }
+.dica-campo.frase .link { min-height: 44px; }

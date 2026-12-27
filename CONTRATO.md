@@ -10,6 +10,8 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `css/base.css` | fase 0 | Tokens, casca, componentes comuns |
 | `js/core.js` | fase 0 | Estado, migração, salvar, eventos, utilitários, CRUD, toast, roteador, registro de visões |
 | `js/i18n.js` | i18n | Dicionário inglês geral (`App.I18N.en`); cada módulo acrescenta o seu bloco com `Object.assign(App.I18N.en, {...})`; carrega logo depois de `core.js` |
+| `js/frase.js` | lote 1 | `App.frase.ler(texto, hojeISO, ordem)`: data e hora escritas no título da tarefa nova |
+| `js/chegada.js` | lote 1 | Atalho do ícone (`?nova=tarefa`) e Compartilhar do celular (`?titulo=&texto=&url=`); guarda em `localStorage['organizador-chegada']` por até 1 h |
 | `js/sheets.js` | fase 0 | Formulários: item, projeto, janela |
 | `js/lista.js` | fase 0 | Visão lista de uma janela de itens (tarefas e janelas custom) |
 | `js/projetos.js` | fase 0 | Visão grade de projetos + detalhe |
@@ -235,7 +237,8 @@ Aniversário, consulta, viagem, evento: algo que acontece numa data, não algo a
 
 ```js
 item = { tipo: 'compromisso', titulo, notas, categoria, data, dataFim /*'AAAA-MM-DD'|null; sempre depois de data*/, hora /*'HH:MM'|null = dia inteiro*/, horaFim /*'HH:MM'|null*/, local /*texto, até 200*/,
-         lembrete, lembreteModo, recorrencia /*null | { freq: 'mensal'|'anual', intervalo: 1 }*/ }
+         lembrete, lembreteModo, recorrencia /*null | { freq: 'mensal'|'anual', intervalo: 1 }*/,
+         contagem /*bool: aparece em "Contagem regressiva" no Início*/ }
 App.itens.compromissos()                         // ativos, só compromissos
 App.u.ehCompromisso(item); App.u.viraNoite(item) /*sem dataFim, termina no dia seguinte*/; App.u.noites(de, ate) /*dias entre duas datas*/; App.u.faixaHora(item) /*'14:00 – 15:00'*/
 App.recorrencia = { dias(item, de, ate) /*todo dia tocado*/, trecho(item, dia) /*{ inicio, n, total }|null*/,
@@ -462,6 +465,9 @@ O código não tem comentários. O motivo das escolhas que não se leem no próp
 - **`js/dia-inicio.js`** (concluir): a tarefa é gravada no clique e só o redesenho espera o visto se desenhar, para fechar a aba nesse meio tempo não perder a conclusão.
 - **`js/menu.js`**: o menu abre depois de o clique terminar, para o "clicar fora" dos outros menus não ver esse clique.
 - **`js/lixeira.js`**: com conta, o estado só chega depois do primeiro pull, então `conta.js` chama a limpeza de 30 dias de novo em `executarPosPull`.
+
+- **`js/frase.js`**: a data e a hora do título só valem em item novo, com os campos de data e hora sem mexer, e a folha mostra antes o que vai salvar. Dia da semana solto só conta no fim da frase, para "segunda via" não virar data. "de 2h" é duração, não hora; hora solta abaixo das 6 e "8 horas" sem "às" também. Fração ("3/4") só vira data com "dia", ano ou dois dígitos nos dois lados. Frase com "todo", "cada" ou intervalo fica como texto, porque a tarefa não a representa. Título que veio do Compartilhar não é lido. Sem data na frase, vale a data já preenchida.
+- **`js/chegada.js`** e **`sw.js`**: roda antes de `conta.js`, que limpa o endereço. O texto compartilhado não vai na requisição: o service worker pede a página sem a parte depois do `?`.
 
 ### Por que o CSS é assim
 

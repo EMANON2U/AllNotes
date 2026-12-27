@@ -9,7 +9,8 @@
     'Nada pendente': 'Nothing pending', 'Aproveite o dia.': 'Enjoy your day.',
     'Dia todo': 'All day',
     'Sem horário': 'No time set',
-    'Pôr em foco: {titulo}': 'Focus on: {titulo}'
+    'Pôr em foco: {titulo}': 'Focus on: {titulo}',
+    'É hoje': 'Today', 'Falta 1 dia': '1 day left', 'Faltam {n} dias': '{n} days left'
   });
 
   const INI_H = 8, FIM_H = 19, ALTURA_MAX = 140, TITULO_NOTA = 80;
@@ -120,6 +121,15 @@
     }).join('')}</ul>`;
   }
 
+  function contagemHtml() {
+    if (!App.modulos.ligado('calendario')) return '';
+    const lista = App.itens.compromissos().filter(c => c.contagem).map(c => ({ c, dia: App.recorrencia.daVez(c) }))
+      .map(x => ({ ...x, n: App.u.dias(x.dia) })).filter(x => x.n >= 0).sort((a, b) => a.n - b.n);
+    if (!lista.length) return '';
+    return `<h2 class="hj-tit">${T('Contagem regressiva')}</h2><ul>${lista.map(({ c, dia, n }) => `<li><button type="button" data-abrir="${esc(c.id)}" data-foco="dia:cr:${esc(c.id)}">
+      <strong>${n === 0 ? T('É hoje') : n === 1 ? T('Falta 1 dia') : T('Faltam {n} dias', { n })}</strong><span>${esc(c.titulo)}</span><small>${esc(App.u.fmtData(dia))}</small></button></li>`).join('')}</ul>`;
+  }
+
   const passoSemana = () => {
     const p = atual.slots.semana.children;
     return p.length > 1 ? p[1].offsetLeft - p[0].offsetLeft : 0;
@@ -142,6 +152,8 @@
     s.agenda.hidden = !d.linha.length;
     s.fila.innerHTML = filaHtml(d);
     s.fila.hidden = !d.semHora.length;
+    s.conta.innerHTML = contagemHtml();
+    s.conta.hidden = !s.conta.innerHTML;
     s.total.textContent = App.gastoRapido.reais(gastoDoDia(d.h));
     aplicarModulos();
     const anim = anima && !App.u.reduzMovimento();
@@ -292,7 +304,8 @@
         <section class="hj-cartao hj-foco" data-s="foco" aria-live="polite"></section>
         <section class="hj-cartao hj-agenda" data-s="agenda" aria-labelledby="hj-linha"></section>
         <section class="hj-fila" data-s="fila"></section>
-      </div>`;
+      </div>
+      <section class="hj-conta" data-s="conta"></section>`;
     el.append(raiz);
     const slots = {};
     raiz.querySelectorAll('[data-s]').forEach(n => { slots[n.dataset.s] = n; });

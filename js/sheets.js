@@ -475,6 +475,7 @@
     'Ao salvar, vira tarefa.': 'When saved, it becomes a task.', 'Ao salvar, vira tarefa e perde: {campos}.': 'When saved, it becomes a task and loses: {campos}.',
     'Virou compromisso': 'Now an appointment', 'Virou tarefa': 'Now a task', 'Ver no calendário': 'View on calendar',
   });
+  Object.assign(App.I18N.en, { 'Vai salvar: {quando}': 'Will save: {quando}', 'Manter como texto': 'Keep as text', 'Contagem regressiva': 'Countdown' });
   App.abrirItem = function (item, opc = {}) {
     if (item && App.u.ehGasto(item)) return App.abrirGasto(item);
     const e = App.estado;
@@ -508,7 +509,7 @@
       ${interno}</div>`;
     const colAberta = App.u.colunaAberta(App.janela(jId))?.id;
     const iniciais = new Set([
-      (v.notas) && 'notas', v.lembrete && 'lembrete', v.prazo && 'prazo', (v.prioridade && v.prioridade !== 'nenhuma') && 'prioridade',
+      (v.notas || opc.notas) && 'notas', v.lembrete && 'lembrete', v.prazo && 'prazo', (v.prioridade && v.prioridade !== 'nenhuma') && 'prioridade',
       ((item && !v.feito && v.coluna && v.coluna !== colAberta) || (opc.coluna && opc.coluna !== colAberta)) && 'coluna',
       (janelasItens.length > 1 && item && jId !== 'tarefas') && 'janela',
       catSel && 'lista', (v.subcategoria || opc.subcategoria) && 'subcategoria',
@@ -521,7 +522,8 @@
         `<label class="aj-seg-op"><input type="radio" name="tipoItem" value="${k}"${k === tipoInicial ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>
       <p class="tipo-aviso" role="status" data-tipo-aviso hidden></p>
       <div class="grupo">
-        <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" aria-label="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || '')}"></label>
+        <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" aria-label="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || opc.titulo || '')}"></label>
+        <p class="dica-campo frase" data-frase hidden><span aria-live="polite"></span> <button type="button" class="link" data-frase-nao>${T('Manter como texto')}</button></p>
         <div class="campos-par">
           ${campoData('Data', 'data', v.data || opc.data || '')}
           ${campo('Hora', `<input type="time" name="hora" value="${esc(v.hora || opc.hora || '')}">`)}
@@ -544,11 +546,12 @@
           ${campo('Local', `<input name="local" maxlength="200" placeholder="${T('Endereço ou link')}" autocomplete="off" value="${esc(v.local || '')}">`)}
           ${campo('Repetir', `<select name="repete">${opcoes([['', App.t('Não repete')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
           <p class="dica-campo" data-repete-dica hidden></p>
+          ${campo('Contagem regressiva', `<input type="checkbox" name="contagem" class="chave"${v.contagem ? ' checked' : ''}>`)}
         </div>
       </div>
       <div class="op-det">
         <div class="det-lista">
-      ${det('notas', 'Notas', `<div class="grupo">${areaNotas('notas', 'Notas', v.notas)}</div>`)}
+      ${det('notas', 'Notas', `<div class="grupo">${areaNotas('notas', 'Notas', v.notas || opc.notas)}</div>`)}
       ${det('lembrete', 'Lembrete', `<div class="grupo">${campoRepetido('Lembrete', `<input type="time" name="lembrete" value="${esc(v.lembrete || '')}">`)}
         ${campo('Tipo de aviso', `<select name="lembreteModo">${opcoes([['', App.t('Padrão')], ['popup', App.t('Pop-up')], ['sutil', App.t('Sutil')]], v.lembreteModo || '')}</select>`)}</div>`)}
       ${det('prazo', 'Prazo', `<div class="grupo">${campoData('Prazo', 'prazo', v.prazo || '', ' rot-oculto')}</div>`)}
@@ -730,10 +733,37 @@
         for (const ev of ['input', 'change', 'focusout']) f.data.closest('.campo-data').addEventListener(ev, aplicarOnde);
         f.freq.addEventListener('change', aplicarOnde);
         aplicarTipo();
+        if (!item) {
+          const caixa = dlg.querySelector('[data-frase]'), dataInicial = f.data.value;
+          let recusada = !!opc.titulo;
+          dlg.lerFrase = () => {
+            if (recusada || f.data.value !== dataInicial || f.hora.value || f.freq.value || f.repete.value) return null;
+            const r = App.frase.ler(f.titulo.value, hoje(), App.u.ordemData());
+            return r && { ...r, data: r.data || App.u.lerData(f.data.value) || hoje() };
+          };
+          const pintar = () => {
+            const r = dlg.lerFrase();
+            caixa.hidden = !r;
+            f.data.setCustomValidity(!r && !f.data.value && ehComp() ? App.t('Escolha a data.') : '');
+            if (r && r.hora) f.horaFim.setCustomValidity(''); else validarFim();
+            if (r) caixa.firstElementChild.textContent = App.t('Vai salvar: {quando}', { quando: [r.titulo, App.u.fmtData(r.data), r.hora && App.u.fmtHora(r.hora)].filter(Boolean).join(' · ') });
+          };
+          for (const ev of ['input', 'change']) f.addEventListener(ev, pintar);
+          caixa.querySelector('[data-frase-nao]').addEventListener('click', () => { recusada = true; pintar(); f.titulo.focus(); });
+          pintar();
+          if (opc.titulo || opc.notas) dlg.marcarSujo();
+        }
         if (!item && !movel()) f.titulo.focus();
       },
       aoSalvar(f, dlg) {
         if (!f.titulo.value.trim()) { f.titulo.focus(); return false; }
+        const frase = dlg.lerFrase && dlg.lerFrase();
+        if (frase) {
+          f.titulo.value = frase.titulo;
+          f.data.value = App.u.fmtData(frase.data);
+          f.data.setCustomValidity('');
+          f.hora.value = frase.hora || '';
+        }
         const antes = item && f.tipoItem.value !== tipoInicial ? JSON.parse(JSON.stringify(item)) : null;
         const avisarTroca = () => App.toastDesfazer(App.t(antes.tipo === 'compromisso' ? 'Virou tarefa' : 'Virou compromisso'), () => App.itens.atualizar(item.id, antes));
         const comuns = () => {
@@ -748,7 +778,7 @@
         };
         if (f.tipoItem.value === 'compromisso') {
           const patch = {
-            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(),
+            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(), contagem: f.contagem.checked,
             lembrete: f.lembrete.value || null, recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
           };
           const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);

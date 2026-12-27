@@ -460,7 +460,7 @@
   };
   const CAMPOS = {
     item: { texto: ['titulo', 'notas', 'categoria', 'subcategoria', 'lembreteDisparadoEm'], num: ['ordem', 'ordemLista', 'recorrenciaDia'], numNulo: ['valorMin', 'valorMax', 'valorPago'],
-      bool: ['feito', 'pago', 'noLista', 'noKanban'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm', 'lembreteAdiadoAte'], lista: ['subtarefas'] },
+      bool: ['feito', 'pago', 'noLista', 'noKanban', 'contagem'], ref: ['janelaId', 'coluna', 'projetoId', 'recorrenciaProx'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm', 'lembreteAdiadoAte'], lista: ['subtarefas'] },
     projeto: { texto: ['nome', 'descricao', 'ferramenta', 'local', 'notas', 'status', 'atualizado'], num: ['ordem'], numNulo: [], bool: [],
       ref: ['coluna'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['etapas'] },
     pasta: { texto: ['nome'], num: ['ordem'], numNulo: [], bool: [], ref: [], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
@@ -495,7 +495,7 @@
     o.horaFim = o.hora && u.horaOk(o.horaFim) && (o.dataFim || o.horaFim !== o.hora) ? o.horaFim : null;
     return o;
   }
-  const soltarCompromisso = o => { delete o.local; delete o.horaFim; delete o.dataFim; return o; };
+  const soltarCompromisso = o => { delete o.local; delete o.horaFim; delete o.dataFim; delete o.contagem; return o; };
   const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: u.intervalo(r.intervalo) } : null;
 
   function limparColecao(tipo, o) {
