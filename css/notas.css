@@ -73,7 +73,10 @@
 .nt-ctl [aria-pressed="true"] { background: var(--acento-suave); color: var(--acento-texto); border-color: transparent; }
 @media (hover: hover) { .nt-ctl .nt-excluir:hover:not(:disabled) { color: var(--erro); } }
 .nt-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-5); margin-top: var(--esp-3); padding-bottom: var(--esp-3); border-bottom: 1px solid var(--linha); font-size: var(--t-s); color: var(--fg2); }
-.nt-barra .md-troca { padding: 0; }
+.nt-modo { min-height: 36px; font-size: var(--t-s); }
+.nt-modo[hidden] { display: none; }
+.nt-grande { margin: var(--esp-3) 0 0; font-size: var(--t-s); color: var(--fg2); }
+.nt-texto[hidden] { display: none; }
 .nt-onde-campo { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; }
 .nt-onde-campo[hidden], .visao-nota .lg-chips[hidden] { display: none; }
 .nt-modelos { min-height: 44px; }
@@ -84,8 +87,6 @@
 .nt-texto { display: block; width: 100%; min-height: clamp(300px, 60dvh, 720px); margin-top: var(--esp-4); padding: 0 0 var(--esp-6); border: 0; background: none; outline: 0; resize: none; font-size: 16px; line-height: 26px; field-sizing: content; }
 .nt-texto:focus-visible { outline: 0; box-shadow: none; }
 @supports not (field-sizing: content) { .nt-texto { height: 65dvh; resize: vertical; } }
-.nt-previa { min-height: clamp(300px, 60dvh, 720px); margin-top: var(--esp-4); padding-bottom: var(--esp-6); font-size: 16px; line-height: 1.7; max-width: 72ch; color: var(--fg); }
-.nt-previa p { margin-bottom: var(--esp-3); }
 
 .nt-pasta, .nt-linha { -webkit-touch-callout: none; }
 .nt-pasta, .nt-secao h2 { -webkit-user-select: none; user-select: none; }
@@ -94,7 +95,7 @@
 @media (max-width: 720px) {
   .visao-notas .migalhas a, .visao-nota .migalhas a { display: inline-flex; align-items: center; min-height: 44px; }
   .visao-notas .migalhas, .visao-nota .migalhas { margin-bottom: 0; }
-  .visao-notas .cabeca .botao-icone, .visao-notas .pilula, .nt-barra .md-troca .pilula { min-height: 44px; }
+  .visao-notas .cabeca .botao-icone, .visao-notas .pilula, .nt-modo { min-height: 44px; }
   .visao-notas .cabeca .botao-icone { width: 44px; }
   .nt-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-3); }
   .nt-pasta-a, .nt-nova { min-height: 144px; }
