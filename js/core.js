@@ -557,6 +557,7 @@
           const lado = { cor: typeof g.cor === 'string' && COR_OK.test(g.cor) ? g.cor : novo[nome].cor, subs: Array.isArray(g.subs) ? g.subs.filter(s => typeof s === 'string') : [] };
           if (iconeValido(g.icone)) lado.icone = g.icone;
           if (Number.isFinite(g.ordem)) lado.ordem = g.ordem;
+          if (valorGasto(g.limite)) lado.limite = valorGasto(g.limite);
           novo[nome].gasto = lado;
         }
       }
@@ -1159,7 +1160,10 @@
         if (!c.semTarefa) delete meu.semTarefa;
         c.subs.forEach(s => { if (!meu.subs.includes(s)) meu.subs.push(s); });
         if (c.gasto && !meu.gasto) meu.gasto = c.gasto;
-        else if (c.gasto) c.gasto.subs.forEach(s => { if (!meu.gasto.subs.includes(s)) meu.gasto.subs.push(s); });
+        else if (c.gasto) {
+          c.gasto.subs.forEach(s => { if (!meu.gasto.subs.includes(s)) meu.gasto.subs.push(s); });
+          if (c.gasto.limite && !meu.gasto.limite) meu.gasto.limite = c.gasto.limite;
+        }
       }
       if (a.nome && !e.perfil.nome) e.perfil.nome = a.nome;
       if (!e.selos.prefs) Object.assign(e.prefs, paraEnvio('prefs', a.prefs));
@@ -1660,6 +1664,7 @@
       if (!g) return false;
       if (patch.cor !== undefined) g.cor = App.CORES.includes(patch.cor) ? patch.cor : (u.hex(patch.cor) || g.cor);
       if (patch.icone !== undefined) { if (iconeValido(patch.icone)) g.icone = patch.icone; else delete g.icone; }
+      if (patch.limite !== undefined) { if (valorGasto(patch.limite)) g.limite = valorGasto(patch.limite); else delete g.limite; }
       const c = App.estado.categorias[nome];
       if (c.semTarefa) { c.cor = g.cor; if (g.icone) c.icone = g.icone; else delete c.icone; }
       App.salvar();
@@ -1686,6 +1691,16 @@
       return true;
     },
     uso(nome) { return App.ativos(App.estado.itens).filter(i => u.ehGasto(i) && i.categoria === nome).length; },
+    situacao(nome, mes) {
+      const mapa = App.categoriasGasto.mapa();
+      const limite = nome && u.tem(mapa, nome) ? mapa[nome].limite : null;
+      if (!limite) return null;
+      const centavos = App.ativos(App.estado.itens).reduce((s, i) => i.categoria === nome && i.pago && i.data && i.data.slice(0, 7) === mes
+        ? s + Math.round((i.valorPago ?? i.valorMax ?? i.valorMin ?? 0) * 100) : s, 0);
+      const teto = Math.round(limite * 100);
+      const estado = centavos > teto ? 'acima' : centavos === teto ? 'atingido' : centavos * 5 >= teto * 4 ? 'perto' : 'dentro';
+      return { limite, gasto: centavos / 100, sobra: Math.abs(teto - centavos) / 100, estado };
+    },
     remover(nome) {
       fixarSugeridas();
       if (!ladoDe(nome)) return 0;

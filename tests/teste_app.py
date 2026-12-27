@@ -281,6 +281,73 @@ class App(unittest.TestCase):
         self.assertIn(['comprar', 'comprar\nleite\novos'], pg.evaluate('App.itens.tarefas().map(i => [i.titulo, i.notas])'))
         self.assertEqual(self.erros, [])
 
+    def test_limite_de_categoria_avisa_perto_e_acima(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            pg.evaluate('''() => {
+              App.categoriasGasto.criar('Feira');
+              App.itens.criar({ tipo: 'gasto', titulo: 'banca', categoria: 'Feira', data: App.u.hoje(), valorPago: 50 });
+              App.itens.criar({ titulo: 'a pagar', categoria: 'Feira', data: App.u.hoje(), valorMin: 900, valorMax: 900, pago: false });
+              location.hash = '#/gastos';
+            }''')
+            linha = pg.locator('.gs-cat[data-cat=Feira]')
+            pg.click('[data-acao=limites]')
+            campo = pg.locator('dialog[open] .campo', has_text='Feira').locator('input')
+            salvar = pg.locator('dialog[open]').get_by_role('button', name='Salvar')
+            campo.fill('abc')
+            salvar.click()
+            self.assertEqual(pg.locator('dialog[open] .campo-erro').count(), 1)
+            campo.fill('100')
+            salvar.click()
+            pg.wait_for_selector('dialog', state='detached')
+            self.esperar(pg, "document.querySelector('.gs-cat[data-cat=Feira] .gs-lim')")
+            self.assertIn('restam R$ 50', linha.inner_text())
+            for frase, estado, aviso, texto in (('30 feira', 'perto', 'Perto do limite', 'restam R$ 20'),
+                                                ('20 feira', 'atingido', 'atingido', 'atingido'),
+                                                ('5 feira', 'acima', 'Passou do limite', 'Passou R$ 5 do limite')):
+                pg.fill('.gr-campo', frase)
+                pg.press('.gr-campo', 'Enter')
+                self.esperar(pg, f"document.querySelector('.gs-cat.{estado}[data-cat=Feira]')")
+                self.assertIn(aviso, pg.locator('.toast-txt').last.inner_text())
+                self.assertIn(texto, linha.inner_text())
+            self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+            for seletor in ('[data-acao=limites]', '.gs-cat[data-cat=Feira]'):
+                if largura == 390:
+                    self.assertGreaterEqual(pg.locator(seletor).bounding_box()['height'], 44)
+            pg.click('[data-acao=mes-antes]')
+            self.assertIn('restam R$ 100', linha.inner_text())
+            pg.click('[data-acao=limites]')
+            campo.fill('')
+            salvar.click()
+            self.esperar(pg, "!document.querySelector('.gs-lim')")
+            self.assertIsNone(pg.evaluate("App.categoriasGasto.mapa().Feira.limite ?? null"))
+            self.assertEqual(self.erros, [])
+
+    def test_limite_acompanha_renomear_excluir_e_importar(self):
+        pg = self.abrir(1440)
+        r = pg.evaluate('''() => {
+          const g = App.categoriasGasto, ler = n => (g.mapa()[n] || {}).limite ?? null;
+          g.criar('Feira');
+          g.atualizar('Feira', { limite: 250.5 });
+          g.atualizar('Feira', { cor: 'red' });
+          g.renomear('Feira', 'Hortifruti');
+          const renomeada = ler('Hortifruti');
+          const foto = App.categorias.foto();
+          g.remover('Hortifruti');
+          g.criar('Hortifruti');
+          const recriada = ler('Hortifruti');
+          App.categorias.restaurar(foto);
+          const sujo = { a: { gasto: { limite: -1 } }, b: { gasto: { limite: '9' } }, c: { gasto: { limite: 1e12 } }, d: { gasto: { limite: 10.005 } } };
+          const limpo = App.registros.validar('categorias', sujo);
+          App.salvarAgora();
+          return { renomeada, recriada, voltou: ler('Hortifruti'), limpo: ['a', 'b', 'c', 'd'].map(k => limpo[k].gasto.limite ?? null) };
+        }''')
+        self.assertEqual(r, {'renomeada': 250.5, 'recriada': None, 'voltou': 250.5, 'limpo': [None, None, None, 10.01]})
+        pg.reload()
+        pg.wait_for_selector('#view h1')
+        self.assertEqual(pg.evaluate("App.categoriasGasto.mapa().Hortifruti.limite"), 250.5)
+        self.assertEqual(self.erros, [])
+
     def test_compromisso_so_com_o_fim_salva_sem_inicio(self):
         pg = self.abrir(390)
         pg.evaluate('App.abrirItem(null, { tipo: "compromisso" })')

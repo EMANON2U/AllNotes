@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, cv, norm, brl, faixa, ehGasto, ehTarefa } = App.u;
+  const { esc, icone, cv, norm, brl, faixa, ehGasto, ehTarefa, T, tem, decimais2 } = App.u;
   const t = App.t;
   Object.assign(App.I18N.en, {
     'Resumo': 'Summary', 'Pago do previsto': 'Paid of the expected total', '{n}% do previsto pago': '{n}% of the expected total paid',
@@ -12,7 +12,12 @@
     'Dia {n}: {valor}': 'Day {n}: {valor}', 'Extrato': 'Statement', 'limpar': 'clear', 'Limpar filtro {nome}': 'Clear filter {nome}', 'Editar categorias': 'Edit categories',
     'falta {valor}': '{valor} left', 'previsto {valor}': 'expected {valor}', 'a pagar': 'to pay',
     'Ver todos': 'See all', 'maior: {valor} no dia {n}': 'highest: {valor} on day {n}',
-    'Nenhum gasto neste período.': 'No expenses in this period.'
+    'Nenhum gasto neste período.': 'No expenses in this period.',
+    'Definir limites': 'Set limits', 'Limites por mês': 'Monthly limits', 'Sem limite': 'No limit',
+    'Vale para todos os meses. Só o que já foi pago conta. Deixe em branco para tirar o limite.': 'Applies to every month. Only what was already paid counts. Leave blank to remove the limit.',
+    'Digite um valor acima de zero, até R$ 9.999.999.': 'Enter an amount above zero, up to R$ 9,999,999.',
+    'Limite de {limite}: restam {valor}': 'Limit of {limite}: {valor} left', 'Perto do limite de {limite}: restam {valor}': 'Near the {limite} limit: {valor} left',
+    'Limite de {limite} atingido': '{limite} limit reached', 'Passou {valor} do limite de {limite}': '{valor} over the {limite} limit'
   });
 
   const FILTROS = [
@@ -121,7 +126,39 @@
     </section>`;
   }
 
-  function categorias(noMes, escopo) {
+  const FRASE_LIMITE = { dentro: 'Limite de {limite}: restam {valor}', perto: 'Perto do limite de {limite}: restam {valor}', atingido: 'Limite de {limite} atingido', acima: 'Passou {valor} do limite de {limite}' };
+  const PESO_LIMITE = { acima: 3, atingido: 2, perto: 1, dentro: 0 };
+  const pesoLimite = l => l.lim ? PESO_LIMITE[l.lim.estado] : 0;
+
+  function abrirLimites() {
+    const mapa = App.categoriasGasto.mapa();
+    const nomes = [...new Set([...App.categoriasGasto.nomes(), ...App.ativos(App.estado.itens).filter(temGasto).map(i => i.categoria).filter(Boolean)])];
+    const atuais = nomes.map(n => (tem(mapa, n) && mapa[n].limite) || null);
+    const campos = nomes.map((n, k) => `<label class="campo"><span>${esc(n)}</span><input name="limite${k}" data-limite inputmode="decimal" autocomplete="off" maxlength="20" placeholder="${T('Sem limite')}" value="${atuais[k] ? decimais2(atuais[k]) : ''}"></label>`).join('');
+    App.folha({
+      titulo: t('Limites por mês'), classe: 'folha-edicao folha-limites',
+      html: `<p class="gs-lim-ajuda">${T('Vale para todos os meses. Só o que já foi pago conta. Deixe em branco para tirar o limite.')}</p>
+        ${nomes.length ? `<div class="grupo">${campos}</div>` : `<p class="gs-lim-ajuda">${T('Nenhuma categoria ainda.')}</p>`}`,
+      aoMontar(dlg) {
+        dlg.querySelectorAll('[data-limite]').forEach(c => c.addEventListener('input', () => c.setCustomValidity('')));
+      },
+      aoSalvar(f) {
+        const lidos = nomes.map((n, k) => {
+          const c = f.elements['limite' + k], texto = c.value.trim(), valor = texto ? App.gastoRapido.lerValor(texto) : null;
+          c.setCustomValidity(texto && valor === null ? t('Digite um valor acima de zero, até R$ 9.999.999.') : '');
+          return valor;
+        });
+        if (!f.reportValidity()) return false;
+        nomes.forEach((n, k) => {
+          if (lidos[k] === atuais[k]) return;
+          if (lidos[k]) App.categoriasGasto.garantir(n);
+          App.categoriasGasto.atualizar(n, { limite: lidos[k] });
+        });
+      }
+    });
+  }
+
+  function categorias(noMes, escopo, m) {
     const mapa = new Map();
     for (const i of escopo) {
       const k = i.categoria || '';
@@ -129,15 +166,17 @@
       mapa.get(k).push(i);
     }
     if (cat !== null && !mapa.has(cat)) mapa.set(cat, []);
-    const linhas = [...mapa].map(([nome, its]) => ({ nome, v: gasto(noMes.filter(i => (i.categoria || '') === nome)), fal: somar(its.filter(i => !i.pago), falta) }))
-      .sort((a, b) => b.v - a.v || (b.fal ? b.fal.max : 0) - (a.fal ? a.fal.max : 0) || nomeCat(a.nome).localeCompare(nomeCat(b.nome), App.u.locale));
+    if (!App.busca) for (const [nome, lado] of Object.entries(App.categoriasGasto.mapa())) if (lado.limite && !mapa.has(nome)) mapa.set(nome, []);
+    const linhas = [...mapa].map(([nome, its]) => ({ nome, v: gasto(noMes.filter(i => (i.categoria || '') === nome)), fal: somar(its.filter(i => !i.pago), falta), lim: App.busca ? null : App.categoriasGasto.situacao(nome, m) }))
+      .sort((a, b) => pesoLimite(b) - pesoLimite(a) || b.v - a.v || (b.fal ? b.fal.max : 0) - (a.fal ? a.fal.max : 0) || nomeCat(a.nome).localeCompare(nomeCat(b.nome), App.u.locale));
     const maior = Math.max(1, ...linhas.map(l => l.v));
     return `<section class="gs-cartao gs-cats-bloco" aria-labelledby="gsCats">
-      <div class="gs-cab"><h2 id="gsCats">${esc(t('Categorias'))}</h2><a class="link gs-editar" href="#/ajustes?secao=categorias" data-acao="editar-cats" data-foco="ec">${esc(t('Editar categorias'))}</a></div>
-      <ul class="gs-cats">${linhas.map(l => `<li><button type="button" class="gs-cat" style="--c:${cv(corCat(l.nome))}" data-acao="cat" data-cat="${esc(l.nome)}" data-foco="c:${esc(l.nome)}" aria-pressed="${cat === l.nome}">
+      <div class="gs-cab"><h2 id="gsCats">${esc(t('Categorias'))}</h2><span class="gs-cab-acoes"><button type="button" class="link gs-editar" data-acao="limites" data-foco="lim">${esc(t('Definir limites'))}</button><a class="link gs-editar" href="#/ajustes?secao=categorias" data-acao="editar-cats" data-foco="ec">${esc(t('Editar categorias'))}</a></span></div>
+      <ul class="gs-cats">${linhas.map(l => `<li><button type="button" class="gs-cat${l.lim ? ' com-limite ' + l.lim.estado : ''}" style="--c:${cv(corCat(l.nome))}" data-acao="cat" data-cat="${esc(l.nome)}" data-foco="c:${esc(l.nome)}" aria-pressed="${cat === l.nome}">
         <span class="gs-cn"><i aria-hidden="true"></i><span class="gs-cnome">${esc(nomeCat(l.nome))}</span></span>
         <span class="gs-cv">${esc(brl(l.v))}${l.fal && l.fal.max > 0 ? `<span class="gs-cp">${esc(t('falta {valor}', { valor: mostrarFaixa(l.fal) }))}</span>` : ''}</span>
-        <span class="gs-bar" aria-hidden="true"><b style="width:${Math.round(l.v / maior * 100)}%"></b></span></button></li>`).join('')}</ul>
+        ${l.lim ? `<span class="gs-lim">${esc(t(FRASE_LIMITE[l.lim.estado], { limite: brl(l.lim.limite), valor: brl(l.lim.sobra) }))}</span>` : ''}
+        <span class="gs-bar" aria-hidden="true"><b style="width:${l.lim ? Math.min(100, Math.round(l.lim.gasto / l.lim.limite * 100)) : Math.round(l.v / maior * 100)}%"></b></span></button></li>`).join('')}</ul>
     </section>`;
   }
 
@@ -206,7 +245,7 @@
         : vazio();
     } else {
       corpo = `${resumo(base)}${ritmo(m, noMes, anima)}
-        <div class="gs-corpo">${categorias(noMes, escopo)}${extrato(base.filter(f.f), m, base)}</div>`;
+        <div class="gs-corpo">${categorias(noMes, escopo, m)}${extrato(base.filter(f.f), m, base)}</div>`;
     }
 
     const foco = App.u.chaveFoco(raiz);
@@ -283,6 +322,7 @@
       atual.sentido = acao === 'mes-antes' ? -1 : 1;
       return desenhar();
     }
+    if (acao === 'limites') return abrirLimites();
     if (acao === 'editar-cats') { ev.preventDefault(); return App.ir('#/ajustes?secao=categorias'); }
     if (acao === 'pago') {
       const ctx = atual;

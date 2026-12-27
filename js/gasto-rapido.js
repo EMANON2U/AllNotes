@@ -8,7 +8,9 @@
     'Não achei o valor. Ex.: 25 mercado.': 'I could not find the amount. E.g.: 25 groceries.',
     'O valor precisa ser maior que zero e até R$ 9.999.999.': 'The amount must be above zero and up to R$ 9,999,999.',
     'sem categoria': 'no category', 'Categoria do gasto': 'Expense category',
-    '{valor} a pagar em {data}': '{valor} to pay on {data}', '{valor} lançado em {categoria}': '{valor} added to {categoria}', '{valor} lançado sem categoria': '{valor} added with no category'
+    '{valor} a pagar em {data}': '{valor} to pay on {data}', '{valor} lançado em {categoria}': '{valor} added to {categoria}', '{valor} lançado sem categoria': '{valor} added with no category',
+    'Perto do limite de {mes}: {gasto} de {limite}': 'Near the limit for {mes}: {gasto} of {limite}', 'Limite de {mes} atingido: {gasto} de {limite}': 'Limit for {mes} reached: {gasto} of {limite}',
+    'Passou do limite de {mes}: {gasto} de {limite}': 'Over the limit for {mes}: {gasto} of {limite}'
   });
 
   const { GASTO_MAX, PALAVRAS_MAX } = App.u, TEXTO_MAX = 200, TITULO_MAX = 80;
@@ -229,6 +231,13 @@
     campo.select.innerHTML = opcoes(campo.select.value);
     pintar();
   }
+  const FRASE_AVISO = { perto: 'Perto do limite de {mes}: {gasto} de {limite}', atingido: 'Limite de {mes} atingido: {gasto} de {limite}', acima: 'Passou do limite de {mes}: {gasto} de {limite}' };
+  function avisoLimite(it) {
+    const s = App.categoriasGasto.situacao(it.categoria, it.data.slice(0, 7));
+    if (!s || s.estado === 'dentro') return '';
+    const mes = App.u.parse(it.data).toLocaleDateString(App.u.locale, { month: 'long' });
+    return '. ' + App.t(FRASE_AVISO[s.estado], { mes, gasto: reais(s.gasto), limite: reais(s.limite) });
+  }
   function lancar() {
     const texto = campo.input.value, corrigida = rascunho.categoria !== null, r = ler();
     if (!r.ok) {
@@ -244,7 +253,7 @@
       : { ...comum, tipo: 'gasto', valorPago: r.valor });
     limpar();
     campo.input.focus();
-    App.toast(App.t(futuro ? '{valor} a pagar em {data}' : r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria), data: App.u.fmtData(r.data) }), {
+    App.toast(App.t(futuro ? '{valor} a pagar em {data}' : r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria), data: App.u.fmtData(r.data) }) + (futuro ? '' : avisoLimite(it)), {
       acao: { rotulo: App.t('Desfazer'), fn: () => {
         App.itens.apagar(it.id);
         if (rascunho.texto || !campo || !campo.form.isConnected) return;
