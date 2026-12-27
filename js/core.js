@@ -1808,10 +1808,14 @@
   const toasts = [];
   const TOAST_MAX = 3;
   const caixaToast = () => document.getElementById('toast');
+  let casaToast = null;
   const abrirCaixa = subir => {
     const el = caixaToast();
     if (!el || typeof el.showPopover !== 'function') return;
+    casaToast = casaToast || el.parentElement;
+    const dono = [...document.querySelectorAll('dialog[open]:not(.saindo)')].filter(d => d.matches(':modal')).pop() || casaToast;
     try {
+      if (el.parentElement !== dono) dono.append(el);
       const aberta = el.matches(':popover-open');
       if (aberta && !subir) return;
       if (aberta) el.hidePopover();
@@ -1819,6 +1823,12 @@
     } catch (err) {}
   };
   App.toastAcima = () => { if (toasts.length) abrirCaixa(true); };
+  document.addEventListener('close', e => {
+    const el = caixaToast();
+    if (!el || !casaToast || !e.target.contains(el)) return;
+    casaToast.append(el);
+    if (toasts.length) abrirCaixa(true);
+  }, true);
   const moverToasts = fn => { const el = caixaToast(); if (App.mov && el) App.mov.assentar(el, '.toast', fn); else fn(); };
   const tirarToast = (t, ja) => {
     const i = toasts.indexOf(t);

@@ -302,6 +302,21 @@ class App(unittest.TestCase):
         self.assertFalse(pg.locator('.hj-conta').is_visible())
         self.assertEqual(self.erros, [])
 
+    def test_aviso_fecha_no_x_mesmo_com_folha_aberta(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            pg.evaluate('App.abrirItem(null, { janelaId: "tarefas" })')
+            pg.wait_for_timeout(500)
+            pg.evaluate('App.toast("aviso de teste")')
+            pg.locator('.toast-x').click(timeout=3000)
+            pg.locator('.toast').wait_for(state='detached')
+            pg.evaluate('App.toast("outro aviso")')
+            pg.keyboard.press('Escape')
+            pg.wait_for_selector('dialog[open]', state='detached')
+            pg.locator('.toast-x').click(timeout=3000)
+            pg.locator('.toast').wait_for(state='detached')
+            self.assertEqual(self.erros, [])
+
     def test_contagem_comecada_conta_ate_a_data_final(self):
         pg = self.abrir(390)
         pg.evaluate('App.itens.criar({ tipo: "compromisso", titulo: "Fim", data: App.u.hoje(), dataFim: App.u.somarDias(App.u.hoje(), 4), hora: "14:53", horaFim: "12:59", contagem: true })')
