@@ -8,6 +8,7 @@
 @media (hover: hover) { .lx-linha:hover { background: var(--card2); } }
 .lx-txt { flex: 1 1 240px; min-width: 0; }
 .lx-titulo { font-size: var(--t-l); font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
+.lx-origem { color: var(--fg); font-size: var(--t-s); line-height: 20px; overflow-wrap: anywhere; }
 .lx-meta { color: var(--fg2); font-size: var(--t-xs); line-height: 18px; font-variant-numeric: tabular-nums; }
 .lx-urgente { color: var(--erro); }
 .lx-aviso { color: var(--fg); font-size: var(--t-s); line-height: 20px; }

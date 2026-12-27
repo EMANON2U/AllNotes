@@ -172,7 +172,7 @@
     if (vv) { vv.addEventListener('resize', ajustarVV); vv.addEventListener('scroll', ajustarVV); }
     form.addEventListener('submit', e => {
       e.preventDefault();
-      if (opc.salvar === null) return;
+      if (opc.salvar === null || dlg.classList.contains('saindo')) return;
       if (opc.aoSalvar && opc.aoSalvar(form, dlg) === false) return;
       dlg.close();
     });
@@ -195,7 +195,7 @@
     };
     (document.getElementById('folhas') || document.body).append(dlg);
     dlg.showModal();
-    App.toastAcima();
+    if (!opc.avisosAtras) App.toastAcima();
     ajustarVV();
     if (opc.aoMontar) opc.aoMontar(dlg, form);
     if (movel()) { const a = document.activeElement; if (a && dlg.contains(a) && a.matches('input, textarea, select')) a.blur(); }

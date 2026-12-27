@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, iso, fmtData } = App.u;
+  const { esc, icone, iso, fmtData, faixa } = App.u;
   const t = App.t;
   Object.assign(App.I18N.en, {
     'Será excluído para sempre. Não dá para desfazer.': 'It will be deleted forever. This cannot be undone.',
@@ -11,7 +11,9 @@
     'Não foi possível restaurar a cópia': 'Could not restore the copy', 'Gasto restaurado': 'Expense restored',
     'Compromissos': 'Appointments', 'Compromisso restaurado': 'Appointment restored',
     'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.': 'The folder will be deleted forever. Its notes stay under “No folder”.',
-    'Nota restaurada': 'Note restored', 'Pasta restaurada': 'Folder restored'
+    'Nota restaurada': 'Note restored', 'Pasta restaurada': 'Folder restored',
+    'Modelo de nota': 'Note template', 'Modelo de tarefa': 'Task template', 'Pasta de notas': 'Notes folder', 'Hábito': 'Habit',
+    '{nome} (na Lixeira)': '{nome} (in the Trash)'
   });
 
   const DIA = 864e5, PRAZO_DIAS = 30, RELOGIO_FOLGA_DIAS = 2, LOTE_AVISO = 20;
@@ -22,11 +24,31 @@
     { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'painel', nome: 'Hábitos', lista: () => App.estado.habitos.filter(App.u.ehHabito), titulo: x => x.nome, vazio: 'Sem nome' },
-    { tipo: 'nota', nome: 'Notas', lista: () => App.estado.notas, titulo: x => (x.modelo ? `${App.t('Modelo')}: ${x.titulo}` : x.titulo), vazio: 'Sem título' },
+    { tipo: 'nota', nome: 'Notas', lista: () => App.estado.notas, titulo: x => x.titulo, vazio: 'Sem título' },
     { tipo: 'pasta', nome: 'Pastas', lista: () => App.estado.pastas, titulo: x => x.nome, vazio: 'Sem nome' }
   ];
   const AVISOS = { painel: 'O hábito e as marcações dele serão excluídos para sempre. Não dá para desfazer.', janela: 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.', pasta: 'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.' };
   const RESTAURADOS = { item: 'Item restaurado', gasto: 'Gasto restaurado', compromisso: 'Compromisso restaurado', projeto: 'Projeto restaurado', janela: 'Janela restaurada', nota: 'Nota restaurada', pasta: 'Pasta restaurada', painel: 'Hábito restaurado' };
+
+  const campo = (rotulo, valor) => valor ? `${t(rotulo)}: ${valor}` : '';
+  const lugar = (rotulo, lista, id, nome) => {
+    const x = id && lista.find(y => y.id === id);
+    return x ? campo(rotulo, x.excluidoEm ? t('{nome} (na Lixeira)', { nome: nome(x) }) : nome(x)) : '';
+  };
+  const nomeOu = x => x.nome || t('Sem nome');
+  const categoriaDe = x => campo('Categoria', x.categoria && [x.categoria, x.subcategoria].filter(Boolean).join(' / '));
+  const projetoDe = x => lugar('Projeto', App.estado.projetos, x.projetoId, nomeOu);
+  const ORIGENS = {
+    tarefa: x => [t('Tarefa'), lugar('Janela', App.estado.janelas, x.janelaId, App.u.nomeJanela), projetoDe(x), categoriaDe(x), x.pago ? '' : campo('A pagar', faixa(x.valorMin, x.valorMax))],
+    compromisso: x => [t('Compromisso'), projetoDe(x), categoriaDe(x), campo('Local', x.local)],
+    gasto: x => [t('Gasto'), categoriaDe(x) || t('Sem categoria'), campo('Data', fmtData(x.data))],
+    nota: x => x.modelo ? [t(x.modelo.tipo === 'tarefa' ? 'Modelo de tarefa' : 'Modelo de nota'), campo('Categoria', x.modelo.categoria)] : [t('Nota'), lugar('Pasta', App.estado.pastas, x.pastaId, nomeOu) || t('Sem pasta')],
+    pasta: () => [t('Pasta de notas')],
+    painel: () => [t('Hábito')],
+    projeto: () => [t('Projeto')],
+    janela: () => [t('Janela')]
+  };
+  const origem = (tipo, x) => ORIGENS[tipo === 'item' ? App.u.tipoItem(x) : tipo](x).filter(Boolean).join(' · ');
 
   let atual = null;
   let lote = false;
@@ -106,6 +128,7 @@
     return `<li class="lx-linha${confirmando ? ' confirma' : ''}" data-mov="${esc(chave)}">
       <div class="lx-txt">
         <div class="lx-titulo">${esc(titulo)}</div>
+        <div class="lx-origem">${esc(origem(g.tipo, x))}</div>
         <div class="lx-meta">${meta}</div>
       </div>
       <div class="lx-acoes">${acoes}</div>
