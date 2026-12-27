@@ -29,8 +29,8 @@
   }
 
   function dias(qual) {
-    const seg = inicioDaSemana(hoje());
-    return Array.from({ length: 7 }, (_, i) => iso(new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() + qual * 7 + i)));
+    const ini = inicioDaSemana(hoje());
+    return Array.from({ length: 7 }, (_, i) => iso(new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + qual * 7 + i)));
   }
 
   const ordenar = (a, b) => App.u.porData(a, b) || App.u.porHoraEPrioridade(a, b);

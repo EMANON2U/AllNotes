@@ -670,6 +670,89 @@ class App(unittest.TestCase):
         self.assertEqual(r['depois']['melhor'], 5)
         self.assertEqual(self.erros, [])
 
+    def test_sequencia_explica_o_dia_que_faltou(self):
+        pg = self.abrir(390)
+        pg.evaluate("""() => { App.habitos.criar({ nome: 'Ler', dias: [0, 1, 2, 3, 4, 5, 6] }); location.hash = '#/habitos'; }""")
+        dia = lambda n: pg.evaluate('n => App.u.somarDias(App.u.hoje(), n)', n)
+        data = lambda n: pg.evaluate('n => App.u.fmtDiaMes(App.u.parse(App.u.somarDias(App.u.hoje(), n)))', n)
+        clicar = lambda n: pg.locator(f'.hab-cel[data-data="{dia(n)}"]').click()
+        seq, falta = pg.locator('.hab-seq strong'), pg.locator('.hab-falta')
+        clicar(-3)
+        self.assertEqual(seq.inner_text(), 'Sequência: 0 dias')
+        self.assertEqual(falta.inner_text(), f'Zerou porque faltou marcar de {data(-2)} a {data(-1)}.')
+        clicar(-1)
+        self.assertEqual(seq.inner_text(), 'Sequência: 1 dia')
+        self.assertEqual(falta.inner_text(), f'Recomeçou porque faltou marcar {data(-2)}.')
+        clicar(-2)
+        self.assertEqual(seq.inner_text(), 'Sequência: 3 dias')
+        self.assertEqual(falta.count(), 0)
+        clicar(0)
+        self.assertEqual(seq.inner_text(), 'Sequência: 4 dias')
+        pg.evaluate("""() => { const w = n => App.u.parse(App.u.somarDias(App.u.hoje(), n)).getDay();
+          const h = App.habitos.criar({ nome: 'Correr', dias: [w(-1), w(-3)] });
+          [-1, -3].forEach(n => App.habitos.marcar(h.id, App.u.somarDias(App.u.hoje(), n), true)); }""")
+        correr = pg.locator('.hab', has_text='Correr')
+        self.assertEqual(correr.locator('.hab-seq strong').inner_text(), 'Sequência: 2 dias')
+        self.assertEqual(correr.locator('.hab-falta').count(), 0)
+        self.assertEqual(self.erros, [])
+
+    def test_visao_compacta_dos_habitos_marca_e_fica_guardada(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            pg.evaluate("""() => { App.habitos.criar({ nome: 'Ler', dias: [0, 1, 2, 3, 4, 5, 6] }); location.hash = '#/habitos'; }""")
+            pg.get_by_role('button', name='Ver compacto').click()
+            pg.get_by_role('button', name='Ver completo').wait_for()
+            self.assertEqual(pg.evaluate('document.activeElement.dataset.foco'), 'hab:visao')
+            self.assertEqual(pg.locator('.hab .hab-cel').count(), 7)
+            self.assertEqual(pg.locator('.hab .hab-hoje').count(), 0)
+            pg.locator('.hab .hab-cel.hoje').click()
+            pg.locator('.hab-topo').get_by_text('Sequência: 1 dia').wait_for()
+            caixa = pg.locator('.hab .hab-cel.hoje').bounding_box()
+            self.assertGreaterEqual(min(caixa['width'], caixa['height']), 44)
+            self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+            pg.reload()
+            pg.get_by_role('button', name='Ver completo').wait_for()
+            self.assertEqual(pg.locator('.hab-cel.hoje').get_attribute('aria-pressed'), 'true')
+            pg.locator('[data-hab-editar]').click()
+            pg.locator('dialog[open]').get_by_text('Editar hábito').wait_for()
+            pg.keyboard.press('Escape')
+            pg.wait_for_selector('dialog', state='detached')
+            pg.get_by_role('button', name='Ver completo').click()
+            pg.locator('.hab .hab-hoje').wait_for()
+            self.assertEqual(pg.locator('.hab .hab-cel').count(), 35)
+            self.assertFalse(pg.evaluate("'habitosCompacto' in App.estado.prefs"))
+            self.assertEqual(self.erros, [])
+
+    def test_semana_comeca_no_domingo_nos_dois_idiomas(self):
+        pg = self.abrir(1440)
+        pg.evaluate("App.habitos.criar({ nome: 'Ler', dias: [0, 1, 2, 3, 4, 5, 6] })")
+        for idioma, domingo in (('pt', 'dom'), ('en', 'sun')):
+            pg.evaluate('i => { App.estado.prefs.idioma = i; App.salvar(); }', idioma)
+            for rota, alvo in (('inicio', '.hj-d'), ('calendario', '.cal-semana span'), ('habitos', '.hab-sem')):
+                pg.evaluate('r => { location.hash = "#/" + r; }', rota)
+                self.esperar(pg, f"(document.querySelector('{alvo}')?.textContent || '').trim().toLowerCase().startsWith('{domingo}')")
+            self.assertEqual(pg.evaluate("App.u.parse(document.querySelector('.hab-cel').dataset.data).getDay()"), 0)
+            pg.evaluate('App.habitos.abrir(null)')
+            self.assertEqual(pg.locator('dialog[open] [name=dia]').first.get_attribute('value'), '0')
+            pg.keyboard.press('Escape')
+            pg.wait_for_selector('dialog', state='detached')
+            pg.evaluate('location.hash = "#/calendario"')
+            pg.wait_for_selector('.cal-dia')
+            self.assertEqual(pg.evaluate("App.u.parse(document.querySelector('.cal-dia').dataset.dia).getDay()"), 0)
+        self.assertEqual(self.erros, [])
+
+    def test_texto_digitado_comeca_a_esquerda(self):
+        pg = self.abrir(390)
+        for abrir in ('App.habitos.abrir(null)', 'App.abrirProjeto(null)', "App.abrirItem(null, { tipo: 'compromisso' })"):
+            pg.evaluate(f'() => {{ {abrir}; }}')
+            pg.locator('dialog[open]').wait_for()
+            direita = pg.evaluate("""() => [...document.querySelectorAll('dialog[open] .campo input:not([type=checkbox]):not([type=radio])')]
+              .filter(i => !['left', 'start'].includes(getComputedStyle(i).textAlign)).map(i => i.name)""")
+            self.assertEqual(direita, [], abrir)
+            pg.keyboard.press('Escape')
+            pg.wait_for_selector('dialog', state='detached')
+        self.assertEqual(self.erros, [])
+
     def test_habito_excluido_restaurado_e_apagado_de_vez(self):
         pg = self.abrir(1440)
         pg.evaluate("""() => {

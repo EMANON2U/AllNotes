@@ -17,6 +17,8 @@
 .hab-seq { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-3); font-size: var(--t-m); font-variant-numeric: tabular-nums; }
 .hab-seq strong { font-weight: 500; }
 .hab-seq span { color: var(--fg2); }
+.hab-falta { color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
+.hab-seq + .hab-falta { margin-top: calc(var(--esp-2) * -1); }
 .visao-habitos .hab-periodo { margin-bottom: calc(var(--esp-2) * -1); color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
 
 .hab-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
@@ -27,7 +29,7 @@
 .hab-cel[aria-pressed="true"] { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); }
 .hab-cel.hoje { box-shadow: 0 0 0 1px var(--fg); }
 .hab-cel:disabled { border-color: transparent; color: var(--fg3); opacity: var(--op-desab); }
-.hab-cel.futuro { border-color: transparent; }
+.hab-cel.futuro { border-color: transparent; color: var(--fg3); opacity: var(--op-desab); }
 
 .hj-habitos { min-width: 0; }
 .hj-habitos[hidden] { display: none; }
