@@ -21,11 +21,12 @@
     { tipo: 'item', nome: 'Gastos', lista: () => App.estado.itens.filter(App.u.ehGasto), titulo: x => [x.titulo, App.u.brl(x.valorPago)].filter(Boolean).join(' · '), vazio: 'Sem título' },
     { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' },
+    { tipo: 'painel', nome: 'Hábitos', lista: () => App.estado.habitos.filter(App.u.ehHabito), titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'nota', nome: 'Notas', lista: () => App.estado.notas, titulo: x => x.titulo, vazio: 'Sem título' },
     { tipo: 'pasta', nome: 'Pastas', lista: () => App.estado.pastas, titulo: x => x.nome, vazio: 'Sem nome' }
   ];
-  const AVISOS = { janela: 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.', pasta: 'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.' };
-  const RESTAURADOS = { item: 'Item restaurado', gasto: 'Gasto restaurado', compromisso: 'Compromisso restaurado', projeto: 'Projeto restaurado', janela: 'Janela restaurada', nota: 'Nota restaurada', pasta: 'Pasta restaurada' };
+  const AVISOS = { painel: 'O hábito e as marcações dele serão excluídos para sempre. Não dá para desfazer.', janela: 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.', pasta: 'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.' };
+  const RESTAURADOS = { item: 'Item restaurado', gasto: 'Gasto restaurado', compromisso: 'Compromisso restaurado', projeto: 'Projeto restaurado', janela: 'Janela restaurada', nota: 'Nota restaurada', pasta: 'Pasta restaurada', painel: 'Hábito restaurado' };
 
   let atual = null;
   let lote = false;
@@ -40,7 +41,7 @@
     for (const v of alvos) ids[v.tipo].add(v.id);
     if (ids.projeto.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.projeto.has(i.projetoId)).map(i => ({ id: i.id, patch: { projetoId: null } })));
     if (ids.janela.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.janela.has(i.janelaId) && !i.excluidoEm).map(i => ({ id: i.id, patch: { janelaId: 'tarefas', coluna: null } })));
-    for (const [t, c] of colecoes) App.estado[c] = App.estado[c].filter(y => !ids[t].has(y.id) && !(t === 'item' && ids.janela.has(y.janelaId)));
+    for (const [t, c] of colecoes) App.estado[c] = App.estado[c].filter(y => !ids[t].has(y.id) && !(t === 'item' && ids.janela.has(y.janelaId)) && !(t === 'painel' && ids.painel.has(y.id.split('~')[0])));
     App.salvar();
   }
   const apagar = (tipo, id) => apagarLote([{ tipo, id }]);

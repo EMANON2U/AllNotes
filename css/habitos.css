@@ -1,0 +1,44 @@
+.visao-habitos h2, .visao-habitos p, .hab-lista-hoje { margin: 0; padding: 0; }
+.hab-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--esp-4); align-items: start; }
+.hab { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; padding: var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); }
+.hab-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
+.hab-topo > div { min-width: 0; }
+.hab-topo h2 { font-size: var(--t-xl); line-height: 24px; font-weight: 500; overflow-wrap: anywhere; }
+.hab-topo p { color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
+.hab-topo .botao-icone { flex: none; width: 44px; height: 44px; }
+
+.hab-hoje { display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-width: 0; min-height: 48px; padding: var(--esp-1) var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card); color: var(--fg); font-size: var(--t-m); text-align: left; }
+.hab-visto { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--fg3); border-radius: 50%; color: transparent; }
+.hab-visto svg { width: 18px; height: 18px; }
+.hab-hoje[aria-pressed="true"] .hab-visto { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); }
+.hab-hoje-txt { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.hab-hoje small { flex: none; color: var(--fg2); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+.visao-habitos .hab-folga { display: flex; align-items: center; min-height: 48px; color: var(--fg2); font-size: var(--t-m); }
+.hab-seq { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-3); font-size: var(--t-m); font-variant-numeric: tabular-nums; }
+.hab-seq strong { font-weight: 500; }
+.hab-seq span { color: var(--fg2); }
+.visao-habitos .hab-periodo { margin-bottom: calc(var(--esp-2) * -1); color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+
+.hab-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.hab-sem { color: var(--fg3); font-size: var(--t-xs); line-height: 16px; text-align: center; }
+.hab-cel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: 44px; padding: 0; border: 1px solid var(--linha); border-radius: var(--raio-s); background: none; color: var(--fg); font-size: var(--t-s); line-height: 16px; font-variant-numeric: tabular-nums; }
+.hab-cel i { display: flex; }
+.hab-cel i svg { width: 14px; height: 14px; }
+.hab-cel[aria-pressed="true"] { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); }
+.hab-cel.hoje { box-shadow: 0 0 0 1px var(--fg); }
+.hab-cel:disabled { border-color: transparent; color: var(--fg3); opacity: var(--op-desab); }
+.hab-cel.futuro { border-color: transparent; }
+
+.hj-habitos { min-width: 0; }
+.hj-habitos[hidden] { display: none; }
+.hab-lista-hoje { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--esp-2); }
+
+.hab-form { margin: 0; padding: 0; border: 0; min-width: 0; }
+.hab-form legend { float: left; width: 100%; padding: var(--esp-3) var(--esp-4) 0; color: var(--fg2); font-size: var(--t-s); }
+.hab-form .hab-form-dias { clear: both; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: var(--esp-2) var(--esp-2) var(--esp-3); }
+@media (max-width: 359px) { .hab-form .hab-form-dias { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hab-form-dias label { position: relative; display: flex; }
+.hab-form-dias input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.hab-form-dias span { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--linha); border-radius: var(--raio-s); color: var(--fg2); font-size: var(--t-s); pointer-events: none; }
+.hab-form-dias input:checked + span { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); }
+.hab-form-dias input:focus-visible + span { outline: 2px solid var(--acento); outline-offset: 2px; }

@@ -40,6 +40,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/vault.js`, `css/vault.css` | vault | Visão `#/vault`: notas cifradas no navegador (`App.vault`). Chave e texto aberto só na memória do módulo. Validação de formato em `core.js`; ameaças em `SEGURANCA.md` |
 | `js/notas.js`, `css/notas.css` | notas | Visões `notas` (`#/notas` e `#/notas/pasta/<id>`) e `nota` (editor com gravação automática); `App.pastas` e `App.notas`. Texto aberto, também no servidor: segredo vai no Vault |
 | `js/ligacoes.js`, `css/ligacoes.css` | notas | `App.ligacoes`: vínculo de nota com tarefa, compromisso e projeto. Chips da nota, seção "Notas ligadas" das folhas e o seletor com busca |
+| `js/habitos.js`, `css/habitos.css` | hábitos | Visão `#/habitos` e o bloco "Hábitos de hoje" do Início (`App.habitos`); ver "Hábitos" |
 | `js/senhas-comuns.js` | vault | `App.senhasComuns = { tem(senha), sequencia(senha) }`: lista local de senhas comuns (minúsculas, sem acento, com troca simples de `@ $ ! 0 1 3 4 5 7 8` por letras e sem dígitos nas pontas) e detector de sequências de letras, números e teclado. Sem rede. Usado só ao criar ou trocar a senha do Vault |
 | `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seção Conta de Ajustes |
 | `js/sync.js` | conta | Sincronização; só carrega com conta |
@@ -57,14 +58,14 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `iniciar.bat` | uso local | Servidor em `http://127.0.0.1:8080` sem conta (ver README) |
 | `docs/` | docs | PRD, sistema de design, convites, e-mails, imagens do README |
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `habitos.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
 ## Dados (`localStorage['organizador-v3']`)
 
 ```js
-estado = { versao: 3, janelas: [], categorias: {}, itens: [], projetos: [], pastas: [], notas: [], vault: null }
+estado = { versao: 3, janelas: [], categorias: {}, itens: [], projetos: [], pastas: [], notas: [], habitos: [] /*ver "Hábitos"*/, vault: null }
 
 // Vault (js/vault.js): null, ou só o que pode ficar em claro. Base64 em salt (16 bytes), iv (12 bytes) e ct (no mínimo 16 bytes; nota até 220000 caracteres).
 vault = { salt, iter /*600000 a 2000000; maior que 600000 mostra aviso de parâmetro incomum ao destravar*/, verificador: { iv, ct }, atualizadoEm, entradas: [{ id, iv, ct /*título e conteúdo juntos, JSON { t, c, p }: p são espaços até o JSON ter um múltiplo de 256 bytes, contados no limite de 160000 bytes; quem abre ignora p, e notas antigas sem p continuam abrindo*/, salt?, iter? /*chave que cifrou esta nota; os dois ou nenhum; sem eles vale a da meta*/, criadoEm, atualizadoEm, excluidoEm /*sempre null nesta versão; apagar tira a nota da lista e gera lápide*/ }] }
@@ -202,7 +203,8 @@ App.realcar(id)                               // depois do redesenho, rola até 
 App.registrarVisao(id, { titulo, render(el, params) })
 App.backup()                                  // core.js: guarda o estado na posição única de cópia (a de "Restaurar cópia"); false se não coube. Sem espaço para as duas, a antiga sai para a nova entrar; se nem assim couber, a antiga volta para o lugar (nunca fica sem cópia). O Vault e a limpeza da Lixeira chamam antes de apagar
 App.vault = { MINUTOS /*[0,1,5,15,30]*/, minutos(), aberto(), travar(), _inatividadeTeste(ms), _faltaTeste() }   // vault.js. Não expõe chave nem texto; _inatividadeTeste (encurta o tempo sem uso) e _faltaTeste (ms até travar, ou null) só servem ao teste de navegador
-App.ir(rota)                                   // hash: #/inicio, #/calendario, #/calendario/<AAAA-MM-DD> (data inválida cai no mês), #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes, #/ajustes?secao=categorias (abre a seção e vira #/ajustes), #/vault, #/notas, #/notas/pasta/<id>, #/notas/nota/<id>, #/notas/nova[/<id da pasta>], #/notas/nova/item/<id> e #/notas/nova/projeto/<id> (nota nova já ligada; alvo inexistente ou gasto vira #/notas/nova). '#/gastos?rapido' abre Gastos com o campo em foco e vira #/gastos no endereço
+App.habitos = { ativos(), achar(id), criar({ nome, dias }), atualizar(id, { nome, dias }), excluir(id), restaurar(id), marcar(id, data, feito), marcado(id, data), sequencia(h) /*{ atual, melhor }*/, previsto(h, data), abrir(h|null), inicioHtml(), clicar(dataset) }   // habitos.js; dias: 0 (domingo) a 6
+App.ir(rota)                                   // hash: #/habitos, #/inicio, #/calendario, #/calendario/<AAAA-MM-DD> (data inválida cai no mês), #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes, #/ajustes?secao=categorias (abre a seção e vira #/ajustes), #/vault, #/notas, #/notas/pasta/<id>, #/notas/nota/<id>, #/notas/nova[/<id da pasta>], #/notas/nova/item/<id> e #/notas/nova/projeto/<id> (nota nova já ligada; alvo inexistente ou gasto vira #/notas/nova). '#/gastos?rapido' abre Gastos com o campo em foco e vira #/gastos no endereço
 App.mov = { assentar(raiz, seletor, redesenhar, vale), valorAntes(dono, nome, valor), deslizar(el, x, y), crescer(el, razao), tremer(el), tempo(token) }   // movimento.js; tudo some com movimento reduzido. assentar refaz a tela e desliza da posição antiga para a nova o que ficou à vista (chave: data-mov ou data-id); use no `mudou`, nunca em filtro ou busca. valorAntes devolve o valor do começo do quadro
 App.realcar(id, { rolar: true })               // acende a linha nova ou editada; rolar: false não tira a pessoa do campo
 App.pastas = { ativas(), ativa(id), notas(id), criar({ nome, cor, icone }), atualizar(id, patch), mover(id, ±1), excluir(id), restaurar(id) }   // notas.js; ativa(id) devolve null se a pasta está na Lixeira
@@ -260,6 +262,25 @@ App.recorrencia = { dias(item, de, ate) /*todo dia tocado*/, trecho(item, dia) /
 - **Busca**: no escopo Tarefas, `App.compromissosAchados` (`lista.js`) põe o grupo "Compromissos" acima dos resultados, na Lista e no Kanban. Procura em título, notas, categoria e local, mostra a ocorrência atual ou a próxima, e deixa os passados por último. Respeita a categoria escolhida e ignora o filtro de situação, que é de tarefa.
 - Sem busca, Lista e Kanban não mostram compromissos. Gastos mostra os que têm valor ou pagamento; o projeto lista os ligados a ele, fora da contagem de tarefas.
 
+## Hábitos
+
+Módulo desligável (`prefs.modHabitos`, em `App.modulos`). Tudo mora em `estado.habitos`, com dois formatos de registro, e sincroniza com o tipo `painel`, que o `schema.sql` já aceita. Nenhuma mudança no banco.
+
+```js
+habito = { id /*'h...', sem '~'*/, nome /*até 80*/, ordem, agenda: [{ de /*'AAAA-MM-DD', ou '' = desde sempre*/, dias /*0 a 6, 0 = domingo; pelo menos um*/ }] /*ordem de `de`, até 200*/, criadoEm, atualizadoEm, excluidoEm }
+marca  = { id /*'<id do hábito>~AAAA-MM-DD'*/, feito, criadoEm, atualizadoEm, excluidoEm /*sempre ausente ou null*/ }
+App.u.ehHabito(r)                              // separa o hábito da marcação pelo '~' do id
+```
+
+- **Um registro por hábito e por dia.** A sincronização é "mais novo vence" por registro. Com uma lista de datas dentro do hábito (ou um registro por mês), dois aparelhos sem internet que marcassem dias diferentes perderiam as marcações de um deles. Com um registro por dia, só há disputa no mesmo hábito e no mesmo dia, e vale a última ação. O nome e os dias do hábito são um registro só: edições simultâneas neles não se somam.
+- **Desmarcar grava `feito: false`**, não remove o registro. Removido, outra aba com o estado antigo o devolveria.
+- **Sequência**: conta só os dias previstos (`agenda`). Hoje sem marcação não quebra a sequência atual; o dia previsto anterior sem marcação quebra. Marcação em dia não previsto ou no futuro não conta. A melhor sequência é calculada das marcações, não é gravada.
+- **Mudar os dias** vale de hoje em diante: entra uma nova entrada em `agenda`, e as sequências passadas não mudam. Hábito criado hoje ou ainda sem marcação troca a agenda inteira.
+- **Lixeira**: excluir marca `excluidoEm` no hábito e mantém as marcações; restaurar traz tudo. Apagar para sempre (ou passar de 30 dias) remove o hábito e as marcações dele. Marcação sem hábito é ignorada.
+- **Importar e exportar**: vão no arquivo como `habitos`. Arquivo sem essa chave mantém os daqui. Registro fora do formato é descartado, inclusive o antigo `painel:geral` do Painel que o app já teve.
+- **Cota**: cada dia marcado é um registro dos 20 mil da conta. Cinco hábitos diários gastam perto de 1.800 por ano.
+- Versão antiga do app ignora o tipo `painel` e não altera os hábitos; a nova relê a conta desde o começo quando a lista de tipos muda.
+
 ## Contas e sincronização (só com `js/config.js` preenchido)
 
 ```js
@@ -305,7 +326,7 @@ App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários i
 | `organizador-aviso` (`sessionStorage`) | Texto do aviso de sessão terminada ou conta excluída, mostrado uma vez na tela de login |
 | `organizador-v3-corrompido` | Só modo local: texto cru de `organizador-v3` quando a chave existe e não foi lida (JSON cortado, `versao` de outro app). Uma cópia que já esteja lá não é trocada |
 
-**Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, `pasta`, `nota`, `vault` (uma nota cifrada), e um de cada `categorias`, `prefs`, `perfil`, `vaultmeta` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
+**Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, `pasta`, `nota`, `vault` (uma nota cifrada), `painel` (um hábito ou uma marcação), e um de cada `categorias`, `prefs`, `perfil`, `vaultmeta` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
 
 **Regras**
 

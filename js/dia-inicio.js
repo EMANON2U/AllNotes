@@ -155,6 +155,8 @@
     s.agenda.hidden = !d.linha.length;
     s.fila.innerHTML = filaHtml(d);
     s.fila.hidden = !d.semHora.length;
+    s.habitos.innerHTML = sel === d.h ? App.habitos.inicioHtml() : '';
+    s.habitos.hidden = !s.habitos.innerHTML;
     s.conta.innerHTML = contagemHtml();
     s.conta.hidden = !s.conta.innerHTML;
     s.total.textContent = App.gastoRapido.reais(gastoDoDia(d.h));
@@ -323,6 +325,7 @@
     const el = ev.target.closest('button');
     if (!el || !atual.raiz.contains(el)) return;
     const d = el.dataset;
+    if (d.habito) return App.habitos.clicar(d);
     if (d.modo) return trocarModo(d.modo);
     if (d.virar !== undefined) return salvarTarefa();
     if (d.recusar !== undefined) { recusada = true; previa(); return atual.slots.texto.focus(); }
@@ -351,6 +354,7 @@
         <section class="hj-cartao hj-agenda" data-s="agenda" aria-labelledby="hj-linha"></section>
         <section class="hj-fila" data-s="fila"></section>
       </div>
+      <section class="hj-habitos" data-s="habitos"></section>
       <section class="hj-conta" data-s="conta"></section>`;
     el.append(raiz);
     const slots = {};

@@ -70,6 +70,7 @@
     doc: svg('<path d="M5.5 2.5h6l3.5 3.5v10.5a1 1 0 0 1-1 1H5.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1z"/><path d="M11.5 2.5V6H15M7 10h6M7 13h6"/>'),
     pasta: svg('<path d="M3 6a1.5 1.5 0 0 1 1.5-1.5h3.2l1.8 2h6A1.5 1.5 0 0 1 17 8v6.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5z"/>'),
     fixar: svg('<path d="M7 3h6M8 3v4.8L5.5 11h9L12 7.8V3M10 11v6"/>'),
+    habitos: svg('<path d="M15.5 8a5.8 5.8 0 0 0-10.8-1.2M4.5 12a5.8 5.8 0 0 0 10.8 1.2"/><path d="M4.4 3.6v3.4h3.4M15.6 16.4V13h-3.4"/>'),
     alca: svg('<path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01" stroke-width="3"/>', 3)
   };
   App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio', 'carro', 'pessoas', 'saude', 'chip', 'tag', 'sino', 'pin', 'sol', 'gastos', 'pasta'];
@@ -268,6 +269,7 @@
     get LIGACOES_MAX() { return LIGACOES_MAX; },
     ligacoesLimpas: v => ligacoesLimpas(v),
     tipoItem: i => tipoItem(i),
+    ehHabito: r => !r.id.includes('~'),
     ehTarefa: i => tipoItem(i) === 'tarefa',
     ehGasto: i => tipoItem(i) === 'gasto',
     ehCompromisso: i => tipoItem(i) === 'compromisso',
@@ -465,9 +467,12 @@
       ref: ['coluna'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: ['etapas'] },
     pasta: { texto: ['nome'], num: ['ordem'], numNulo: [], bool: [], ref: [], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
     nota: { texto: ['titulo', 'texto'], num: [], numNulo: [], bool: ['fixada'], ref: ['pastaId'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
+    painel: { texto: ['nome'], num: ['ordem'], numNulo: [], bool: ['feito'], ref: [], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
     janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: ['kanbanAtivo'], ref: [], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
   };
-  const SOLTAS = { pasta: 'pastas', nota: 'notas' };
+  const SOLTAS = { pasta: 'pastas', nota: 'notas', painel: 'habitos' };
+  const HABITO_ID = /^h[\w-]{1,100}$/, MARCA_ID = /^h[\w-]{1,100}~(\d{4}-\d{2}-\d{2})$/;
+  u.HABITO_NOME_MAX = 80;
   const COLECOES = { janela: 'janelas', item: 'itens', projeto: 'projetos', ...SOLTAS };
   const GCAL_ID_OK = /^[A-Za-z0-9_-]{1,1024}$/;
   const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
@@ -497,6 +502,24 @@
   }
   const soltarCompromisso = o => { delete o.local; delete o.horaFim; delete o.dataFim; delete o.contagem; return o; };
   const limparRepeticao = r => objeto(r) && REPETICOES.includes(r.freq) ? { freq: r.freq, intervalo: u.intervalo(r.intervalo) } : null;
+
+  function limparHabito(o) {
+    if (typeof o.id !== 'string') return null;
+    const marca = MARCA_ID.exec(o.id);
+    const comum = { id: o.id };
+    for (const k of ['criadoEm', 'atualizadoEm', 'excluidoEm']) if (k in o) comum[k] = o[k];
+    if (marca) return DATA_OK.test(marca[1]) ? { ...comum, feito: !!o.feito } : null;
+    if (!HABITO_ID.test(o.id) || !Array.isArray(o.agenda)) return null;
+    const porData = new Map();
+    for (const a of o.agenda) {
+      if (!objeto(a) || !(a.de === '' || (typeof a.de === 'string' && DATA_OK.test(a.de))) || !Array.isArray(a.dias)) continue;
+      const dias = [...new Set(a.dias.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+      if (dias.length) porData.set(a.de, dias);
+    }
+    const agenda = [...porData].sort((a, b) => a[0].localeCompare(b[0])).slice(-200).map(([de, dias]) => ({ de, dias }));
+    if (!agenda.length) return null;
+    return { ...comum, nome: (o.nome || '').trim().slice(0, u.HABITO_NOME_MAX), ordem: o.ordem || 0, agenda };
+  }
 
   function limparColecao(tipo, o) {
     if (typeof o.id === 'number') o.id = String(o.id);
@@ -528,6 +551,8 @@
       if ('link' in o) o.link = linkSeguro(o.link);
       if ('local' in o && typeof o.local === 'string' && !LOCAL_OK.test(o.local)) o.local = '';
       if ('inicio' in o && !(typeof o.inicio === 'string' && DATA_OK.test(o.inicio))) o.inicio = null;
+    } else if (tipo === 'painel') {
+      return limparHabito(o);
     } else if (tipo === 'pasta') {
       if ('icone' in o && !iconeValido(o.icone)) delete o.icone;
     } else if (tipo === 'nota') {
@@ -741,7 +766,7 @@
   }
 
   function normalizarSolta(tipo, x, i) {
-    const base = tipo === 'pasta' ? { nome: '', cor: 'blue', icone: 'pasta', ordem: i } : { pastaId: null, titulo: '', texto: '', fixada: false, ligacoes: [] };
+    const base = tipo === 'pasta' ? { nome: '', cor: 'blue', icone: 'pasta', ordem: i } : tipo === 'nota' ? { pastaId: null, titulo: '', texto: '', fixada: false, ligacoes: [] } : {};
     for (const k of Object.keys(base)) if (x[k] === undefined) x[k] = base[k];
     if (!x.id) x.id = u.id(tipo === 'pasta' ? 'pa' : 'n');
     x.atualizadoEm = x.atualizadoEm || x.criadoEm || u.agora();
@@ -1036,7 +1061,7 @@
     NUNCA,
     COLECOES,
     CHAVE_ANONIMA: CHAVE,
-    TIPOS: ['janela', 'categorias', 'prefs', 'perfil', 'projeto', 'pasta', 'item', 'nota', 'vaultmeta', 'vault'],
+    TIPOS: ['janela', 'categorias', 'prefs', 'perfil', 'projeto', 'pasta', 'item', 'nota', 'painel', 'vaultmeta', 'vault'],
     validar: validarRegistro,
     idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : typeof id === 'string' && ID_OK.test(id)),
     paraEnvio,
@@ -1139,9 +1164,9 @@
       const usadas = new Set(itens.map(x => x.categoria));
       const categorias = {};
       for (const nome of Object.keys(e.categorias)) if (usadas.has(nome) || !CATEGORIAS_AMOSTRA.includes(nome)) categorias[nome] = e.categorias[nome];
-      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length + e.pastas.length + e.notas.length + (e.vault ? e.vault.entradas.length : 0);
+      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length + e.pastas.length + e.notas.length + e.habitos.filter(u.ehHabito).length + (e.vault ? e.vault.entradas.length : 0);
       if (!qtd && !e.perfil.nome) return null;
-      return { bruto, qtd, itens, projetos, janelas, pastas: e.pastas, notas: e.notas, categorias, nome: e.perfil.nome, prefs: e.prefs, vault: e.vault };
+      return { bruto, qtd, itens, projetos, janelas, pastas: e.pastas, notas: e.notas, habitos: e.habitos, categorias, nome: e.perfil.nome, prefs: e.prefs, vault: e.vault };
     },
     trazer(a) {
       const e = App.estado;
@@ -1400,7 +1425,7 @@
     }
   };
 
-  const MODULOS = ['calendario', 'gastos', 'projetos', 'notas', 'vault'];
+  const MODULOS = ['calendario', 'gastos', 'projetos', 'notas', 'habitos', 'vault'];
   const campoModulo = id => 'mod' + id[0].toUpperCase() + id.slice(1);
   const ligado = id => !App.estado || App.estado.prefs[campoModulo(id)] !== false;
   App.modulos = {
@@ -1766,7 +1791,10 @@
       itens: por(e.itens, novo.itens, x => !x.excluidoEm),
       projetos: por(e.projetos, novo.projetos, x => !x.excluidoEm),
       janelas: por(e.janelas.filter(j => !fixaDe(j.id)), novo.janelas.filter(j => !fixaDe(j.id)), x => !x.excluidoEm),
-      ...Object.fromEntries(Object.values(SOLTAS).map(c => [c, novo[c] ? por(e[c], novo[c], x => !x.excluidoEm) : { apaga: 0, mantem: 0, novos: 0 }])),
+      ...Object.fromEntries(Object.values(SOLTAS).map(c => {
+        const contados = l => (c === 'habitos' ? l.filter(u.ehHabito) : l);
+        return [c, novo[c] ? por(contados(e[c]), contados(novo[c]), x => !x.excluidoEm) : { apaga: 0, mantem: 0, novos: 0 }];
+      })),
       semNotas: !novo.notas && App.ativos(e.notas).length > 0,
       vault,
       trocaVault
@@ -2037,10 +2065,10 @@
     return { ...raiz, corrigir: true, sumiu: b === 'pasta' ? 'Pasta não encontrada' : b === 'nota' ? 'Nota não encontrada' : null };
   }
 
-  const DESLIGADO = { calendario: 'Calendário desligado', gastos: 'Gastos desligado', projetos: 'Projetos desligado', notas: 'Notas desligadas', vault: 'Vault desligado' };
+  const DESLIGADO = { calendario: 'Calendário desligado', gastos: 'Gastos desligado', projetos: 'Projetos desligado', notas: 'Notas desligadas', vault: 'Vault desligado', habitos: 'Hábitos desligados' };
   const moduloDe = r => {
     if (r.visao === 'calendario' || r.visao === 'dia') return 'calendario';
-    if (r.visao === 'gastos' || r.visao === 'vault') return r.visao;
+    if (r.visao === 'gastos' || r.visao === 'vault' || r.visao === 'habitos') return r.visao;
     if (r.visao === 'notas' || r.visao === 'nota') return 'notas';
     return r.params.janelaId === 'projetos' ? 'projetos' : '';
   };
@@ -2063,7 +2091,7 @@
     }
     if (a === 'calendario' && b) return DATA_OK.test(b) ? { visao: 'dia', params: { dia: b }, hash: '#/calendario/' + b } : { visao: a, params: {}, hash: '#/calendario', corrigir: true };
     if (a === 'notas') return rotaNotas(b, c, d);
-    if (['lixeira', 'gastos', 'ajustes', 'vault', 'calendario'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
+    if (['lixeira', 'gastos', 'ajustes', 'vault', 'calendario', 'habitos'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
     return null;
   }
 
