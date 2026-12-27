@@ -74,6 +74,7 @@ export function devidos(inscricoes, itens, relogio) {
       for (const item of daPessoa) {
         if (item.lembrete !== hora || !caiEm(item, dia)) continue;
         if (item.tipo === 'compromisso' && quando < Date.parse(item.atualizado_em)) continue;
+        if (quando < Date.parse(inscricao.criado_em)) continue;
         const n = vez.get(inscricao.user_id) || 0;
         vez.set(inscricao.user_id, n + 1);
         lista.push({ inscricao, item, chave, n, id: identidade(inscricao.id, item.id, chave) });
@@ -171,7 +172,7 @@ export async function rodar(env, agora = Date.now()) {
   const resumo = { devidos: 0, enviados: 0, mortos: 0, adiados: 0, recusados: 0, incertos: 0 };
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE || !env.VAPID_JWK) return { ...resumo, semConfiguracao: true };
   const assinatura = await vapid(env.VAPID_JWK, env.VAPID_CONTATO, agora), db = banco(env);
-  const inscricoes = await db.tudo('GET', 'push_inscricoes?select=id,user_id,endpoint,p256dh,auth,fuso&order=id');
+  const inscricoes = await db.tudo('GET', 'push_inscricoes?select=id,user_id,endpoint,p256dh,auth,fuso,criado_em&order=id');
   if (!inscricoes.length) return resumo;
   const relogio = relogios(inscricoes, agora), chaves = [...relogio.values()].flatMap(m => [...m.keys()]);
   const dias = chaves.map(c => c.slice(0, 10)).sort(), horas = [...new Set(chaves.map(c => c.slice(11)))];

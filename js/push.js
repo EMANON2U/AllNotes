@@ -85,9 +85,11 @@
 
   function abrirItem(id) {
     const it = App.itens.achar(id);
-    if (!it || it.excluidoEm || App.u.oculto(it) || document.querySelector('dialog[open]')) return;
+    if (!it || it.excluidoEm || App.u.oculto(it) || document.querySelector('dialog[open]')) return false;
     App.abrirItem(it);
+    return true;
   }
+  const abrirPendente = () => { if (pendente && abrirItem(pendente)) pendente = ''; };
 
   function desenhar() {
     if (!secao || !secao.isConnected) return;
@@ -136,10 +138,11 @@
       cliente = sb;
       uid = id;
       if (suportado) emFila(conferir).catch(err => console.warn('Falha nos avisos', err.code || err.name)).then(desenhar);
-      if (pendente) abrirItem(pendente);
+      abrirPendente();
       pendente = '';
     },
     sair: () => (suportado ? prazo(emFila(desligar).catch(() => {}), 4000) : Promise.resolve()),
-    soEste: () => tabela().delete().eq('user_id', uid).neq('endpoint', (lerMarca() || {}).endpoint || '')
+    soEste: (sb, id) => sb.from('push_inscricoes').delete().eq('user_id', id).neq('endpoint', (lerMarca() || {}).endpoint || ''),
+    abrirPendente
   };
 })();

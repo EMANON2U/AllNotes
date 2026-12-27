@@ -5,6 +5,7 @@
   const App = window.App = window.App || {};
   const CHAVE = 'organizador-v3', CHAVE_V2 = 'organizador-v2', CHAVE_V1 = 'minhas-tarefas-v1', CHAVE_BACKUP = 'organizador-v3-backup';
   const COM_CONTA = !!App.contaAtiva;
+  const PRE_LIMITE = 'limite:';
   const clone = o => JSON.parse(JSON.stringify(o));
   const pad = n => String(n).padStart(2, '0');
 
@@ -592,7 +593,6 @@
           const lado = { cor: typeof g.cor === 'string' && COR_OK.test(g.cor) ? g.cor : novo[nome].cor, subs: Array.isArray(g.subs) ? g.subs.filter(s => typeof s === 'string') : [] };
           if (iconeValido(g.icone)) lado.icone = g.icone;
           if (Number.isFinite(g.ordem)) lado.ordem = g.ordem;
-          if (valorGasto(g.limite)) lado.limite = valorGasto(g.limite);
           novo[nome].gasto = lado;
         }
       }
@@ -1174,7 +1174,7 @@
       const itens = e.itens.filter(x => !intocado(x)), projetos = e.projetos.filter(x => !intocado(x)), janelas = e.janelas.filter(j => !padrao(j));
       const usadas = new Set(itens.map(x => x.categoria));
       const categorias = {};
-      for (const nome of Object.keys(e.categorias)) if (usadas.has(nome) || !CATEGORIAS_AMOSTRA.includes(nome)) categorias[nome] = e.categorias[nome];
+      for (const nome of Object.keys(e.categorias)) if (usadas.has(nome) || e.prefs[PRE_LIMITE + nome] || !CATEGORIAS_AMOSTRA.includes(nome)) categorias[nome] = e.categorias[nome];
       const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length + e.pastas.length + e.notas.length + e.habitos.filter(u.ehHabito).length + (e.vault ? e.vault.entradas.length : 0);
       if (!qtd && !e.perfil.nome) return null;
       return { bruto, qtd, itens, projetos, janelas, pastas: e.pastas, notas: e.notas, habitos: e.habitos, categorias, nome: e.perfil.nome, prefs: e.prefs, vault: e.vault };
@@ -1197,11 +1197,11 @@
         if (c.gasto && !meu.gasto) meu.gasto = c.gasto;
         else if (c.gasto) {
           c.gasto.subs.forEach(s => { if (!meu.gasto.subs.includes(s)) meu.gasto.subs.push(s); });
-          if (c.gasto.limite && !meu.gasto.limite) meu.gasto.limite = c.gasto.limite;
         }
       }
       if (a.nome && !e.perfil.nome) e.perfil.nome = a.nome;
       if (!e.selos.prefs) Object.assign(e.prefs, paraEnvio('prefs', a.prefs));
+      for (const k of Object.keys(a.prefs)) if (k.startsWith(PRE_LIMITE) && !(k in e.prefs)) e.prefs[k] = a.prefs[k];
       if (!e.vault && a.vault) e.vault = a.vault;
       prepararEstado(e);
       App.salvar();
@@ -1518,7 +1518,7 @@
     if (!palavras) return;
     for (const k of Object.keys(palavras)) if (palavras[k] === de) { if (para) palavras[k] = para; else delete palavras[k]; }
   };
-  const fotoCategorias = () => ({ categorias: clone(App.estado.categorias), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]) });
+  const fotoCategorias = () => ({ categorias: clone(App.estado.categorias), itens: App.estado.itens.map(i => [i.id, i.categoria, i.subcategoria]), limites: Object.entries(App.estado.prefs).filter(([k]) => k.startsWith(PRE_LIMITE)) });
   App.categorias = {
     garantir(nome, sub) {
       nome = nomeLimpo(nome);
@@ -1625,6 +1625,8 @@
     restaurar(foto) {
       if (!foto) return;
       App.estado.categorias = clone(foto.categorias);
+      for (const k of Object.keys(App.estado.prefs)) if (k.startsWith(PRE_LIMITE)) delete App.estado.prefs[k];
+      Object.assign(App.estado.prefs, Object.fromEntries(foto.limites || []));
       const por = new Map(foto.itens.map(x => [x[0], x]));
       App.estado.itens.forEach(i => {
         const x = por.get(i.id);
@@ -1652,10 +1654,12 @@
   }
   const ordenarGastos = nomes => nomes.forEach((n, i) => { App.estado.categorias[n].gasto.ordem = i; });
   const ladoDe = nome => u.tem(App.estado.categorias, nome) ? App.estado.categorias[nome].gasto : undefined;
+  const limiteDe = nome => valorGasto(App.estado.prefs[PRE_LIMITE + nome]) || null;
+  const gravarLimite = (nome, v) => { if (valorGasto(v)) App.estado.prefs[PRE_LIMITE + nome] = valorGasto(v); else delete App.estado.prefs[PRE_LIMITE + nome]; };
   App.categoriasGasto = {
     mapa() {
       const lados = ladosGasto(), por = new Map(lados);
-      return Object.fromEntries(emOrdem(lados).map(n => [n, por.get(n)]));
+      return Object.fromEntries(emOrdem(lados).map(n => [n, limiteDe(n) ? { ...por.get(n), limite: limiteDe(n) } : por.get(n)]));
     },
     nomes() { return emOrdem(ladosGasto()); },
     cor(nome) {
@@ -1699,7 +1703,7 @@
       if (!g) return false;
       if (patch.cor !== undefined) g.cor = App.CORES.includes(patch.cor) ? patch.cor : (u.hex(patch.cor) || g.cor);
       if (patch.icone !== undefined) { if (iconeValido(patch.icone)) g.icone = patch.icone; else delete g.icone; }
-      if (patch.limite !== undefined) { if (valorGasto(patch.limite)) g.limite = valorGasto(patch.limite); else delete g.limite; }
+      if (patch.limite !== undefined) gravarLimite(nome, patch.limite);
       const c = App.estado.categorias[nome];
       if (c.semTarefa) { c.cor = g.cor; if (g.icone) c.icone = g.icone; else delete c.icone; }
       App.salvar();
@@ -1721,6 +1725,8 @@
       ordenarGastos(ordem.map(n => n === nome ? destino : n));
       App.estado.itens.forEach(i => { if (i.categoria === nome && u.ehGasto(i)) { i.categoria = destino; toque(i); } });
       moverPalavras(nome, destino);
+      gravarLimite(destino, limiteDe(nome));
+      gravarLimite(nome, null);
       App.estado.prefs.catGasto = true;
       App.salvar();
       return true;
@@ -1744,6 +1750,7 @@
       const c = App.estado.categorias[nome];
       if (c.semTarefa) delete App.estado.categorias[nome]; else delete c.gasto;
       moverPalavras(nome, '');
+      gravarLimite(nome, null);
       ordenarGastos(App.categoriasGasto.nomes().filter(x => ladoDe(x)));
       App.estado.prefs.catGasto = true;
       App.salvar();

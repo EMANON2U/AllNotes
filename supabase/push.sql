@@ -5,6 +5,7 @@ create table if not exists public.push_inscricoes (
   p256dh        text        not null,
   auth          text        not null,
   fuso          text        not null,
+  criado_em     timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
 );
 

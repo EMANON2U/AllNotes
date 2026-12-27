@@ -88,6 +88,12 @@ test('envia uma vez, cifrado e assinado', async t => {
   assert.equal(m.envios.length, 1);
 });
 
+test('aparelho ligado agora não recebe lembrete de antes', async t => {
+  const m = mundo(t, { inscricoes: [aparelho('i1', { criado_em: new Date(AGORA + 60000).toISOString() }).linha], itens: [tarefa('t1')] });
+  assert.equal((await rodar(env, AGORA + 5 * 60000)).enviados, 0);
+  assert.equal(m.envios.length, 0);
+});
+
 test('duas execuções ao mesmo tempo não repetem', async t => {
   const m = mundo(t, { inscricoes: [aparelho('i1').linha, aparelho('i2').linha], itens: [tarefa('t1')] });
   await Promise.all([rodar(env, AGORA), rodar(env, AGORA)]);

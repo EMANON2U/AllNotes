@@ -225,12 +225,16 @@
     let aviso = null;
     try { aviso = sessionStorage.getItem(CHAVE_AVISO); sessionStorage.removeItem(CHAVE_AVISO); } catch (err) {}
     if (retorno.erro || retorno.codigo) aviso = 'Este link não vale mais: expirou, já foi usado ou foi aberto em outro navegador. Peça um novo.';
+    if (App.push && !(falhaSessao && App.u.erroDeRede(falhaSessao))) App.push.sair();
     return mostrarLogin(aviso);
   }
 
   function aoMudarSessao(evento, sessao) {
     if (saindo) return;
-    if (evento === 'SIGNED_OUT' || (evento === 'SIGNED_IN' && sessao && (!usuario || sessao.user.id !== usuario.id))) setTimeout(() => location.reload(), 0);
+    if (evento === 'SIGNED_OUT' || (evento === 'SIGNED_IN' && sessao && (!usuario || sessao.user.id !== usuario.id))) setTimeout(async () => {
+      if (evento === 'SIGNED_OUT' && App.push) await App.push.sair();
+      location.reload();
+    }, 0);
   }
 
   async function abrirSessao(user) {
@@ -292,6 +296,7 @@
     roteadorLigado = true;
     try { App.iniciarRoteador(); } catch (err) { console.error(err); }
     App.emit('mudou');
+    if (App.push) App.push.abrirPendente();
   }
 
   function posPull() {
@@ -466,7 +471,7 @@
     let error = null;
     try {
       ({ error } = await cliente.auth.signOut({ scope: 'others' }));
-      if (!error && App.push) ({ error } = await App.push.soEste());
+      if (!error && App.push) ({ error } = await App.push.soEste(cliente, usuario.id));
     } catch (err) { error = err; }
     b.disabled = false;
     avisoAjustes(App.t(!error ? 'As outras sessões foram encerradas.' : App.u.erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível encerrar agora. Tente de novo em instantes.'));

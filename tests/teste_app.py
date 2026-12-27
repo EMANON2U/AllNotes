@@ -27,7 +27,7 @@ window.supabase = { createClient() {
   return {
     auth: {
       storageKey: 'falso',
-      getSession: async () => ({ data: { session: { user } }, error: null }),
+      getSession: async () => ({ data: { session: localStorage.getItem('teste-sem-sessao') ? null : { user } }, error: null }),
       getUser: async () => navigator.onLine ? { data: { user }, error: null } : { data: null, error: { status: 0, message: 'Failed to fetch' } },
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => ({ error: null })
@@ -468,12 +468,11 @@ class App(unittest.TestCase):
           g.criar('Hortifruti');
           const recriada = ler('Hortifruti');
           App.categorias.restaurar(foto);
-          const sujo = { a: { gasto: { limite: -1 } }, b: { gasto: { limite: '9' } }, c: { gasto: { limite: 1e12 } }, d: { gasto: { limite: 10.005 } } };
-          const limpo = App.registros.validar('categorias', sujo);
+          const limpo = [-1, '9', 1e12, 10.005].map((v, i) => { App.categoriasGasto.criar('s' + i); App.estado.prefs['limite:s' + i] = v; return ler('s' + i); });
           App.salvarAgora();
-          return { renomeada, recriada, voltou: ler('Hortifruti'), limpo: ['a', 'b', 'c', 'd'].map(k => limpo[k].gasto.limite ?? null) };
+          return { renomeada, recriada, voltou: ler('Hortifruti'), limpo, antigo: App.registros.validar('prefs', App.estado.prefs)['limite:Hortifruti'] };
         }''')
-        self.assertEqual(r, {'renomeada': 250.5, 'recriada': None, 'voltou': 250.5, 'limpo': [None, None, None, 10.01]})
+        self.assertEqual(r, {'renomeada': 250.5, 'recriada': None, 'voltou': 250.5, 'limpo': [None, None, None, 10.01], 'antigo': 250.5})
         pg.reload()
         pg.wait_for_selector('#view h1')
         self.assertEqual(pg.evaluate("App.categoriasGasto.mapa().Hortifruti.limite"), 250.5)
@@ -1131,6 +1130,14 @@ class App(unittest.TestCase):
         pg.reload()
         self.esperar(pg, "localStorage.getItem('teste-sub') === null && localStorage.getItem('organizador-push') === null")
         self.assertEqual(self.gravados(pg), [])
+
+    def test_tela_de_login_cancela_a_inscricao(self):
+        ctx, pg = self.abrir_push()
+        self.ajustes_push(pg).click()
+        self.esperar(pg, "localStorage.getItem('teste-sub') !== null")
+        pg.evaluate("localStorage.setItem('teste-sem-sessao', '1')")
+        pg.reload()
+        self.esperar(pg, "localStorage.getItem('teste-sub') === null && localStorage.getItem('organizador-push') === null")
 
     def test_service_worker_mostra_o_aviso_e_o_toque_abre_o_item(self):
         srv = self.servir()
