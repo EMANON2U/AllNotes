@@ -20,7 +20,8 @@
     'As {n} notas dela não são apagadas: ficam em “Sem pasta”.': 'Its {n} notes are not deleted: they stay under “No folder”.',
     'A pasta fica 30 dias na Lixeira. Restaurar a pasta devolve as notas a ela.': 'The folder stays in the Trash for 30 days. Restoring it puts the notes back in it.',
     'A pasta fica 30 dias na Lixeira.': 'The folder stays in the Trash for 30 days.',
-    'Excluir nota': 'Delete note', 'Texto da nota': 'Note text', 'Modo de edição': 'Editing mode',
+    'Excluir nota': 'Delete note', 'Texto da nota': 'Note text',
+    'Editar como texto': 'Edit as text', 'Voltar à edição visual': 'Back to visual editing', 'Esta nota é grande demais para a edição visual. Ela abre como texto.': 'This note is too large for visual editing. It opens as text.',
     'Salvo': 'Saved', 'Salvando…': 'Saving…', 'Não coube neste navegador': 'Did not fit in this browser', 'Editada em {data}, {hora}': 'Edited on {data}, {hora}',
     'O texto não coube: cada nota guarda até 200 KB. Continue em outra nota.': 'The text did not fit: each note holds up to 200 KB. Continue in another note.',
     'Pasta não encontrada': 'Folder not found', 'Nota não encontrada': 'Note not found',
@@ -379,6 +380,7 @@
   function encerrarEd() {
     if (!ed) return;
     salvarEd();
+    ed.visual.soltar();
     const n = ed.nasceu ? achar(App.estado.notas, ed.id) : null;
     ed = null;
     if (n && !n.titulo && !n.texto.trim()) App.notas.apagar(n.id);
@@ -389,15 +391,16 @@
     clearTimeout(ed.timer);
     ed.timer = setTimeout(salvarEd, ESPERA);
   }
-  function previaEd() {
-    ed.previa.innerHTML = ed.texto.value.trim() ? App.md.html(ed.texto.value, { marcar: true }) : `<p class="md-previa-vazio">${T('Nada para mostrar.')}</p>`;
+  let emTexto = false;
+  function modoEd(texto) {
+    const visual = !texto && ed.visual.abrir(ed.texto.value);
+    ed.area.hidden = ed.barra.hidden = !visual;
+    ed.texto.hidden = visual;
+    ed.grande.hidden = visual || texto;
+    ed.modo.hidden = !ed.grande.hidden;
+    ed.modo.textContent = App.t(visual ? 'Editar como texto' : 'Voltar à edição visual');
   }
-  function modoEd(prev) {
-    ed.raiz.querySelectorAll('[data-md]').forEach(x => { const on = (x.dataset.md === 'previa') === prev; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
-    if (prev) previaEd(); else ed.previa.innerHTML = '';
-    ed.previa.hidden = !prev;
-    ed.texto.hidden = prev;
-  }
+  const focarTexto = () => { if (ed.area.hidden) ed.texto.focus(); else ed.visual.focar(); };
   const nomearEd = () => { const n = ed.id && achar(App.estado.notas, ed.id); ed.h1.textContent = ed.titulo.value.trim() || App.t(n && n.modelo ? 'Modelo' : ed.id ? 'Nota' : 'Nova nota'); };
   function pintarEd() {
     const n = ed.id ? achar(App.estado.notas, ed.id) : null;
@@ -417,13 +420,13 @@
   }
   function sincronizarEd() {
     const n = ed.id ? achar(App.estado.notas, ed.id) : null;
-    if (n && !ed.sujo && (n.titulo !== ed.base.titulo || n.texto !== ed.base.texto)) {
+    if (n && !ed.sujo && !ed.visual.compondo() && (n.titulo !== ed.base.titulo || n.texto !== ed.base.texto)) {
       const ta = ed.texto, ini = ta.selectionStart, fim = ta.selectionEnd, focado = document.activeElement === ta;
       ed.base = { titulo: n.titulo, texto: n.texto };
       ed.titulo.value = n.titulo;
       ta.value = ed.aceito = n.texto;
       if (focado) ta.setSelectionRange(ini, fim);
-      if (!ed.previa.hidden) previaEd();
+      if (!ed.area.hidden && !ed.visual.trocar(n.texto)) modoEd(false);
       estadoEd(editadaEm(n));
     }
     pintarEd();
@@ -432,7 +435,6 @@
   App.registrarVisao('nota', {
     titulo: 'Nota',
     render(el, params) {
-      const manterPrevia = !!ed && !!ed.id && ed.id === params.notaId && !ed.previa.hidden;
       encerrarEd();
       const n = params.notaId ? achar(App.estado.notas, params.notaId) : null;
       const modelo = !!(n && n.modelo), nome = modelo ? 'Modelo' : n ? 'Nota' : 'Nova nota';
@@ -442,44 +444,49 @@
         <nav class="migalhas" aria-label="${T('Você está em')}"><a href="#/notas">${T('Notas')}</a><span class="sep" aria-hidden="true">/</span><span class="nt-mig" data-mig></span><span aria-current="page">${T(nome)}</span></nav>
         <div class="nt-cabeca"><input type="text" class="nt-titulo" name="titulo" maxlength="${MAX_TITULO}" placeholder="${T('Título')}" aria-label="${T('Título')}" autocomplete="off" enterkeyhint="next" value="${esc(n ? n.titulo : '')}">
           <div class="nt-ctl">${modelo ? '' : `<button type="button" class="botao-icone" data-ed="modelo" aria-label="${T('Salvar como modelo')}" title="${T('Salvar como modelo')}">${icone('copy')}</button>`}<button type="button" class="botao-icone" data-ed="fixar" aria-label="${T('Fixar')}"${modelo ? ' hidden' : ''}>${icone('fixar')}</button><button type="button" class="botao-icone nt-excluir" data-ed="excluir" aria-label="${T(modelo ? 'Excluir modelo' : 'Excluir nota')}" title="${T(modelo ? 'Excluir modelo' : 'Excluir nota')}">${icone('lixeira')}</button></div></div>
-        <div class="nt-barra"><div class="md-troca" role="group" aria-label="${T('Modo de edição')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>
-          <label class="nt-onde-campo"${modelo ? ' hidden' : ''}><span>${T('Pasta')}</span><select name="pasta"></select></label><span class="nt-estado" data-estado></span></div>
+        <div class="nt-barra"><label class="nt-onde-campo"${modelo ? ' hidden' : ''}><span>${T('Pasta')}</span><select name="pasta"></select></label><button type="button" class="link nt-modo" data-ed="modo"></button><span class="nt-estado" data-estado></span></div>
         <div class="lg-chips" role="group" aria-label="${T('Tarefas e projetos ligados')}" data-ligacoes${modelo ? ' hidden' : ''}></div>
+        <p class="nt-grande" data-grande hidden>${T('Esta nota é grande demais para a edição visual. Ela abre como texto.')}</p>
+        <div class="ed-barra" data-barra></div>
         <p class="aviso nt-erro" role="alert" data-erro></p>
+        <p class="visually-hidden" role="status" data-caixa></p>
         <textarea class="nt-texto" name="texto" placeholder="${T('Escreva em Markdown…')}" aria-label="${T('Texto da nota')}"></textarea>
-        <div class="notas md nt-previa" data-previa hidden></div>`;
+        <div class="nt-visual" data-area></div>`;
       const q = s => raiz.querySelector(s);
       ed = { raiz, h1: q('h1'), id: n ? n.id : null, pastaId: params.pastaId || null, fixada: false, ligacoes: params.ligar ? [params.ligar] : [], sujo: false, nasceu: false, timer: 0, base: { titulo: n ? n.titulo : '', texto: n ? n.texto : '' },
-        aceito: n ? n.texto : '', teto: MAX_BYTES, titulo: q('.nt-titulo'), texto: q('.nt-texto'), previa: q('[data-previa]'), pasta: q('select'), fixar: q('[data-ed=fixar]'),
+        aceito: n ? n.texto : '', teto: MAX_BYTES, titulo: q('.nt-titulo'), texto: q('.nt-texto'), area: q('[data-area]'), barra: q('[data-barra]'), modo: q('[data-ed=modo]'), grande: q('[data-grande]'), pasta: q('select'), fixar: q('[data-ed=fixar]'),
         excluir: q('[data-ed=excluir]'), estado: q('[data-estado]'), erro: q('[data-erro]'), migalha: q('[data-mig]'), sigPastas: null };
       const meu = ed;
       ed.chips = App.ligacoes.chips(q('[data-ligacoes]'), { ler: () => (ed === meu ? ligacoesEd() : []), mudar: (t, id, on) => ligarNaNota(meu, t, id, on) });
       ed.texto.value = ed.aceito;
       if (!cabe(ed.aceito, MAX_BYTES)) ed.teto = codif.encode(JSON.stringify(ed.aceito)).length + FOLGA_TITULO;
+      ed.visual = App.editor.criar({ area: ed.area, barra: ed.barra, aviso: q('[data-caixa]'), rotulo: App.t('Texto da nota'),
+        cabe: t => cabe(t, meu.teto), recusar: recusarEd,
+        mudou: t => { if (ed !== meu) return; meu.texto.value = meu.aceito = t; erroEd(''); mudouEd(); } });
+      modoEd(emTexto);
       if (n) estadoEd(editadaEm(n));
       pintarEd();
       ligarEd(raiz);
       el.append(raiz);
-      if (n && manterPrevia) modoEd(true);
       if (!n && !App.u.movel()) ed.titulo.focus({ preventScroll: true });
     }
   });
 
+  const recusarEd = () => erroEd(App.t('O texto não coube: cada nota guarda até 200 KB. Continue em outra nota.'));
   function ligarEd(raiz) {
     const meu = ed, vivo = () => ed === meu;
-    const recusar = () => erroEd(App.t('O texto não coube: cada nota guarda até 200 KB. Continue em outra nota.'));
     meu.titulo.addEventListener('input', () => { if (vivo()) { nomearEd(); mudouEd(); } });
-    meu.titulo.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); if (!meu.texto.hidden) meu.texto.focus(); } });
+    meu.titulo.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); if (vivo()) focarTexto(); } });
     meu.texto.addEventListener('beforeinput', ev => {
       if (!vivo() || ev.isComposing || !/^insert/.test(ev.inputType)) return;
       const ta = meu.texto, entra = ev.data != null ? ev.data : ev.dataTransfer ? ev.dataTransfer.getData('text/plain') : '\n';
       if (cabe(ta.value.slice(0, ta.selectionStart) + entra + ta.value.slice(ta.selectionEnd), meu.teto)) return;
       ev.preventDefault();
-      recusar();
+      recusarEd();
     });
     meu.texto.addEventListener('input', () => {
       if (!vivo()) return;
-      if (!cabe(meu.texto.value, meu.teto)) { meu.texto.value = meu.aceito; recusar(); return; }
+      if (!cabe(meu.texto.value, meu.teto)) { meu.texto.value = meu.aceito; recusarEd(); return; }
       meu.aceito = meu.texto.value;
       erroEd('');
       mudouEd();
@@ -494,20 +501,8 @@
         if (document.execCommand('delete')) ev.preventDefault(); else ta.setSelectionRange(pos, pos);
         return;
       }
-      if (!cabe(ta.value.slice(0, pos) + passo.inserir + ta.value.slice(pos), meu.teto)) { ev.preventDefault(); recusar(); return; }
+      if (!cabe(ta.value.slice(0, pos) + passo.inserir + ta.value.slice(pos), meu.teto)) { ev.preventDefault(); recusarEd(); return; }
       if (document.execCommand('insertText', false, passo.inserir)) ev.preventDefault();
-    });
-    meu.previa.addEventListener('click', ev => {
-      const li = ev.target.closest('li'), caixa = li && li.querySelector(':scope > [data-md-linha]');
-      if (!vivo() || !caixa || ev.target.closest('a, button')) return;
-      if (ev.target !== caixa) {
-        if (String(window.getSelection())) return;
-        caixa.checked = !caixa.checked;
-      }
-      const texto = App.md.alternar(meu.texto.value, Number(caixa.dataset.mdLinha), caixa.checked);
-      if (texto == null) { caixa.checked = !caixa.checked; return; }
-      meu.texto.value = meu.aceito = texto;
-      mudouEd();
     });
     meu.pasta.addEventListener('change', () => {
       if (!vivo()) return;
@@ -517,8 +512,10 @@
     raiz.addEventListener('click', ev => {
       const b = ev.target.closest('button');
       if (!b || !vivo()) return;
-      if (b.dataset.md) {
-        modoEd(b.dataset.md === 'previa');
+      if (b.dataset.ed === 'modo') {
+        emTexto = !ed.area.hidden;
+        modoEd(emTexto);
+        focarTexto();
       } else if (b.dataset.ed === 'modelo') {
         salvarEd();
         App.modelos.deNota(meu.id);
