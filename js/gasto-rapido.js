@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { norm, T, tem, movel } = App.u;
+  const { norm, T, tem, movel, esc } = App.u;
 
   Object.assign(App.I18N.en, {
     'Gasto': 'Expense', 'Gasto rápido': 'Quick expense', 'Anotar': 'Add', '25 mercado': '25 groceries', 'Lançar gasto': 'Add expense',
@@ -10,7 +10,10 @@
     'sem categoria': 'no category', 'Categoria do gasto': 'Expense category',
     '{valor} a pagar em {data}': '{valor} to pay on {data}', '{valor} lançado em {categoria}': '{valor} added to {categoria}', '{valor} lançado sem categoria': '{valor} added with no category',
     'Perto do limite de {mes}: {gasto} de {limite}': 'Near the limit for {mes}: {gasto} of {limite}', 'Limite de {mes} atingido: {gasto} de {limite}': 'Limit for {mes} reached: {gasto} of {limite}',
-    'Passou do limite de {mes}: {gasto} de {limite}': 'Over the limit for {mes}: {gasto} of {limite}'
+    'Passou do limite de {mes}: {gasto} de {limite}': 'Over the limit for {mes}: {gasto} of {limite}',
+    'Adicionar este gasto futuro?': 'Add this future expense?', 'Gasto adicionado': 'Expense added', 'Valor': 'Amount',
+    'Vai para “A pagar”, em Gastos, até você marcar como pago.': 'It goes to “To pay”, in Spending, until you mark it as paid.',
+    'Não mostrar de novo': 'Do not show again', 'Para voltar a ver, abra Ajustes e toque em Gastos.': 'To see it again, open Settings and tap Spending.'
   });
 
   const { GASTO_MAX, PALAVRAS_MAX } = App.u, TEXTO_MAX = 200, TITULO_MAX = 80;
@@ -234,9 +237,38 @@
   const FRASE_AVISO = { perto: 'Perto do limite de {mes}: {gasto} de {limite}', atingido: 'Limite de {mes} atingido: {gasto} de {limite}', acima: 'Passou do limite de {mes}: {gasto} de {limite}' };
   function avisoLimite(it) {
     const s = App.categoriasGasto.situacao(it.categoria, it.data.slice(0, 7));
-    if (!s || s.estado === 'dentro') return '';
+    if (!s || s.estado === 'dentro') return null;
     const mes = App.u.parse(it.data).toLocaleDateString(App.u.locale, { month: 'long' });
-    return '. ' + App.t(FRASE_AVISO[s.estado], { mes, gasto: reais(s.gasto), limite: reais(s.limite) });
+    return { estado: s.estado, texto: App.t(FRASE_AVISO[s.estado], { mes, gasto: reais(s.gasto), limite: reais(s.limite) }) };
+  }
+  const mensagens = () => App.estado.prefs.gastoMensagens !== false;
+  function definirMensagens(on) {
+    if (on) delete App.estado.prefs.gastoMensagens; else App.estado.prefs.gastoMensagens = false;
+    App.salvar();
+  }
+  function dataPorExtenso(data) {
+    const perto = Math.abs(App.u.dias(data)) <= 1 ? App.u.rotuloData(data) : '';
+    return [perto, App.u.fmtData(data)].filter(Boolean).join(', ');
+  }
+  function abrirMensagem(r, { titulo, salvar, extra, aoSalvar, aoFechar, desfazer }) {
+    const id = App.u.id('gm');
+    const linhas = [['Valor', reais(r.valor)], ['Nome', r.titulo || App.t('Gasto')], ['Categoria', r.categoria ? [r.categoria, r.subcategoria].filter(Boolean).join(' · ') : App.t('Sem categoria')], ['Data', dataPorExtenso(r.data)]];
+    campo.input.focus();
+    App.folha({
+      titulo, salvar, classe: 'folha-gasto', sujo: () => false, avisosAtras: true,
+      html: `<div class="gm-resumo" id="${id}"><div class="grupo">${linhas.map(([k, v]) => `<div class="campo"><span>${T(k)}</span><span class="val">${esc(v)}</span></div>`).join('')}</div>${extra}</div>
+        ${desfazer ? `<button type="button" class="botao gm-desfazer" data-gm-desfazer>${T('Desfazer')}</button>` : ''}
+        <div class="grupo"><label class="campo gm-calar"><span><span>${T('Não mostrar de novo')}</span><small>${T('Para voltar a ver, abra Ajustes e toque em Gastos.')}</small></span><input type="checkbox" class="chave" name="calar"></label></div>`,
+      aoMontar(dlg, f) {
+        const ok = f.querySelector('.folha-pe .forte'), calar = () => { if (f.calar.checked) definirMensagens(false); };
+        dlg.setAttribute('aria-describedby', id);
+        f.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.repeat) ev.preventDefault(); });
+        if (salvar) f.addEventListener('submit', calar); else dlg.addEventListener('close', calar);
+        if (desfazer) f.querySelector('[data-gm-desfazer]').addEventListener('click', () => { desfazer(); dlg.close(); });
+        ok.focus();
+      },
+      aoSalvar, aoFechar
+    });
   }
   function lancar() {
     const texto = campo.input.value, corrigida = rascunho.categoria !== null, r = ler();
@@ -246,25 +278,42 @@
       App.mov.tremer(campo.caixa);
       return;
     }
+    const futuro = r.data > App.u.hoje();
+    if (!futuro || !mensagens()) return gravar(r, texto, corrigida, futuro);
+    abrirMensagem(r, {
+      titulo: App.t('Adicionar este gasto futuro?'), salvar: App.t('Adicionar'),
+      extra: `<p class="gm-nota">${T('Vai para “A pagar”, em Gastos, até você marcar como pago.')}</p>`,
+      aoSalvar: () => gravar(r, texto, corrigida, futuro)
+    });
+  }
+  function gravar(r, texto, corrigida, futuro) {
     if (r.categoria) App.categoriasGasto.garantir(r.categoria, r.subcategoria);
     if (corrigida) aprender(r.titulo, r.categoria);
-    const futuro = r.data > App.u.hoje(), comum = { titulo: r.titulo || App.t('Gasto'), categoria: r.categoria, subcategoria: r.subcategoria, data: r.data };
+    const comum = { titulo: r.titulo || App.t('Gasto'), categoria: r.categoria, subcategoria: r.subcategoria, data: r.data };
     const it = App.itens.criar(futuro ? { ...comum, tipo: 'tarefa', janelaId: 'tarefas', noLista: true, noKanban: false, valorMin: r.valor, valorMax: r.valor, pago: false }
       : { ...comum, tipo: 'gasto', valorPago: r.valor });
     limpar();
     campo.input.focus();
-    App.toast(App.t(futuro ? '{valor} a pagar em {data}' : r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria), data: App.u.fmtData(r.data) }) + (futuro ? '' : avisoLimite(it)), {
-      acao: { rotulo: App.t('Desfazer'), fn: () => {
-        App.itens.apagar(it.id);
-        if (rascunho.texto || !campo || !campo.form.isConnected) return;
-        campo.input.value = rascunho.texto = texto;
-        rascunho.categoria = corrigida ? r.categoria : null;
-        pintar();
-        campo.input.focus();
-      } }
-    });
+    const aviso = futuro ? null : avisoLimite(it);
+    const desfazer = () => {
+      App.itens.apagar(it.id);
+      if (rascunho.texto || !campo || !campo.form.isConnected) return;
+      campo.input.value = rascunho.texto = texto;
+      rascunho.categoria = corrigida ? r.categoria : null;
+      pintar();
+      campo.input.focus();
+    };
+    const realcar = () => App.realcar(it.id, { rolar: false });
     if (!futuro) App.emit('gasto', { item: it });
-    App.realcar(it.id, { rolar: false });
+    if (!futuro && mensagens()) {
+      abrirMensagem(r, {
+        titulo: App.t('Gasto adicionado'), salvar: null, desfazer, aoFechar: realcar,
+        extra: aviso ? `<p class="gm-nota ${aviso.estado}">${esc(aviso.texto)}</p>` : ''
+      });
+      return;
+    }
+    App.toastDesfazer([App.t(futuro ? '{valor} a pagar em {data}' : r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria), data: App.u.fmtData(r.data) }), aviso && aviso.texto].filter(Boolean).join('. '), desfazer);
+    realcar();
   }
   function limpar() {
     campo.input.value = rascunho.texto = '';
@@ -322,5 +371,5 @@
   if (caixaAvisos) caixaAvisos.addEventListener('mousedown', ev => { if (campo && document.activeElement === campo.input) ev.preventDefault(); });
 
   App.on('mudou', atualizarOpcoes);
-  App.gastoRapido = { lerValor, reais, aprender, montar, focar, preencher };
+  App.gastoRapido = { lerValor, reais, aprender, montar, focar, preencher, mensagens, definirMensagens };
 })();

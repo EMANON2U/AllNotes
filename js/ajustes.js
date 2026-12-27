@@ -227,6 +227,8 @@
       <div class="ajustes-acoes"><button type="button" class="botao" data-gcat-acao="nova">${icone('plus')} ${T('Nova categoria de gasto')}</button>
         <button type="button" class="botao" data-gcat-acao="padrao">${T('Restaurar padrão')}</button></div></section>`;
   }
+  Object.assign(App.I18N.en, { 'Mensagens ao adicionar gasto': 'Messages when adding an expense',
+    'Gasto futuro pede confirmação antes de salvar. Os outros mostram o que foi salvo. Desligado, só aparece um aviso curto com Desfazer.': 'A future expense asks for confirmation before saving. The others show what was saved. When off, only a short notice with Undo appears.' });
   Object.assign(App.I18N.en, { 'Categorias de gastos': 'Expense categories', 'Nova categoria de gasto': 'New expense category', 'Todas as categorias padrão já estão aqui': 'All default categories are already here', 'Categorias padrão restauradas': 'Default categories restored', 'Nenhum gasto usa esta categoria.': 'No expense uses this category.',
     'Os gastos não são apagados.': 'Expenses are not deleted.', 'Usadas só na aba Gastos. Mudar aqui não muda as categorias de tarefas e notas.': 'Used only on the Expenses tab. Changes here do not affect task and note categories.' });
   function blocoRedefinir() {
@@ -242,10 +244,10 @@
   const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
   const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
   const SECOES = [['conta', 'Conta'], ['aparencia', 'Aparência'], ['categorias', 'Categorias'], ['workspace', 'Workspace'], ['tarefas', 'Tarefas e lembretes'],
-    ['modulos', 'Módulos'], ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['legal', 'Legal']];
-  const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', atalhos: 'teclado',
+    ['gastos', 'Gastos'], ['modulos', 'Módulos'], ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['legal', 'Legal']];
+  const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', gastos: 'gastos', atalhos: 'teclado',
     idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc', modulos: 'janela' };
-  const MODULO_DA_SECAO = { vault: 'vault', gcal: 'calendario' };
+  const MODULO_DA_SECAO = { vault: 'vault', gcal: 'calendario', gastos: 'gastos' };
   Object.assign(App.I18N.en, {
     'Módulos': 'Modules', 'Desativar': 'Turn off', 'Desativar {nome}?': 'Turn off {nome}?', 'Nada é apagado. Ligando de novo, volta como estava.': 'Nothing is deleted. Turn it on again and it comes back as before.', 'Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.': 'When off, a module leaves every screen. Nothing is deleted. Tasks are always on.', 'As telas de mês e dia saem do menu.': 'The month and day screens leave the menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.': 'Appointments are turned off: they leave Home and search and no reminder fires.', 'A sincronização com o Google Calendar para.': 'Google Calendar sync stops.', 'As tarefas continuam, com a data delas.': 'Tasks stay, with their dates.', 'A tela de Gastos e o lançamento no Início saem.': 'The Spending screen and quick entry on Home go away.', 'Valor previsto e pagamento saem do formulário de tarefa.': 'Estimate and payment leave the task form.', 'A janela Projetos sai do menu.': 'The Projects window leaves the menu.', 'O campo Projeto sai do formulário de tarefa.': 'The Project field leaves the task form.', 'A tela de Notas, a nota rápida e as notas ligadas saem.': 'The Notes screen, quick note and linked notes go away.', 'O campo de notas dentro da tarefa continua.': 'The notes field inside a task stays.', 'O Vault sai do menu e trava agora.': 'The Vault leaves the menu and locks now.', 'Calendário desligado': 'Calendar is off', 'Gastos desligado': 'Spending is off', 'Projetos desligado': 'Projects is off', 'Notas desligadas': 'Notes are off', 'Vault desligado': 'Vault is off'
   });
@@ -374,6 +376,8 @@
               linha(T('Onde criar'), seletor('data-aj-novo="destinoNovo"', DESTINOS.map(([v, r]) => [v, App.t(r)]), e.prefs.destinoNovo)) +
               linha(T('Horário padrão'), `<input type="time" class="aj-texto aj-hora" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}">`) +
               linha(T('Aviso de lembrete'), seletor('data-aj-novo="lembreteModo"', MODOS_LEMBRETE.map(([v, r]) => [v, App.t(r)]), e.prefs.lembreteModo))) + (App.push ? '<section class="aj-grupo" data-aj-push></section>' : ''))}
+          ${painel('gastos', () => grupo(T('Gastos'), linha(T('Mensagens ao adicionar gasto'), `<input type="checkbox" class="chave" role="switch" data-aj-gasto-msg${App.gastoRapido.mensagens() ? ' checked' : ''}>`),
+              T('Gasto futuro pede confirmação antes de salvar. Os outros mostram o que foi salvo. Desligado, só aparece um aviso curto com Desfazer.')))}
           ${painel('atalhos', () => grupo('', linha(T('Atalhos de uma tecla'), `<input type="checkbox" class="chave" role="switch" data-aj-atalhos${App.atalhos.ligados() ? ' checked' : ''}>`), T('Desligado, só Esc e Ctrl + Z continuam valendo.')) + grupo(T('Atalhos de teclado'), atalhos.map(([tecla, desc]) => `<div class="aj-linha"><span class="aj-rotulo">${T(desc)}</span><span class="aj-ctl"><kbd class="tecla">${esc(tecla)}</kbd></span></div>`).join(''), T('Os atalhos não funcionam enquanto você digita num campo.')))}
           ${painel('idioma', () => grupo(T('Idioma e região'), camposRegiao().map(([pref, rotulo, opcoes]) =>
               linha(T(rotulo), seletor(`data-aj-pref="${pref}"`, opcoes, e.prefs[pref]))).join('')))}
@@ -577,6 +581,7 @@
           salva();
           return;
         }
+        if (t.matches('[data-aj-gasto-msg]')) { App.gastoRapido.definirMensagens(t.checked); salva(); return; }
         if (t.matches('input[name="aj-troca"]')) {
           App.estado.prefs.trocarLista = t.value === 'lista' ? 'lista' : 'manter';
           App.salvar();

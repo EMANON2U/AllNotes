@@ -387,6 +387,8 @@ class App(unittest.TestCase):
             pg.wait_for_timeout(400)
             self.assertIn('a pagar', pg.inner_text('.gr-previa'))
             pg.click('.gr-enviar')
+            pg.locator('dialog[open]').get_by_role('button', name='Adicionar').click()
+            pg.wait_for_selector('dialog', state='detached')
             pg.wait_for_timeout(600)
             self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
             salvas = pg.evaluate('App.ativos(App.estado.itens).map(i => [i.titulo, i.tipo, i.data, i.hora, i.valorMax ?? null, !!i.pago])')
@@ -439,7 +441,10 @@ class App(unittest.TestCase):
                 pg.fill('.gr-campo', frase)
                 pg.press('.gr-campo', 'Enter')
                 self.esperar(pg, f"document.querySelector('.gs-cat.{estado}[data-cat=Feira]')")
-                self.assertIn(aviso, pg.locator('.toast-txt').last.inner_text())
+                self.assertIn(aviso, pg.locator(f'dialog[open] .gm-nota.{estado}').inner_text())
+                self.assertEqual(pg.locator('.toast').count(), 0)
+                pg.locator('dialog[open]').get_by_role('button', name='OK').click()
+                pg.wait_for_selector('dialog', state='detached')
                 self.assertIn(texto, linha.inner_text())
             self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
             for seletor in ('[data-acao=limites]', '.gs-cat[data-cat=Feira]'):
@@ -453,6 +458,124 @@ class App(unittest.TestCase):
             self.esperar(pg, "!document.querySelector('.gs-lim')")
             self.assertIsNone(pg.evaluate("App.categoriasGasto.mapa().Feira.limite ?? null"))
             self.assertEqual(self.erros, [])
+
+    def test_gasto_futuro_pede_confirmacao_e_cancelar_mantem_o_texto(self):
+        for largura, rota in ((390, 'gastos'), (1440, 'inicio')):
+            with self.subTest(largura=largura, rota=rota):
+                pg = self.abrir(largura)
+                pg.evaluate('r => location.hash = "#/" + r', rota)
+                if rota == 'inicio':
+                    pg.click('.hj-anota [data-modo=gasto]')
+                amanha = pg.evaluate('App.u.fmtData(App.u.somarDias(App.u.hoje(), 1))')
+                antes = pg.evaluate('App.estado.itens.length')
+                pg.fill('.gr-campo', '900 <b>aluguel</b> amanhã')
+                pg.press('.gr-campo', 'Enter')
+                caixa = pg.locator('dialog[open]')
+                texto = caixa.inner_text()
+                for parte in ('R$ 900', '<b>aluguel</b>', amanha, 'A pagar'):
+                    self.assertIn(parte.lower(), texto.lower())
+                self.assertEqual(pg.evaluate('App.estado.itens.length'), antes)
+                caixa.locator('[name=calar]').check()
+                pg.keyboard.press('Escape')
+                pg.wait_for_selector('dialog', state='detached')
+                self.assertEqual(pg.input_value('.gr-campo'), '900 <b>aluguel</b> amanhã')
+                self.assertTrue(pg.evaluate("document.activeElement.classList.contains('gr-campo')"))
+                self.assertEqual(pg.evaluate('App.estado.itens.length'), antes)
+                self.assertTrue(pg.evaluate('App.gastoRapido.mensagens()'))
+                pg.press('.gr-campo', 'Enter')
+                caixa.get_by_role('button', name='Cancelar').click()
+                pg.wait_for_selector('dialog', state='detached')
+                pg.press('.gr-campo', 'Enter')
+                pg.evaluate("(b => { b.click(); b.click(); })(document.querySelector('dialog[open] [type=submit]'))")
+                pg.wait_for_selector('dialog', state='detached')
+                self.assertEqual(pg.evaluate('App.estado.itens.length'), antes + 1)
+                self.assertEqual(pg.input_value('.gr-campo'), '')
+                novo = pg.evaluate('App.estado.itens.at(-1)')
+                self.assertEqual([novo['tipo'], novo['valorMax'], novo['pago']], ['tarefa', 900, False])
+                pg.fill('.gr-campo', '7 pão')
+                pg.press('.gr-campo', 'Enter')
+                self.esperar(pg, "document.querySelector('dialog[open]').getAnimations().every(a => a.playState === 'finished')")
+                self.assertTrue(pg.evaluate("(b => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })(document.querySelector('[data-gm-desfazer]'))"))
+                caixa.get_by_role('button', name='Desfazer').click()
+                pg.wait_for_selector('dialog', state='detached')
+                pg.fill('.gr-campo', '')
+                pg.locator('.toast').get_by_role('button', name='Desfazer').click()
+                self.assertEqual(pg.evaluate('App.estado.itens.length'), antes)
+                self.assertEqual(pg.input_value('.gr-campo'), '900 <b>aluguel</b> amanhã')
+                self.assertEqual(self.erros, [])
+
+    def test_gasto_de_hoje_mostra_ok_desfaz_e_da_para_desligar(self):
+        for largura in (390, 1440):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura)
+                pg.evaluate('location.hash = "#/gastos"')
+                conta = 'App.estado.itens.filter(App.u.ehGasto).length'
+                antes = pg.evaluate(conta)
+                caixa = pg.locator('dialog[open]')
+                pg.fill('.gr-campo', '25 padaria')
+                pg.press('.gr-campo', 'Enter')
+                self.assertEqual(pg.evaluate(conta), antes + 1)
+                self.assertIn('R$ 25', caixa.inner_text())
+                self.assertEqual(caixa.locator('.folha-pe button').all_inner_texts(), ['OK'])
+                self.assertEqual(pg.locator('.toast').count(), 0)
+                self.assertFalse(pg.evaluate("(d => d.scrollWidth > d.clientWidth)(document.querySelector('dialog[open]'))"))
+                caixa.get_by_role('button', name='Desfazer').click()
+                pg.wait_for_selector('dialog', state='detached')
+                self.assertEqual(pg.evaluate(conta), antes)
+                self.assertEqual(pg.input_value('.gr-campo'), '25 padaria')
+                pg.press('.gr-campo', 'Enter')
+                caixa.locator('[name=calar]').check()
+                caixa.get_by_role('button', name='OK').click()
+                pg.wait_for_selector('dialog', state='detached')
+                self.assertEqual(pg.evaluate(conta), antes + 1)
+                self.assertEqual(pg.evaluate("App.registros.paraEnvio('prefs', App.estado.prefs).gastoMensagens"), False)
+                self.assertEqual(pg.evaluate("App.registros.validar('prefs', { gastoMensagens: false }).gastoMensagens"), False)
+                for frase in ('8 café', '70 luz amanhã'):
+                    pg.fill('.gr-campo', frase)
+                    pg.press('.gr-campo', 'Enter')
+                    pg.locator('.toast', has_text='R$ ' + frase.split()[0]).get_by_role('button', name='Desfazer').wait_for()
+                    self.assertEqual(pg.locator('dialog').count(), 0)
+                pg.wait_for_timeout(400)
+                pg.reload()
+                pg.evaluate('location.hash = "#/ajustes"')
+                pg.click('[data-aj-sec=gastos]')
+                chave = pg.locator('[data-aj-gasto-msg]')
+                self.assertFalse(chave.is_checked())
+                chave.check()
+                self.assertFalse(pg.evaluate("'gastoMensagens' in App.estado.prefs"))
+                pg.evaluate('location.hash = "#/gastos"')
+                pg.fill('.gr-campo', '9 suco')
+                pg.press('.gr-campo', 'Enter')
+                caixa.wait_for()
+                self.assertEqual(self.erros, [])
+
+    def test_lixeira_diz_o_que_era_e_onde_estava(self):
+        pg = self.abrir(390)
+        pg.evaluate('''() => {
+          const f = App.pastas.criar({ nome: 'Trabalho' }), g = App.pastas.criar({ nome: 'Velha' });
+          const j = App.janelas.criar({ nome: 'Reforma' }), p = App.projetos.criar({ nome: 'Site' });
+          const n = [App.notas.criar({ titulo: 'ata', pastaId: f.id }), App.notas.criar({ titulo: 'solta' }), App.notas.criar({ titulo: 'antiga', pastaId: g.id }),
+            App.notas.criar({ titulo: 'mdnota', modelo: { tipo: 'nota' } }), App.notas.criar({ titulo: 'mdtarefa', modelo: { tipo: 'tarefa', subtarefas: ['a'] } })];
+          const i = [App.itens.criar({ titulo: 'pintar', janelaId: j.id, categoria: 'Casa', projetoId: p.id, valorMin: 80, valorMax: 80 }),
+            App.itens.criar({ tipo: 'compromisso', titulo: 'dentista', data: App.u.hoje(), local: 'Centro' }),
+            App.itens.criar({ tipo: 'gasto', titulo: 'banca', categoria: 'Feira', data: '2026-12-20', valorPago: 5 }),
+            App.itens.criar({ tipo: 'gasto', titulo: 'avulso', data: '2026-12-20', valorPago: 5 })];
+          const h = App.habitos.criar({ nome: 'Ler', dias: [1] });
+          n.forEach(x => App.notas.excluir(x.id));
+          i.forEach(x => App.itens.excluir(x.id));
+          App.habitos.excluir(h.id); App.pastas.excluir(g.id); App.projetos.excluir(p.id); App.janelas.excluir(j.id);
+          location.hash = '#/lixeira';
+        }''')
+        pg.wait_for_selector('.lx-linha')
+        lidas = dict(pg.evaluate("[...document.querySelectorAll('.lx-linha')].map(l => [l.querySelector('.lx-titulo').textContent.split(' · ')[0], l.querySelector('.lx-origem').textContent])"))
+        self.assertEqual(lidas, {
+            'ata': 'Nota · Pasta: Trabalho', 'solta': 'Nota · Sem pasta', 'antiga': 'Nota · Pasta: Velha (na Lixeira)',
+            'mdnota': 'Modelo de nota', 'mdtarefa': 'Modelo de tarefa',
+            'pintar': 'Tarefa · Janela: Reforma (na Lixeira) · Projeto: Site (na Lixeira) · Categoria: Casa · A pagar: R$ 80',
+            'dentista': 'Compromisso · Local: Centro', 'banca': 'Gasto · Categoria: Feira · Data: 20/12/2026', 'avulso': 'Gasto · Sem categoria · Data: 20/12/2026',
+            'Ler': 'Hábito', 'Velha': 'Pasta de notas', 'Site': 'Projeto', 'Reforma': 'Janela'})
+        self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+        self.assertEqual(self.erros, [])
 
     def test_limite_acompanha_renomear_excluir_e_importar(self):
         pg = self.abrir(1440)

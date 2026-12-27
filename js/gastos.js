@@ -171,7 +171,7 @@
       .sort((a, b) => pesoLimite(b) - pesoLimite(a) || b.v - a.v || (b.fal ? b.fal.max : 0) - (a.fal ? a.fal.max : 0) || nomeCat(a.nome).localeCompare(nomeCat(b.nome), App.u.locale));
     const maior = Math.max(1, ...linhas.map(l => l.v));
     return `<section class="gs-cartao gs-cats-bloco" aria-labelledby="gsCats">
-      <div class="gs-cab"><h2 id="gsCats">${esc(t('Categorias'))}</h2><span class="gs-cab-acoes"><button type="button" class="link gs-editar" data-acao="limites" data-foco="lim">${esc(t('Definir limites'))}</button><a class="link gs-editar" href="#/ajustes?secao=categorias" data-acao="editar-cats" data-foco="ec">${esc(t('Editar categorias'))}</a></span></div>
+      <div class="gs-cab"><h2 id="gsCats">${esc(t('Categorias'))}</h2><span class="gs-cab-acoes"><button type="button" class="botao gs-editar" data-acao="limites" data-foco="lim">${esc(t('Definir limites'))}</button><a class="botao gs-editar" href="#/ajustes?secao=categorias" data-acao="editar-cats" data-foco="ec">${esc(t('Editar categorias'))}</a></span></div>
       <ul class="gs-cats">${linhas.map(l => `<li><button type="button" class="gs-cat${l.lim ? ' com-limite ' + l.lim.estado : ''}" style="--c:${cv(corCat(l.nome))}" data-acao="cat" data-cat="${esc(l.nome)}" data-foco="c:${esc(l.nome)}" aria-pressed="${cat === l.nome}">
         <span class="gs-cn"><i aria-hidden="true"></i><span class="gs-cnome">${esc(nomeCat(l.nome))}</span></span>
         <span class="gs-cv">${esc(brl(l.v))}${l.fal && l.fal.max > 0 ? `<span class="gs-cp">${esc(t('falta {valor}', { valor: mostrarFaixa(l.fal) }))}</span>` : ''}</span>
