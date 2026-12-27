@@ -319,9 +319,9 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
 .campo-erro + .campo { border-top: 1px solid var(--linha); }
 @keyframes aparece { from { opacity: 0; } }
 .campo > span:first-child { flex: none; }
-.campo input:not([type=checkbox]):not([type=radio]), .campo select { flex: 1; min-width: 0; border: 0; background: none; outline: 0; text-align: right; color: var(--fg2); padding: 0; }
-.campo select { cursor: pointer; text-align-last: right; }
-.campo.pilha input:not([type=checkbox]):not([type=radio]), .campo.pilha textarea { text-align: left; color: var(--fg); }
+.campo input:not([type=checkbox]):not([type=radio]), .campo select { flex: 1; min-width: 0; border: 0; background: none; outline: 0; text-align: left; color: var(--fg); padding: 0; }
+.campo select { cursor: pointer; }
+.campo.pilha textarea { color: var(--fg); }
 .campo textarea { flex: 1; border: 0; background: none; outline: 0; resize: vertical; min-height: 64px; line-height: 20px; padding: 0; }
 .campo input::placeholder, .campo textarea::placeholder { color: var(--fg3); }
 .campo .val { flex: 1; min-width: 0; text-align: right; color: var(--fg2); overflow-wrap: anywhere; }

@@ -244,7 +244,7 @@
     rotaNota: id => `#/notas/nota/${encodeURIComponent(id)}`,
     rotaPasta: id => `#/notas/pasta/${encodeURIComponent(id)}`,
     maiuscula: s => s.charAt(0).toUpperCase() + s.slice(1),
-    inicioSemana: () => (App.idioma() === 'pt' ? 1 : 0),
+    inicioSemana: () => 0,
     nomeDia: dia => u.maiuscula(u.parse(dia).toLocaleDateString(u.locale, { weekday: 'long' }).replace(/-feira$/, '')),
     decimais2: n => Number(n).toLocaleString(u.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
     opcoes: (lista, sel) => lista.map(([v, t]) => `<option value="${u.esc(v)}"${v === sel ? ' selected' : ''}>${u.esc(t)}</option>`).join(''),
@@ -806,6 +806,7 @@
     if (!u.horaOk(e.prefs.horaPadrao)) e.prefs.horaPadrao = '09:00';
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
     if (e.prefs.atalhosTecla !== false) delete e.prefs.atalhosTecla;
+    if (e.prefs.habitosCompacto !== true) delete e.prefs.habitosCompacto;
     delete e.prefs.travarLayout; delete e.prefs.travarCards;
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
     if (Object.hasOwn(e.prefs, 'gastoPalavras')) e.prefs.gastoPalavras = palavrasLimpas(e.prefs.gastoPalavras);

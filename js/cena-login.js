@@ -7,7 +7,7 @@
     const T = x => App.u.esc(App.t(x));
     const data = (d, o) => new Intl.DateTimeFormat(App.u.locale, o).format(d);
     const hoje = new Date();
-    const dias = Array.from({ length: 7 }, (_, i) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - ((hoje.getDay() + 6) % 7) + i));
+    const dias = Array.from({ length: 7 }, (_, i) => new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - (hoje.getDay() - App.u.inicioSemana() + 7) % 7 + i));
     const linha = (texto, valor, classe) => `<div class="ct-ln${classe ? ' ' + classe : ''}"><i class="ct-ck"></i><span class="ct-txt">${texto}</span><span class="ct-val">${valor || ''}</span></div>`;
     const ponto = (cor, texto, valor) => `<div class="ct-ln"><i class="ct-pt" style="--c:var(${cor})"></i><span>${texto}</span><span class="ct-val">${valor || ''}</span></div>`;
     const peca = (titulo, corpo) => `<div class="ct-peca"><div><p class="ct-tit">${titulo}</p>${corpo}</div></div>`;

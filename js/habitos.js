@@ -5,7 +5,10 @@
   Object.assign(App.I18N.en, {
     'Hábitos': 'Habits', 'Novo hábito': 'New habit', 'Editar hábito': 'Edit habit', 'Excluir hábito': 'Delete habit', 'Hábitos de hoje': 'Today’s habits',
     'Dias da semana': 'Days of the week', 'Todos os dias': 'Every day', 'Nome': 'Name',
-    'A sequência conta só os dias escolhidos. Mudar os dias vale de hoje em diante.': 'The streak counts only the chosen days. Changing the days applies from today on.',
+    'A sequência soma os dias escolhidos que você marcou sem pular nenhum. Se um deles fica sem marcar, ela recomeça. Mudar os dias vale de hoje em diante.': 'The streak adds up the chosen days you marked without skipping any. If one is left unmarked, it starts over. Changing the days applies from today on.',
+    'Zerou porque faltou marcar {data}.': 'Back to zero because {data} was not marked.', 'Recomeçou porque faltou marcar {data}.': 'It started over because {data} was not marked.',
+    'Zerou porque faltou marcar de {de} a {ate}.': 'Back to zero because {de} to {ate} were not marked.', 'Recomeçou porque faltou marcar de {de} a {ate}.': 'It started over because {de} to {ate} were not marked.',
+    'Ver compacto': 'Compact view', 'Ver completo': 'Full view', 'Esta semana de {nome}': 'This week of {nome}',
     'Escolha pelo menos um dia.': 'Choose at least one day.',
     'Sequência: {n} dia': 'Streak: {n} day', 'Sequência: {n} dias': 'Streak: {n} days', 'Melhor: {n} dia': 'Best: {n} day', 'Melhor: {n} dias': 'Best: {n} days',
     'Feito hoje': 'Done today', 'Marcar hoje': 'Mark today', 'Hoje não é um dia deste hábito.': 'Today is not a day for this habit.',
@@ -59,6 +62,19 @@
     });
     const atual = feitas.length && semFalta(h, feitas[feitas.length - 1], h0) ? corrida : 0;
     return { atual, melhor };
+  }
+
+  function diasQueFaltaram(h, marcas) {
+    const h0 = hoje(), inicio = inicioDaGrade(h0);
+    for (let d = somarDias(h0, -1); d >= inicio; d = somarDias(d, -1)) {
+      if (!previsto(h, d) || marcas?.has(d)) continue;
+      const antes = [...(marcas || [])].filter(m => m < d && previsto(h, m)).sort().pop();
+      if (!antes) return null;
+      let de = somarDias(antes, 1);
+      while (!previsto(h, de)) de = somarDias(de, 1);
+      return { de, ate: d };
+    }
+    return null;
   }
 
   function marcar(id, data, feito) {
@@ -124,7 +140,7 @@
       html: `<div class="grupo"><label class="campo"><span>${T('Nome')}</span><input type="text" name="nome" maxlength="${App.u.HABITO_NOME_MAX}" autocomplete="off" value="${esc(h ? h.nome : '')}"></label></div>
         <fieldset class="grupo hab-form"><legend>${T('Dias da semana')}</legend><div class="campo hab-form-dias">${semana().map(d =>
           `<label><input type="checkbox" name="dia" value="${d}" aria-label="${esc(nomeDoDia(d, 'long'))}"${marcados.includes(d) ? ' checked' : ''}><span aria-hidden="true">${esc(App.u.maiuscula(nomeDoDia(d, 'short')))}</span></label>`).join('')}</div></fieldset>
-        <p class="aj-grupo-desc">${T('A sequência conta só os dias escolhidos. Mudar os dias vale de hoje em diante.')}</p>
+        <p class="aj-grupo-desc">${T('A sequência soma os dias escolhidos que você marcou sem pular nenhum. Se um deles fica sem marcar, ela recomeça. Mudar os dias vale de hoje em diante.')}</p>
         ${h ? `<button type="button" class="botao perigo" data-hab-excluir>${T('Excluir hábito')}</button>` : ''}`,
       aoMontar(dlg, form) {
         const nome = form.elements.nome, caixas = [...form.querySelectorAll('[name=dia]')];
@@ -162,15 +178,15 @@
       <ul class="hab-lista-hoje">${lista.map(h => `<li data-id="${esc(h.id)}">${botaoHoje(h, m.get(h.id), () => esc(h.nome), textoSequencia(sequencia(h, m.get(h.id))))}</li>`).join('')}</ul>`;
   }
 
-  const inicioDaGrade = h0 => somarDias(h0, -((diaDaSemana(h0) - App.u.inicioSemana() + 7) % 7) - 7 * (SEMANAS - 1));
+  const inicioDaGrade = (h0, semanas = SEMANAS) => somarDias(h0, -((diaDaSemana(h0) - App.u.inicioSemana() + 7) % 7) - 7 * (semanas - 1));
 
-  function celulas(h, marcas, foco) {
-    const h0 = hoje(), inicio = inicioDaGrade(h0);
-    const datas = Array.from({ length: 7 * SEMANAS }, (_, i) => somarDias(inicio, i));
+  function celulas(h, marcas, foco, semanas) {
+    const h0 = hoje(), inicio = inicioDaGrade(h0, semanas);
+    const datas = Array.from({ length: 7 * semanas }, (_, i) => somarDias(inicio, i));
     const vale = d => d <= h0 && previsto(h, d);
     const parada = vale(foco) && foco >= inicio ? foco : datas.filter(vale).pop();
     return datas.map(d => {
-      if (d > h0) return '<span class="hab-cel futuro" aria-hidden="true"></span>';
+      if (d > h0) return `<span class="hab-cel futuro" aria-hidden="true">${parse(d).getDate()}</span>`;
       const feito = !!(marcas && marcas.has(d)), ligado = previsto(h, d), dia = parse(d);
       const rotulo = dia.toLocaleDateString(App.u.locale, { weekday: 'long', day: 'numeric', month: 'long' }) + (ligado ? '' : ', ' + App.t('fora dos dias do hábito'));
       return `<button type="button" class="hab-cel${d === h0 ? ' hoje' : ''}" data-habito="${esc(h.id)}" data-data="${d}" data-foco="hab:${esc(h.id)}:${d}" tabindex="${d === parada ? 0 : -1}" aria-label="${esc(rotulo)}"${ligado ? ` aria-pressed="${feito}"` : ' disabled'}>
@@ -178,18 +194,36 @@
     }).join('');
   }
 
-  function cartao(h, marcas) {
-    const s = sequencia(h, marcas);
-    return `<article class="hab" data-id="${esc(h.id)}">
-      <header class="hab-topo"><div><h2>${esc(h.nome)}</h2><p>${esc(textoDias(diasAtuais(h)))}</p></div>
-        <button type="button" class="botao-icone" data-hab-editar="${esc(h.id)}" data-foco="hab:${esc(h.id)}:editar" aria-label="${T('Editar o hábito {nome}', { nome: h.nome })}" title="${T('Editar hábito')}">${icone('lapis')}</button></header>
-      ${previsto(h, hoje()) ? botaoHoje(h, marcas, feito => T(feito ? 'Feito hoje' : 'Marcar hoje')) : `<p class="hab-folga">${T('Hoje não é um dia deste hábito.')}</p>`}
-      <p class="hab-seq"><strong>${textoSequencia(s)}</strong><span>${contar(s.melhor, 'Melhor: {n} dia', 'Melhor: {n} dias')}</span></p>
-      <p class="hab-periodo">${esc(App.u.fmtDiaMes(parse(inicioDaGrade(hoje()))))} – ${esc(App.u.fmtDiaMes(parse(hoje())))}</p>
-      <div class="hab-grade" role="group" aria-label="${T('Últimas 5 semanas de {nome}', { nome: h.nome })}">
+  function grade(h, marcas, semanas) {
+    return `<div class="hab-grade" role="group" aria-label="${T(semanas === 1 ? 'Esta semana de {nome}' : 'Últimas 5 semanas de {nome}', { nome: h.nome })}">
         ${semana().map(d => `<span class="hab-sem" aria-hidden="true">${esc(App.u.maiuscula(nomeDoDia(d, 'short')))}</span>`).join('')}
-        ${celulas(h, marcas, paradas.get(h.id))}
-      </div></article>`;
+        ${celulas(h, marcas, paradas.get(h.id), semanas)}
+      </div>`;
+  }
+
+  function textoFalta(s, falta) {
+    if (!falta) return '';
+    const de = App.u.fmtDiaMes(parse(falta.de)), ate = App.u.fmtDiaMes(parse(falta.ate));
+    const texto = de === ate ? T(s.atual ? 'Recomeçou porque faltou marcar {data}.' : 'Zerou porque faltou marcar {data}.', { data: de })
+      : T(s.atual ? 'Recomeçou porque faltou marcar de {de} a {ate}.' : 'Zerou porque faltou marcar de {de} a {ate}.', { de, ate });
+    return `<p class="hab-falta">${texto}</p>`;
+  }
+
+  function cartao(h, marcas) {
+    const s = sequencia(h, marcas), compacto = App.estado.prefs.habitosCompacto === true;
+    const motivo = textoFalta(s, diasQueFaltaram(h, marcas));
+    const editar = `<button type="button" class="botao-icone" data-hab-editar="${esc(h.id)}" data-foco="hab:${esc(h.id)}:editar" aria-label="${T('Editar o hábito {nome}', { nome: h.nome })}" title="${T('Editar hábito')}">${icone('lapis')}</button>`;
+    if (compacto) {
+      return `<article class="hab" data-id="${esc(h.id)}">
+      <header class="hab-topo"><div><h2>${esc(h.nome)}</h2><p>${textoSequencia(s)}</p>${motivo}</div>${editar}</header>
+      ${grade(h, marcas, 1)}</article>`;
+    }
+    return `<article class="hab" data-id="${esc(h.id)}">
+      <header class="hab-topo"><div><h2>${esc(h.nome)}</h2><p>${esc(textoDias(diasAtuais(h)))}</p></div>${editar}</header>
+      ${previsto(h, hoje()) ? botaoHoje(h, marcas, feito => T(feito ? 'Feito hoje' : 'Marcar hoje')) : `<p class="hab-folga">${T('Hoje não é um dia deste hábito.')}</p>`}
+      <p class="hab-seq"><strong>${textoSequencia(s)}</strong><span>${contar(s.melhor, 'Melhor: {n} dia', 'Melhor: {n} dias')}</span></p>${motivo}
+      <p class="hab-periodo">${esc(App.u.fmtDiaMes(parse(inicioDaGrade(hoje()))))} – ${esc(App.u.fmtDiaMes(parse(hoje())))}</p>
+      ${grade(h, marcas, SEMANAS)}</article>`;
   }
 
   let atual = null;
@@ -200,7 +234,7 @@
     const chave = App.u.chaveFoco(atual), lista = ativos(), m = indice(), h0 = hoje();
     const deHoje = lista.filter(h => previsto(h, h0)), feitos = deHoje.filter(h => m.get(h.id)?.has(h0)).length;
     const sub = !lista.length ? '' : deHoje.length ? T('{n} de {total} hoje', { n: feitos, total: deHoje.length }) : T('Nenhum hábito marcado para hoje');
-    atual.innerHTML = `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Hábitos')}</h1>${sub ? `<p class="subtitulo">${sub}</p>` : ''}</div></div>
+    atual.innerHTML = `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Hábitos')}</h1>${sub ? `<p class="subtitulo">${sub}</p>` : ''}</div>${lista.length ? `<div class="cabeca-ctl"><button type="button" class="botao" data-hab-visao data-foco="hab:visao">${T(App.estado.prefs.habitosCompacto ? 'Ver completo' : 'Ver compacto')}</button></div>` : ''}</div>
       ${lista.length ? `<div class="hab-cartoes">${lista.map(h => cartao(h, m.get(h.id))).join('')}</div>`
         : `<div class="vazio">${icone('habitos')}<p class="vazio-tit">${T('Nenhum hábito ainda')}</p><p class="vazio-txt">${T('Crie um hábito, escolha os dias e marque quando fizer.')}</p><button type="button" class="botao primario" data-hab-novo data-foco="hab:novo">${T('Novo hábito')}</button></div>`}`;
     App.u.focarChave(atual, chave, { preventScroll: true });
@@ -212,12 +246,12 @@
     const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key];
     const b = ev.target.closest('.hab-cel[data-data]');
     if (!passo || !b || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-    ev.preventDefault();
     const grade = b.closest('.hab-grade');
     for (let i = 1; i <= 7 * SEMANAS; i++) {
       const alvo = grade.querySelector(`[data-data="${somarDias(b.dataset.data, passo * i)}"]`);
       if (!alvo) return;
       if (alvo.disabled) continue;
+      ev.preventDefault();
       b.tabIndex = -1;
       alvo.tabIndex = 0;
       paradas.set(alvo.dataset.habito, alvo.dataset.data);
@@ -244,6 +278,10 @@
           return clicar(b.dataset);
         }
         if (b.dataset.habEditar) return abrir(achar(b.dataset.habEditar));
+        if ('habVisao' in b.dataset) {
+          if (App.estado.prefs.habitosCompacto) delete App.estado.prefs.habitosCompacto; else App.estado.prefs.habitosCompacto = true;
+          return App.salvar();
+        }
         if ('habNovo' in b.dataset) abrir(null);
       });
       raiz.addEventListener('keydown', tecla);
