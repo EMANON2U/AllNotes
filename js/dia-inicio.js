@@ -125,12 +125,12 @@
     if (!App.modulos.ligado('calendario')) return '';
     const lista = App.itens.compromissos().filter(c => c.contagem).map(c => {
       const inicio = App.recorrencia.daVez(c), fim = App.recorrencia.fim(c, inicio), ateFim = !!c.dataFim && inicio <= hoje();
-      const dia = ateFim ? fim : inicio, hora = ateFim ? c.horaFim : c.hora;
+      const dia = ateFim ? fim : inicio, hora = ateFim ? (c.horaFim === '00:00' ? null : c.horaFim) : c.hora;
       return { c, dia, hora, ateFim, n: App.u.dias(dia) };
     }).filter(x => x.n > 0 || (x.n === 0 && x.ateFim)).sort((a, b) => a.n - b.n);
     if (!lista.length) return '';
     return `<h2 class="hj-tit">${T('Contagem regressiva')}</h2><ul>${lista.map(({ c, dia, hora, ateFim, n }) => `<li><button type="button" data-abrir="${esc(c.id)}" data-foco="dia:cr:${esc(c.id)}">
-      <strong>${n === 0 ? T('Termina hoje') : n === 1 ? T('Falta 1 dia') : T('Faltam {n} dias', { n })}</strong><span>${esc(c.titulo)}</span><small>${esc([ateFim ? App.t('até {data}', { data: App.u.fmtData(dia) }) : App.u.fmtData(dia), hora && App.u.fmtHora(hora)].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>`;
+      <strong>${n === 0 ? T('Termina hoje') : n === 1 ? T('Falta 1 dia') : T('Faltam {n} dias', { n })}</strong><span>${esc(c.titulo)}</span><small>${esc([ateFim ? App.t('até {data}', { data: App.u.fmtData(ateFim && c.horaFim === '00:00' ? c.dataFim : dia) }) : App.u.fmtData(dia), hora && App.u.fmtHora(hora)].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>`;
   }
 
   const passoSemana = () => {

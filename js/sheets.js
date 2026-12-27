@@ -477,6 +477,7 @@
   });
   Object.assign(App.I18N.en, { 'Vai salvar: {quando}': 'Will save: {quando}', 'Manter como texto': 'Keep as text', 'Contagem regressiva': 'Countdown', 'Sem hora, a contagem usa o horário em que foi criado.': 'With no time, the countdown uses the time it was created.' });
   const horaDe = quando => { const d = quando ? new Date(quando) : new Date(); return `${App.u.pad(d.getHours())}:${App.u.pad(d.getMinutes())}`; };
+  const inicioPadrao = (criado, fim, noites) => { const h = horaDe(criado); return fim && !(noites > 0) && h >= fim ? '00:00' : h; };
   App.abrirItem = function (item, opc = {}) {
     if (item && App.u.ehGasto(item)) return App.abrirGasto(item);
     const e = App.estado;
@@ -656,10 +657,10 @@
         });
         const ehComp = () => f.tipoItem.value === 'compromisso';
         const vira = dlg.querySelector('[data-vira]'), dicaRepete = dlg.querySelector('[data-repete-dica]'), avisoTipo = dlg.querySelector('[data-tipo-aviso]');
-        const horaDeCriacao = () => horaDe(item && item.criadoEm);
         const validarFim = () => {
-          const fimV = f.horaFim.value, ini = f.hora.value || (fimV || f.contagem.checked ? horaDeCriacao() : ''), de = App.u.lerData(f.data.value) || hoje(), ate = App.u.lerData(f.dataFim.value);
+          const fimV = f.horaFim.value, de = App.u.lerData(f.data.value) || hoje(), ate = App.u.lerData(f.dataFim.value);
           const noites = ate ? App.u.noites(de, ate) : 0;
+          const ini = f.hora.value || (fimV || f.contagem.checked ? inicioPadrao(item && item.criadoEm, fimV, noites) : '');
           if (ate) f.dataFim.setCustomValidity(noites < 0 ? App.t('A data final não pode ser antes do início.')
             : f.repete.value === 'mensal' && noites > 27 ? App.t('Repetindo todo mês, dura no máximo 28 dias.')
             : f.repete.value === 'anual' && noites > 364 ? App.t('Repetindo todo ano, dura no máximo 365 dias.') : '');
@@ -780,7 +781,7 @@
         };
         if (f.tipoItem.value === 'compromisso') {
           const patch = {
-            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value) || hoje(), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || (f.horaFim.value || f.contagem.checked ? horaDe(item && item.criadoEm) : null), horaFim: f.horaFim.value || null, local: f.local.value.trim(), contagem: f.contagem.checked,
+            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value) || hoje(), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || (f.horaFim.value || f.contagem.checked ? inicioPadrao(item && item.criadoEm, f.horaFim.value, App.u.noites(App.u.lerData(f.data.value) || hoje(), App.u.lerData(f.dataFim.value) || App.u.lerData(f.data.value) || hoje())) : null), horaFim: f.horaFim.value || null, local: f.local.value.trim(), contagem: f.contagem.checked,
             lembrete: f.lembrete.value || null, recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
           };
           const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);

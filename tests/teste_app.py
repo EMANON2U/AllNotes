@@ -317,6 +317,26 @@ class App(unittest.TestCase):
             pg.locator('.toast').wait_for(state='detached')
             self.assertEqual(self.erros, [])
 
+    def test_aviso_sobrevive_a_folha_removida_sem_fechar(self):
+        pg = self.abrir(1440)
+        pg.evaluate('App.abrirItem(null, { janelaId: "tarefas" })')
+        pg.wait_for_timeout(500)
+        pg.evaluate('App.toast("com folha"); const d = document.querySelector("dialog[open]"); d.close(); d.remove()')
+        pg.wait_for_timeout(500)
+        pg.evaluate('App.toast("depois da folha")')
+        pg.get_by_text('depois da folha').wait_for(timeout=3000)
+        self.assertEqual(self.erros, [])
+
+    def test_so_hora_final_antes_de_agora_comeca_a_meia_noite(self):
+        pg = self.abrir(390)
+        pg.evaluate('App.abrirItem(null, { tipo: "compromisso", data: App.u.somarDias(App.u.hoje(), 5) })')
+        pg.fill('dialog[open] input[name=titulo]', 'Cedo')
+        pg.fill('dialog[open] input[name=horaFim]', '00:01')
+        pg.locator('dialog[open]').get_by_role('button', name='Salvar').click()
+        pg.wait_for_timeout(600)
+        self.assertEqual(pg.evaluate('(c => [c.hora, c.horaFim])(App.itens.compromissos().find(c => c.titulo === "Cedo"))'), ['00:00', '00:01'])
+        self.assertEqual(self.erros, [])
+
     def test_contagem_comecada_conta_ate_a_data_final(self):
         pg = self.abrir(390)
         pg.evaluate('App.itens.criar({ tipo: "compromisso", titulo: "Fim", data: App.u.hoje(), dataFim: App.u.somarDias(App.u.hoje(), 4), hora: "14:53", horaFim: "12:59", contagem: true })')

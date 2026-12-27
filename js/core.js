@@ -1807,12 +1807,12 @@
 
   const toasts = [];
   const TOAST_MAX = 3;
-  const caixaToast = () => document.getElementById('toast');
-  let casaToast = null;
+  let elToast = null;
+  const caixaToast = () => (elToast = elToast || document.getElementById('toast'));
+  const casaToast = document.body;
   const abrirCaixa = subir => {
     const el = caixaToast();
     if (!el || typeof el.showPopover !== 'function') return;
-    casaToast = casaToast || el.parentElement;
     const dono = [...document.querySelectorAll('dialog[open]:not(.saindo)')].filter(d => d.matches(':modal')).pop() || casaToast;
     try {
       if (el.parentElement !== dono) dono.append(el);
@@ -1825,7 +1825,7 @@
   App.toastAcima = () => { if (toasts.length) abrirCaixa(true); };
   document.addEventListener('close', e => {
     const el = caixaToast();
-    if (!el || !casaToast || !e.target.contains(el)) return;
+    if (!el || !e.target.contains(el)) return;
     casaToast.append(el);
     if (toasts.length) abrirCaixa(true);
   }, true);
@@ -1894,6 +1894,7 @@
   App.toast = (msg, opc = {}) => {
     const caixa = caixaToast();
     if (!caixa) return;
+    if (!caixa.isConnected) casaToast.append(caixa);
     const texto = String(msg);
     const base = Math.min(10000, 2500 + texto.length * 60);
     const ms = opc.acao ? Math.max(8000, opc.ms || base) : (opc.ms || base);
