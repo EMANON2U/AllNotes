@@ -281,6 +281,26 @@ class App(unittest.TestCase):
         self.assertIn(['comprar', 'comprar\nleite\novos'], pg.evaluate('App.itens.tarefas().map(i => [i.titulo, i.notas])'))
         self.assertEqual(self.erros, [])
 
+    def test_contagem_comecada_conta_ate_a_data_final(self):
+        pg = self.abrir(390)
+        pg.evaluate('App.itens.criar({ tipo: "compromisso", titulo: "Fim", data: App.u.hoje(), dataFim: App.u.somarDias(App.u.hoje(), 4), hora: "14:53", horaFim: "12:59", contagem: true })')
+        pg.locator('.hj-conta').get_by_text('Faltam 4 dias').wait_for()
+        self.assertIn('até ', pg.inner_text('.hj-conta small'))
+        self.assertEqual(self.erros, [])
+
+    def test_contagem_sem_hora_usa_a_hora_da_criacao(self):
+        pg = self.abrir(390)
+        pg.evaluate('App.abrirItem(null, { tipo: "compromisso", data: App.u.somarDias(App.u.hoje(), 5) })')
+        pg.fill('dialog[open] input[name=titulo]', 'Fim')
+        pg.check('dialog[open] input[name=contagem]')
+        pg.fill('dialog[open] input[name=horaFim]', '23:59')
+        agora = pg.evaluate('new Date().getHours()')
+        pg.locator('dialog[open]').get_by_role('button', name='Salvar').click()
+        pg.wait_for_timeout(600)
+        hora = pg.evaluate('App.itens.compromissos().find(c => c.titulo === "Fim").hora')
+        self.assertEqual(int(hora[:2]), agora)
+        self.assertEqual(self.erros, [])
+
     def test_atalho_e_compartilhar_abrem_tarefa_preenchida(self):
         pg = self.abrir(390)
         pg.goto(self.base + 'index.html?titulo=Artigo&url=https%3A%2F%2Fexemplo.com%2Fa')

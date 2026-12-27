@@ -238,7 +238,7 @@ Aniversário, consulta, viagem, evento: algo que acontece numa data, não algo a
 ```js
 item = { tipo: 'compromisso', titulo, notas, categoria, data, dataFim /*'AAAA-MM-DD'|null; sempre depois de data*/, hora /*'HH:MM'|null = dia inteiro*/, horaFim /*'HH:MM'|null*/, local /*texto, até 200*/,
          lembrete, lembreteModo, recorrencia /*null | { freq: 'mensal'|'anual', intervalo: 1 }*/,
-         contagem /*bool: aparece em "Contagem regressiva" no Início*/ }
+         contagem /*bool: aparece em "Contagem regressiva" no Início; salvo sem hora, o formulário grava a hora da criação. Começado e com data final, conta até o fim*/ }
 App.itens.compromissos()                         // ativos, só compromissos
 App.u.ehCompromisso(item); App.u.viraNoite(item) /*sem dataFim, termina no dia seguinte*/; App.u.noites(de, ate) /*dias entre duas datas*/; App.u.faixaHora(item) /*'14:00 – 15:00'*/
 App.recorrencia = { dias(item, de, ate) /*todo dia tocado*/, trecho(item, dia) /*{ inicio, n, total }|null*/,

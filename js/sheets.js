@@ -475,7 +475,8 @@
     'Ao salvar, vira tarefa.': 'When saved, it becomes a task.', 'Ao salvar, vira tarefa e perde: {campos}.': 'When saved, it becomes a task and loses: {campos}.',
     'Virou compromisso': 'Now an appointment', 'Virou tarefa': 'Now a task', 'Ver no calendário': 'View on calendar',
   });
-  Object.assign(App.I18N.en, { 'Vai salvar: {quando}': 'Will save: {quando}', 'Manter como texto': 'Keep as text', 'Contagem regressiva': 'Countdown' });
+  Object.assign(App.I18N.en, { 'Vai salvar: {quando}': 'Will save: {quando}', 'Manter como texto': 'Keep as text', 'Contagem regressiva': 'Countdown', 'Sem hora, a contagem usa o horário em que foi criado.': 'With no time, the countdown uses the time it was created.' });
+  const horaDe = quando => { const d = quando ? new Date(quando) : new Date(); return `${App.u.pad(d.getHours())}:${App.u.pad(d.getMinutes())}`; };
   App.abrirItem = function (item, opc = {}) {
     if (item && App.u.ehGasto(item)) return App.abrirGasto(item);
     const e = App.estado;
@@ -547,6 +548,7 @@
           ${campo('Repetir', `<select name="repete">${opcoes([['', App.t('Não repete')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
           <p class="dica-campo" data-repete-dica hidden></p>
           ${campo('Contagem regressiva', `<input type="checkbox" name="contagem" class="chave"${v.contagem ? ' checked' : ''}>`)}
+          <p class="dica-campo">${T('Sem hora, a contagem usa o horário em que foi criado.')}</p>
         </div>
       </div>
       <div class="op-det">
@@ -654,8 +656,9 @@
         });
         const ehComp = () => f.tipoItem.value === 'compromisso';
         const vira = dlg.querySelector('[data-vira]'), dicaRepete = dlg.querySelector('[data-repete-dica]'), avisoTipo = dlg.querySelector('[data-tipo-aviso]');
+        const horaDeCriacao = () => horaDe(item && item.criadoEm);
         const validarFim = () => {
-          const ini = f.hora.value, fimV = f.horaFim.value, de = App.u.lerData(f.data.value), ate = App.u.lerData(f.dataFim.value);
+          const ini = f.hora.value || (f.contagem.checked ? horaDeCriacao() : ''), fimV = f.horaFim.value, de = App.u.lerData(f.data.value), ate = App.u.lerData(f.dataFim.value);
           const noites = de && ate ? App.u.noites(de, ate) : 0;
           if (ate) f.dataFim.setCustomValidity(noites < 0 ? App.t('A data final não pode ser antes do início.')
             : f.repete.value === 'mensal' && noites > 27 ? App.t('Repetindo todo mês, dura no máximo 28 dias.')
@@ -698,6 +701,7 @@
         };
         dlg.querySelector('.tipo-item').addEventListener('change', () => { aplicarTipo(); if (item) dlg.marcarSujo(); });
         f.hora.addEventListener('input', validarFim);
+        f.contagem.addEventListener('change', validarFim);
         f.horaFim.addEventListener('input', validarFim);
         for (const c of [f.data, f.dataFim]) for (const ev of ['input', 'change', 'focusout']) c.closest('.campo-data').addEventListener(ev, validarFim);
         f.repete.addEventListener('change', () => { dicaDaRepeticao(); validarFim(); });
@@ -778,7 +782,7 @@
         };
         if (f.tipoItem.value === 'compromisso') {
           const patch = {
-            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || null, horaFim: f.horaFim.value || null, local: f.local.value.trim(), contagem: f.contagem.checked,
+            tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || (f.contagem.checked ? horaDe(item && item.criadoEm) : null), horaFim: f.horaFim.value || null, local: f.local.value.trim(), contagem: f.contagem.checked,
             lembrete: f.lembrete.value || null, recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
           };
           const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);
