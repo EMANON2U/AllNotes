@@ -113,7 +113,7 @@
   .hj-modo button { min-width: 0; padding: 0 var(--esp-3); }
 }
 @media (hover: hover) {
-  .hj-modo button:hover { color: var(--fg); }
+  .hj-modo button:not([aria-pressed="true"]):hover { color: var(--fg); }
   .hj-nota-enviar:hover { filter: brightness(1.08); }
   .hj-d:hover, .hj-item:hover, .hj-check:hover span { background: var(--card-hover); }
   .hj-check:hover svg { opacity: .6; }
@@ -139,3 +139,4 @@
 .hj-conta strong { font-size: var(--t-l); font-weight: 500; color: var(--acento-texto); }
 .hj-conta small { font-size: var(--t-xs); color: var(--fg2); }
 @media (hover: hover) { .hj-conta button:hover { background: var(--card2); } }
+.hj-previa { padding: var(--esp-2) 0 0; }

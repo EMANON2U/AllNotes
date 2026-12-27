@@ -10,7 +10,7 @@
     'Dia todo': 'All day',
     'Sem horário': 'No time set',
     'Pôr em foco: {titulo}': 'Focus on: {titulo}',
-    'É hoje': 'Today', 'Falta 1 dia': '1 day left', 'Faltam {n} dias': '{n} days left'
+    'Criar como tarefa: {quando}': 'Create as task: {quando}', 'O que fazer e quando': 'What to do and when', 'Tarefa rápida': 'Quick task', 'É hoje': 'Today', 'Falta 1 dia': '1 day left', 'Faltam {n} dias': '{n} days left'
   });
 
   const INI_H = 8, FIM_H = 19, ALTURA_MAX = 140, TITULO_NOTA = 80;
@@ -20,7 +20,7 @@
   const diaLongo = dia => `${dia === hoje() ? App.t('Hoje') : nomeDia(dia)}, ${fmt(dia, { day: 'numeric', month: 'long' })}`;
 
   let atual = null, sel = '', semana = 0, foco = null, pulo = 0, vistoHoje = '';
-  let modo = 'nota', rascunhoNota = '', tocando = false, assentando = 0, travaRoda = 0, pulsar = false;
+  let recusada = false, modo = 'nota', rascunhoNota = '', tocando = false, assentando = 0, travaRoda = 0, pulsar = false;
 
   function inicioDaSemana(dia) {
     const t = parse(dia);
@@ -240,27 +240,68 @@
   }
 
   function aplicarModulos() {
-    const tem = { nota: App.modulos.ligado('notas'), gasto: App.modulos.ligado('gastos') };
+    const tem = { nota: App.modulos.ligado('notas'), gasto: App.modulos.ligado('gastos'), tarefa: true };
     const caixa = atual.raiz.querySelector('.hj-anota');
-    caixa.hidden = !tem.nota && !tem.gasto;
     caixa.querySelectorAll('[data-modo]').forEach(b => { b.hidden = !tem[b.dataset.modo]; });
-    if (!caixa.hidden && !tem[modo]) trocarModo(tem.nota ? 'nota' : 'gasto');
+    if (!tem[modo]) trocarModo(tem.nota ? 'nota' : 'tarefa');
   }
 
   function trocarModo(novo) {
     modo = novo;
     const r = atual.raiz;
     r.querySelectorAll('[data-modo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === modo)));
-    r.querySelectorAll('[data-painel]').forEach(p => { p.hidden = p.dataset.painel !== modo; });
-    if (modo === 'nota') crescer();
+    r.querySelectorAll('[data-painel]').forEach(p => { p.hidden = !p.dataset.painel.split(' ').includes(modo); });
+    if (modo === 'gasto') return;
+    const c = atual.slots.texto;
+    c.placeholder = App.t(modo === 'tarefa' ? 'O que fazer e quando' : 'Ideia, número, link');
+    c.setAttribute('aria-label', App.t(modo === 'tarefa' ? 'Tarefa rápida' : 'Nota rápida'));
+    crescer();
+    previa();
   }
 
   function escreverNota(texto) {
     rascunhoNota = atual.slots.texto.value = texto;
+    if (!texto) recusada = false;
     crescer();
+    previa();
+  }
+
+  const lerFrase = () => {
+    const texto = atual.slots.texto.value.trim();
+    if (recusada || texto.includes('\n')) return null;
+    const r = App.frase.ler(texto, hoje(), App.u.ordemData());
+    return r && { ...r, data: r.data || hoje() };
+  };
+
+  function previa() {
+    const r = modo === 'gasto' ? null : lerFrase(), caixa = atual.slots.previa;
+    caixa.hidden = !r;
+    if (!r) return;
+    const quando = [r.titulo, App.u.fmtData(r.data), r.hora && App.u.fmtHora(r.hora)].filter(Boolean).join(' · ');
+    const html = modo === 'tarefa'
+      ? `<span>${T('Vai salvar: {quando}', { quando })}</span> <button type="button" class="link" data-recusar>${T('Manter como texto')}</button>`
+      : `<button type="button" class="link" data-virar>${T('Criar como tarefa: {quando}', { quando })}</button>`;
+    if (caixa.innerHTML !== html) caixa.innerHTML = html;
+  }
+
+  function salvarTarefa() {
+    const escrito = atual.slots.texto.value, texto = escrito.trim(), primeira = texto.split('\n')[0];
+    if (!texto) { atual.slots.texto.focus(); return; }
+    const r = lerFrase(), destino = App.estado.prefs.destinoNovo;
+    const it = App.itens.criar({ tipo: 'tarefa', janelaId: 'tarefas', titulo: r ? r.titulo : App.u.curto(primeira, TITULO_NOTA), notas: primeira === texto && texto.length <= TITULO_NOTA ? '' : texto, data: r ? r.data : null, hora: r ? r.hora : null,
+      noLista: destino !== 'kanban', noKanban: destino === 'kanban' || destino === 'ambos' });
+    escreverNota('');
+    atual.slots.texto.focus();
+    App.toastDesfazer(App.t('Tarefa criada'), () => {
+      App.itens.apagar(it.id);
+      if (rascunhoNota || !atual || !atual.raiz.isConnected) return;
+      escreverNota(escrito);
+      atual.slots.texto.focus();
+    });
   }
 
   function salvarNota() {
+    if (modo === 'tarefa') return salvarTarefa();
     const escrito = atual.slots.texto.value, texto = escrito.trim();
     if (!texto) { atual.slots.texto.focus(); return; }
     const primeira = texto.split('\n')[0];
@@ -280,6 +321,8 @@
     if (!el || !atual.raiz.contains(el)) return;
     const d = el.dataset;
     if (d.modo) return trocarModo(d.modo);
+    if (d.virar !== undefined) return salvarTarefa();
+    if (d.recusar !== undefined) { recusada = true; previa(); return atual.slots.texto.focus(); }
     if (d.dia) return escolher(d.dia);
     if (d.hoje !== undefined) { semana = 0; return escolher(hoje()); }
     if (d.depois !== undefined) { foco = null; pulo = Number(d.depois) + 1; return desenhar(true); }
@@ -293,9 +336,9 @@
     const raiz = document.createElement('div');
     raiz.className = 'visao-inicio hj-vista';
     raiz.innerHTML = `<section class="hj-cartao hj-anota" aria-label="${T('Anotação rápida')}">
-        <div class="hj-modo" role="group" aria-label="${T('Tipo de anotação')}"><button type="button" data-modo="nota">${T('Nota')}</button><button type="button" data-modo="gasto">${T('Gasto')}</button></div>
+        <div class="hj-modo" role="group" aria-label="${T('Tipo de anotação')}"><button type="button" data-modo="nota">${T('Nota')}</button><button type="button" data-modo="gasto">${T('Gasto')}</button><button type="button" data-modo="tarefa">${T('Tarefa')}</button></div>
         <div class="hj-lado"><a class="hj-link" href="#/notas" data-painel="nota">${T('Ver notas')}</a><a class="hj-link" href="#/gastos" data-painel="gasto" title="${T('Ver gastos')}">${T('Hoje')}: <span data-s="total"></span></a></div>
-        <form class="hj-nota" data-painel="nota" novalidate><div class="hj-nota-caixa"><textarea data-s="texto" class="hj-nota-campo" rows="1" maxlength="10000" placeholder="${T('Ideia, número, link')}" aria-label="${T('Nota rápida')}" data-foco="nota:campo"></textarea><button type="submit" class="hj-nota-enviar">${T('Anotar')}</button></div></form>
+        <form class="hj-nota" data-painel="nota tarefa" novalidate><div class="hj-nota-caixa"><textarea data-s="texto" class="hj-nota-campo" rows="1" maxlength="10000" placeholder="${T('Ideia, número, link')}" aria-label="${T('Nota rápida')}" data-foco="nota:campo"></textarea><button type="submit" class="hj-nota-enviar">${T('Anotar')}</button></div><p class="dica-campo frase hj-previa" data-s="previa" aria-live="polite" hidden></p></form>
         <div class="hj-gasto" data-s="campo" data-painel="gasto"></div>
       </section>
       <header class="hj-topo"><h1>${T('Seu dia')}</h1><button type="button" class="botao hj-hoje" data-hoje data-foco="dia:hoje" aria-label="${T('Ir para hoje')}">${T('Hoje')}</button></header>
@@ -315,7 +358,7 @@
     raiz.addEventListener('click', clicar);
     const forma = raiz.querySelector('.hj-nota'), texto = slots.texto, faixa = slots.semana;
     texto.value = rascunhoNota;
-    texto.addEventListener('input', () => { rascunhoNota = texto.value; crescer(); });
+    texto.addEventListener('input', () => { rascunhoNota = texto.value; if (!texto.value.trim()) recusada = false; crescer(); previa(); });
     texto.addEventListener('keydown', ev => {
       if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || (App.u.movel() && !ev.ctrlKey && !ev.metaKey)) return;
       ev.preventDefault();
@@ -328,7 +371,7 @@
     faixa.addEventListener('keydown', tecla);
     faixa.addEventListener('touchstart', () => { tocando = true; }, { passive: true });
     for (const fim of ['touchend', 'touchcancel']) faixa.addEventListener(fim, () => { tocando = false; agendarAssento(); }, { passive: true });
-    if (window.ResizeObserver) new ResizeObserver(() => { centrar(); if (modo === 'nota') crescer(); }).observe(faixa);
+    if (window.ResizeObserver) new ResizeObserver(() => { centrar(); if (modo !== 'gasto') crescer(); }).observe(faixa);
     App.gastoRapido.montar(slots.campo);
     trocarModo(modo);
     desenhar(true);

@@ -240,6 +240,47 @@ class App(unittest.TestCase):
         self.assertTrue(any(s[0] == 'Médico' and s[1].endswith('-01-05') and s[2] == '09:00' for s in salvas), salvas)
         self.assertEqual(self.erros, [])
 
+    def test_caixa_rapida_cria_tarefa_e_conta_a_pagar(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            amanha = pg.evaluate('App.u.somarDias(App.u.hoje(), 1)')
+            pg.click('.hj-anota [data-modo=tarefa]')
+            pg.fill('.hj-nota-campo', 'dentista amanhã 15h')
+            self.assertIn('Vai salvar: Dentista', pg.inner_text('.hj-previa'))
+            pg.click('.hj-nota-enviar')
+            pg.click('.hj-anota [data-modo=nota]')
+            pg.fill('.hj-nota-campo', 'reunião amanhã 9h')
+            pg.click('.hj-previa [data-virar]')
+            pg.click('.hj-anota [data-modo=gasto]')
+            pg.fill('.gr-campo', 'aluguel 900 amanhã')
+            pg.wait_for_timeout(400)
+            self.assertIn('a pagar', pg.inner_text('.gr-previa'))
+            pg.click('.gr-enviar')
+            pg.wait_for_timeout(600)
+            self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+            salvas = pg.evaluate('App.ativos(App.estado.itens).map(i => [i.titulo, i.tipo, i.data, i.hora, i.valorMax ?? null, !!i.pago])')
+            self.assertIn(['Dentista', 'tarefa', amanha, '15:00', None, False], salvas)
+            self.assertIn(['Reunião', 'tarefa', amanha, '09:00', None, False], salvas)
+            self.assertIn(['Aluguel', 'tarefa', amanha, None, 900, False], salvas)
+            self.assertEqual(self.erros, [])
+
+    def test_gasto_pago_nao_vira_conta_a_pagar(self):
+        pg = self.abrir(1440)
+        pg.click('.hj-anota [data-modo=gasto]')
+        for frase in ('paguei aluguel 900 dia 1', 'museu do amanhã 40', 'pizza 1/4 30'):
+            with self.subTest(frase=frase):
+                pg.fill('.gr-campo', frase)
+                pg.wait_for_timeout(400)
+                previa = pg.inner_text('.gr-previa')
+                self.assertTrue(previa)
+                self.assertNotIn('a pagar', previa)
+        pg.click('.hj-anota [data-modo=tarefa]')
+        pg.fill('.hj-nota-campo', 'comprar\nleite\novos')
+        pg.click('.hj-nota-enviar')
+        pg.wait_for_timeout(600)
+        self.assertIn(['comprar', 'comprar\nleite\novos'], pg.evaluate('App.itens.tarefas().map(i => [i.titulo, i.notas])'))
+        self.assertEqual(self.erros, [])
+
     def test_atalho_e_compartilhar_abrem_tarefa_preenchida(self):
         pg = self.abrir(390)
         pg.goto(self.base + 'index.html?titulo=Artigo&url=https%3A%2F%2Fexemplo.com%2Fa')

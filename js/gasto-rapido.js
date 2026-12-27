@@ -8,7 +8,7 @@
     'Não achei o valor. Ex.: 25 mercado.': 'I could not find the amount. E.g.: 25 groceries.',
     'O valor precisa ser maior que zero e até R$ 9.999.999.': 'The amount must be above zero and up to R$ 9,999,999.',
     'sem categoria': 'no category', 'Categoria do gasto': 'Expense category',
-    '{valor} lançado em {categoria}': '{valor} added to {categoria}', '{valor} lançado sem categoria': '{valor} added with no category'
+    '{valor} a pagar em {data}': '{valor} to pay on {data}', '{valor} lançado em {categoria}': '{valor} added to {categoria}', '{valor} lançado sem categoria': '{valor} added with no category'
   });
 
   const { GASTO_MAX, PALAVRAS_MAX } = App.u, TEXTO_MAX = 200, TITULO_MAX = 80;
@@ -25,7 +25,7 @@
   const CON_INICIO = 'de|do|da|dos|das|com|no|na|nos|nas|em|pra|para|pro|for|on|at|of';
   const CON_FIM = 'de|do|da|com|em|por|a|no|na|for|at|on';
   const PONTA = `[\\s${DATA}${VALOR},;:.=+–—-]*`;
-  const RELATIVAS = [[re(`${INI}(?:anteontem|antes de ontem)${FIM}`), 2], [re(`${INI}(?:ontem|yesterday)${FIM}`), 1], [re(`${INI}(?:hoje|today)${FIM}`), 0]];
+  const RELATIVAS = [[re(`${INI}depois de amanh[ãa]${FIM}`), -2], [re(`(?<!(?<![\\p{L}])(?:de|da|do)\\s+(?:hoje\\s+(?:para|pra)\\s+)?)${INI}(?:amanh[ãa]|tomorrow)${FIM}`), -1], [re(`${INI}(?:anteontem|antes de ontem)${FIM}`), 2], [re(`${INI}(?:ontem|yesterday)${FIM}`), 1], [re(`${INI}(?:hoje|today)${FIM}`), 0]];
   const DIA_MES = re('(?<![\\p{L}\\p{N}/.,:-])(?:(?:no|em|na|do|de|on)\\s+)?(?:dia\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?(?![\\p{L}\\p{N}/]|[.,]\\d)', 'giu');
   const DIA_SO = re(`(?<!(?<!\\d)1\\s*)${INI}(?:(?:no|em|do)\\s+)?dia\\s+(\\d{1,2})(?![\\p{L}\\p{N}/]|[.,:]\\d)`);
   const SEMANA = ['domingo', 'segunda', 'ter[çc]a', 'quarta', 'quinta', 'sexta', 's[áa]bado'];
@@ -54,6 +54,9 @@
     return c > 0 && c <= GASTO_MAX ? c / 100 : null;
   };
 
+  const PASSADO = re(`${INI}(?:gastei|paguei|comprei|spent|paid|bought)${FIM}`);
+  const maisPerto = (antes, depois, hoje) => (!antes || (depois && App.u.noites(hoje, depois) < App.u.noites(antes, hoje)) ? depois : antes);
+
   function acharData(texto, hoje, ordem) {
     const cobrir = (m, data) => ({ data, texto: `${texto.slice(0, m.index)} ${DATA} ${texto.slice(m.index + m[0].length)}` });
     const [ha, hm, hd] = hoje.split('-').map(Number);
@@ -65,13 +68,23 @@
         if (data) return cobrir(m, data);
         continue;
       }
-      for (let a = ha; a > ha - 9; a--) { const data = dataReal(a, mes, d); if (data && data <= hoje) return cobrir(m, data); }
+      let antes = null, depois = null;
+      for (let a = ha; a > ha - 9 && !antes; a--) { const data = dataReal(a, mes, d); if (data && data <= hoje) antes = data; }
+      const explicita = /^\s*(?:dia|em|no|na|on)\s/i.test(m[0]) || (m[1].length === 2 && m[2].length === 2);
+      for (let a = ha; explicita && !PASSADO.test(texto) && a < ha + 9 && !depois; a++) { const data = dataReal(a, mes, d); if (data && data > hoje) depois = data; }
+      if (antes || depois) return cobrir(m, maisPerto(antes, depois, hoje));
     }
     for (const [r, n] of RELATIVAS) { const m = r.exec(texto); if (m) return cobrir(m, App.u.somarDias(hoje, -n)); }
     const so = DIA_SO.exec(texto);
-    if (so) for (let k = 0; k < 12; k++) {
-      const base = new Date(ha, hm - 1 - k, 1), data = dataReal(base.getFullYear(), base.getMonth() + 1, Number(so[1]));
-      if (data && data <= hoje) return cobrir(so, data);
+    if (so) {
+      let antes = null, depois = null;
+      for (let k = 0; k < 12; k++) {
+        const de = new Date(ha, hm - 1 - k, 1), para = new Date(ha, hm - 1 + k, 1);
+        const a = dataReal(de.getFullYear(), de.getMonth() + 1, Number(so[1])), b = dataReal(para.getFullYear(), para.getMonth() + 1, Number(so[1]));
+        if (!antes && a && a <= hoje) antes = a;
+        if (!depois && b && b > hoje && !PASSADO.test(texto)) depois = b;
+      }
+      if (antes || depois) return cobrir(so, maisPerto(antes, depois, hoje));
     }
     const semana = new Date(ha, hm - 1, hd).getDay();
     for (let i = 0; i < 7; i++) {
@@ -203,7 +216,7 @@
     clearTimeout(timer);
     if (!campo) return;
     const r = ler();
-    const texto = r.ok ? [reais(r.valor), App.u.curto(r.titulo) || App.t('Gasto'), App.u.curto(r.categoria) || App.t('sem categoria'), quando(r.data)].join(' · ') : '';
+    const texto = r.ok ? [reais(r.valor), App.u.curto(r.titulo) || App.t('Gasto'), App.u.curto(r.categoria) || App.t('sem categoria'), quando(r.data), ...(r.data > App.u.hoje() ? [App.t('a pagar')] : [])].join(' · ') : '';
     if (campo.previa.textContent !== texto) campo.previa.textContent = texto;
     campo.form.classList.toggle('lido', r.ok);
     campo.cat.hidden = !r.ok;
@@ -226,10 +239,12 @@
     }
     if (r.categoria) App.categoriasGasto.garantir(r.categoria, r.subcategoria);
     if (corrigida) aprender(r.titulo, r.categoria);
-    const it = App.itens.criar({ tipo: 'gasto', titulo: r.titulo || App.t('Gasto'), categoria: r.categoria, subcategoria: r.subcategoria, data: r.data, valorPago: r.valor });
+    const futuro = r.data > App.u.hoje(), comum = { titulo: r.titulo || App.t('Gasto'), categoria: r.categoria, subcategoria: r.subcategoria, data: r.data };
+    const it = App.itens.criar(futuro ? { ...comum, tipo: 'tarefa', janelaId: 'tarefas', noLista: true, noKanban: false, valorMin: r.valor, valorMax: r.valor, pago: false }
+      : { ...comum, tipo: 'gasto', valorPago: r.valor });
     limpar();
     campo.input.focus();
-    App.toast(App.t(r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria) }), {
+    App.toast(App.t(futuro ? '{valor} a pagar em {data}' : r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria), data: App.u.fmtData(r.data) }), {
       acao: { rotulo: App.t('Desfazer'), fn: () => {
         App.itens.apagar(it.id);
         if (rascunho.texto || !campo || !campo.form.isConnected) return;
@@ -239,7 +254,7 @@
         campo.input.focus();
       } }
     });
-    App.emit('gasto', { item: it });
+    if (!futuro) App.emit('gasto', { item: it });
     App.realcar(it.id, { rolar: false });
   }
   function limpar() {
