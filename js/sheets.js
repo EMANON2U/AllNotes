@@ -523,6 +523,7 @@
       <div class="aj-seg tipo-item" role="radiogroup" aria-label="${T('Tipo')}" data-neutro${comCalendario || eraCompromisso ? '' : ' hidden'}>${[['tarefa', 'Tarefa'], ['compromisso', 'Compromisso']].map(([k, r]) =>
         `<label class="aj-seg-op"><input type="radio" name="tipoItem" value="${k}"${k === tipoInicial ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>
       <p class="tipo-aviso" role="status" data-tipo-aviso hidden></p>
+      ${item ? '' : App.modelos.fileira()}
       <div class="grupo">
         <label class="campo pilha"><input name="titulo" placeholder="${T('Título')}" aria-label="${T('Título')}" required autocomplete="off" value="${esc(v.titulo || opc.titulo || '')}"></label>
         <p class="dica-campo frase" data-frase hidden><span aria-live="polite"></span> <button type="button" class="link" data-frase-nao>${T('Manter como texto')}</button></p>
@@ -583,7 +584,7 @@
         ${App.opcoesTarefa.html(DETALHES.map(d => d[0]))}
       </div>
       ${ligadas ? ligadas.html : ''}
-      ${item ? `<div class="rodape-acoes">${v.noKanban && !eraCompromisso ? `<button type="button" class="link" data-so="tarefa" data-lugar-lista>${T(v.noLista ? 'Tirar da Lista' : 'Enviar à Lista')}</button>` : ''}<button type="button" class="link perigo" data-excluir>${T(eraCompromisso ? 'Excluir compromisso' : 'Excluir tarefa')}</button></div>` : ''}`;
+      ${item ? `<div class="rodape-acoes">${v.noKanban && !eraCompromisso ? `<button type="button" class="link" data-so="tarefa" data-lugar-lista>${T(v.noLista ? 'Tirar da Lista' : 'Enviar à Lista')}</button>` : ''}<button type="button" class="link" data-so="tarefa" data-salvar-modelo>${T('Salvar como modelo')}</button><button type="button" class="link perigo" data-excluir>${T(eraCompromisso ? 'Excluir compromisso' : 'Excluir tarefa')}</button></div>` : ''}`;
     const tituloFolha = tipo => App.t(tipo === 'compromisso' ? (item ? 'Editar compromisso' : 'Novo compromisso') : item ? 'Editar tarefa' : 'Nova tarefa');
     const perdas = tipo => {
       if (!item || tipo === tipoInicial) return [];
@@ -624,6 +625,9 @@
           if (on && focar) { const c = bloco.querySelector('input:not([type=hidden]):not([hidden]), select, textarea'); if (c) c.focus(); }
         };
         iniciais.forEach(id => mostrar(id, true, false));
+        App.modelos.ligarTarefa(dlg, f, mostrar);
+        const guardar = dlg.querySelector('[data-salvar-modelo]');
+        if (guardar) guardar.addEventListener('click', () => App.modelos.deTarefa(f));
         const chipStatus = dlg.querySelector('[data-chip="coluna"]'), blocoStatus = dlg.querySelector('[data-det="coluna"]'), ondeErro = dlg.querySelector('[data-onde-erro]');
         const aplicarOnde = () => {
           chipStatus.hidden = f.tipoItem.value === 'compromisso' || !f.noKanban.checked;

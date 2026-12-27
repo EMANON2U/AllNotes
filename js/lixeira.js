@@ -21,7 +21,7 @@
     { tipo: 'item', nome: 'Gastos', lista: () => App.estado.itens.filter(App.u.ehGasto), titulo: x => [x.titulo, App.u.brl(x.valorPago)].filter(Boolean).join(' · '), vazio: 'Sem título' },
     { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' },
-    { tipo: 'nota', nome: 'Notas', lista: () => App.estado.notas, titulo: x => x.titulo, vazio: 'Sem título' },
+    { tipo: 'nota', nome: 'Notas', lista: () => App.estado.notas, titulo: x => (x.modelo ? `${App.t('Modelo')}: ${x.titulo}` : x.titulo), vazio: 'Sem título' },
     { tipo: 'pasta', nome: 'Pastas', lista: () => App.estado.pastas, titulo: x => x.nome, vazio: 'Sem nome' }
   ];
   const AVISOS = { janela: 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.', pasta: 'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.' };
