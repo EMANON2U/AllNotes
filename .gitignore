@@ -3,6 +3,7 @@ dados.local.js
 .alethe/
 .env
 .env.*
+.dev.vars*
 *.pem
 *.key
 supabase/.temp/

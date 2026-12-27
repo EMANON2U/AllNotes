@@ -89,6 +89,15 @@ Desligado por padrão: só aparece "Conectar" se `App.CONFIG.googleClientId` (`j
 - **CSP** acrescentou: `script-src https://accounts.google.com/gsi/client`, `connect-src https://www.googleapis.com https://accounts.google.com/gsi/` e `frame-src https://accounts.google.com/gsi/`. O script do Google só é carregado ao conectar ou renovar (elemento criado em `js/gcal.js`, nunca inline). Quem não usa a integração pode remover essas três entradas.
 - **Riscos**: o token vale enquanto a página vive (XSS roubaria o token; por isso a CSP sem script inline e o escape de tudo); a fila de envios pendentes é só memória, então recarregar com envios pendentes os perde (a tarefa fica sem evento e não é reenviada). Dois aparelhos com a integração ligada podem, numa corrida, criar dois eventos para a mesma tarefa recém-criada; tarefas que chegam da nuvem com mais de 2 minutos não geram evento.
 
+## Avisos com o app fechado (opcional, `docs/PUSH.md`)
+
+- **O Worker `allnotes-push` guarda a `service_role`**, que ignora a RLS e abre todas as contas. Ela e a chave privada VAPID ficam só como segredos do Worker, digitados pelo dono. O Worker não tem endereço público: só o agendamento o executa. Quem entrar na conta da Cloudflare e publicar código nele alcança o banco inteiro, inclusive o texto cifrado do Vault. Use verificação em duas etapas nessa conta.
+- **O que o Worker lê:** `push_inscricoes`, `push_enviados` e a função `push_lembretes`, que devolve só itens com lembrete na hora, sem notas. Nenhuma consulta toca no Vault.
+- **Endereço de envio (SSRF):** só `https`, porta padrão, em `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` e `*.notify.windows.com`. O banco recusa o resto, o Worker confere de novo e não segue redirecionamento.
+- **Tela bloqueada:** o aviso mostra o título do item. Ajustes diz isso antes de ligar.
+- **Aparelho perdido:** "Sair dos outros aparelhos" apaga também as inscrições deles. Trocar de conta no mesmo navegador cancela a inscrição anterior.
+- **Registros do Worker:** só contagens e códigos de erro, sem título, endereço ou id.
+
 ## Configuração, nesta ordem
 
 1. Crie o projeto em [supabase.com](https://supabase.com). Guarde a senha do banco fora do repositório.

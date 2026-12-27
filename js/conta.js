@@ -10,7 +10,7 @@
     : '<script src="dados.exemplo.js"><\/script><script src="dados.local.js"><\/script>');
   if (!ativa) return;
 
-  const VERSAO_TERMOS = '2026-12-23.2';
+  const VERSAO_TERMOS = '2026-12-27.1';
   const novoAceite = () => ({ em: new Date().toISOString(), versao: VERSAO_TERMOS });
   const aceitou = (f, msg) => {
     if (f.aceite.checked) return true;
@@ -273,11 +273,13 @@
     if (App.sync.ativo()) return;
     await App.sync.iniciar(cliente, usuario.id);
     await posPull();
+    if (App.push) App.push.iniciar(cliente, usuario.id);
   }
   async function sessaoEncerrada(excluida) {
     App.vault.travar();
     saindo = true;
     App.sync.parar();
+    if (App.push) await App.push.sair();
     await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
     if (excluida) limparDaConta(); else tirar(CHAVE_CONTA);
     try { sessionStorage.setItem(CHAVE_AVISO, excluida ? 'Sua conta foi excluída.' : 'Sua sessão terminou. Entre de novo para continuar.'); } catch (err) {}
@@ -462,7 +464,10 @@
   async function sairDosOutros(b) {
     b.disabled = true;
     let error = null;
-    try { ({ error } = await cliente.auth.signOut({ scope: 'others' })); } catch (err) { error = err; }
+    try {
+      ({ error } = await cliente.auth.signOut({ scope: 'others' }));
+      if (!error && App.push) ({ error } = await App.push.soEste());
+    } catch (err) { error = err; }
     b.disabled = false;
     avisoAjustes(App.t(!error ? 'As outras sessões foram encerradas.' : App.u.erroDeRede(error) ? 'Sem conexão. Verifique a internet e tente de novo.' : 'Não foi possível encerrar agora. Tente de novo em instantes.'));
   }
@@ -488,6 +493,7 @@
   async function encerrar() {
     saindo = true;
     App.sync.parar();
+    if (App.push) await App.push.sair();
     await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
     limparDaConta();
     location.reload();

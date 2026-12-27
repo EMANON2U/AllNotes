@@ -372,7 +372,7 @@
           ${painel('tarefas', () => grupo(T('Tarefas e lembretes'),
               linha(T('Onde criar'), seletor('data-aj-novo="destinoNovo"', DESTINOS.map(([v, r]) => [v, App.t(r)]), e.prefs.destinoNovo)) +
               linha(T('Horário padrão'), `<input type="time" class="aj-texto aj-hora" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}">`) +
-              linha(T('Aviso de lembrete'), seletor('data-aj-novo="lembreteModo"', MODOS_LEMBRETE.map(([v, r]) => [v, App.t(r)]), e.prefs.lembreteModo))))}
+              linha(T('Aviso de lembrete'), seletor('data-aj-novo="lembreteModo"', MODOS_LEMBRETE.map(([v, r]) => [v, App.t(r)]), e.prefs.lembreteModo))) + (App.push ? '<section class="aj-grupo" data-aj-push></section>' : ''))}
           ${painel('atalhos', () => grupo('', linha(T('Atalhos de uma tecla'), `<input type="checkbox" class="chave" role="switch" data-aj-atalhos${App.atalhos.ligados() ? ' checked' : ''}>`), T('Desligado, só Esc e Ctrl + Z continuam valendo.')) + grupo(T('Atalhos de teclado'), atalhos.map(([tecla, desc]) => `<div class="aj-linha"><span class="aj-rotulo">${T(desc)}</span><span class="aj-ctl"><kbd class="tecla">${esc(tecla)}</kbd></span></div>`).join(''), T('Os atalhos não funcionam enquanto você digita num campo.')))}
           ${painel('idioma', () => grupo(T('Idioma e região'), camposRegiao().map(([pref, rotulo, opcoes]) =>
               linha(T(rotulo), seletor(`data-aj-pref="${pref}"`, opcoes, e.prefs[pref]))).join('')))}
@@ -393,6 +393,8 @@
     const conta = el.querySelector('[data-aj-conta]');
     if (conta) { try { App.conta.montarAjustes(conta); } catch (err) { falhou(conta, err); } }
     const gc = el.querySelector('[data-aj-gcal]');
+    const pu = el.querySelector('[data-aj-push]');
+    if (pu) { try { App.push.montarAjustes(pu); } catch (err) { falhou(pu, err); } }
     if (gc && App.gcal) { try { App.gcal.montarAjustes(gc); } catch (err) { falhou(gc, err); } }
   }
 

@@ -83,3 +83,24 @@ self.addEventListener('fetch', evento => {
   if (evento.request.method !== 'GET' || new URL(evento.request.url).origin !== self.location.origin) return;
   evento.respondWith(responder(evento));
 });
+
+self.addEventListener('push', evento => {
+  let d = null;
+  try { d = evento.data.json(); } catch (err) {}
+  const texto = k => (d && typeof d[k] === 'string' ? d[k] : ''), id = texto('id');
+  evento.waitUntil(self.registration.showNotification(texto('titulo') || 'AllNotes', {
+    body: texto('corpo'), tag: id || 'allnotes', icon: 'assets/icon-192.png', data: { id }
+  }));
+});
+
+self.addEventListener('notificationclick', evento => {
+  evento.notification.close();
+  const id = (evento.notification.data || {}).id || '';
+  evento.waitUntil((async () => {
+    const abas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = abas.find(c => chaveDaPagina(new URL(c.url)) === './');
+    if (!app) return self.clients.openWindow(id ? `./#lembrete=${encodeURIComponent(id)}` : './');
+    if (id) app.postMessage({ tipo: 'abrir-lembrete', id });
+    return app.focus();
+  })());
+});
