@@ -36,7 +36,7 @@
   App.pastas = {
     ativas: () => App.ativos(App.estado.pastas).sort((a, b) => (a.ordem || 0) - (b.ordem || 0) || App.u.alfa(a.nome, b.nome)),
     ativa: id => { const p = id ? achar(App.estado.pastas, id) : null; return p && !p.excluidoEm ? p : null; },
-    notas: id => App.ativos(App.estado.notas).filter(n => n.pastaId === id),
+    notas: id => App.ativos(App.estado.notas).filter(n => !n.modelo && n.pastaId === id),
     criar({ nome, cor, icone: ic } = {}) {
       const agora = App.u.agora();
       const p = { id: App.u.id('pa'), nome: limpo(nome).trim().slice(0, MAX_NOME), cor: cor || 'blue', icone: App.u.iconeOk(ic) ? ic : 'pasta',
@@ -72,12 +72,13 @@
   };
 
   App.notas = {
-    ativas: () => App.ativos(App.estado.notas).sort((a, b) => Number(!!b.fixada) - Number(!!a.fixada) || App.u.ms(b.atualizadoEm) - App.u.ms(a.atualizadoEm)),
+    ativas: () => App.ativos(App.estado.notas).filter(n => !n.modelo).sort((a, b) => Number(!!b.fixada) - Number(!!a.fixada) || App.u.ms(b.atualizadoEm) - App.u.ms(a.atualizadoEm)),
     pastaDe: n => App.pastas.ativa(n.pastaId),
     criar(dados = {}) {
       const agora = App.u.agora();
       const n = { id: App.u.id('n'), pastaId: dados.pastaId || null, titulo: limpo(dados.titulo).trim().slice(0, MAX_TITULO), texto: limpo(dados.texto), fixada: !!dados.fixada,
         ligacoes: App.u.ligacoesLimpas(dados.ligacoes), criadoEm: agora, atualizadoEm: agora, excluidoEm: null };
+      if (dados.modelo) n.modelo = dados.modelo;
       App.estado.notas.push(n);
       App.salvar();
       return n;
@@ -93,7 +94,7 @@
       const n = achar(App.estado.notas, id);
       if (!n || n.excluidoEm) return;
       App.notas.atualizar(id, { excluidoEm: App.u.agora() });
-      App.toastDesfazer(App.t('Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), () => { App.notas.restaurar(id); App.realcar(id, { rolar: false }); });
+      App.toastDesfazer(App.t(n.modelo ? 'Modelo “{titulo}” excluído' : 'Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), () => { App.notas.restaurar(id); App.realcar(id, { rolar: false }); });
     },
     restaurar: id => { App.notas.atualizar(id, { excluidoEm: null }); },
     ligar(id, t, alvoId, on = true) {
@@ -172,6 +173,7 @@
     return [
       { rotulo: App.t('Abrir'), fn: () => App.ir(App.u.rotaNota(id)) },
       { rotulo: App.t(n.fixada ? 'Desafixar' : 'Fixar'), fn: () => { App.notas.atualizar(id, { fixada: !n.fixada }); focarDepois('nm:' + id); } },
+      { rotulo: App.t('Salvar como modelo'), fn: () => App.modelos.deNota(id) },
       'sep',
       { rotulo: App.t('Excluir'), perigo: true, fn: () => App.notas.excluir(id) }
     ];
@@ -268,14 +270,16 @@
     const pastasVistas = q ? pastas.filter(p => norm(p.nome).includes(q)) : pastas;
 
     const foco = App.u.chaveFoco(raiz);
+    const botaoModelos = `<button type="button" class="botao nt-modelos" data-acao="modelos" data-foco="mod">${icone('copy')}${T('Modelos')}</button>`;
     const cabeca = pasta
       ? `<div class="cabeca"><div class="cabeca-txt">
           <nav class="migalhas" aria-label="${T('Você está em')}"><a href="#/notas" data-foco="mig">${T('Notas')}</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">${esc(pasta.nome)}</span></nav>
           <div class="nt-pasta-topo" style="--c:${cv(pasta.cor)};--p:${pastel(pasta.cor)}"><span class="nt-pasta-ic" aria-hidden="true">${App.u.iconeHtml(pasta.icone)}</span><h1 class="titulo-pagina">${esc(pasta.nome)}</h1></div>
           <p class="subtitulo">${q ? pl(achadas.length, 'resultado', 'resultados') : pl(escopo.length, 'nota', 'notas')}</p></div>
-          <div class="cabeca-ctl"><button type="button" class="botao-icone" data-acao="editar-pasta" data-foco="pe" aria-label="${T('Editar pasta')}" title="${T('Editar pasta')}">${icone('lapis')}</button></div></div>`
+          <div class="cabeca-ctl">${botaoModelos}<button type="button" class="botao-icone" data-acao="editar-pasta" data-foco="pe" aria-label="${T('Editar pasta')}" title="${T('Editar pasta')}">${icone('lapis')}</button></div></div>`
       : `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Notas')}</h1>
-          <p class="subtitulo">${q ? pl(achadas.length + pastasVistas.length, 'resultado', 'resultados') : `${pl(todas.length, 'nota', 'notas')} · ${pl(pastas.length, 'pasta', 'pastas')}`}</p></div></div>`;
+          <p class="subtitulo">${q ? pl(achadas.length + pastasVistas.length, 'resultado', 'resultados') : `${pl(todas.length, 'nota', 'notas')} · ${pl(pastas.length, 'pasta', 'pastas')}`}</p></div>
+          <div class="cabeca-ctl">${botaoModelos}</div></div>`;
     const secaoPastas = pasta || (q && !pastasVistas.length) ? '' : `<section class="nt-secao" data-mov="s:pastas" aria-labelledby="nt-h-pastas"><h2 id="nt-h-pastas">${T('Pastas')}</h2>
         <ul class="nt-grade">${pastasVistas.map(p => cartaoPasta(p, contagem)).join('')}${q ? '' : `<li class="nt-nova-li" data-mov="nova"><button type="button" class="nt-nova" data-acao="nova-pasta" data-foco="np">${icone('plus')}<span>${T('Nova pasta')}</span></button></li>`}</ul></section>`;
     const pilula = (f, rotulo, n) => `<button type="button" class="pilula ${atual.filtro === f ? 'on' : ''}" data-acao="filtro" data-f="${f}" data-foco="f:${f}" aria-pressed="${atual.filtro === f}">${T(rotulo)}<span class="n">${n}</span></button>`;
@@ -299,6 +303,7 @@
       App.menu.abrir(r.right - 200, r.bottom + 4, acao === 'menu-pasta' ? menuPasta(li.dataset.id) : menuNota(li.dataset.id), b);
     } else if (acao === 'nova') App.notas.nova();
     else if (acao === 'nova-pasta') abrirPasta(null);
+    else if (acao === 'modelos') { const { pastaId } = atual; App.modelos.abrir('nota', id => App.modelos.novaNota(id, pastaId)); }
     else if (acao === 'editar-pasta') abrirPasta(App.pastas.ativa(atual.pastaId));
     else if (acao === 'filtro') { atual.filtro = b.dataset.f; atual.limite = POR_PAGINA; desenhar(); if (!atual.raiz.contains(document.activeElement)) App.u.focarChave(atual.raiz, 'f:' + atual.filtro); }
     else if (acao === 'mais') {
@@ -393,7 +398,7 @@
     ed.previa.hidden = !prev;
     ed.texto.hidden = prev;
   }
-  const nomearEd = () => { ed.h1.textContent = ed.titulo.value.trim() || App.t(ed.id ? 'Nota' : 'Nova nota'); };
+  const nomearEd = () => { const n = ed.id && achar(App.estado.notas, ed.id); ed.h1.textContent = ed.titulo.value.trim() || App.t(n && n.modelo ? 'Modelo' : ed.id ? 'Nota' : 'Nova nota'); };
   function pintarEd() {
     const n = ed.id ? achar(App.estado.notas, ed.id) : null;
     nomearEd();
@@ -430,15 +435,16 @@
       const manterPrevia = !!ed && !!ed.id && ed.id === params.notaId && !ed.previa.hidden;
       encerrarEd();
       const n = params.notaId ? achar(App.estado.notas, params.notaId) : null;
+      const modelo = !!(n && n.modelo), nome = modelo ? 'Modelo' : n ? 'Nota' : 'Nova nota';
       const raiz = document.createElement('div');
       raiz.className = 'visao-nota';
-      raiz.innerHTML = `<h1 class="visually-hidden">${T(n ? 'Nota' : 'Nova nota')}</h1>
-        <nav class="migalhas" aria-label="${T('Você está em')}"><a href="#/notas">${T('Notas')}</a><span class="sep" aria-hidden="true">/</span><span class="nt-mig" data-mig></span><span aria-current="page">${T(n ? 'Nota' : 'Nova nota')}</span></nav>
+      raiz.innerHTML = `<h1 class="visually-hidden">${T(nome)}</h1>
+        <nav class="migalhas" aria-label="${T('Você está em')}"><a href="#/notas">${T('Notas')}</a><span class="sep" aria-hidden="true">/</span><span class="nt-mig" data-mig></span><span aria-current="page">${T(nome)}</span></nav>
         <div class="nt-cabeca"><input type="text" class="nt-titulo" name="titulo" maxlength="${MAX_TITULO}" placeholder="${T('Título')}" aria-label="${T('Título')}" autocomplete="off" enterkeyhint="next" value="${esc(n ? n.titulo : '')}">
-          <div class="nt-ctl"><button type="button" class="botao-icone" data-ed="fixar" aria-label="${T('Fixar')}">${icone('fixar')}</button><button type="button" class="botao-icone nt-excluir" data-ed="excluir" aria-label="${T('Excluir nota')}" title="${T('Excluir nota')}">${icone('lixeira')}</button></div></div>
+          <div class="nt-ctl">${modelo ? '' : `<button type="button" class="botao-icone" data-ed="modelo" aria-label="${T('Salvar como modelo')}" title="${T('Salvar como modelo')}">${icone('copy')}</button>`}<button type="button" class="botao-icone" data-ed="fixar" aria-label="${T('Fixar')}"${modelo ? ' hidden' : ''}>${icone('fixar')}</button><button type="button" class="botao-icone nt-excluir" data-ed="excluir" aria-label="${T(modelo ? 'Excluir modelo' : 'Excluir nota')}" title="${T(modelo ? 'Excluir modelo' : 'Excluir nota')}">${icone('lixeira')}</button></div></div>
         <div class="nt-barra"><div class="md-troca" role="group" aria-label="${T('Modo de edição')}"><button type="button" class="pilula on" data-md="editar" aria-pressed="true">${T('Editar')}</button><button type="button" class="pilula" data-md="previa" aria-pressed="false">${T('Prévia')}</button></div>
-          <label class="nt-onde-campo"><span>${T('Pasta')}</span><select name="pasta"></select></label><span class="nt-estado" data-estado></span></div>
-        <div class="lg-chips" role="group" aria-label="${T('Tarefas e projetos ligados')}" data-ligacoes></div>
+          <label class="nt-onde-campo"${modelo ? ' hidden' : ''}><span>${T('Pasta')}</span><select name="pasta"></select></label><span class="nt-estado" data-estado></span></div>
+        <div class="lg-chips" role="group" aria-label="${T('Tarefas e projetos ligados')}" data-ligacoes${modelo ? ' hidden' : ''}></div>
         <p class="aviso nt-erro" role="alert" data-erro></p>
         <textarea class="nt-texto" name="texto" placeholder="${T('Escreva em Markdown…')}" aria-label="${T('Texto da nota')}"></textarea>
         <div class="notas md nt-previa" data-previa hidden></div>`;
@@ -513,6 +519,9 @@
       if (!b || !vivo()) return;
       if (b.dataset.md) {
         modoEd(b.dataset.md === 'previa');
+      } else if (b.dataset.ed === 'modelo') {
+        salvarEd();
+        App.modelos.deNota(meu.id);
       } else if (b.dataset.ed === 'fixar') {
         const n = meu.id ? achar(App.estado.notas, meu.id) : null;
         if (n) App.notas.atualizar(n.id, { fixada: !n.fixada }); else { meu.fixada = !meu.fixada; pintarEd(); }

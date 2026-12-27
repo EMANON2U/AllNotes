@@ -432,6 +432,15 @@
     }
     return r;
   }
+  function modeloLimpo(m) {
+    if (!objeto(m)) return null;
+    if (m.tipo === 'nota') return { tipo: 'nota' };
+    if (m.tipo !== 'tarefa') return null;
+    const curto = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+    return { tipo: 'tarefa', subtarefas: (Array.isArray(m.subtarefas) ? m.subtarefas : []).filter(s => typeof s === 'string' && s.trim()).slice(0, 100).map(s => s.slice(0, 500)),
+      categoria: curto(m.categoria, 60), subcategoria: curto(m.subcategoria, 200), prioridade: ['alta', 'media', 'baixa'].includes(m.prioridade) ? m.prioridade : 'nenhuma' };
+  }
+  u.modeloLimpo = modeloLimpo;
   function palavrasLimpas(v) {
     const o = {};
     if (!objeto(v)) return o;
@@ -532,6 +541,7 @@
       if ('icone' in o && !iconeValido(o.icone)) delete o.icone;
     } else if (tipo === 'nota') {
       if ('ligacoes' in o) o.ligacoes = ligacoesLimpas(o.ligacoes);
+      if ('modelo' in o) { const m = modeloLimpo(o.modelo); if (m) o.modelo = m; else delete o.modelo; }
     } else {
       if ('tipo' in o && !['tarefas', 'projetos', 'custom'].includes(o.tipo)) o.tipo = 'custom';
       if ('icone' in o && !iconeValido(o.icone)) delete o.icone;

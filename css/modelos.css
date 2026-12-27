@@ -1,0 +1,20 @@
+.mo-fileira { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.mo-fileira[hidden] { display: none; }
+.mo-rotulo { font-size: var(--t-s); color: var(--fg2); }
+.mo-fileira .pilula { min-height: 44px; max-width: 100%; overflow: hidden; }
+.mo-fileira .link { min-height: 44px; padding: 0 var(--esp-2); font-size: var(--t-s); }
+.mo-lista { list-style: none; margin: 0; padding: 0; }
+.mo-linha { display: flex; align-items: center; gap: var(--esp-1); padding-right: var(--esp-1); }
+.mo-linha + .mo-linha { border-top: 1px solid var(--linha); }
+.mo-usar { flex: 1; min-width: 0; min-height: 48px; padding: var(--esp-2) var(--esp-4); border: 0; background: none; color: var(--fg); font-size: var(--t-l); text-align: left; overflow-wrap: anywhere; }
+.mo-acao { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--raio-s); background: none; color: var(--fg2); }
+.mo-acao svg { width: 18px; height: 18px; }
+@media (hover: hover) {
+  .mo-usar:hover { background: var(--card-hover); }
+  .mo-acao:hover { background: var(--card2); color: var(--fg); }
+  .mo-acao.perigo:hover { color: var(--erro); }
+}
+.mo-dica { margin: 0; padding: 0 var(--esp-1); font-size: var(--t-m); line-height: 20px; color: var(--fg2); }
+.folha-edicao .rodape-acoes { flex-wrap: wrap; row-gap: 0; }
+.folha-edicao .rodape-acoes .link { min-height: 44px; display: inline-flex; align-items: center; }
+.folha-edicao .rodape-acoes .link[hidden] { display: none; }

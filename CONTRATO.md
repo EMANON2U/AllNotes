@@ -40,6 +40,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/vault.js`, `css/vault.css` | vault | Visão `#/vault`: notas cifradas no navegador (`App.vault`). Chave e texto aberto só na memória do módulo. Validação de formato em `core.js`; ameaças em `SEGURANCA.md` |
 | `js/notas.js`, `css/notas.css` | notas | Visões `notas` (`#/notas` e `#/notas/pasta/<id>`) e `nota` (editor com gravação automática); `App.pastas` e `App.notas`. Texto aberto, também no servidor: segredo vai no Vault |
 | `js/ligacoes.js`, `css/ligacoes.css` | notas | `App.ligacoes`: vínculo de nota com tarefa, compromisso e projeto. Chips da nota, seção "Notas ligadas" das folhas e o seletor com busca |
+| `js/modelos.js`, `css/modelos.css` | modelos | `App.modelos`: modelos de nota e de tarefa (prontos no código, próprios como notas com `modelo`), folha "Modelos", fileira da folha de tarefa nova |
 | `js/senhas-comuns.js` | vault | `App.senhasComuns = { tem(senha), sequencia(senha) }`: lista local de senhas comuns (minúsculas, sem acento, com troca simples de `@ $ ! 0 1 3 4 5 7 8` por letras e sem dígitos nas pontas) e detector de sequências de letras, números e teclado. Sem rede. Usado só ao criar ou trocar a senha do Vault |
 | `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seção Conta de Ajustes |
 | `js/sync.js` | conta | Sincronização; só carrega com conta |
@@ -57,7 +58,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `iniciar.bat` | uso local | Servidor em `http://127.0.0.1:8080` sem conta (ver README) |
 | `docs/` | docs | PRD, sistema de design, convites, e-mails, imagens do README |
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
@@ -72,7 +73,13 @@ vault = { salt, iter /*600000 a 2000000; maior que 600000 mostra aviso de parâm
 
 // Notas (js/notas.js), em texto aberto aqui e no servidor. Título até 200 caracteres, nome de pasta até 60, texto até 200 KB medidos no JSON (o envio recusa acima de 230000 bytes e o banco acima de 262144).
 pasta = { id, nome, cor, icone, ordem, criadoEm, atualizadoEm, excluidoEm }
-nota = { id, pastaId /*null, ou id de pasta que pode estar excluída ou não existir mais: vale como sem pasta*/, titulo, texto /*Markdown*/, fixada, ligacoes: [{ t: 'item'|'projeto', id }] /*vínculos; ver abaixo*/, criadoEm, atualizadoEm, excluidoEm }
+nota = { id, pastaId /*null, ou id de pasta que pode estar excluída ou não existir mais: vale como sem pasta*/, titulo, texto /*Markdown*/, fixada, ligacoes: [{ t: 'item'|'projeto', id }] /*vínculos; ver abaixo*/, criadoEm, atualizadoEm, excluidoEm, modelo? /*só em modelo; ver abaixo*/ }
+
+// Modelos (js/modelos.js): modelo próprio é um registro 'nota' com o campo modelo, para sincronizar, ir para a Lixeira e entrar no backup sem tipo novo no banco.
+//   modelo = { tipo: 'nota' } ou { tipo: 'tarefa', subtarefas: [texto, até 100 de até 500], categoria /*até 60*/, subcategoria /*até 200*/, prioridade }. titulo = nome do modelo;
+//   texto = conteúdo da nota, ou as notas da tarefa. App.u.modeloLimpo valida ao importar, puxar e salvar; modelo inválido é descartado e o registro vira nota comum.
+//   App.notas.ativas() e App.pastas.notas() deixam os modelos de fora (lista, busca, contagem e seletor de vínculo). Quem lê estado.notas direto precisa conferir n.modelo.
+//   Os prontos (Mercado, Viagem, Reunião) ficam no código, no idioma ativo, e não são gravados.
 
 // ligacoes: única cópia do vínculo. Tarefa, compromisso e projeto não guardam nada: as notas deles são calculadas (App.ligacoes.tem sobre as notas ativas). Até 50 por nota (App.u.LIGACOES_MAX),
 //   sem repetição, só { t, id }, id no formato dos outros ids. App.u.ligacoesLimpas faz essa conta em criar, registros.validar (importar, puxar) e registros.paraEnvio.
@@ -192,6 +199,8 @@ App.moverParaAmanha(id)                        // lista.js: data = amanhã, com 
 App.ordemManual = { pode(id), mover(id, passo) } // lista.js: pode = { cima, baixo } no grupo Sem data com ordem manual na tela; passo -1 ou 1, o mesmo caminho das setas na alça
 App.u.marcar(texto, termo)                     // HTML já escapado com <mark class="achou"> em cada trecho achado, sem diferenciar acento nem maiúscula; termo vazio só escapa. App.u.acharTermo devolve as posições [início, fim] no texto original
 App.md = { html(texto, { videos, marcar }), alternar(texto, linha, on), continuar(texto, pos) } // marcar: caixas clicáveis com data-md-linha (linha do texto de origem); alternar devolve o texto com a caixa trocada ou null; continuar diz o que o Enter faz numa lista: { inserir }, { apagar: [início, fim] } ou null
+App.modelos = { abrir(tipo, usar, aoSair), deNota(id), deTarefa(form), novaNota(id, pastaId), fileira(), ligarTarefa(dlg, form, mostrar) }   // modelos.js
+App.u.modeloLimpo(v)                           // campo modelo validado, ou null
 App.gastoRapido = { lerValor(txt), reais(n), aprender(titulo, categoria), montar(el), focar(), preencher(txt), abrir() }   // gasto-rapido.js
 App.opcoesTarefa = { html(ids), ligar(dlg, ids) -> { atualizar() } }   // opcoes-tarefa.js: blocos [data-chip] e o botão [data-mais]; sheets.js mostra o campo e chama atualizar() quando muda o que vale
 // interpretar(texto, hojeISO, categorias, aprendido, { ordem }?), interna, não toca em estado nem na tela: { ok, erro: ''|'valor'|'limite', centavos, valor, titulo, data, categoria, subcategoria, origem: ''|'nome'|'subcategoria'|'aprendida' }
@@ -410,6 +419,8 @@ A fonte das regras é `docs/DESIGN_SYSTEM.md`; esta seção diz onde cada regra 
 - Cores só por tokens CSS de `css/base.css`, nunca hex solto, para o modo escuro funcionar. Exceções documentadas: `js/tema-inicial.js` repete `--bg` claro e escuro em hex (roda antes do CSS carregar, para o tema não piscar; mantenha igual a `css/base.css`); `css/legal.css` (`termos.html`, `privacidade.html`, fora do tema do app) tem as próprias cores em hex.
 
 ## Por que o código é assim
+
+- Modelo é nota com `modelo`, e não preferência: `prefs` é um registro só (o último a gravar vence e apagaria o modelo criado no outro aparelho) e a validação descarta listas dentro dele. Uma versão antiga do app em cache mostra o modelo como nota comum e mantém o campo.
 
 O código não tem comentários. O motivo das escolhas que não se leem no próprio código fica aqui, por arquivo.
 
