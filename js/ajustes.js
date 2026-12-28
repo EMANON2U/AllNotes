@@ -144,7 +144,7 @@
   let confirmandoCat = null;
   let confirmandoPadrao = false;
   const apiDe = tipo => tipo === 'gasto' ? App.categoriasGasto : App.categorias;
-  function abrirCategoria(nome, tipo) {
+  function abrirCategoria(nome, tipo, redesenhar) {
     const api = apiDe(tipo);
     const cat = nome !== null && (tipo === 'gasto' ? App.categoriasGasto.mapa() : App.estado.categorias)[nome];
     const cor = cat ? cat.cor : App.CORES[api.nomes().length % App.CORES.length];
@@ -171,7 +171,7 @@
           const criada = api.criar(novo, { cor: c, icone: f.icone.value });
           if (!criada) return recusa();
         }
-        if (App.rota && App.rota.visao === 'ajustes') App.ir('#/ajustes');
+        if (App.rota && App.rota.visao === 'ajustes') redesenhar();
       }
     });
   }
@@ -489,8 +489,8 @@
             if (!n) App.toast(App.t('Todas as categorias padrão já estão aqui'));
             else comDesfazer(App.t('Categorias padrão restauradas'), foto);
           }
-          else if (a === 'nova') abrirCategoria(null, 'gasto');
-          else if (a === 'editar') abrirCategoria(nome, 'gasto');
+          else if (a === 'nova') abrirCategoria(null, 'gasto', redesenhar);
+          else if (a === 'editar') abrirCategoria(nome, 'gasto', redesenhar);
           else if (a === 'sobe' || a === 'desce') {
             App.categoriasGasto.mover(nome, App.categoriasGasto.nomes().indexOf(nome) + (a === 'sobe' ? -1 : 1));
             redesenhar();
@@ -517,8 +517,8 @@
             redesenhar();
             comDesfazer(App.t('Categorias redefinidas'), foto);
           }
-          else if (a === 'nova') abrirCategoria(null);
-          else if (a === 'editar') abrirCategoria(nome);
+          else if (a === 'nova') abrirCategoria(null, 'tarefa', redesenhar);
+          else if (a === 'editar') abrirCategoria(nome, 'tarefa', redesenhar);
           else if (a === 'sobe' || a === 'desce') {
             const i = App.categorias.nomes().indexOf(nome);
             App.categorias.mover(nome, a === 'sobe' ? i - 1 : i + 1);
