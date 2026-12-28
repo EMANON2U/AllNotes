@@ -50,7 +50,14 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/quadros-cards.js` | quadros | Conteúdo de cada tipo de card, abrir e restaurar o item real, folhas de escolher e de link (`App.quadrosCards`) |
 | `js/quadros-lista.js` | quadros | Tela `#/quadros` e menu do quadro (`App.quadrosLista`) |
 | `js/quadros-historico.js` | quadros | Desfazer e refazer por quadro (`App.quadrosHistorico`) |
-| `js/quadros.js`, `css/quadros.css` | quadros | Tela `#/quadros/<id>`: vista, gestos, teclado, ações (`App.quadroTela`) |
+| `js/quadros.js`, `css/quadros.css` | quadros | Tela `#/quadros/<id>`: vista, gestos, desenho e o núcleo `App.quadroNucleo` que os arquivos seguintes usam (`App.quadroTela`) |
+| `js/quadros-acoes.js` | quadros | Barra do que está selecionado, painéis de cor, pontas e alinhar, menus |
+| `js/quadros-selecao.js` | quadros | Selecionar vários, alinhar, espaçar, grade, agrupar, copiar, colar, duplicar, virar nota ou tarefa |
+| `js/quadros-teclas.js` | quadros | Teclado do quadro e a folha "Gestos e atalhos" |
+| `js/quadros-paineis.js` | quadros | Mapa pequeno, busca no quadro e apresentação |
+| `js/quadros-modelos.js` | quadros | Folha "Novo quadro" e os modelos prontos (`App.quadrosModelos`) |
+| `js/quadros-canvas.js` | quadros | Importar e exportar `.canvas` do Obsidian (`App.quadrosCanvas`) |
+| `js/quadros-foto.js` | quadros | Imagem PNG do quadro (`App.quadrosFoto`) |
 | `js/novidades.js`, `css/novidades.css` | novidades | `App.novidades`: histórico em Ajustes, Novidades, e o aviso do Início depois de uma atualização; ver "Novidades" |
 | `js/senhas-comuns.js` | vault | `App.senhasComuns = { tem(senha), sequencia(senha) }`: lista local de senhas comuns (minúsculas, sem acento, com troca simples de `@ $ ! 0 1 3 4 5 7 8` por letras e sem dígitos nas pontas) e detector de sequências de letras, números e teclado. Sem rede. Usado só ao criar ou trocar a senha do Vault |
 | `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seção Conta de Ajustes |
@@ -69,7 +76,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `iniciar.bat` | uso local | Servidor em `http://127.0.0.1:8080` sem conta (ver README) |
 | `docs/` | docs | PRD, sistema de design, convites, e-mails, imagens do README |
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `editor.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `push.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `habitos.js`, `quadros-dados.js`, `quadros-geo.js`, `quadros-cards.js`, `quadros-lista.js`, `quadros-historico.js`, `quadros.js`, `menu.js`, `atalhos.js`, `movimento.js`, `tour.js`, `novidades.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `editor.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `push.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `habitos.js`, `quadros-dados.js`, `quadros-geo.js`, `quadros-cards.js`, `quadros-lista.js`, `quadros-historico.js`, `quadros.js`, `quadros-acoes.js`, `quadros-selecao.js`, `quadros-teclas.js`, `quadros-paineis.js`, `quadros-modelos.js`, `quadros-canvas.js`, `quadros-foto.js`, `menu.js`, `atalhos.js`, `movimento.js`, `tour.js`, `novidades.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
@@ -330,6 +337,7 @@ App.quadros = {
   ativos(), achar(id) /*quadro, mesmo excluído, ou null*/, criar({ nome }), atualizar(id, patch) /*serve para quadro, card e seta*/, excluir(id) /*com Desfazer*/, restaurar(id), duplicar(id) /*novo quadro, ou null*/,
   cards(id) /*ativos, do fundo para a frente (z)*/, setas(id) /*ativas e com as duas pontas ativas: as que se desenham*/, contagem(id) /*{ cards, setas }*/, buscar(id) /*qualquer registro*/, quadroDe(id) /*id do quadro de um card ou seta*/,
   criarCard(id, dados) /*card ou null*/, criarCards(id, [dados]) /*lista criada; [] e um aviso se passar de 300*/, criarSeta(id, { de, para, ... }) /*seta ou null; aviso se passar de 600*/,
+  criarConjunto(id, [dados do card], [{ de, para, ... }]) /*de e para são posições na lista de cards; ou entra tudo ou nada: [] se passar de um limite*/,
   mover([{ id, x, y }]) /*valor ausente ou do tipo errado mantém o que havia; vale também em atualizar*/, atualizarLote([{ id, patch }]) /*uma gravação e um 'mudou' para a lista toda*/,
   remover([id]) /*cards e setas; leva as setas ligadas aos cards e devolve todos os ids que saíram*/, recuperar([id]) /*o Desfazer: passe a lista que remover devolveu*/ }
 ```
@@ -343,14 +351,24 @@ App.quadros = {
 - **Aviso de excluir**: `App.toast` com `acao.semTecla` não responde ao Ctrl+Z geral, senão a mesma tecla desfaria duas vezes.
 - **Toque**: `touch-action: none` só em `.qd-palco`. Um dedo move o quadro, também em cima de card; segurar 260 ms ergue; card selecionado arrasta direto; dois dedos dão zoom. O toque longo de `menu.js` ignora o palco.
 - **Alças**: somem quando o card ocupa menos de 72 x 36 px na tela, senão cobrem o card inteiro e arrastar vira seta.
-- **Para o próximo passo**: `b.sel` já é um conjunto, `comecarArraste` move todos os selecionados e `cardEm` ignora `grupo`.
+- **Núcleo**: `App.quadroNucleo` (`K` nos arquivos) tem `K.b`, o estado do quadro aberto (`null` fora dele), as funções da tela e `K.ganchos = { montou, pintou, vista, mediu, sair }`, listas de funções chamadas nesses momentos. Quem precisa de gravação usa `K.acao(fn)`; antes de ler posições, `K.guardarPassos()` grava o que o teclado moveu. `vista` roda a cada passo de mover e de zoom: nada de medir o DOM ali.
+- **Grupo**: nada liga o card ao grupo nos dados. Está dentro quem tem o centro na área dele; um grupo só está dentro de outro se couber inteiro e for menor. A lista de quem vai junto é fechada quando o arraste começa, ou na primeira tecla de uma sequência, senão o grupo empurraria o que encontra no caminho. Excluir o grupo deixa os cards. Pelo miolo do grupo um dedo move o quadro; o nome e a borda pegam o grupo.
+- **Vários**: Shift no mouse, `S` no teclado, botão no toque (`b.modoSel`). No modo, um toque marca ou desmarca e um dedo continua movendo o quadro.
+- **Preferências do aparelho**: a chave `organizador-quadro-tela` guarda `{ grade, mapa }` e não sincroniza. O mapa começa ligado no computador e desligado no celular.
+- **Abrir no celular**: se tudo não couber com zoom de 90%, abre em 90% no começo do conteúdo. "Ver tudo" mostra o resto.
+- **Caches**: `no.fonte` (conteúdo já desenhado), `no.lugar` e `no.curva` evitam refazer o que não mudou, e `b.curvas` guarda a curva de cada seta. Ao soltar um card com 300 à vista só ele e as setas dele são refeitos.
+- **PNG**: não há biblioteca. Cada card é montado fora da tela com `C.html`, medido e pintado num canvas 2D, sem carregar nada de fora, então o canvas nunca fica bloqueado e cabe na CSP. O limite é 8000 px de lado e 16 milhões de pixels; acima disso a escala diminui e o aviso diz quanto.
+- **`.canvas`**: `ler(texto, notas)` só devolve dados novos com campos conhecidos; nada do arquivo é copiado como veio. Limite de 2 MB, 300 cards e 600 setas. `fora` conta o que ficou de fora ou mudou, e a tela mostra depois de importar. Card `file` vira a nota de mesmo título, se houver uma só, ou texto com o nome. O campo de arquivo não tem `accept`: o Android não conhece a extensão e deixaria o arquivo apagado na lista. Na ida, nota, tarefa e projeto viram texto.
 
 ```js
-App.quadrosGeo = { limitar, ladosEntre(a, b), seta(s, a, b, desvio) /*{ d, cabecas, meio, caixa }*/, setaSolta(a, lado, ponto), caixa(cards), enquadrar(r, largura, altura, margem, max, min) /*{ x, y, z }*/, contem(r, ponto), miniatura(cards, setas) /*svg*/ }
-App.quadrosCards = { TIPOS, indice(cards), alvo(card, indice), nome, rotulo, html(card, alvo, travado) /*já escapado*/, abrir(card), restaurar(card), escolher(tipo, jaTem, pronto), pedirLink(card, pronto), pedirTexto(opc) }
+App.quadrosGeo = { limitar, ladosEntre(a, b), seta(s, a, b, desvio) /*{ d, cabecas, meio, caixa }*/, setaSolta(a, lado, ponto), caixa(cards), enquadrar(r, largura, altura, margem, max, min) /*{ x, y, z }*/, contem(r, ponto), MINI, vistaDaMiniatura(cards), miniatura(cards, setas) /*svg*/ }
+App.quadrosCards = { TIPOS, LIGADOS, GRUPO /*ícone*/, primeiraLinha(texto), indice(cards), alvo(card, indice), nome, rotulo, html(card, alvo, travado) /*já escapado*/, abrir(card), restaurar(card), escolher(tipo, jaTem, pronto), pedirLink(card, pronto), pedirTexto(opc) }
 App.quadrosLista = { novo(), renomear(id), menu(id, dentro) }
 App.quadrosHistorico = { de(id, aoMudar) /*{ acao, desfazer, refazer, temDesfazer, temRefazer }*/ }
 App.quadroTela = { menuDoPalco(alvo), novoCard() }
+App.quadrosModelos = { lista() /*[{ id, nome }]*/, criar(nome, idModelo) /*cria e abre*/, novo() /*folha*/ }
+App.quadrosCanvas = { ler(texto, notas) /*{ cards, setas, fora } ou erro*/, montar(id) /*{ nodes, edges }*/, importar(File) /*id ou null*/, escolher(), BYTES_MAX }
+App.quadrosFoto = { gerar(id, ids) /*{ blob, escala } ou null se vazio*/ }
 ```
 
 - **Um registro por card e por seta.** A sincronização é "mais novo vence" por registro: dois aparelhos sem internet que movem cards diferentes ficam com as duas mudanças. No mesmo card vale a última, inteira: texto de um aparelho e posição do outro não se somam.

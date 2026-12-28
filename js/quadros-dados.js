@@ -88,8 +88,7 @@
 
   const cabe = (tem, novos, max, texto) => { if (tem + novos <= max) return true; App.toast(App.t(texto, { n: max })); return false; };
 
-  function criarCards(id, lista) {
-    if (!ativo(id)) return [];
+  function montarCards(id, lista) {
     const tem = conteudo(id).cards;
     if (!cabe(tem.length, lista.length, QUADRO.CARDS_MAX, 'Este quadro já tem o máximo de {n} cards.')) return [];
     let cima = tem.reduce((m, c) => Math.max(m, c.z), 0), baixo = tem.reduce((m, c) => Math.min(m, c.z), 0);
@@ -100,8 +99,22 @@
       if (!c || (COM_REF.includes(c.t) && !c.ref)) continue;
       novos.push(c);
     }
+    return novos;
+  }
+  function criarCards(id, lista) {
+    if (!ativo(id)) return [];
+    const novos = montarCards(id, lista);
     todos().push(...novos);
     if (novos.length) App.salvar();
+    return novos;
+  }
+  function criarConjunto(id, lista, ligacoes) {
+    if (!ativo(id) || !cabe(conteudo(id).setas.length, ligacoes.length, QUADRO.SETAS_MAX, 'Este quadro já tem o máximo de {n} setas.')) return [];
+    const novos = montarCards(id, lista);
+    if (novos.length !== lista.length) return [];
+    const setasNovas = ligacoes.map(s => montar({ ...s, id: `${id}~${App.u.id('s')}`, de: (novos[s.de] || {}).id, para: (novos[s.para] || {}).id })).filter(Boolean);
+    todos().push(...novos, ...setasNovas);
+    App.salvar();
     return novos;
   }
   const criarCard = (id, dados) => criarCards(id, [dados])[0] || null;
@@ -143,5 +156,5 @@
     return novo;
   }
 
-  App.quadros = { ativos, ativo, achar, criar, atualizar, atualizarLote, mover, excluir, restaurar, duplicar, buscar, quadroDe, cards, setas, contagem, criarCard, criarCards, criarSeta, remover, recuperar };
+  App.quadros = { ativos, ativo, achar, criar, atualizar, atualizarLote, mover, excluir, restaurar, duplicar, buscar, quadroDe, cards, setas, contagem, criarCard, criarCards, criarConjunto, criarSeta, remover, recuperar };
 })();

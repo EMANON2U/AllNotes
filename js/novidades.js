@@ -6,7 +6,7 @@
     'Novidades': 'What’s new', 'Ver novidades': 'See what’s new', 'Abrir {nome}': 'Open {nome}',
     'O que mudou em cada atualização e como testar.': 'What changed in each update and how to try it.',
     'Ligue {nome} em Módulos para testar.': 'Turn on {nome} in Modules to try it.',
-    'Novo: hábitos, limite de gasto e modelos.': 'New: habits, spending limits and templates.',
+    'Novo: quadros, hábitos e limite de gasto.': 'New: boards, habits and spending limits.',
     'Data e hora escritas na frase': 'Date and time written in the sentence',
     'Crie uma tarefa com o título “dentista amanhã 15h”. A data e a hora saem da frase quando você salva.': 'Create a task titled “dentist tomorrow 3pm”. The date and time come from the sentence when you save.',
     'Tarefa na caixa do Início': 'Tasks in the box on Home',
@@ -30,6 +30,16 @@
     'Nota formatada enquanto você escreve': 'Notes formatted as you write',
     'Abra uma nota, selecione uma palavra e toque em Negrito na barra. “Editar como texto” mostra os símbolos do Markdown.': 'Open a note, select a word and tap Bold on the bar. “Edit as text” shows the Markdown symbols.',
     'Em Notas, toque em Modelos e escolha Viagem. Para criar o seu, abra uma nota e toque em Salvar como modelo.': 'In Notes, tap Templates and pick Trip. To create your own, open a note and tap Save as template.',
+    'Quadro com cards e setas': 'Board with cards and arrows',
+    'Em Quadros, toque em Novo quadro, escolha Mapa mental e toque em Criar. Selecione um card, toque em Ligar e depois em outro card.': 'In Boards, tap New board, pick Mind map and tap Create. Select a card, tap Link and then another card.',
+    'Notas, tarefas e projetos no quadro': 'Notes, tasks and projects on the board',
+    'Com um quadro aberto, toque em Nota ou Tarefa e escolha uma. O que você mudar nela aparece no card.': 'With a board open, tap Note or Task and pick one. What you change in it shows on the card.',
+    'Grupos no quadro': 'Groups on the board',
+    'No quadro, toque em Selecionar vários, marque dois cards, toque em Agrupar e dê um nome. Arraste esse nome: os cards vão junto.': 'On the board, tap Select several, pick two cards, tap Group and give it a name. Drag that name: the cards go with it.',
+    'Apresentar o quadro': 'Present the board',
+    'No quadro, toque em Apresentar. No celular ele fica em Mais opções, junto com Exportar imagem PNG.': 'On the board, tap Present. On a phone it is under More options, next to Export PNG image.',
+    'Quadros do Obsidian': 'Boards from Obsidian',
+    'Em Quadros, toque em Importar .canvas e escolha o arquivo. O AllNotes diz o que ficou de fora.': 'In Boards, tap Import .canvas and choose the file. AllNotes says what was left out.',
     'Hábitos com sequência': 'Habits with streaks',
     'Crie um hábito, escolha os dias e toque em Marcar hoje. Os hábitos do dia aparecem também no Início.': 'Create a habit, choose the days and tap Mark today. The habits of the day also show up on Home.',
     'Hábitos em visão compacta': 'Compact view for habits',
@@ -45,6 +55,7 @@
     gastos: tela('Gastos', '#/gastos'),
     notas: tela('Notas', '#/notas'),
     habitos: tela('Hábitos', '#/habitos'),
+    quadros: tela('Quadros', '#/quadros'),
     lixeira: tela('Lixeira', '#/lixeira'),
     modulos: tela('Módulos', '#/ajustes?secao=modulos'),
     tarefa: { nome: () => App.t('Nova tarefa'), abrir: () => App.abrirItem(null, App.opcNovo('tarefas')) },
@@ -53,7 +64,14 @@
   };
 
   const VERSOES = [
-    { id: '2026-12-27', resumo: 'Novo: hábitos, limite de gasto e modelos.', grupos: [
+    { id: '2026-12-27', resumo: 'Novo: quadros, hábitos e limite de gasto.', grupos: [
+      ['Quadros', 'quadros', [
+        ['Quadro com cards e setas', 'Em Quadros, toque em Novo quadro, escolha Mapa mental e toque em Criar. Selecione um card, toque em Ligar e depois em outro card.', 'quadros'],
+        ['Notas, tarefas e projetos no quadro', 'Com um quadro aberto, toque em Nota ou Tarefa e escolha uma. O que você mudar nela aparece no card.', 'quadros'],
+        ['Grupos no quadro', 'No quadro, toque em Selecionar vários, marque dois cards, toque em Agrupar e dê um nome. Arraste esse nome: os cards vão junto.', 'quadros'],
+        ['Apresentar o quadro', 'No quadro, toque em Apresentar. No celular ele fica em Mais opções, junto com Exportar imagem PNG.', 'quadros'],
+        ['Quadros do Obsidian', 'Em Quadros, toque em Importar .canvas e escolha o arquivo. O AllNotes diz o que ficou de fora.', 'quadros']
+      ]],
       ['Hábitos', 'habitos', [
         ['Hábitos com sequência', 'Crie um hábito, escolha os dias e toque em Marcar hoje. Os hábitos do dia aparecem também no Início.', 'habitos'],
         ['Hábitos em visão compacta', 'Com um hábito criado, toque em Ver compacto. Fica só a semana atual de cada um.', 'habitos']

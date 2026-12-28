@@ -23,7 +23,9 @@
     link: { icone: 'ext', nome: 'Link', w: 240, h: 96 },
     grupo: { icone: 'quadros', nome: 'Grupo', w: 480, h: 320 }
   };
+  const LIGADOS = ['nota', 'item', 'projeto'];
   const LISTAS = { nota: 'notas', item: 'itens', projeto: 'projetos' };
+  const GRUPO = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><rect x="5.5" y="6.5" width="4.5" height="3.5" rx="1"/><rect x="10" y="11" width="4.5" height="3" rx="1"/></svg>';
   const NOTA_PREVIA = 700, POR_VEZ = 40;
 
   function indice(cards) {
@@ -51,11 +53,11 @@
   function nome(c, a) {
     if (c.t === 'texto') return App.u.curto(primeiraLinha(c.texto), 60) || App.t('Card de texto vazio');
     if (c.t === 'link') return App.u.curto(c.texto || dominio(c.url), 60) || App.t('Link sem endereço');
-    if (!a) return App.t(TIPOS[c.t].nome);
+    if (!a) return c.texto || App.t(TIPOS[c.t].nome);
     return a.nome || (a.situacao === 'desligado' ? a.tipo : App.t(c.t === 'nota' ? 'Nota removida' : c.t === 'projeto' ? 'Projeto removido' : 'Tarefa removida'));
   }
   const aviso = a => (a.situacao === 'lixeira' ? App.t('Está na Lixeira.') : a.situacao === 'sumiu' ? App.t('Foi apagado para sempre.') : App.t('O módulo {nome} está desligado.', { nome: App.t(a.modulo) }));
-  const rotulo = (c, a) => [a ? a.tipo : App.t(TIPOS[c.t].nome), nome(c, a), a && a.situacao !== 'vivo' ? aviso(a) : a && a.x.feito ? App.t('concluída') : ''].filter(Boolean).join(': ');
+  const rotulo = (c, a) => [a ? a.tipo : App.t(TIPOS[c.t].nome), c.t === 'grupo' ? c.texto : nome(c, a), a && a.situacao !== 'vivo' ? aviso(a) : a && a.x.feito ? App.t('concluída') : ''].filter(Boolean).join(': ');
 
   const topo = (ic, tipo, titulo) => `<div class="qd-topo"><span class="qd-ic" aria-hidden="true">${icone(ic)}</span><span class="qd-tipo">${esc(tipo)}</span></div><p class="qd-tit">${esc(titulo)}</p>`;
   function corpoDoItem(x, comp) {
@@ -71,7 +73,7 @@
   function html(c, a, travado) {
     if (c.t === 'texto') return `<div class="qd-md md">${c.texto.trim() ? App.md.html(c.texto, { videos: false }) : `<p class="qd-meta">${T('Card de texto vazio')}</p>`}</div>`;
     if (c.t === 'link') return `${topo('ext', App.t('Link'), nome(c))}${c.url ? `<a class="qd-url" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer nofollow" tabindex="-1">${esc(c.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>` : ''}`;
-    if (!a) return topo(TIPOS[c.t].icone, App.t(TIPOS[c.t].nome), c.texto);
+    if (!a) return `<p class="qd-grupo-nome"><span class="qd-ic" aria-hidden="true">${GRUPO}</span><span class="qd-tipo">${esc(c.texto || App.t('Grupo'))}</span></p>`;
     if (a.situacao !== 'vivo') {
       return `${topo(a.icone, a.tipo, nome(c, a))}<p class="qd-meta">${esc(aviso(a))}</p>
         ${a.situacao === 'lixeira' && !travado ? `<button type="button" class="botao qd-mini" data-qd="restaurar" tabindex="-1">${T('Restaurar')}</button>` : ''}
@@ -173,5 +175,5 @@
     });
   }
 
-  App.quadrosCards = { TIPOS, indice, alvo, nome, rotulo, html, abrir, restaurar, escolher, pedirLink, pedirTexto };
+  App.quadrosCards = { TIPOS, LIGADOS, GRUPO, primeiraLinha, indice, alvo, nome, rotulo, html, abrir, restaurar, escolher, pedirLink, pedirTexto };
 })();

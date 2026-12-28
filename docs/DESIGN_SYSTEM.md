@@ -128,7 +128,11 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 - **Aviso de novidades:** faixa de cartão no topo do Início, com uma frase, "Ver novidades" e fechar. Uma linha no computador; no celular, o botão desce. Fica até a pessoa fechar ou abrir a tela.
 - **Novidades (Ajustes):** data como título, grupos por área e, em cada item, título, passo para testar e botão de texto que leva ao lugar.
 - **Quadro:** fundo pontilhado, cards de raio 10 com contorno inteiro. A cor do card pinta contorno e fundo claro, nunca uma faixa. Tracejado quer dizer item removido ou módulo desligado. Selecionado: contorno de 2 px no acento.
-- **Controles do quadro:** adicionar fica embaixo no centro, com ícone e nome; zoom à direita; ações do selecionado flutuam perto dele e, no celular, tomam o lugar da barra de adicionar.
+- **Controles do quadro:** adicionar fica embaixo no centro, com ícone e nome; zoom à direita; ações do selecionado flutuam perto dele e, no celular, tomam o lugar da barra de adicionar. No toque cada ação tem o nome embaixo do ícone; no mouse o nome aparece na dica.
+- **Grupo no quadro:** área com contorno contínuo e nome no alto, atrás dos cards. A cor pinta contorno e um fundo leve.
+- **Vários selecionados:** contorno de 2 px em cada card, sem as bolinhas de ligar, e uma barra só para todos. Achado da busca: fundo no tom do acento claro.
+- **Mapa do quadro:** 200 x 100 px no canto de baixo, com um retângulo na parte à vista. Some na apresentação.
+- **Apresentação:** o quadro toma a tela, o card da vez fica centralizado com contorno no acento e a barra de baixo tem anterior, posição, próximo e Encerrar.
 - **Estado vazio:** uma frase que explica o próximo passo e um botão com a ação. Dois tamanhos: de tela (ícone de traço 40 px, título, frase e botão, centrado) e compacto, para mês e coluna (frase e botão de texto). Busca sem resultado diz o termo buscado e oferece "Limpar busca". Gastos tem estado vazio próprio: resumo zerado com barra tracejada e guia de 3 passos com exemplos que preenchem o campo.
 - **Carregando:** esqueleto com a forma do conteúdo, só depois de 150 ms; opacidade apenas; parado com movimento reduzido. O contêiner fica com `aria-busy` e o texto de espera continua para leitor de tela. Ação demorada (Vault) troca o rótulo do botão pelo que está acontecendo e trava os campos.
 - **Erro:** diz o problema e como resolver, no lugar onde ocorreu. Em folha: texto em vermelho logo abaixo do campo, contorno do campo na cor de erro, foco no primeiro campo errado; nunca só o balão do navegador.

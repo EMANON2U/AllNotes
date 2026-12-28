@@ -53,15 +53,17 @@
   }
   const contem = (r, p) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
+  const MINI = { L: 240, A: 120 };
+  const vistaDaMiniatura = cards => enquadrar(caixa(cards), MINI.L, MINI.A, 14, .5, .0001);
   function miniatura(cards, setas) {
     const c = caixa(cards);
     if (!c) return '';
-    const L = 240, A = 120, v = enquadrar(c, L, A, 14, .5, .001), por = new Map(cards.map(x => [x.id, x]));
+    const { L, A } = MINI, v = vistaDaMiniatura(cards), por = new Map(cards.map(x => [x.id, x]));
     const px = (x, y) => `${n1(x * v.z + v.x)} ${n1(y * v.z + v.y)}`, meio = r => px(r.x + r.w / 2, r.y + r.h / 2);
     const linhas = setas.map(s => `M${meio(por.get(s.de))}L${meio(por.get(s.para))}`).join('');
-    const caixas = cards.map(r => `<rect x="${n1(r.x * v.z + v.x)}" y="${n1(r.y * v.z + v.y)}" width="${n1(Math.max(3, r.w * v.z))}" height="${n1(Math.max(2, r.h * v.z))}" rx="2"${r.cor ? ` style="--c:${App.u.cv(r.cor)}"` : ''}/>`).join('');
+    const caixas = cards.map(r => `<rect x="${n1(r.x * v.z + v.x)}" y="${n1(r.y * v.z + v.y)}" width="${n1(Math.max(3, r.w * v.z))}" height="${n1(Math.max(2, r.h * v.z))}" rx="2"${r.t === 'grupo' ? ' class="qd-mapa-grupo"' : ''}${r.cor ? ` style="--c:${App.u.cv(r.cor)}"` : ''}/>`).join('');
     return `<svg viewBox="0 0 ${L} ${A}" aria-hidden="true"><path d="${linhas}"/>${caixas}</svg>`;
   }
 
-  App.quadrosGeo = { limitar, ladosEntre, seta, setaSolta, caixa, enquadrar, contem, miniatura };
+  App.quadrosGeo = { limitar, ladosEntre, seta, setaSolta, caixa, enquadrar, contem, MINI, vistaDaMiniatura, miniatura };
 })();

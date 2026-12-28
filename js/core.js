@@ -2098,8 +2098,9 @@
   u.editando = el => el instanceof Element && !!el.closest(CAMPO_DE_TEXTO);
   u.erroDeRede = e => navigator.onLine === false || !e || e.status === 0 || e.name === 'AuthRetryableFetchError' || /failed to fetch|networkerror|load failed|network request failed/i.test(e.message || '');
   u.NOTA_MAX = 200000;
-  u.baixarJson = (nome, dados) => {
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' })), download: nome });
+  u.baixarJson = (nome, dados) => u.baixar(nome, new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' }));
+  u.baixar = (nome, blob) => {
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: nome });
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
