@@ -1893,8 +1893,8 @@ class App(unittest.TestCase):
         self.esperar(pg, 'location.hash === "#/inicio"')
         self.assertEqual(self.erros, [])
 
-    def aparelho(self, srv):
-        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', service_workers='block')
+    def aparelho(self, srv, locale='pt-BR'):
+        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale=locale, service_workers='block')
         self.addCleanup(ctx.close)
         return ctx, self.aba(srv, ctx)
 
@@ -3986,6 +3986,40 @@ class App(unittest.TestCase):
             self.assertFalse(pg.evaluate("'pagoEm' in App.itens.achar('antigo')"))
             self.assertEqual(self.erros, [])
             pg.context.close()
+
+    def test_categorias_padrao_nascem_no_idioma_so_na_primeira_vez(self):
+        pt = ['Carro', 'Casa', 'Finanças', 'Pessoal', 'Pessoas', 'Saúde', 'Tecnologia', 'Trabalho']
+        en = ['Car', 'Home', 'Finances', 'Personal', 'People', 'Health', 'Technology', 'Work']
+        gasto = ['Groceries', 'Food', 'Bills', 'Subscriptions', 'Transport', 'Home', 'Health', 'Education', 'Shopping', 'Leisure']
+        nomes = '[App.categorias.nomes(), App.categoriasGasto.nomes()]'
+        banco, srv = self.nuvem()
+        _, um = self.aparelho(srv, 'en-US')
+        self.assertEqual(um.evaluate(nomes), [en, gasto])
+        self.sincronizar(um)
+        _, dois = self.aparelho(srv)
+        self.assertEqual(dois.evaluate('App.categorias.nomes()'), en)
+        r = um.evaluate("""() => {
+            App.categorias.criar('Garden');
+            App.categorias.redefinirPadrao();
+            App.categoriasGasto.garantir('Food');
+            App.categoriasGasto.remover('Bills');
+            const faltava = App.categoriasGasto.restaurarPadrao();
+            App.estado.prefs.idioma = 'pt';
+            App.categorias.redefinirPadrao();
+            return [App.categorias.nomes(), App.categoriasGasto.nomes().length, faltava, App.categoriasGasto.restaurarPadrao()];
+        }""")
+        self.assertEqual(r, [en, 10, 1, 0])
+        self.sincronizar(um)
+        self.sincronizar(dois)
+        self.assertEqual(dois.evaluate('App.categorias.nomes()'), en)
+
+        banco, srv = self.nuvem()
+        _, um = self.aparelho(srv)
+        self.assertEqual(um.evaluate('App.categorias.nomes()'), pt)
+        self.sincronizar(um)
+        _, dois = self.aparelho(srv, 'en-US')
+        self.assertEqual(dois.evaluate("(App.categorias.redefinirPadrao(), App.categorias.nomes())"), pt)
+        self.assertEqual(self.erros, [])
 
     def test_worker_de_avisos(self):
         node = shutil.which('node')

@@ -785,8 +785,10 @@
     return it;
   }
 
-  function categoriasPadrao() { return Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, icone], ordem) => [nome, { cor, icone, subs: [], ordem }])); }
-  const nomesPadrao = () => new Set(CATEGORIAS_PADRAO.map(c => c[0]));
+  const nomeNoIdioma = (nome, id = App.idioma()) => (id === 'en' && App.I18N.en[nome]) || nome;
+  function categoriasPadrao(id = 'pt') { return Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, icone], ordem) => [nomeNoIdioma(nome, id), { cor, icone, subs: [], ordem }])); }
+  const nomesPadrao = () => new Set([...Object.keys(categoriasPadrao('pt')), ...Object.keys(categoriasPadrao('en'))]);
+  const padraoDaqui = () => categoriasPadrao(['pt', 'en'].find(id => Object.keys(categoriasPadrao(id)).some(n => u.tem(App.estado.categorias, n) && !App.estado.categorias[n].semTarefa)) || App.idioma());
   const ladoGasto = c => ({ cor: c.cor || 'gray', subs: [...(c.subs || [])], ...(c.icone ? { icone: c.icone } : {}), ...(Number.isFinite(c.ordem) ? { ordem: c.ordem } : {}) });
   function separarGastos(e) {
     const usados = new Set(), deTarefa = new Set(), padrao = nomesPadrao();
@@ -1778,15 +1780,24 @@
       App.salvar();
       return true;
     },
+    padraoNoIdioma() {
+      const e = App.estado, pt = categoriasPadrao('pt'), nomes = Object.keys(e.categorias);
+      if (App.idioma() !== 'en' || objeto(e.perfil.aceite) || u.tem(e.selos || {}, 'categorias') || e.itens.length) return false;
+      if (nomes.length !== Object.keys(pt).length || nomes.some(n => !u.tem(pt, n) || e.categorias[n].gasto || e.categorias[n].cor !== pt[n].cor)) return false;
+      e.categorias = categoriasPadrao('en');
+      App.salvar();
+      App.salvarAgora();
+      return true;
+    },
     resumoPadrao() {
-      const padrao = nomesPadrao();
+      const padrao = new Set(Object.keys(padraoDaqui()));
       const sai = daTarefa().filter(([n]) => !padrao.has(n));
       const semCasa = App.ativos(App.estado.itens).filter(i => i.categoria && !padrao.has(i.categoria));
       return { categorias: sai.length, tarefas: semCasa.filter(u.ehTarefa).length, compromissos: semCasa.filter(u.ehCompromisso).length };
     },
     redefinirPadrao() {
       const foto = fotoCategorias(), velhas = App.estado.categorias;
-      const padrao = categoriasPadrao();
+      const padrao = padraoDaqui();
       const nomes = new Set(Object.keys(padrao));
       for (const [nome, c] of Object.entries(velhas)) {
         if (!c.gasto) continue;
@@ -1822,7 +1833,7 @@
   const gravadas = () => Object.entries(App.estado.categorias).filter(([, c]) => c.gasto);
   const virtuais = () => !App.estado.prefs.catGasto && !gravadas().length;
   function ladosGasto() {
-    if (virtuais()) return GASTO_SUGERIDAS.map(([nome, cor, icone], ordem) => [nome, { cor, subs: [], ordem, ...(icone ? { icone } : {}) }]);
+    if (virtuais()) return GASTO_SUGERIDAS.map(([nome, cor, icone], ordem) => [nomeNoIdioma(nome), { cor, subs: [], ordem, ...(icone ? { icone } : {}) }]);
     return gravadas().map(([nome, c]) => [nome, c.gasto]);
   }
   function fixarSugeridas() {
@@ -1846,7 +1857,7 @@
     cor(nome) {
       const c = u.tem(App.estado.categorias, nome) ? App.estado.categorias[nome] : null;
       if (c) return (c.gasto || c).cor;
-      const s = GASTO_SUGERIDAS.find(x => x[0] === nome);
+      const s = GASTO_SUGERIDAS.find(x => x[0] === nome || nomeNoIdioma(x[0], 'en') === nome);
       return s ? s[1] : 'gray';
     },
     garantir(nome, sub) {
@@ -1865,8 +1876,8 @@
     },
     restaurarPadrao() {
       const tem = new Set(App.categoriasGasto.nomes().map(u.norm));
-      const faltam = GASTO_SUGERIDAS.filter(([nome]) => !tem.has(u.norm(nome)));
-      for (const [nome, cor, icone] of faltam) App.categoriasGasto.criar(nome, { cor, icone });
+      const faltam = GASTO_SUGERIDAS.filter(([nome]) => !tem.has(u.norm(nome)) && !tem.has(u.norm(nomeNoIdioma(nome, 'en'))));
+      for (const [nome, cor, icone] of faltam) App.categoriasGasto.criar(nomeNoIdioma(nome), { cor, icone });
       return faltam.length;
     },
     criar(nome, dados = {}) {

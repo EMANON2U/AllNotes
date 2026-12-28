@@ -369,5 +369,7 @@ Object.assign(App.I18N.en, {
   'Nova nota': 'New note',
   'Nenhuma nota ainda.': 'No notes yet.',
   'Reabrir': 'Reopen',
-  'Continuar': 'Continue'
+  'Continuar': 'Continue',
+  'Finanças': 'Finances', 'Pessoal': 'Personal', 'Tecnologia': 'Technology', 'Trabalho': 'Work',
+  'Alimentação': 'Food', 'Contas fixas': 'Bills', 'Assinaturas': 'Subscriptions', 'Transporte': 'Transport', 'Educação': 'Education', 'Compras': 'Shopping', 'Lazer': 'Leisure'
 });

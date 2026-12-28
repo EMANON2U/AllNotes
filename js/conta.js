@@ -315,6 +315,7 @@
   async function executarPosPull() {
     const anon = App.sync.anonimoPendente();
     if (anon) await perguntarAnonimo(anon);
+    App.categorias.padraoNoIdioma();
     const bruto = ler(CHAVE_ACEITE);
     if (bruto) {
       let pend = null;
