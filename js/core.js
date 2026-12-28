@@ -839,6 +839,34 @@
     x.excluidoEm = x.excluidoEm || null;
   }
 
+  function normalizarPrefs(p) {
+    if (p.trocarLista !== 'lista') p.trocarLista = 'manter';
+    if (p.visao !== 'kanban') p.visao = 'lista';
+    if (p.barraLateral !== 'fixa') p.barraLateral = 'flexivel';
+    if (!['auto', 'pt', 'en'].includes(p.idioma)) p.idioma = 'auto';
+    if (!['auto', 'claro', 'escuro'].includes(p.tema)) p.tema = 'auto';
+    if (!['auto', 'dmy', 'mdy', 'ymd'].includes(p.formatoData)) p.formatoData = 'auto';
+    if (!['auto', '24', '12'].includes(p.formatoHora)) p.formatoHora = 'auto';
+    if (!['lista', 'kanban', 'ambos'].includes(p.destinoNovo)) p.destinoNovo = 'lista';
+    if (!u.horaOk(p.horaPadrao)) p.horaPadrao = '09:00';
+    if (!['popup', 'sutil'].includes(p.lembreteModo)) p.lembreteModo = 'popup';
+    if (p.atalhosTecla !== false) delete p.atalhosTecla;
+    if (p.habitosCompacto !== true) delete p.habitosCompacto;
+    for (const chave of Object.keys(p)) if (chave.startsWith('habitoCompacto:') && typeof p[chave] !== 'boolean') delete p[chave];
+    if (p.gastoAlerta80 !== false) delete p.gastoAlerta80;
+    if (p.notasPorPastas !== true) delete p.notasPorPastas;
+    if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(p.novidadesVista)) delete p.novidadesVista;
+    delete p.travarLayout; delete p.travarCards;
+    if (Object.hasOwn(p, 'travas')) p.travas = travasLimpas(p.travas);
+    if (Object.hasOwn(p, 'gastoPalavras')) p.gastoPalavras = palavrasLimpas(p.gastoPalavras);
+    if (Object.hasOwn(p, 'gcal')) {
+      const g = p.gcal;
+      if (g && typeof g === 'object' && !Array.isArray(g)) p.gcal = { ativo: g.ativo === true, calendario: agendaOk(g.calendario) }; else delete p.gcal;
+    }
+    for (const k of ['apCor', 'apFundo', 'apSuperficie', 'apVidro', 'apCantos', 'apDensidade', 'apFonte']) delete p[k];
+    return p;
+  }
+
   function normalizar(e) {
     e.versao = 3;
     if (!Array.isArray(e.janelas)) e.janelas = [];
@@ -849,30 +877,7 @@
     if (!e.perfil || typeof e.perfil !== 'object') e.perfil = {};
     if (typeof e.perfil.nome !== 'string') e.perfil.nome = '';
     if (!e.prefs || typeof e.prefs !== 'object') e.prefs = {};
-    if (e.prefs.trocarLista !== 'lista') e.prefs.trocarLista = 'manter';
-    if (e.prefs.visao !== 'kanban') e.prefs.visao = 'lista';
-    if (e.prefs.barraLateral !== 'fixa') e.prefs.barraLateral = 'flexivel';
-    if (!['auto', 'pt', 'en'].includes(e.prefs.idioma)) e.prefs.idioma = 'auto';
-    if (!['auto', 'claro', 'escuro'].includes(e.prefs.tema)) e.prefs.tema = 'auto';
-    if (!['auto', 'dmy', 'mdy', 'ymd'].includes(e.prefs.formatoData)) e.prefs.formatoData = 'auto';
-    if (!['auto', '24', '12'].includes(e.prefs.formatoHora)) e.prefs.formatoHora = 'auto';
-    if (!['lista', 'kanban', 'ambos'].includes(e.prefs.destinoNovo)) e.prefs.destinoNovo = 'lista';
-    if (!u.horaOk(e.prefs.horaPadrao)) e.prefs.horaPadrao = '09:00';
-    if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
-    if (e.prefs.atalhosTecla !== false) delete e.prefs.atalhosTecla;
-    if (e.prefs.habitosCompacto !== true) delete e.prefs.habitosCompacto;
-    for (const chave of Object.keys(e.prefs)) if (chave.startsWith('habitoCompacto:') && typeof e.prefs[chave] !== 'boolean') delete e.prefs[chave];
-    if (e.prefs.gastoAlerta80 !== false) delete e.prefs.gastoAlerta80;
-    if (e.prefs.notasPorPastas !== true) delete e.prefs.notasPorPastas;
-    if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(e.prefs.novidadesVista)) delete e.prefs.novidadesVista;
-    delete e.prefs.travarLayout; delete e.prefs.travarCards;
-    if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
-    if (Object.hasOwn(e.prefs, 'gastoPalavras')) e.prefs.gastoPalavras = palavrasLimpas(e.prefs.gastoPalavras);
-    if (Object.hasOwn(e.prefs, 'gcal')) {
-      const g = e.prefs.gcal;
-      if (g && typeof g === 'object' && !Array.isArray(g)) e.prefs.gcal = { ativo: g.ativo === true, calendario: agendaOk(g.calendario) }; else delete e.prefs.gcal;
-    }
-    for (const k of ['apCor', 'apFundo', 'apSuperficie', 'apVidro', 'apCantos', 'apDensidade', 'apFonte']) delete e.prefs[k];
+    normalizarPrefs(e.prefs);
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
@@ -1068,6 +1073,38 @@
     fora.forEach(k => { delete o[k]; });
     return o;
   };
+  const canon = u.canon = v => (Array.isArray(v) ? `[${v.map(canon).join(',')}]`
+    : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`
+      : JSON.stringify(v));
+  const juntarListas = (base, vence, perde) => {
+    const tinha = new Set(base), a = new Set(vence), b = new Set(perde);
+    return [...new Set([...vence.filter(x => b.has(x) || !tinha.has(x)), ...perde.filter(x => !a.has(x) && !tinha.has(x))])];
+  };
+  function juntarCampos(base, meu, deles, meuVence) {
+    const b = canon(base), m = canon(meu), d = canon(deles);
+    if (m === d || d === b) return meu;
+    if (m === b) return deles;
+    if (Array.isArray(meu) && Array.isArray(deles)) return juntarListas(Array.isArray(base) ? base : [], meuVence ? meu : deles, meuVence ? deles : meu);
+    if (objeto(meu) && objeto(deles)) {
+      const o = {}, tinha = objeto(base) ? base : {}, um = (x, k) => (u.tem(x, k) ? x[k] : undefined);
+      for (const k of new Set([...Object.keys(deles), ...Object.keys(meu)])) {
+        const v = PROIBIDAS.has(k) ? undefined : juntarCampos(um(tinha, k), um(meu, k), um(deles, k), meuVence);
+        if (v !== undefined) o[k] = v;
+      }
+      return o;
+    }
+    if (meu === undefined && objeto(deles)) return deles;
+    if (deles === undefined && objeto(meu)) return meu;
+    return meuVence ? meu : deles;
+  }
+  const VAZIO_UNICO = { categorias: {}, prefs: {}, perfil: { nome: '' } };
+  const prontoParaJuntar = (tipo, dados) => { const o = clone(dados); return paraEnvio(tipo, tipo === 'prefs' ? normalizarPrefs(o) : o); };
+  const definirBase = (tipo, dados) => {
+    const e = App.estado;
+    if (dados) (e.bases = e.bases || {})[tipo] = dados;
+    else if (e.bases) { delete e.bases[tipo]; if (!Object.keys(e.bases).length) delete e.bases; }
+  };
+
   const serial = (tipo, dados) => { const { atualizadoEm, ...resto } = paraEnvio(tipo, dados); return JSON.stringify(resto); };
   function registrosDe(e) {
     const m = new Map();
@@ -1091,11 +1128,12 @@
     for (const [k, r] of registrosDe(App.estado)) foto.set(k, { s: serial(r.tipo, r.dados), t: r.t });
   };
   function rastrear() {
-    const atual = registrosDe(App.estado), agora = u.agora(), mudados = [], apagados = [];
+    const atual = registrosDe(App.estado), agora = u.agora(), mudados = [], apagados = [], anteriores = {};
     for (const [k, r] of atual) {
       const s = serial(r.tipo, r.dados), antes = foto.get(k);
       if (antes && s === antes.s && ms(r.t) <= ms(antes.t)) { antes.t = r.t; continue; }
       if (antes ? (s !== antes.s && ms(r.t) <= ms(antes.t)) : importando) carimbar(r, antes ? new Date(Math.max(ms(agora), ms(antes.t) + 1)).toISOString() : agora);
+      if (antes && s !== antes.s && UNICOS.includes(r.tipo)) anteriores[r.tipo] = JSON.parse(antes.s);
       foto.set(k, { s, t: r.t });
       mudados.push(k);
     }
@@ -1104,7 +1142,7 @@
       foto.delete(k);
       if (antes.t !== NUNCA) apagados.push({ k, t: new Date(Math.max(ms(agora), ms(antes.t) + 1)).toISOString() });
     }
-    if (mudados.length || apagados.length) App.emit('registros:mudaram', { mudados, apagados });
+    if (mudados.length || apagados.length) App.emit('registros:mudaram', { mudados, apagados, anteriores });
   }
   const colecao = (e, tipo) => (tipo === 'vault' ? e.vault.entradas : e[COLECOES[tipo]]);
   const trocaInterna = (destino, origem) => { for (const k of Object.keys(destino)) if (!(k in origem)) delete destino[k]; Object.assign(destino, origem); };
@@ -1162,6 +1200,21 @@
     validar: validarRegistro,
     idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : tipo === 'quadro' ? typeof id === 'string' && [QUADRO_ID, CARD_ID, SETA_ID].some(r => r.test(id)) : typeof id === 'string' && ID_OK.test(id)),
     paraEnvio,
+    unico: tipo => UNICOS.includes(tipo),
+    definirBase,
+    basear(pares) {
+      descarregar();
+      const antes = canon(App.estado.bases);
+      for (const [tipo, dados] of pares) definirBase(tipo, dados);
+      if (canon(App.estado.bases) !== antes) gravar();
+    },
+    comBase: () => UNICOS.filter(t => objeto(App.estado.bases) && u.tem(App.estado.bases, t)),
+    juntar(tipo, deles, t, base) {
+      const e = App.estado, guardada = base || (objeto(e.bases) && e.bases[tipo]);
+      const meu = prontoParaJuntar(tipo, e[tipo]), dela = prontoParaJuntar(tipo, deles);
+      const juntos = juntarCampos(prontoParaJuntar(tipo, objeto(guardada) ? guardada : VAZIO_UNICO[tipo]), meu, dela, ms((e.selos || {})[tipo]) >= ms(t));
+      return { dados: validarRegistro(tipo, juntos, true), igualAoMeu: canon(juntos) === canon(meu), igualAoDeles: canon(juntos) === canon(dela) };
+    },
     mapa: () => { descarregar(); return registrosDe(App.estado); },
     chave: () => chave,
     selo: () => selo,
@@ -1202,6 +1255,7 @@
       const e = App.estado;
       e.selos = e.selos || {};
       for (const r of lista) {
+        if (r.base !== undefined) definirBase(r.tipo, r.base);
         if (r.tipo === 'vaultmeta') {
           e.vault = r.dados ? { ...(e.vault || { entradas: [] }), ...r.dados, atualizadoEm: r.t } : null;
           continue;
@@ -1898,13 +1952,14 @@
     if (App.estado.prefs.novidadesVista) novo.prefs.novidadesVista = App.estado.prefs.novidadesVista;
     if (novo.prefs.abasFixas === undefined && App.estado.prefs.abasFixas !== undefined) novo.prefs.abasFixas = App.estado.prefs.abasFixas;
     if (COM_CONTA) novo.selos = App.estado.selos || {};
+    if (App.estado.bases) novo.bases = App.estado.bases; else delete novo.bases;
     App.estado = prepararEstado(novo);
     importando = rastreando;
     try { App.salvar(); App.salvarAgora(); } finally { importando = false; }
     if (App.rota) rotear();
     return guardou;
   };
-  App.exportar = () => { const o = clone(App.estado); delete o.selos; delete o.quadrosSelo; return o; };
+  App.exportar = () => { const o = clone(App.estado); delete o.selos; delete o.bases; delete o.quadrosSelo; return o; };
 
   const resumir = novo => {
     const e = App.estado;

@@ -55,7 +55,8 @@ window.supabase.createClient = () => {
       gte: (k, v) => { f.gte = v; return q; }, limit: n => { f.limit = n; return q; },
       then: (ok, ruim) => pedir({ ler: f }).then(ok, ruim)
     };
-    return { select: () => q, upsert: linhas => ({ select: () => pedir({ gravar: linhas }) }) };
+    const mudar = linha => { const c = { tipo: null, id: null }, r = { eq: (k, v) => { c[k] = v; return r; }, select: () => pedir({ gravar: [{ ...linha, tipo: c.tipo, id: c.id }], se: c.recebido_em }) }; return r; };
+    return { select: () => q, update: mudar, upsert: (linhas, opc) => ({ select: () => pedir({ gravar: linhas, novas: !!opc.ignoreDuplicates }) }) };
   };
   return c;
 };
@@ -77,7 +78,7 @@ class Banco:
 
     def atender(self, pedido):
         with self.trava:
-            return self.ler(pedido['ler']) if 'ler' in pedido else self.gravar(pedido['gravar'])
+            return self.ler(pedido['ler']) if 'ler' in pedido else self.gravar(pedido['gravar'], pedido.get('se'), pedido.get('novas'))
 
     def ler(self, f):
         achadas = [l for l in self.linhas.values() if all(l[k] == v for k, v in f['eq'].items()) and (f['in'] is None or l['id'] in f['in'])
@@ -85,7 +86,7 @@ class Banco:
         achadas.sort(key=lambda l: (l['recebido_em'], l['tipo'], l['id']))
         return {'data': achadas[:f['limit']], 'error': None, 'status': 200}
 
-    def gravar(self, linhas):
+    def gravar(self, linhas, se=None, novas=False):
         if any(l['tipo'] not in TIPOS_DO_BANCO for l in linhas):
             return {'data': None, 'error': {'code': '23514', 'message': 'registros_tipo_valido'}, 'status': 400}
         if any(l['apagado'] and l['dados'] for l in linhas):
@@ -97,6 +98,8 @@ class Banco:
             if self.quando(l['atualizado_em']) > agora + datetime.timedelta(minutes=5):
                 l = {**l, 'atualizado_em': agora.isoformat(timespec='milliseconds')}
             k, antes = (l['tipo'], l['id']), self.linhas.get((l['tipo'], l['id']))
+            if antes and novas or se and (not antes or antes['recebido_em'] != se):
+                continue
             if antes and self.quando(l['atualizado_em']) < self.quando(antes['atualizado_em']):
                 continue
             self.linhas[k] = {'user_id': '00000000-0000-4000-8000-000000000001', **l, 'recebido_em': self.agora()}
@@ -2150,6 +2153,146 @@ class App(unittest.TestCase):
         self.assertEqual(pg.evaluate("App.quadros.achar('qantes')?.nome"), 'Antes')
         self.assertIsNotNone(pg.evaluate("JSON.parse(localStorage.getItem(App.registros.chave() + ':sync')).quadros.cursor"))
         self.assertEqual(self.erros, [])
+
+    RETRATO = """() => ({ limites: Object.fromEntries(Object.entries(App.estado.prefs).filter(([k]) => k.startsWith('limite:'))), tema: App.estado.prefs.tema,
+      cats: Object.fromEntries(Object.entries(App.estado.categorias).map(([n, c]) => [n, [c.cor, c.subs, c.gasto ? c.gasto.cor : null]])), nome: App.estado.perfil.nome, palavras: App.estado.prefs.gastoPalavras || {} })"""
+
+    def par_ligado(self, preparo=''):
+        banco, srv = self.nuvem()
+        ctx1, um = self.aparelho(srv)
+        um.evaluate('() => { ' + preparo + '; App.salvar(); App.salvarAgora(); }')
+        self.sincronizar(um)
+        ctx2, dois = self.aparelho(srv)
+        return banco, (ctx1, um), (ctx2, dois)
+
+    def mexer(self, pg, js):
+        pg.evaluate('() => { ' + js + '; App.salvar(); App.salvarAgora(); }')
+        pg.wait_for_timeout(5)
+
+    def assentar_par(self, *paginas):
+        for pg in paginas:
+            pg.context.set_offline(False)
+        for pg in (*paginas, *paginas):
+            self.sincronizar(pg)
+        retratos = [pg.evaluate(self.RETRATO) for pg in paginas]
+        self.assertEqual(retratos[0], retratos[1])
+        for pg in paginas:
+            self.assertFalse(pg.evaluate('App.sync.temPendencias()'))
+            self.assertIsNone(pg.evaluate('App.estado.bases ?? null'))
+        self.assertEqual(self.erros, [])
+        return retratos[0]
+
+    def test_ajustes_de_dois_aparelhos_se_somam(self):
+        for sem_rede in (False, True):
+            with self.subTest(sem_rede=sem_rede):
+                banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+                if sem_rede:
+                    c1.set_offline(True)
+                    c2.set_offline(True)
+                self.mexer(um, "App.categoriasGasto.atualizar('Mercado', { limite: 100 }); App.categorias.criar('Pets', { cor: '#aa00bb' }); App.estado.perfil.nome = 'Ana'")
+                if not sem_rede:
+                    self.assertTrue(um.evaluate('App.sync.enviarAgora()'))
+                self.mexer(dois, "App.estado.prefs.tema = 'escuro'; App.categorias.criar('Viagem', { cor: '#00aabb' })")
+                if not sem_rede:
+                    self.assertTrue(dois.evaluate('App.sync.enviarAgora()'))
+                r = self.assentar_par(dois, um) if sem_rede else self.assentar_par(um, dois)
+                self.assertEqual([r['limites'], r['tema'], r['nome']], [{'limite:Mercado': 100}, 'escuro', 'Ana'])
+                self.assertEqual([r['cats']['Pets'][0], r['cats']['Viagem'][0]], ['#aa00bb', '#00aabb'])
+                self.assertEqual(banco.linhas['prefs', 'geral']['dados']['limite:Mercado'], 100)
+                self.assertNotIn('visao', banco.linhas['prefs', 'geral']['dados'])
+
+    def test_ajustes_juntos_respeitam_o_que_foi_apagado(self):
+        preparo = "App.categoriasGasto.criar('Mercado'); App.categoriasGasto.criar('Lazer'); App.categoriasGasto.atualizar('Mercado', { limite: 100 }); App.categoriasGasto.atualizar('Lazer', { limite: 50 }); App.categorias.garantir('Casa', 'Luz'); App.categorias.garantir('Casa', 'Água'); App.estado.prefs.notasPorPastas = true"
+        banco, (c1, um), (c2, dois) = self.par_ligado(preparo)
+        c1.set_offline(True)
+        c2.set_offline(True)
+        self.mexer(um, "App.categoriasGasto.atualizar('Mercado', { limite: null }); App.categorias.remover('Carro'); App.categorias.remover('Pessoas'); App.estado.categorias.Casa.subs = ['Água', 'Gás']; App.categoriasGasto.atualizar('Lazer', { limite: 60 })")
+        self.mexer(dois, "delete App.estado.prefs.notasPorPastas; App.categorias.garantir('Casa', 'Internet'); App.categorias.atualizar('Pessoas', { cor: 'teal' }); App.categoriasGasto.atualizar('Lazer', { limite: 70 })")
+        r = self.assentar_par(um, dois)
+        self.assertEqual(r['limites'], {'limite:Lazer': 70})
+        self.assertNotIn('Carro', r['cats'])
+        self.assertEqual(r['cats']['Pessoas'][0], 'teal')
+        self.assertEqual(sorted(r['cats']['Casa'][1]), ['Gás', 'Internet', 'Água'])
+        self.assertFalse(um.evaluate("'notasPorPastas' in App.estado.prefs"))
+        self.mexer(um, "App.categoriasGasto.atualizar('Lazer', { limite: null })")
+        self.assertEqual(self.assentar_par(um, dois)['limites'], {})
+
+    def test_ajustes_de_tres_aparelhos_em_rodadas(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+        c3, tres = self.aparelho(type('S', (), {'base': um.evaluate('location.origin') + '/'}))
+        for c in (c1, c2, c3):
+            c.set_offline(True)
+        self.mexer(um, "App.estado.prefs['limite:Mercado'] = 10")
+        self.mexer(dois, "App.estado.prefs['limite:Casa'] = 20; App.estado.prefs.tema = 'claro'")
+        self.mexer(tres, "App.estado.prefs['limite:Lazer'] = 30; App.estado.prefs.tema = 'escuro'")
+        for c, pg in ((c3, tres), (c1, um), (c2, dois)):
+            c.set_offline(False)
+            self.sincronizar(pg)
+            self.mexer(pg, "App.estado.prefs.gastoPalavras = { ...App.estado.prefs.gastoPalavras, ['p' + Object.keys(App.estado.prefs.gastoPalavras || {}).length + 'x']: 'Mercado' }")
+            self.sincronizar(pg)
+        for pg in (tres, um, dois):
+            self.sincronizar(pg)
+        r = [pg.evaluate(self.RETRATO) for pg in (um, dois, tres)]
+        self.assertEqual(r[0], r[1])
+        self.assertEqual(r[1], r[2])
+        self.assertEqual(r[0]['limites'], {'limite:Mercado': 10, 'limite:Casa': 20, 'limite:Lazer': 30})
+        self.assertEqual(r[0]['tema'], 'escuro')
+        self.assertEqual(len(r[0]['palavras']), 3)
+        antes = banco.gravadas
+        um.wait_for_timeout(2500)
+        for pg in (tres, um, dois):
+            self.sincronizar(pg)
+        self.assertEqual(banco.gravadas, antes)
+
+    def test_ajustes_sobem_mesmo_com_resposta_perdida_ou_sem_copia_da_ultima(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+        um.evaluate("""() => { const de = window.fetch; window.__perder = 1; window.fetch = async (u, o) => { const r = await de(u, o); if (window.__perder && o.body.includes('"gravar"')) { window.__perder = 0; throw new TypeError('Failed to fetch'); } return r; }; }""")
+        self.mexer(um, "App.estado.prefs.tema = 'escuro'; App.estado.prefs['limite:Mercado'] = 10")
+        self.assertFalse(um.evaluate('App.sync.enviarAgora()'))
+        self.assertEqual(banco.linhas['prefs', 'geral']['dados']['tema'], 'escuro')
+        self.mexer(um, "App.estado.prefs.tema = 'auto'")
+        r = self.assentar_par(um, dois)
+        self.assertEqual([r['tema'], r['limites']], ['auto', {'limite:Mercado': 10}])
+        c1.set_offline(True)
+        self.mexer(um, "App.estado.prefs.tema = 'claro'; delete App.estado.bases")
+        self.mexer(dois, "App.estado.prefs['limite:Casa'] = 5; App.estado.prefs.formatoHora = '12'")
+        self.sincronizar(dois)
+        r = self.assentar_par(um, dois)
+        self.assertEqual([r['tema'], r['limites']], ['claro', {'limite:Mercado': 10, 'limite:Casa': 5}])
+        self.assertEqual(um.evaluate('App.estado.prefs.formatoHora'), '12')
+
+    def test_ajustes_enviados_ao_mesmo_tempo_nao_se_atropelam(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+        self.mexer(um, "App.estado.prefs.tema = 'escuro'")
+        dois.evaluate("""() => { const de = window.fetch; window.__segura = new Promise(r => { window.__soltar = r; }); window.fetch = async (u, o) => { if (o.body.includes('"gravar"')) { window.__chegou = 1; await window.__segura; } return de(u, o); }; }""")
+        self.mexer(dois, "App.estado.prefs['limite:Mercado'] = 7")
+        dois.evaluate('() => { window.__fim = App.sync.enviarAgora(); }')
+        self.esperar(dois, 'window.__chegou')
+        self.assertTrue(um.evaluate('App.sync.enviarAgora()'))
+        dois.evaluate('window.__soltar()')
+        self.assertTrue(dois.evaluate('window.__fim'))
+        r = self.assentar_par(um, dois)
+        self.assertEqual([r['tema'], r['limites']], ['escuro', {'limite:Mercado': 7}])
+
+    def test_ajuste_apagado_na_nuvem_nao_leva_a_edicao_daqui(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado()
+        c1.set_offline(True)
+        self.mexer(um, "App.categorias.criar('Pets', { cor: 'pink' })")
+        banco.gravar([{'tipo': 'categorias', 'id': 'geral', 'dados': {}, 'atualizado_em': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds'), 'apagado': True}])
+        r = self.assentar_par(um, dois)
+        self.assertIn('Pets', r['cats'])
+        self.assertIn('Casa', r['cats'])
+
+    def test_ajuste_de_versao_antiga_do_app_nao_trava_a_juncao(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+        c1.set_offline(True)
+        self.mexer(um, "App.categoriasGasto.atualizar('Mercado', { limite: 100 })")
+        linha = banco.linhas['prefs', 'geral']
+        banco.gravar([{'tipo': 'prefs', 'id': 'geral', 'dados': {**linha['dados'], 'tema': 'claro', 'apCor': 'azul', 'novaChave': 1}, 'atualizado_em': (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=20)).isoformat(timespec='milliseconds'), 'apagado': False}])
+        r = self.assentar_par(um, dois)
+        self.assertEqual([r['tema'], r['limites']], ['claro', {'limite:Mercado': 100}])
+        self.assertEqual({type(v) for k, v in banco.linhas['prefs', 'geral']['dados'].items() if k.startswith('limite:')}, {int})
+        self.assertNotIn('bases', um.evaluate('JSON.stringify(App.exportar())'))
 
     def test_quadros_de_antes_do_login_entram_na_conta(self):
         banco, srv = self.nuvem()
