@@ -408,6 +408,7 @@ dialog.saindo::backdrop { animation: veu-sai var(--dur-saida) var(--ease) forwar
 }
 .mais-lista .mais-item + .mais-item { border-top: 1px solid var(--linha); }
 .mais-grupos { display: flex; flex-direction: column; gap: var(--esp-3); }
+.mais-grupo .rail-rotulo { display: block; }
 .mais-par { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); }
 .mais-par .mais-item { background: var(--card); border-radius: var(--raio-in); }
 .mais-nova { display: flex; align-items: center; justify-content: center; gap: var(--esp-2); min-height: 52px; margin-top: var(--esp-2); border: 1px solid var(--linha); border-radius: 999px; background: none; color: var(--acento-texto); font-weight: 500; }

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const { esc, icone, T } = App.u;
-  Object.assign(App.I18N.en, { 'Planejar': 'Plan', 'Editar barra': 'Edit bar', 'Barra de baixo': 'Bottom bar', 'A estrela põe na barra, até {n} itens. As setas mudam a ordem. O resto fica em Mais.': 'The star puts an item on the bar, up to {n}. The arrows change the order. The rest stays in More.',
+  Object.assign(App.I18N.en, { 'Planejar': 'Plan', 'Anotar{grupo}': 'Capture', 'Editar barra': 'Edit bar', 'Barra de baixo': 'Bottom bar', 'A estrela põe na barra, até {n} itens. As setas mudam a ordem. O resto fica em Mais.': 'The star puts an item on the bar, up to {n}. The arrows change the order. The rest stays in More.',
     'Pôr {nome} na barra': 'Put {nome} on the bar' });
 
   const rail = document.getElementById('rail');
@@ -26,13 +26,20 @@
   const marcarNovos = (raiz, antes) => { if (antes.size) raiz.querySelectorAll('a[data-chave]').forEach(a => a.classList.toggle('chegou', !antes.has(a.dataset.chave))); };
   const itemAba = (chave, href, nome, ico) => `<a class="aba" href="${esc(href)}" data-chave="${esc(chave)}" aria-label="${esc(nome)}">${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
   const NA_BARRA = 4;
+  const GRUPOS = [['planejar', 'Planejar'], ['anotar', 'Anotar{grupo}'], ['dinheiro', 'Dinheiro'], ['janelas', '']];
   function destinos() {
-    const item = (chave, href, nome, ico) => ({ chave, href, nome, ico });
-    return [item('inicio', '#/inicio', App.t('Início'), 'inicio'),
-      ...(mod('calendario') ? [item('calendario', '#/calendario', App.t('Calendário'), 'cal')] : []),
-      ...App.janelas().map(j => item('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)),
-      ...[['habitos', 'Hábitos', 'habitos'], ['notas', 'Notas', 'doc'], ['quadros', 'Quadros', 'quadros'], ['gastos', 'Gastos', 'gastos'], ['vault', 'Vault', 'cadeado']].filter(([id]) => mod(id)).map(([id, nome, ico]) => ({ ...item(id, '#/' + id, App.t(nome), ico), pe: true }))];
+    const item = (grupo, chave, href, nome, ico) => ({ grupo, chave, href, nome, ico });
+    const modulos = (grupo, lista) => lista.filter(([id]) => mod(id)).map(([id, nome, ico]) => item(grupo, id, '#/' + id, App.t(nome), ico));
+    const janelas = (grupo, vale) => App.janelas().filter(j => vale(App.janelas.fixa(j.id))).map(j => item(grupo, 'j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone));
+    return [item('planejar', 'inicio', '#/inicio', App.t('Início'), 'inicio'),
+      ...modulos('planejar', [['calendario', 'Calendário', 'cal']]),
+      ...janelas('planejar', fixa => fixa),
+      ...modulos('planejar', [['habitos', 'Hábitos', 'habitos']]),
+      ...modulos('anotar', [['notas', 'Notas', 'doc'], ['quadros', 'Quadros', 'quadros'], ['vault', 'Vault', 'cadeado']]),
+      ...modulos('dinheiro', [['gastos', 'Gastos', 'gastos']]),
+      ...janelas('janelas', fixa => !fixa)];
   }
+  const agrupar = lista => GRUPOS.map(([id, nome]) => ({ id, nome: nome && App.t(nome).replace('{grupo}', ''), itens: lista.filter(d => d.grupo === id) }));
   const chavesGravadas = () => String(App.estado.prefs.abasFixas || '').split(',').filter(Boolean);
   function naBarra(todos) {
     const escolhidas = chavesGravadas().map(c => todos.find(d => d.chave === c)).filter(Boolean).slice(0, NA_BARRA);
@@ -64,11 +71,11 @@
     const todos = destinos(), barra = new Set(naBarra(todos).map(d => d.chave));
     const ativa = chaveAtiva();
     const linha = (chave, href, nome, ico) => `<a class="mais-item" href="${esc(href)}" data-chave="${esc(chave)}"${chave === ativa ? ' aria-current="page"' : ''}>${App.u.iconeHtml(ico)}<span>${esc(nome)}</span></a>`;
-    const conteudo = todos.filter(d => !barra.has(d.chave)).map(d => linha(d.chave, d.href, d.nome, d.ico));
+    const conteudo = agrupar(todos.filter(d => !barra.has(d.chave))).filter(g => g.itens.length).map(g => `<div class="mais-grupo"${g.nome ? ` role="group" aria-label="${esc(g.nome)}"` : ''}>${g.nome ? `<span class="rail-rotulo" aria-hidden="true">${esc(g.nome)}</span>` : ''}<div class="mais-lista">${g.itens.map(d => linha(d.chave, d.href, d.nome, d.ico)).join('')}</div></div>`);
     const dlg = App.folha({
       titulo: App.t('Mais'), salvar: null, classe: 'folha-mais',
       html: `<nav class="mais-grupos" aria-label="${T('Mais')}">
-        ${conteudo.length ? `<div class="mais-lista">${conteudo.join('')}</div>` : ''}
+        ${conteudo.join('')}
         <div class="mais-par">${linha('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}${linha('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}</div>
         <div class="mais-par"><button type="button" class="mais-nova" data-mais-nova>${icone('plus')}<span>${T('Nova janela')}</span></button>
         <button type="button" class="mais-nova" data-mais-barra>${icone('lapis')}<span>${T('Editar barra')}</span></button></div>
@@ -132,13 +139,12 @@
       rail.innerHTML = `
         <div class="rail-topo"><a class="rail-marca" href="#/inicio"><span class="marca" aria-hidden="true">${icone('marca')}</span><span>${esc(App.t('AllNotes'))}</span></a></div>
         <button type="button" class="rail-nova" data-nova-item>${icone('plus')}<span id="railNovaRot">${T('Nova tarefa')}</span><kbd class="tecla-dica" aria-hidden="true">N</kbd></button>
-        <div class="rail-grupo">
-          <span class="rail-rotulo">${T('Planejar')}</span>
-          ${destinos().filter(d => !d.pe).map(railDe).join('')}
-          <button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>
-        </div>
+        ${agrupar(destinos()).filter(g => g.id === 'janelas' || g.itens.length).map(g => `<div class="rail-grupo" data-grupo="${g.id}"${g.nome ? ` role="group" aria-label="${esc(g.nome)}"` : ''}>
+          ${g.nome ? `<span class="rail-rotulo" aria-hidden="true">${esc(g.nome)}</span>` : ''}
+          ${g.itens.map(railDe).join('')}
+          ${g.id === 'janelas' ? `<button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>` : ''}
+        </div>`).join('')}
         <div class="rail-grupo rodape">
-          ${destinos().filter(d => d.pe).map(railDe).join('')}
           ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
           ${itemRail('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
         </div>`;
