@@ -126,7 +126,7 @@
       }
       if (!melhor) { s += runs[x++].t; continue; }
       const dentro = escrever(runs.slice(x, fim).map(r => (melhor === 'a' ? { ...r, a: '', t: r.t.replace(/\[/g, '(').replace(/\]/g, ')') } : { ...r, m: r.m.replace(melhor, '') })), i, b);
-if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
+      if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
       else { const f = { b, i, s: '~~', c: '`' }[melhor]; s += f + dentro + f; }
       x = fim;
     }
@@ -539,6 +539,12 @@ if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
       return false;
     }
     function largar() { if (escolhido) escolhido.classList.remove('ed-escolhido'); escolhido = null; }
+    function noBloco() {
+      const s = sel(), el = filhos()[s.ini.l];
+      if (!s.vazia || !el || !ehBloco(el)) return false;
+      if (escolher(el)) agir(() => { trocar(s.ini.l, 1, ''); por({ l: s.ini.l, o: 0 }); });
+      return true;
+    }
     function juntarAntes({ ini: { l } }) {
       const el = filhos()[l], p = info(el), corpo = fonte(el).slice(el.dataset.pre.length);
       if (p.t !== 'p' || p.q) { trocar(l, 1, (p.t === 'p' ? '' : p.q) + corpo); por({ l, o: 0 }); if (p.num) deslocar(l + 1, Number(p.num) + 1, 1); return; }
@@ -581,6 +587,7 @@ if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
         if (!idx.length) return;
         const tirar = idx.every(i => eTipo(f[i], t));
         for (const i of idx) {
+          if (!tirar && t !== 'ol' && f[i].dataset.t === t) continue;
           const el = f[i], p = info(el), corpo = fonte(el).slice(el.dataset.pre.length), ind = daLista(p) ? p.ind : '';
           const pre = p.q + (tirar ? '' : t === 'h1' ? '# ' : t === 'h2' ? '## ' : ind + { ul: '- ', ol: '1. ', task: '- [ ] ' }[t]);
           emLote = true;
@@ -602,7 +609,18 @@ if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
       }
       return v;
     }
-    const todoMarcado = (v, m) => { const r = v.flatMap(x => corte(ler(x.el), x.a, x.b)).filter(x => x.t.trim()); return !!r.length && r.every(x => x.m.includes(m)); };
+    function asteriscos({ el, a, b }) {
+      const t = el.textContent, e = (i, passo) => t[i] === '*' && i >= 0 && i < t.length ? 1 + e(i + passo, passo) : 0;
+      while (a < b && /[\s*]/.test(t[a])) a++;
+      while (b > a && /[\s*]/.test(t[b - 1])) b--;
+      const n = a < b ? Math.min(e(a - 1, -1), e(b, 1)) : 0;
+      return { t, a, b, n, m: (n >= 2 ? 'b' : '') + (n % 2 ? 'i' : '') };
+    }
+    function marcasDoTrecho(x) {
+      const k = asteriscos(x), r = corte(ler(x.el), x.a, x.b).filter(y => y.t.trim());
+      return k.n ? [{ t: k.t.slice(k.a, k.b), m: ['b', 'i'].reduce((m, c) => (r.every(y => y.m.includes(c)) ? somar(m, c) : m), k.m) }] : r;
+    }
+    const todoMarcado = (v, m) => { const r = v.flatMap(marcasDoTrecho); return !!r.length && r.every(x => x.m.includes(m)); };
     function marcar(m) {
       if (compondo) return;
       const s = sel();
@@ -615,15 +633,22 @@ if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
         return;
       }
       agir(() => {
-        const v = trechos(s), tirar = todoMarcado(v, m);
+        const v = trechos(s), tirar = todoMarcado(v, m), ini = { ...s.ini }, fim = { ...s.fim };
         for (const { l, a, b, el } of v) {
-          const r = ler(el), meio = corte(r, a, b).map(x => ({ ...x, m: tirar ? x.m.replace(m, '') : somar(x.m, m) }));
+          const r = ler(el), k = asteriscos({ el, a, b }), lado = m === 'b' ? 2 : 1, antigo = el.textContent.length;
+          if (!tirar && k.m.includes(m)) continue;
+          const soltos = tirar && k.m.includes(m);
+          const meio = corte(r, a, b).map(x => ({ ...x, m: tirar ? x.m.replace(m, '') : somar(x.m, m) }));
+          const sinal = '*'.repeat(Math.max(0, k.n - lado)), partesNovas = soltos ? [...corte(r, 0, k.a - k.n), { t: sinal, m: '', a: '' }, ...corte(r, k.a, k.b), { t: sinal, m: '', a: '' }, ...corte(r, k.b + k.n)] : [...corte(r, 0, a), ...meio, ...corte(r, b)];
           emLote = true;
-          trocar(l, 1, el.dataset.pre + mdDe([...corte(r, 0, a), ...meio, ...corte(r, b)]));
+          trocar(l, 1, el.dataset.pre + mdDe(partesNovas));
           emLote = false;
+          const desvio = (filhos()[l].textContent.length - antigo) / 2;
+          if (l === s.ini.l && desvio) ini.o = k.a + desvio;
+          if (l === s.fim.l && desvio) fim.o = k.b + desvio;
         }
         arrumar();
-        por(s.ini, s.fim);
+        por(ini, fim);
       });
     }
     function alternarCaixa(el) {
@@ -709,17 +734,39 @@ if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
       const md = trechoMd(s);
       ev.preventDefault();
       ev.clipboardData.setData(TIPO_INTERNO, md);
-      ev.clipboardData.setData('text/html', App.md.html(md, { videos: false }));
+      ev.clipboardData.setData('text/html', `<meta name="allnotes" content="${esc(md)}">` + App.md.html(md, { videos: false }));
       ev.clipboardData.setData('text/plain', elementos(md).map(el => (ehBloco(el) ? el.dataset.fonte : (el.dataset.t[0] === 'h' ? '' : el.dataset.pre) + el.textContent)).join('\n'));
       return true;
     }
-    function colarMd(bruto, literal) {
+    function colarAcima(l, md, solto) {
+      const el = filhos()[l], p = info(el), inteiras = md.endsWith('\n'), k = numero(l);
+      let linhas = (inteiras ? md.slice(0, -1) : md).split('\n');
+      if (solto && daLista(p) && linhas.every(x => x.trim() && partes(x).t === 'p' && !RE_CERCA.test(x))) {
+        let pre = p.num ? p.pre : continuacao(p);
+        linhas = linhas.map(x => { const s = pre + x.trimStart(); pre = continuacao(partes(s)); return s; });
+      }
+      const novos = elementos(linhas.join('\n')), n = novos.length, ult = novos[n - 1];
+      const segue = p.num && (k === 1 || numero(vizinhaOl(l, -1)) === k - 1) && numero(vizinhaOl(l, 1)) !== k && novos.every(x => { const q = !ehBloco(x) && info(x); return q && q.t === 'ol' && q.q === p.q && q.ind === p.ind; });
+      encaixar(l, 0, novos);
+      if (segue) {
+        novos.forEach((x, i) => vestir(x, partes(comNumero(info(x), k + i) + 'x')));
+        deslocar(l + n, k, k + n);
+      }
+      const alvo = [...filhos()].indexOf(el);
+      if (inteiras || ehBloco(ult)) por({ l: alvo, o: 0 }); else por({ l: alvo - 1, o: larg(ult) });
+    }
+    function linhasInteiras(el, md, literal) {
+      const novos = elementos(md.replace(/\n$/, '')), marcada = x => ehBloco(x) || !!x.dataset.pre;
+      return novos.some(ehBloco) || (md.includes('\n') && (!!el.dataset.pre || marcada(novos[novos.length - 1]))) || (!literal && marcada(novos[0]));
+    }
+    function colarMd(bruto, literal, meu) {
       const md = bruto.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0002]/g, '');
       if (!md) return;
       agir(s => {
         if (!s.vazia) { apagar(s); s = sel(); }
         const { l, o } = s.ini, el = filhos()[l];
         if (ehBloco(el)) { const n = elementos(md); el.after(...n); arrumar(); por({ l: l + n.length, o: Infinity }); return; }
+        if (!o && larg(el) && linhasInteiras(el, md, literal)) { colarAcima(l, md, !meu); return; }
         const p = info(el), r = ler(el), esq = mdDe(corte(r, 0, o)), dir = mdDe(corte(r, o));
         let linhas = md.split('\n');
         const cerca = temCerca(md), limpa = !esq && !el.dataset.pre;
@@ -740,10 +787,14 @@ if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
     function colar(dados) {
       if (!dados) return;
       const meu = dados.getData(TIPO_INTERNO), html = meu ? '' : dados.getData('text/html');
-      if (meu) { colarMd(meu); return; }
+      if (meu) { colarMd(meu, false, true); return; }
       let md = '';
       if (html && html.length < MAX_HTML) {
-        try { md = deHtml(new DOMParser().parseFromString(html, 'text/html').body, false); } catch (err) { md = ''; }
+        try {
+          const doc = new DOMParser().parseFromString(html, 'text/html'), nosso = doc.querySelector('meta[name=allnotes]');
+          if (nosso && nosso.content) { colarMd(nosso.content, false, true); return; }
+          md = deHtml(doc.body, false);
+        } catch (err) { md = ''; }
       }
       if (md) colarMd(md); else colarMd(dados.getData('text/plain') || dados.getData('text/uri-list'), true);
     }
@@ -804,8 +855,9 @@ if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
       if (t === 'insertParagraph' || t === 'insertLineBreak') { ev.preventDefault(); agir(quebrar); return; }
       if (/^delete/.test(t)) {
         if (t === 'deleteByCut' || t === 'deleteByDrag') { ev.preventDefault(); return; }
+        if (noBloco()) { ev.preventDefault(); return; }
         const tras = !/Forward/.test(t);
-        if (varias && !(s.vazia && !ehBloco(el))) { ev.preventDefault(); agir(apagar); return; }
+        if (varias && !s.vazia) { ev.preventDefault(); agir(apagar); return; }
         if (s.vazia && tras && !s.ini.o) { ev.preventDefault(); agir(juntarAntes); return; }
         if (s.vazia && !tras && s.ini.o === larg(el)) { ev.preventDefault(); agir(juntarDepois); return; }
         guardar('apagar');
@@ -848,6 +900,7 @@ if (melhor === 'a') s += `[${dentro}](${runs[x].a})`;
 
     area.addEventListener('keydown', ev => {
       if (ev.key !== 'Backspace' && ev.key !== 'Delete') largar();
+      else if (!compondo && !ev.isComposing && noBloco()) { ev.preventDefault(); return; }
       if (ev.isComposing || !(ev.ctrlKey || ev.metaKey)) return;
       const k = ev.key.toLowerCase(), c = ev.code, alt = ev.altKey, sh = ev.shiftKey;
       const faz = fn => { ev.preventDefault(); fn(); };

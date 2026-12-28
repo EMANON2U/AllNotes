@@ -1,12 +1,12 @@
 (function () {
   'use strict';
-  const { esc, icone, T } = App.u;
+  const { esc, T } = App.u;
 
   Object.assign(App.I18N.en, {
     'Novidades': 'What’s new', 'Ver novidades': 'See what’s new', 'Abrir {nome}': 'Open {nome}',
     'O que mudou em cada atualização e como testar.': 'What changed in each update and how to try it.',
     'Ligue {nome} em Módulos para testar.': 'Turn on {nome} in Modules to try it.',
-    'Novo: quadros, hábitos e limite de gasto.': 'New: boards, habits and spending limits.',
+    'Agora não': 'Not now', 'Tem mais em Ajustes, Novidades.': 'There is more in Settings, What’s new.',
     'Data e hora escritas na frase': 'Date and time written in the sentence',
     'Crie uma tarefa com o título “dentista amanhã 15h”. A data e a hora saem da frase quando você salva.': 'Create a task titled “dentist tomorrow 3pm”. The date and time come from the sentence when you save.',
     'Tarefa na caixa do Início': 'Tasks in the box on Home',
@@ -64,7 +64,7 @@
   };
 
   const VERSOES = [
-    { id: '2026-12-27', resumo: 'Novo: quadros, hábitos e limite de gasto.', grupos: [
+    { id: '2026-12-27', destaques: ['Quadro com cards e setas', 'Hábitos com sequência', 'Limite por mês em cada categoria', 'Nota formatada enquanto você escreve'], grupos: [
       ['Quadros', 'quadros', [
         ['Quadro com cards e setas', 'Em Quadros, toque em Novo quadro, escolha Mapa mental e toque em Criar. Selecione um card, toque em Ligar e depois em outro card.', 'quadros'],
         ['Notas, tarefas e projetos no quadro', 'Com um quadro aberto, toque em Nota ou Tarefa e escolha uma. O que você mudar nela aparece no card.', 'quadros'],
@@ -121,22 +121,30 @@
     ${v.grupos.map(grupo).join('')}</section>`;
   const html = () => `<p class="aj-grupo-desc nov-intro">${T('O que mudou em cada atualização e como testar.')}</p>${VERSOES.map(versao).join('')}`;
 
-  const faixa = document.createElement('div');
-  faixa.className = 'nov-aviso';
-  faixa.setAttribute('role', 'status');
-  faixa.hidden = true;
-  document.getElementById('view').before(faixa);
-  let desenhada = '';
+  let aberta = false, espera = 0;
+  const livre = () => !aberta && pendente() && !!App.rota && App.rota.visao === 'inicio' && !document.getElementById('contaTela')
+    && !document.querySelector('dialog[open]') && !App.u.editando(document.activeElement);
+
+  function mostrar() {
+    if (!livre()) return;
+    let ver = false;
+    aberta = true;
+    App.folha({
+      titulo: App.t('Novidades'), salvar: App.t('Ver novidades'), classe: 'folha-novidades', sujo: () => false,
+      html: `<ul class="nov-destaques">${ULTIMA.destaques.map(d => `<li>${T(d)}</li>`).join('')}</ul><p class="nov-mais">${T('Tem mais em Ajustes, Novidades.')}</p>`,
+      aoMontar(dlg, f) { f.querySelector('.folha-pe [data-fechar]').textContent = App.t('Agora não'); },
+      aoSalvar: () => { ver = true; },
+      aoFechar: () => {
+        aberta = false;
+        marcar();
+        if (ver) App.ir('#/ajustes?secao=novidades');
+      }
+    });
+  }
 
   function conferir() {
-    const mostrar = pendente() && !!App.rota && App.rota.visao === 'inicio' && !document.getElementById('contaTela');
-    if (!mostrar) { faixa.hidden = true; return; }
-    if (faixa.hidden && App.u.editando(document.activeElement)) return;
-    if (desenhada !== App.idioma()) {
-      desenhada = App.idioma();
-      faixa.innerHTML = `<p>${T(ULTIMA.resumo)}</p><button type="button" class="link" data-nov-ver>${T('Ver novidades')}</button><button type="button" class="botao-icone" data-nov-fechar aria-label="${T('Fechar aviso')}" title="${T('Fechar aviso')}">${icone('x')}</button>`;
-    }
-    faixa.hidden = false;
+    clearTimeout(espera);
+    if (livre()) espera = setTimeout(mostrar, 300);
   }
 
   function marcar() {
@@ -144,21 +152,12 @@
       prefs().novidadesVista = ULTIMA.id;
       App.salvar();
     }
-    conferir();
   }
 
   function abrir(id) {
     const d = App.u.tem(DESTINOS, id) && DESTINOS[id];
     if (d) { if (d.abrir) d.abrir(); else App.ir(d.rota); }
   }
-
-  faixa.addEventListener('click', ev => {
-    if (ev.target.closest('[data-nov-ver]')) App.ir('#/ajustes?secao=novidades');
-    else if (ev.target.closest('[data-nov-fechar]')) {
-      marcar();
-      document.getElementById('view').focus({ preventScroll: true });
-    }
-  });
 
   if (App.primeiraVisita) prefs().novidadesVista = ULTIMA.id;
   App.on('rota', conferir);

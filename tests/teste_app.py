@@ -616,6 +616,88 @@ class App(unittest.TestCase):
         self.assertEqual(caso('1. a\n2. b\n3. c', 0, False, ['Enter']), '1. \n2. a\n3. b\n4. c')
         self.assertEqual(self.erros, [])
 
+    def test_editor_visual_colar_linhas_no_comeco_nao_mexe_na_linha(self):
+        pg = self.abrir(1440)
+        def caso(texto, linha, tipos):
+            self.nota(pg, texto).focus()
+            pg.evaluate('i => getSelection().collapse(document.querySelector(".ed-area").children[i].firstChild, 0)', linha)
+            self.colar(pg, tipos)
+            r = self.salvo(pg)
+            pg.keyboard.press('Control+z')
+            self.assertEqual(self.salvo(pg), texto)
+            return r
+        meu = lambda md: {'text/x-allnotes': md}
+        self.assertEqual(caso('- [ ] pão\n- [x] café', 1, meu('- [x] leite\n')), '- [ ] pão\n- [x] leite\n- [x] café')
+        self.assertEqual(caso('- [x] pão', 0, meu('- [ ] a\n- [x] b')), '- [ ] a\n- [x] b\n- [x] pão')
+        self.assertEqual(caso('## Título', 0, meu('um texto\n')), 'um texto\n## Título')
+        self.assertEqual(caso('- [x] pão', 0, meu('```\nx\n```')), '```\nx\n```\n- [x] pão')
+        self.assertEqual(caso('- pão', 0, meu('---')), '---\n- pão')
+        self.assertEqual(caso('um texto', 0, meu('- [ ] a\n- [ ] b')), '- [ ] a\n- [ ] b\num texto')
+        self.assertEqual(caso('- [x] pão', 0, {'text/html': '<ul><li>a</li><li>b</li></ul>'}), '- a\n- b\n- [x] pão')
+        self.assertEqual(caso('- [x] pão', 0, {'text/html': '<p>a</p>', 'text/plain': 'a'}), '- [x] apão')
+        self.assertEqual(caso('## Título', 0, {'text/html': '<h2>Outro</h2><p>corpo</p>'}), '## Outro\n\ncorpo\n## Título')
+        self.assertEqual(caso('## Título', 0, {'text/html': '<meta name="allnotes" content="um texto&#10;"><p>um texto</p>'}), 'um texto\n## Título')
+        self.assertEqual(caso('- [x] pão', 0, {'text/plain': 'leite\novos\n'}), '- [ ] leite\n- [ ] ovos\n- [x] pão')
+        self.assertEqual(caso('- [x] pão', 0, {'text/plain': 'leite '}), '- [x] leite pão')
+        self.assertEqual(caso('1. a\n2. b\n3. c', 1, {'text/plain': 'x\ny'}), '1. a\n2. x\n3. y\n4. b\n5. c')
+        self.assertEqual(caso('1998. a\n2004. b', 1, meu('2001. x\n')), '1998. a\n2001. x\n2004. b')
+        self.assertEqual(caso('um\ndois', 1, meu('a\nb')), 'um\na\nbdois')
+        self.assertEqual(self.erros, [])
+
+    def test_editor_visual_backspace_no_bloco_nao_sai_da_nota(self):
+        pg = self.abrir(1440)
+        self.nota(pg, 'outra')
+        for tecla in ('Backspace', 'Delete'):
+            self.nota(pg, 'a\n```\nx\n```\nb').focus()
+            rota = pg.evaluate('location.hash')
+            pg.evaluate('getSelection().collapse(document.querySelector(".ed-bloco code").firstChild, 0)')
+            pg.keyboard.press(tecla)
+            self.assertEqual(self.salvo(pg), 'a\n```\nx\n```\nb')
+            self.assertEqual(pg.locator('.ed-escolhido').count(), 1)
+            pg.keyboard.press(tecla)
+            self.assertEqual(self.salvo(pg), 'a\n\nb')
+            self.assertEqual(pg.evaluate('location.hash'), rota)
+        self.assertEqual(self.erros, [])
+
+    def test_editor_visual_caixa_em_selecao_mista_guarda_a_feita(self):
+        pg = self.abrir(1440)
+        self.nota(pg, '- [x] feito\n- [ ] falta\nnovo').focus()
+        pg.keyboard.press('Control+a')
+        pg.click('[data-edb=task]')
+        self.assertEqual(self.salvo(pg), '- [x] feito\n- [ ] falta\n- [ ] novo')
+        self.assertEqual(self.erros, [])
+
+    def test_editor_visual_negrito_liga_e_desliga_em_linha_com_simbolos(self):
+        pg = self.abrir(1440)
+        for texto in ('[https://exemplo.com](https://exemplo.com)', 'ver [a [b] c](https://exemplo.com)', '- [x] [https://a.com](https://a.com)'):
+            pre = '- [x] ' if texto.startswith('- [x] ') else ''
+            for botao, sinal in (('b', '**'), ('i', '*')):
+                with self.subTest(texto=texto, botao=botao):
+                    self.nota(pg, texto).focus()
+                    pg.keyboard.press('Control+a')
+                    for vez in range(4):
+                        pg.click(f'[data-edb={botao}]')
+                        ligado = vez % 2 == 0
+                        self.assertEqual(self.salvo(pg), pre + sinal + texto[len(pre):] + sinal if ligado else texto)
+                        self.assertEqual(pg.get_attribute(f'[data-edb={botao}]', 'aria-pressed'), 'true' if ligado else 'false')
+        self.nota(pg, '**[https://a.com](https://a.com)**\noutra').focus()
+        pg.keyboard.press('Control+a')
+        pg.click('[data-edb=b]')
+        self.assertEqual(self.salvo(pg), '**[https://a.com](https://a.com)**\n**outra**')
+        pg.click('[data-edb=b]')
+        self.assertEqual(self.salvo(pg), '[https://a.com](https://a.com)\noutra')
+        self.assertEqual(self.erros, [])
+
+    def test_editor_visual_barra_cabe_no_celular(self):
+        for largura in (375, 390):
+            pg = self.abrir(largura)
+            self.nota(pg, 'oi').focus()
+            pg.locator('[data-edb=h1]').wait_for()
+            pg.wait_for_function('() => !document.getAnimations().length')
+            m = pg.evaluate('''() => { const b = document.querySelector('.ed-barra'), r = [...b.children].map(x => x.getBoundingClientRect());
+              return [b.scrollWidth <= b.clientWidth, r[0].left >= 0, r.at(-1).right <= innerWidth, Math.min(...r.map(x => x.width)) >= 40, Math.min(...r.map(x => x.height)) >= 44]; }''')
+            self.assertEqual(m, [True] * 5)
+
     def test_editor_visual_colar_guarda_simbolos_e_quebras(self):
         pg = self.abrir(1440)
         for colado in ('- 5 graus', '# 12', '2. lugar', '> maior'):
@@ -2603,7 +2685,7 @@ class App(unittest.TestCase):
 
     def antigo(self, largura, prefs=''):
         pg = self.abrir(largura)
-        self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+        self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
         pg.evaluate('() => { delete App.estado.prefs.novidadesVista; ' + prefs + ' App.salvar(); App.salvarAgora(); }')
         pg.reload()
         pg.wait_for_selector('#view h1')
@@ -2613,45 +2695,44 @@ class App(unittest.TestCase):
         pg = self.abrir(390)
         for _ in range(2):
             pg.wait_for_selector('#view h1')
-            self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+            self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
             pg.evaluate("App.itens.criar({ titulo: 'x' }); App.salvarAgora()")
             pg.reload()
         self.assertEqual(self.erros, [])
 
-    def test_novidades_avisa_quem_ja_usava_e_some_ao_fechar(self):
-        for largura in (390, 1440):
+    def test_novidades_avisa_quem_ja_usava_uma_vez(self):
+        for largura, botao in ((390, '.folha-pe [data-fechar]'), (1440, None)):
             with self.subTest(largura=largura):
                 pg = self.antigo(largura)
-                faixa = pg.locator('.nov-aviso')
-                faixa.wait_for()
-                self.assertEqual(pg.locator('dialog[open]').count(), 0)
+                modal = pg.locator('dialog.folha-novidades[open]')
+                modal.wait_for()
                 self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
-                pg.evaluate('location.hash = "#/calendario"')
-                pg.wait_for_function('App.rota.visao === "calendario"')
-                self.assertTrue(faixa.is_hidden())
-                pg.reload()
-                pg.evaluate('location.hash = "#/inicio"')
-                faixa.wait_for()
-                pg.click('[data-nov-fechar]')
-                self.assertTrue(faixa.is_hidden())
+                if botao:
+                    modal.locator(botao).click()
+                else:
+                    pg.keyboard.press('Escape')
+                pg.wait_for_selector('dialog', state='detached')
+                pg.evaluate('App.salvarAgora()')
                 pg.reload()
                 pg.wait_for_selector('#view h1')
-                self.assertTrue(faixa.is_hidden())
+                pg.wait_for_timeout(600)
+                self.assertEqual(pg.locator('dialog[open]').count(), 0)
                 self.assertEqual(self.erros, [])
 
     def test_novidades_espera_quem_esta_escrevendo(self):
         pg = self.abrir(390)
         pg.click('.hj-nota-campo')
         pg.evaluate('() => { delete App.estado.prefs.novidadesVista; App.salvar(); App.salvarAgora(); }')
-        self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+        pg.wait_for_timeout(600)
+        self.assertEqual(pg.locator('dialog[open]').count(), 0)
         pg.evaluate('() => { document.activeElement.blur(); App.emit("mudou"); }')
-        pg.locator('.nov-aviso').wait_for()
+        pg.wait_for_selector('dialog.folha-novidades[open]')
 
     def test_novidades_cada_item_leva_ao_lugar(self):
         for idioma in ('pt', 'en'):
             with self.subTest(idioma=idioma):
                 pg = self.antigo(390, f"App.estado.prefs.idioma = '{idioma}';")
-                pg.click('[data-nov-ver]')
+                pg.click('dialog.folha-novidades [type=submit]')
                 links = pg.locator('.nov-item .link')
                 links.first.wait_for()
                 self.assertEqual(pg.evaluate('App.rota.hash'), '#/ajustes')
@@ -2674,7 +2755,7 @@ class App(unittest.TestCase):
 
     def test_novidades_com_modulo_desligado_aponta_para_modulos(self):
         pg = self.antigo(390, 'App.modulos.definir("gastos", false);')
-        pg.click('[data-nov-ver]')
+        pg.click('dialog.folha-novidades [type=submit]')
         pg.wait_for_selector('.nov-item')
         self.assertEqual(pg.locator('[data-nov=gastos]').count(), 0)
         pg.click('[data-nov=modulos]')
@@ -2697,20 +2778,19 @@ class App(unittest.TestCase):
                 pg.wait_for_selector('#contaTela input[name=aceite]')
                 if not nova:
                     pg.evaluate('App.estado.prefs.tourVisto = true; App.salvar(); App.salvarAgora()')
-                self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+                self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
                 pg.check('#contaTela input[name=aceite]')
                 pg.click('#contaTela button[type=submit]')
                 if nova:
                     pg.wait_for_selector('dialog.tour[open]')
-                    self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+                    self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
                     pg.click('dialog.tour [data-pular]')
                     pg.wait_for_selector('dialog.tour', state='detached')
                     pg.wait_for_timeout(300)
-                    self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+                    self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
                     self.assertTrue(pg.evaluate('!!App.estado.prefs.novidadesVista'))
                 else:
-                    pg.locator('.nov-aviso').wait_for()
-                    self.assertEqual(pg.locator('dialog[open]').count(), 0)
+                    pg.wait_for_selector('dialog.folha-novidades[open]')
                 self.assertEqual(self.erros, [])
 
     def test_paginas_legais(self):
