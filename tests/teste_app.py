@@ -1,4 +1,4 @@
-import base64, datetime, fnmatch, functools, http.server, json, pathlib, re, shutil, subprocess, sys, threading, time, unittest, urllib.parse
+import base64, datetime, fnmatch, functools, http.server, io, json, pathlib, re, shutil, subprocess, sys, threading, time, unittest, urllib.parse, zipfile
 from playwright.sync_api import Error as ErroDoNavegador, sync_playwright
 
 RAIZ = pathlib.Path(sys.argv.pop(1) if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else __file__).resolve()
@@ -1188,12 +1188,190 @@ class App(unittest.TestCase):
             'almoço meio-dia e meia depois de amanhã': ['Almoço', '2026-12-29', '12:30'],
             'consulta na segunda': ['Consulta', '2026-12-28', None],
             'segunda via do boleto': None, 'curso de 2h': None, 'comprar 2 pães': None,
+            'Consulta dia 3 às 14:00': ['Consulta', '2027-01-03', '14:00'], 'Prova 05/01 às 8h': ['Prova', '2027-01-05', '08:00'],
+            'Reunião sala 2 às 15h': ['Reunião sala 2', None, '15:00'], 'voo 1234 às 15h': ['Voo 1234', None, '15:00'],
+            'Plantão das 9 às 11h': None, 'Plantão 9 às 11h': None, 'Plantão 9-11h': None, 'aula 14h30 às 15h30': None, 'aula 9:00 to 11:00': None,
+            'Consulta dia 3 das 14 às 15h': None, 'Consulta dia 3 14:00-15:00': None,
             'ler 1/2 livro': None, 'versão 2.5 do app': None, 'amanhã': None,
         }
         for texto, esperado in casos.items():
             with self.subTest(texto=texto):
                 r = pg.evaluate('t => App.frase.ler(t, "2026-12-27", "dmy")', texto)
                 self.assertEqual(r and [r['titulo'], r['data'], r['hora']], esperado)
+
+    def test_ics_guarda_a_repeticao_e_o_intervalo_da_tarefa(self):
+        pg = self.abrir(390)
+        r = pg.evaluate("""() => {
+          const casos = [['diaria', 1, '2026-12-20'], ['diaria', 3, '2026-12-20'], ['semanal', 1, '2026-12-20'], ['semanal', 2, '2026-12-20'],
+            ['mensal', 2, '2026-01-31'], ['mensal', 1, '2026-12-20'], ['anual', 1, '2026-12-20'], ['anual', 4, '2024-02-29']];
+          App.estado.itens = [];
+          casos.forEach(([freq, intervalo, data], i) => App.itens.criar({ id: 'r' + i, titulo: 'r' + i, data, recorrencia: { freq, intervalo } }));
+          App.itens.criar({ id: 'rc', tipo: 'compromisso', titulo: 'rc', data: '2026-12-20', recorrencia: { freq: 'mensal', intervalo: 1 } });
+          const texto = App.agendaIcs.escrever(App.estado.itens);
+          App.estado.itens = [];
+          const ev = (regra, tarefa) => {
+            const l = App.agendaIcs.ler(['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:x@y', 'DTSTART;VALUE=DATE:20261220', 'SUMMARY:x', 'RRULE:' + regra, ...(tarefa ? ['X-ALLNOTES-TIPO:tarefa'] : []), 'END:VEVENT', 'END:VCALENDAR'].join('\\r\\n'));
+            const rec = l.itens[0].recorrencia;
+            return [rec ? rec.freq + rec.intervalo : null, l.conta.umaVez];
+          };
+          return {
+            regras: Object.fromEntries(texto.split('END:VEVENT').map(b => [(/UID:(\\w+)@/.exec(b) || [])[1], (/RRULE:(.*)/.exec(b) || ['', ''])[1].trim()]).filter(x => x[0])),
+            volta: Object.fromEntries(App.agendaIcs.ler(texto).itens.map(i => [i.id, i.recorrencia && i.recorrencia.freq + i.recorrencia.intervalo])),
+            recusas: ['FREQ=DAILY;COUNT=3', 'FREQ=DAILY;INTERVAL=0', 'FREQ=DAILY;INTERVAL=1000', 'FREQ=DAILY;BYMONTHDAY=20', 'FREQ=WEEKLY;BYDAY=MO,WE', 'FREQ=HOURLY'].map(x => ev(x, true)),
+            compromisso: ['FREQ=DAILY', 'FREQ=WEEKLY', 'FREQ=MONTHLY;INTERVAL=2', 'FREQ=MONTHLY;INTERVAL=1'].map(x => ev(x, false))
+          };
+        }""")
+        self.assertEqual(r['regras'], {'r0': 'FREQ=DAILY', 'r1': 'FREQ=DAILY;INTERVAL=3', 'r2': 'FREQ=WEEKLY', 'r3': 'FREQ=WEEKLY;INTERVAL=2',
+            'r4': 'FREQ=MONTHLY;INTERVAL=2;BYMONTHDAY=28,29,30,31;BYSETPOS=-1', 'r5': 'FREQ=MONTHLY', 'r6': 'FREQ=YEARLY',
+            'r7': 'FREQ=YEARLY;INTERVAL=4;BYMONTH=2;BYMONTHDAY=28,29;BYSETPOS=-1', 'rc': 'FREQ=MONTHLY'})
+        self.assertEqual(r['volta'], {'r0': 'diaria1', 'r1': 'diaria3', 'r2': 'semanal1', 'r3': 'semanal2', 'r4': 'mensal2', 'r5': 'mensal1', 'r6': 'anual1', 'r7': 'anual4', 'rc': 'mensal1'})
+        self.assertEqual(r['recusas'], [[None, 1]] * 6)
+        self.assertEqual(r['compromisso'], [[None, 1]] * 3 + [['mensal1', 0]])
+        self.assertEqual(self.erros, [])
+
+    def test_lembrete_sem_data_ganha_o_dia_em_que_toca(self):
+        pg = self.abrir(390, timezone_id='America/Sao_Paulo')
+        pg.clock.set_fixed_time(datetime.datetime(2026, 12, 28, 15, 0, tzinfo=datetime.timezone.utc))
+        self.assertEqual(pg.evaluate('new Date().getHours()'), 12)
+        pg.evaluate('App.estado.itens = []; App.salvar()')
+        for titulo, hora in (('mais tarde', '18:00'), ('ja passou', '09:00'), ('sem aviso', '')):
+            pg.evaluate('App.abrirItem(null, { janelaId: "tarefas" })')
+            pg.fill('dialog[open] input[name=titulo]', titulo)
+            if hora:
+                pg.evaluate("document.querySelector('dialog[open] [data-chip=lembrete]').click()")
+                pg.fill('dialog[open] input[name=lembrete]', hora)
+            pg.click('dialog[open] [type=submit]')
+            pg.wait_for_selector('dialog', state='detached')
+        self.assertEqual(pg.evaluate("Object.fromEntries(App.itens.tarefas().map(i => [i.titulo, [i.data, i.lembrete]]))"),
+            {'mais tarde': ['2026-12-28', '18:00'], 'ja passou': ['2026-12-29', '09:00'], 'sem aviso': [None, None]})
+        self.assertEqual(self.erros, [])
+
+    def test_filtro_de_categoria_que_sumiu_volta_para_todas(self):
+        for largura in (390, 1440):
+            for mudar in ("App.categorias.renomear('Feira', 'Mercado')", "App.categorias.remover('Feira')"):
+                for gasto in (False, True):
+                    with self.subTest(largura=largura, mudar=mudar, gasto=gasto):
+                        pg = self.abrir(largura)
+                        pg.evaluate("""gasto => { App.estado.itens = []; App.categorias.criar('Feira'); if (gasto) App.categoriasGasto.garantir('Feira');
+                          App.itens.criar({ titulo: 'banana', categoria: 'Feira' }); App.itens.criar({ titulo: 'outra' }); location.hash = '#/janela/tarefas'; }""", gasto)
+                        pg.locator('.visao-lista').wait_for()
+                        pg.evaluate("document.querySelector('.lista-cat[data-cat=Feira]').click()")
+                        self.assertEqual(pg.locator('li.tarefa').count(), 1)
+                        pg.evaluate(f"{mudar}; location.hash = '#/ajustes'")
+                        pg.locator('[data-aj-sec]').first.wait_for(state='attached')
+                        pg.evaluate("location.hash = '#/janela/tarefas'")
+                        pg.locator('.visao-lista').wait_for()
+                        self.assertEqual(pg.locator('li.tarefa').count(), 2)
+                        self.assertIsNone(pg.evaluate("App.opcNovo('tarefas').categoria"))
+                        self.assertEqual(self.erros, [])
+
+    def test_salvar_categoria_continua_na_secao(self):
+        for largura in (390, 1440):
+            for acao in ('data-cat-acao', 'data-gcat-acao'):
+                with self.subTest(largura=largura, acao=acao):
+                    pg = self.abrir(largura)
+                    pg.evaluate("location.hash = '#/ajustes'")
+                    pg.click('[data-aj-sec=categorias]')
+                    passos = pg.evaluate('history.length')
+                    for abrir, nome in ((f'[{acao}=nova]', 'Feira'), (f'[{acao}=editar][data-cat=Feira]', 'Hortifruti')):
+                        pg.click(abrir)
+                        pg.fill('dialog[open] input[name=nome]', nome)
+                        pg.click('dialog[open] [type=submit]')
+                        pg.wait_for_selector('dialog', state='detached')
+                        self.assertTrue(pg.locator(f'[{acao}=editar][data-cat={nome}]').is_visible())
+                    self.assertEqual(pg.evaluate('history.length'), passos)
+                    self.assertEqual(self.erros, [])
+
+    def test_ultima_subtarefa_conclui_com_desfazer(self):
+        for largura in (390, 1440):
+            for rec in (None, {'freq': 'diaria', 'intervalo': 1}):
+                with self.subTest(largura=largura, rec=rec):
+                    pg = self.abrir(largura)
+                    pg.evaluate("""rec => { App.estado.itens = []; App.itens.criar({ id: 'tsub', titulo: 'mala', data: App.u.hoje(), recorrencia: rec, subtarefas: [{ t: 'a', feito: true }, { t: 'b', feito: false }] }); location.hash = '#/janela/tarefas'; }""", rec)
+                    pg.click('li.tarefa[data-id=tsub] [data-acao=abrir]')
+                    pg.click('li.tarefa[data-id=tsub] [data-acao=sub][data-n="1"]')
+                    self.assertTrue(pg.evaluate("App.itens.achar('tsub').feito"))
+                    pg.locator('.toast', has_text='Concluída').get_by_role('button', name='Desfazer').click()
+                    self.assertEqual(pg.evaluate("(i => [i.feito, i.subtarefas.map(s => s.feito), i.recorrencia])(App.itens.achar('tsub'))"), [False, [True, False], rec])
+                    self.assertEqual(pg.evaluate('App.itens.tarefas().length'), 1)
+                    self.assertEqual(self.erros, [])
+
+    def test_nova_categoria_sem_nome_nao_salva(self):
+        pg = self.abrir(390)
+        pg.evaluate('App.estado.itens = []; App.salvar()')
+        pg.evaluate('App.abrirItem(null, { janelaId: "tarefas" })')
+        pg.fill('dialog[open] input[name=titulo]', 'com categoria')
+        pg.evaluate("document.querySelector('dialog[open] [data-chip=lista]').click()")
+        pg.select_option('dialog[open] select[name=categoria]', '__nova')
+        for vazio in ('', '   '):
+            pg.fill('dialog[open] input[name=novaLista]', vazio)
+            pg.click('dialog[open] [type=submit]')
+            pg.locator('dialog[open]', has_text='Escreva um nome.').wait_for()
+            self.assertEqual(pg.evaluate('App.itens.tarefas().length'), 0)
+        pg.fill('dialog[open] input[name=novaLista]', 'Feira')
+        pg.click('dialog[open] [type=submit]')
+        pg.wait_for_selector('dialog', state='detached')
+        self.assertEqual(pg.evaluate('App.itens.tarefas().map(i => i.categoria)'), ['Feira'])
+        pg.evaluate('App.abrirItem(null, { janelaId: "tarefas" })')
+        pg.fill('dialog[open] input[name=titulo]', 'sem categoria')
+        pg.evaluate("document.querySelector('dialog[open] [data-chip=lista]').click()")
+        pg.select_option('dialog[open] select[name=categoria]', '__nova')
+        pg.select_option('dialog[open] select[name=categoria]', '')
+        pg.click('dialog[open] [type=submit]')
+        pg.wait_for_selector('dialog', state='detached')
+        self.assertEqual(self.erros, [])
+
+    def test_valor_da_tarefa_tem_o_mesmo_teto_do_gasto(self):
+        pg = self.abrir(390)
+        for campo, chip in (('valorMin', 'valor'), ('valorMax', 'valor'), ('valorPago', 'pagamento')):
+            with self.subTest(campo=campo):
+                antes = pg.evaluate('App.itens.tarefas().length')
+                pg.evaluate('App.abrirItem(null, { janelaId: "tarefas" })')
+                pg.fill('dialog[open] input[name=titulo]', campo)
+                pg.evaluate("c => document.querySelector(`dialog[open] [data-chip=${c}]`).click()", chip)
+                if campo == 'valorPago':
+                    pg.evaluate("document.querySelector('dialog[open] input[name=pago]').click()")
+                pg.fill(f'dialog[open] input[name={campo}]', '10000000')
+                pg.click('dialog[open] [type=submit]')
+                pg.wait_for_timeout(400)
+                self.assertEqual(pg.evaluate('App.itens.tarefas().length'), antes)
+                pg.fill(f'dialog[open] input[name={campo}]', '9999999')
+                pg.click('dialog[open] [type=submit]')
+                pg.wait_for_selector('dialog', state='detached')
+                self.assertEqual(pg.evaluate('c => App.itens.tarefas().find(i => i.titulo === c)[c]', campo), 9999999)
+        self.assertEqual(self.erros, [])
+
+    def test_linha_com_muitos_espacos_nao_trava_a_importacao(self):
+        pg = self.abrir(1440)
+        pg.evaluate("App.estado.itens = []; App.salvar(); App.importador.abrir()")
+        zip_ = io.BytesIO()
+        with zipfile.ZipFile(zip_, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('.obsidian/app.json', '{}')
+            z.writestr('c/a.md', '- [ ] pagar #conta/luz #casa  \n- [ ] #so etiqueta\n' + ('- [ ] a' + ' ' * 19900 + 'b\n') * 40)
+        inicio = time.monotonic()
+        pg.set_input_files('dialog[open] [data-imp-file]', {'name': 'cofre.zip', 'mimeType': 'application/zip', 'buffer': zip_.getvalue()})
+        pg.wait_for_function("() => [...document.querySelectorAll('dialog[open] button')].some(b => /^Importar/.test(b.textContent.trim()) && !b.disabled)", timeout=60000)
+        self.assertLess(time.monotonic() - inicio, 4)
+        pg.evaluate("[...document.querySelectorAll('dialog[open] button')].find(b => /^Importar/.test(b.textContent.trim()) && !b.disabled).click()")
+        pg.wait_for_function('() => App.itens.tarefas().length > 0')
+        titulos = pg.evaluate('App.itens.tarefas().map(i => i.titulo)')
+        self.assertIn('pagar', titulos)
+        self.assertIn('#so etiqueta', titulos)
+        self.assertEqual(self.erros, [])
+
+    def test_pasta_de_rede_nao_vira_comando(self):
+        pg = self.abrir(390)
+        for local, gera in (('\\\\10.0.0.9\\share', False), ('//servidor/pasta', False), ('  \\/servidor', False), ('C:\\Projetos\\App', True), ('/home/eu/app', True)):
+            with self.subTest(local=local):
+                pg.evaluate("local => App.detalheProjeto(App.projetos.criar({ nome: 'rede', local }))", local)
+                folha = pg.locator('dialog[open]')
+                folha.wait_for()
+                self.assertEqual('claude --continue' in folha.inner_text(), gera)
+                self.assertEqual('Pasta de rede: o comando não é gerado.' in folha.inner_text(), not gera)
+                self.assertEqual(folha.locator('[data-copiar]').count(), 2 if gera else 1)
+                pg.evaluate("document.querySelector('dialog[open]').close()")
+                pg.wait_for_selector('dialog', state='detached')
+        self.assertEqual(self.erros, [])
 
     def test_tarefa_usa_a_frase_ou_mantem_como_texto(self):
         pg = self.abrir(390)
