@@ -121,7 +121,7 @@
     const todos = A.cards(id), quer = so ? new Set(so) : null, cards = quer ? todos.filter(c => quer.has(c.id)) : todos, tem = new Map(cards.map(c => [c.id, c])), setas = A.setas(id).filter(s => tem.has(s.de) && tem.has(s.para));
     if (!cards.length) return null;
     await document.fonts.ready;
-    const pares = new Set(setas.map(s => `${s.de}>${s.para}`)), curvas = setas.map(s => G.seta(s, tem.get(s.de), tem.get(s.para), pares.has(`${s.para}>${s.de}`) ? (s.de < s.para ? 9 : -9) : 0));
+    const q = A.achar(id), pares = new Set(setas.map(s => `${s.de}>${s.para}`)), curvas = setas.map(s => G.seta(s, tem.get(s.de), tem.get(s.para), pares.has(`${s.para}>${s.de}`) ? (s.de < s.para ? 9 : -9) : 0, q.seta));
     const t = G.caixa([...cards, ...curvas.map(c => ({ x: c.caixa.x, y: c.caixa.y, w: c.caixa.x2 - c.caixa.x, h: c.caixa.y2 - c.caixa.y }))]), L = t.w + 2 * MARGEM, H = t.h + 2 * MARGEM;
     const escala = Math.min(ESCALA_MAX, LADO_MAX / L, LADO_MAX / H, Math.sqrt(AREA_MAX / (L * H))), tela = document.createElement('canvas'), ctx = tela.getContext('2d');
     tela.width = Math.max(1, Math.floor(L * escala));
@@ -129,6 +129,7 @@
     if (!ctx) return { blob: null, escala };
     const molde = document.createElement('div'), sonda = document.createElement('i'), idx = C.indice(cards), noMundo = () => ctx.setTransform(escala, 0, 0, escala, (MARGEM - t.x) * escala, (MARGEM - t.y) * escala);
     molde.className = 'qd-estudio';
+    if (q.tom) molde.style.setProperty('--qd-tom', App.u.pastel(q.tom));
     molde.setAttribute('aria-hidden', 'true');
     molde.inert = true;
     molde.append(sonda);
@@ -151,7 +152,7 @@
       el.remove();
     };
     try {
-      ctx.fillStyle = cor('var(--bg)');
+      ctx.fillStyle = cor(q.tom ? App.u.pastel(q.tom) : 'var(--bg)');
       ctx.fillRect(0, 0, tela.width, tela.height);
       cards.filter(c => c.t === 'grupo').sort((p, q) => q.w * q.h - p.w * p.h).forEach(pintarCard);
       noMundo();

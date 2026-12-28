@@ -124,11 +124,12 @@
   };
 
   const colar = p => (K.temCopia() && K.pode() ? [linha('Colar', () => K.colar(p))] : []);
-  K.menuDaTela = () => {
+  const chaves = () => [linha(K.gradeLigada() ? 'Soltar da grade' : 'Alinhar à grade', K.alternarGrade), linha(K.mapaLigado() ? 'Esconder mapa' : 'Mostrar mapa', K.alternarMapa)];
+  K.menuDaTela = (x, y) => {
     const noMenu = !K.b.raiz.querySelector('[data-qt=buscar]').offsetParent;
     return [
       ...(noMenu ? [linha('Buscar no quadro', K.abrirBusca), linha('Apresentar', K.apresentar)] : []), ...colar(),
-      linha('Selecionar tudo', K.selecionarTudo), linha(K.mapaLigado() ? 'Esconder mapa' : 'Mostrar mapa', K.alternarMapa), linha(K.tela.grade ? 'Soltar da grade' : 'Alinhar à grade', K.alternarGrade),
+      linha('Selecionar tudo', K.selecionarTudo), ...chaves(), ...K.menuDeEstilo(x, y),
       ...(noMenu ? [linha(K.travado() ? 'Destravar quadro' : 'Travar quadro', () => K.travar(!K.travado()))] : []), 'sep',
       linha('Exportar imagem PNG', () => K.exportarPng()), linha('Exportar para o Obsidian (.canvas)', () => K.exportarCanvas())
     ];
@@ -141,8 +142,12 @@
       if (!b.sel.has(id)) K.selecionar([id], true);
       return lista().flatMap(x => (x.menu ? x.menu() : [{ rotulo: x.rotulo, perigo: x.perigo, fn: x.painel ? () => K.clicarAcao(x.id) : x.fn }]));
     }
-    const p = b.gestoMenu ? K.mundo(b.gestoMenu) : null;
-    return [...(K.pode() ? [...K.ferramentas().map(t => linha(C.TIPOS[t].nome, () => K.adicionar(t, p))), ...colar(p), 'sep'] : []),
+    const p = b.gestoMenu ? K.mundo(b.gestoMenu) : null, em = b.gestoMenu || { x: b.rect.width / 2, y: b.rect.height / 3 };
+    const estilo = K.menuDeEstilo(b.rect.left + em.x, b.rect.top + em.y);
+    const criar = K.pode() ? [...K.ferramentas().map(t => linha(C.TIPOS[t].nome, () => K.adicionar(t, p))), ...colar(p)] : [];
+    const doQuadro = [...(estilo.length ? [...estilo, 'sep'] : []), ...chaves(), 'sep',
       linha('Selecionar tudo', K.selecionarTudo), linha('Ver tudo', () => K.verTudo()), linha(K.travado() ? 'Destravar quadro' : 'Travar quadro', () => K.travar(!K.travado()))];
+    const blocos = App.u.movel() ? [doQuadro, criar] : [criar, doQuadro];
+    return blocos.filter(x => x.length).flatMap((x, i) => (i ? ['sep', ...x] : x));
   };
 })();

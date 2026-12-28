@@ -30,11 +30,13 @@
 
 .qd-area { position: relative; flex: 1; min-height: 0; border-top: 1px solid var(--linha); }
 .qd-palco {
-  position: absolute; inset: 0; overflow: hidden; overflow: clip; background: var(--bg); outline: 0; cursor: grab; touch-action: none; overscroll-behavior: none;
+  position: absolute; inset: 0; overflow: hidden; overflow: clip; background: var(--qd-tom, var(--bg)); outline: 0; cursor: grab; touch-action: none; overscroll-behavior: none;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .qd-palco:focus-visible { outline: 2px solid var(--acento); outline-offset: -3px; }
 .qd-fundo { position: absolute; inset: -48px; pointer-events: none; background-image: radial-gradient(circle, var(--linha) 1.2px, transparent 1.6px); }
+.qd-fundo-grade .qd-fundo { background-image: linear-gradient(var(--linha) 1px, transparent 1px), linear-gradient(90deg, var(--linha) 1px, transparent 1px); }
+.qd-fundo-liso .qd-fundo { background-image: none; }
 .qd-mundo { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; isolation: isolate; }
 .qd-em-voo .qd-mundo, .qd-em-voo .qd-fundo { will-change: transform; }
 .qd-setas { position: absolute; top: 0; left: 0; overflow: visible; --alvo: 18px; --fio: 2px; }
@@ -97,7 +99,7 @@
 .qd-molde { visibility: hidden; height: auto; }
 
 .qd-seta { outline: 0; }
-.qd-seta-linha { fill: none; stroke: var(--c, var(--fg3)); stroke-width: var(--fio); stroke-linecap: round; }
+.qd-seta-linha { fill: none; stroke: var(--c, var(--fg3)); stroke-width: var(--fio); stroke-linecap: round; stroke-linejoin: round; }
 .qd-seta-ponta { fill: var(--c, var(--fg3)); }
 .qd-seta-alvo { fill: none; stroke: none; stroke-width: var(--alvo); pointer-events: stroke; cursor: pointer; }
 .qd-tracejada .qd-seta-linha { stroke-dasharray: 7 6; }
@@ -107,7 +109,7 @@
 .qd-previa { pointer-events: none; }
 .qd-previa .qd-seta-linha { stroke: var(--acento); stroke-dasharray: 5 5; }
 .qd-previa .qd-seta-ponta { fill: var(--acento); }
-.qd-rot { position: absolute; top: 0; left: 0; width: max-content; max-width: 200px; padding: 1px var(--esp-2); border: 1px solid var(--c, var(--linha)); border-radius: var(--raio-xs); background: var(--bg); color: var(--fg); font-size: var(--t-s); line-height: 18px; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
+.qd-rot { position: absolute; top: 0; left: 0; width: max-content; max-width: 200px; padding: 1px var(--esp-2); border: 1px solid var(--c, var(--linha)); border-radius: var(--raio-xs); background: var(--qd-tom, var(--bg)); color: var(--fg); font-size: var(--t-s); line-height: 18px; text-align: center; overflow-wrap: anywhere; cursor: pointer; }
 .qd-rot.qd-sel { border-color: var(--acento); }
 
 .qd-marca { position: absolute; top: 0; left: 0; pointer-events: none; }
@@ -156,7 +158,9 @@
 .qd-vao { flex: none; width: var(--esp-3); }
 .qd-cabeca [data-qt="varios"][aria-pressed="true"] { background: var(--acento-suave); color: var(--acento-texto); }
 .qd-mapinha { position: absolute; z-index: 2; left: var(--esp-4); bottom: var(--esp-4); width: 200px; height: 100px; margin: 0; overflow: hidden; border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--menu); box-shadow: var(--sombra-m); display: block; aspect-ratio: auto; touch-action: none; cursor: pointer; contain: strict; }
-.qd-mapinha > div { width: 100%; height: 100%; }
+.qd-mapinha > div { width: 100%; height: 100%; transform-origin: 0 0; }
+.qd-mapinha svg { overflow: visible; }
+.qd-mapinha :is(path, rect) { vector-effect: non-scaling-stroke; }
 .qd-mapinha-vista { position: absolute; top: 0; left: 0; border: 1.5px solid var(--acento); border-radius: 3px; background: var(--acento-suave); pointer-events: none; will-change: transform; }
 .qd-busca { position: absolute; z-index: 4; top: var(--esp-3); left: 50%; transform: translateX(-50%); display: flex; align-items: center; width: min(480px, calc(100% - 2 * var(--esp-3))); height: 52px; padding: 0 var(--esp-1) 0 var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--menu); box-shadow: var(--sombra-m); }
 .qd-busca:focus-within { border-color: var(--acento); }
@@ -214,7 +218,9 @@ body:has(.visao-quadro.qd-apresenta)::after { display: none; }
   .qd-lista { grid-template-columns: minmax(0, 1fr); }
   .app:has(.visao-quadro) { padding: env(safe-area-inset-top, 0px) 0 0; }
   .app:has(.visao-quadro) .navbar { padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
-  .visao-quadro { --qd-topo: calc(56px + env(safe-area-inset-top, 0px)); --qd-base: var(--abas-h); }
+  .visao-quadro { --qd-topo: calc(56px + env(safe-area-inset-top, 0px)); --qd-base: env(safe-area-inset-bottom, 0px); }
+  body:has(.visao-quadro) .abas, body:has(.visao-quadro)::after { display: none; }
+  body:has(.visao-quadro) .toasts { bottom: calc(env(safe-area-inset-bottom, 0px) + 72px); }
   .qd-cabeca { height: 52px; gap: 0; padding: 0 max(var(--esp-2), env(safe-area-inset-right, 0px)) 0 max(var(--esp-2), env(safe-area-inset-left, 0px)); }
   .qd-cabeca a.botao-icone { margin-left: 0; }
   .qd-barra, .qd-faixa { bottom: var(--esp-2); }
