@@ -44,6 +44,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/ligacoes.js`, `css/ligacoes.css` | notas | `App.ligacoes`: vínculo de nota com tarefa, compromisso e projeto. Chips da nota, seção "Notas ligadas" das folhas e o seletor com busca |
 | `js/modelos.js`, `css/modelos.css` | modelos | `App.modelos`: modelos de nota e de tarefa (prontos no código, próprios como notas com `modelo`), folha "Modelos", fileira da folha de tarefa nova |
 | `js/habitos.js`, `css/habitos.css` | hábitos | Visão `#/habitos` e o bloco "Hábitos de hoje" do Início (`App.habitos`); ver "Hábitos" |
+| `js/quadros-dados.js` | quadros | Dados dos quadros (`App.quadros`), sem tela; ver "Quadros" |
 | `js/senhas-comuns.js` | vault | `App.senhasComuns = { tem(senha), sequencia(senha) }`: lista local de senhas comuns (minúsculas, sem acento, com troca simples de `@ $ ! 0 1 3 4 5 7 8` por letras e sem dígitos nas pontas) e detector de sequências de letras, números e teclado. Sem rede. Usado só ao criar ou trocar a senha do Vault |
 | `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seção Conta de Ajustes |
 | `js/sync.js` | conta | Sincronização; só carrega com conta |
@@ -61,14 +62,14 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `iniciar.bat` | uso local | Servidor em `http://127.0.0.1:8080` sem conta (ver README) |
 | `docs/` | docs | PRD, sistema de design, convites, e-mails, imagens do README |
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `push.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `habitos.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `push.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `habitos.js`, `quadros-dados.js`, `menu.js`, `atalhos.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
 ## Dados (`localStorage['organizador-v3']`)
 
 ```js
-estado = { versao: 3, janelas: [], categorias: {}, itens: [], projetos: [], pastas: [], notas: [], habitos: [] /*ver "Hábitos"*/, vault: null }
+estado = { versao: 3, janelas: [], categorias: {}, itens: [], projetos: [], pastas: [], notas: [], habitos: [] /*ver "Hábitos"*/, quadros: [] /*ver "Quadros"*/, vault: null }
 
 // Vault (js/vault.js): null, ou só o que pode ficar em claro. Base64 em salt (16 bytes), iv (12 bytes) e ct (no mínimo 16 bytes; nota até 220000 caracteres).
 vault = { salt, iter /*600000 a 2000000; maior que 600000 mostra aviso de parâmetro incomum ao destravar*/, verificador: { iv, ct }, atualizadoEm, entradas: [{ id, iv, ct /*título e conteúdo juntos, JSON { t, c, p }: p são espaços até o JSON ter um múltiplo de 256 bytes, contados no limite de 160000 bytes; quem abre ignora p, e notas antigas sem p continuam abrindo*/, salt?, iter? /*chave que cifrou esta nota; os dois ou nenhum; sem eles vale a da meta*/, criadoEm, atualizadoEm, excluidoEm /*sempre null nesta versão; apagar tira a nota da lista e gera lápide*/ }] }
@@ -301,13 +302,50 @@ App.u.ehHabito(r)                              // separa o hábito da marcação
 - **Cota**: cada dia marcado é um registro dos 20 mil da conta. Cinco hábitos diários gastam perto de 1.800 por ano.
 - Versão antiga do app ignora o tipo `painel` e não altera os hábitos; a nova relê a conta desde o começo quando a lista de tipos muda.
 
+## Quadros
+
+Módulo desligável (`prefs.modQuadros`, em `App.modulos`, ligado por padrão). `js/quadros-dados.js` tem os dados e a API `App.quadros`; a validação fica em `core.js` (`limparQuadro`). A tela é outro arquivo. Tudo mora em `estado.quadros`, com três formatos de registro do tipo interno `quadro`. Nada muda no banco.
+
+```js
+quadro = { id /*'q...', sem '~'*/, nome /*até 80*/, ordem, travado, criadoEm, atualizadoEm, excluidoEm }
+card   = { id /*'<quadro>~c...'*/, t: 'nota'|'item'|'projeto'|'texto'|'link'|'grupo', ref /*id da nota, do item ou do projeto; null nos outros*/, texto /*até 2000*/, url /*só em link, http ou https, até 2000; senão ''*/,
+           x, y /*inteiros, de -1000000 a 1000000*/, w, h /*de 40 a 10000; padrão 240 x 120*/, z, cor /*token, hex ou '' = sem cor*/, criadoEm, atualizadoEm, excluidoEm }
+seta   = { id /*'<quadro>~s...'*/, de, para /*ids de cards do mesmo quadro, diferentes*/, ladoDe, ladoPara /*'cima'|'direita'|'baixo'|'esquerda', ou null = a tela escolhe*/, rotulo /*até 200*/, cor,
+           traco: 'cheio'|'tracejado', pontas: 'fim'|'ambas'|'nenhuma', criadoEm, atualizadoEm, excluidoEm }
+
+App.u.QUADRO                                   // limites e listas fechadas: CARDS_MAX 300, SETAS_MAX 600, NOME_MAX, TEXTO_MAX, ROTULO_MAX, URL_MAX, POSICAO_MAX, LADO_MIN, LADO_MAX, NIVEL_MAX, CARDS, LADOS, TRACOS, PONTAS
+App.u.ehQuadro(r)                              // separa o quadro dos cards e setas pelo '~' do id
+App.u.urlWeb(texto)                            // endereço http/https normalizado, ou ''. Não completa "exemplo.com" com https://: quem lê o campo faz isso
+App.quadros = {
+  ativos(), achar(id) /*quadro, mesmo excluído, ou null*/, criar({ nome }), atualizar(id, patch) /*serve para quadro, card e seta*/, excluir(id) /*com Desfazer*/, restaurar(id), duplicar(id) /*novo quadro, ou null*/,
+  cards(id) /*ativos, do fundo para a frente (z)*/, setas(id) /*ativas e com as duas pontas ativas: as que se desenham*/, contagem(id) /*{ cards, setas }*/, buscar(id) /*qualquer registro*/, quadroDe(id) /*id do quadro de um card ou seta*/,
+  criarCard(id, dados) /*card ou null*/, criarCards(id, [dados]) /*lista criada; [] e um aviso se passar de 300*/, criarSeta(id, { de, para, ... }) /*seta ou null; aviso se passar de 600*/,
+  mover([{ id, x, y }]) /*valor ausente ou do tipo errado mantém o que havia; vale também em atualizar*/, atualizarLote([{ id, patch }]) /*uma gravação e um 'mudou' para a lista toda*/,
+  remover([id]) /*cards e setas; leva as setas ligadas aos cards e devolve todos os ids que saíram*/, recuperar([id]) /*o Desfazer: passe a lista que remover devolveu*/ }
+```
+
+- **Para a tela**: durante o arraste mexa só no DOM e chame `mover` ao soltar; cada gravação compara e regrava o estado inteiro. `travado` é só o dado: quem impede a edição é a tela. Card de `nota`, `item` ou `projeto` guarda só o `ref`; o alvo pode estar na Lixeira ou não existir mais, e isso é estado válido (mostre "removida", como em `ligacoes`). Nota do Vault não entra em quadro. Escape `nome`, `texto`, `rotulo` e `url` com `App.u.esc` e passe `cor` por `App.u.cv` ou `App.u.pastel`.
+- **O que falta ligar com a tela**: item do menu, rota em `resolver`, `moduloDe`, `DESLIGADO` ("Quadros desligados") e o botão de criar. Não há item de menu nem rota enquanto a tela não existe.
+- **Um registro por card e por seta.** A sincronização é "mais novo vence" por registro: dois aparelhos sem internet que movem cards diferentes ficam com as duas mudanças. No mesmo card vale a última, inteira: texto de um aparelho e posição do outro não se somam.
+- **Remover marca `excluidoEm`.** Assim Desfazer funciona e outra aba com o estado antigo não devolve o card. Os removidos somem de vez 30 dias depois, junto com a limpeza da Lixeira (sem cópia de segurança quando só há cards e setas, para não trocar a cópia da última importação por algo que nenhuma tela mostra).
+- **Seta sem uma das pontas** é guardada e não aparece. As linhas podem chegar em qualquer ordem, e apagar na chegada perderia a seta. Card ou seta de quadro que não existe aqui também só é ignorado, e não é limpo sozinho: se um aparelho sem internet cria cards num quadro que outro apagou para sempre, eles ficam guardados, sem aparecer, e contam na cota.
+- **Lixeira**: excluir marca só o quadro; restaurar traz tudo. Apagar para sempre remove o quadro, os cards e as setas. Os alvos dos cards não mudam.
+- **No banco o tipo é `painel`**, porque `schema.sql` já o aceita. `sync.js` traduz só na fronteira: envia `quadro` como `painel`, e `painel` com id começando por `q` vira `quadro` (os ids de hábito começam por `h`). No resto do app a chave é `quadro:<id>`.
+- **Fila à parte**: os `pendentes`, `lapides` e `rejeitados` de quadro ficam em `:sync` dentro de `quadros`. Uma aba aberta com a versão antiga do app divide a mesma fila, não acha esses registros no estado dela e os tiraria de `pendentes`. `quadros.cursor` existe pelo mesmo motivo: a aba antiga baixa as linhas de quadro, as ignora e avança `cursor`; a nova lê a partir do menor dos dois.
+- **Aba antiga e o estado**: ela pode gravar sem a chave `quadros` ou com uma cópia velha. `estado.quadrosSelo` é um número que só cresce e só muda quando os quadros mudam. Estado lido com selo igual, menor ou ausente não mexe nos quadros da memória, e, se for menor, eles são gravados de volta. `quadros.selo` guarda o maior selo visto: se o app abre (mesmo sem internet) e acha um menor no disco, zera o cursor, e a próxima sincronização puxa a conta desde o começo. Abrir sem mudar os quadros não cria selo, senão uma lista vazia pareceria a mais nova. Com selo maior no disco, ganha a versão mais nova de cada registro, e o que só existe nesta aba e ainda não subiu fica. Conteúdo igual com data diferente não volta: com o relógio adiantado, o banco baixa a data, e duas abas ficariam reenviando sem parar. Caso não coberto: card criado sem internet numa aba congelada, com uma aba antiga gravando sem `quadros` e uma terceira sincronizando antes de a primeira acordar.
+- **Exclusão definitiva não volta**: se um estado velho traz de volta um registro com lápide mais nova, `montarLinhas` o tira de novo e envia a lápide.
+- **Limites**: 300 cards e 600 setas ativos por quadro, cobrados ao criar. O que chega da nuvem nunca é cortado. O arquivo importado aceita até o dobro, que é o máximo que dois aparelhos sem internet somam; o resto entra em "registros com problema".
+- **Importar e exportar**: vão no arquivo como `quadros`, sem o selo. Arquivo sem essa chave mantém os daqui. A confirmação conta quadros e, à parte, cards e setas (`resumo.cartoes`).
+- **Cota**: cada card e cada seta é um registro dos 20 mil da conta. Um quadro cheio gasta 901 e ocupa perto de 300 KB dos cerca de 5 MB do navegador.
+- **Só local (sem conta)**: duas abas gravam uma por cima da outra, como em todo o app nesse modo; a proteção da aba antiga vale só com conta.
+
 ## Contas e sincronização (só com `js/config.js` preenchido)
 
 ```js
 App.contaAtiva                                 // definido por conta.js antes de core.js
 App.redesenhar()                               // redesenha a visão atual depois de dados chegarem de fora, sem subir a página
 App.registros = { NUNCA, TIPOS, validar(tipo, dados), paraEnvio(tipo, dados), mapa(), chave(),
-                  abrir(uid), recarregar(), gravacaoFalhou(), aplicar(lista), carimbar(chave, t) | carimbar([[chave, t], …]), idValido(tipo, id), anonimo(), trazer(anon), apagarLocal(uid) }  // core.js; carimbar em lista faz um só rastreio e uma só gravação; idValido diz se o id serve para aquele tipo (usada em sync.js)
+                  abrir(uid), recarregar(), gravacaoFalhou(), aplicar(lista), carimbar(chave, t) | carimbar([[chave, t], …]), idValido(tipo, id), anonimo(), trazer(anon), apagarLocal(uid), selo(), seloLido() /*ver "Quadros"*/ }  // core.js; carimbar em lista faz um só rastreio e uma só gravação; idValido diz se o id serve para aquele tipo (usada em sync.js)
 App.sync = { preparar(), iniciar(cliente, uid), parar(), ativo(), jaSincronizou(), enviarAgora(), puxarAgora(), temPendencias(), cotaExcedida(), vaultRecusado(), tiposRecusados(),
              situacao(), definir(s), anonimoPendente(), responderAnonimo(anon, sim) }  // sync.js
 App.conta = { iniciar(), montarAjustes(secaoConta), verificarSessao() }   // conta.js
@@ -332,7 +370,7 @@ App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários i
 | Chave | Conteúdo |
 | --- | --- |
 | `organizador-v3:<uid>` | Estado da conta; `estado.selos` guarda as datas de categorias, prefs e perfil |
-| `organizador-v3:<uid>:sync` | `{ pendentes, lapides, rejeitados, cursor, completo, cota?, cotaEm?, tipoRecusado?, tiposRecusados?, tipos? }`: a fila sobrevive a recarregar. `tipos` é a lista de tipos que o app conhecia na última vez |
+| `organizador-v3:<uid>:sync` | `{ pendentes, lapides, rejeitados, cursor, completo, cota?, cotaEm?, tipoRecusado?, tiposRecusados?, tipos?, quadros? }`: a fila sobrevive a recarregar. `tipos` é a lista de tipos que o app conhecia na última vez; `quadros` é a fila à parte dos quadros (ver "Quadros") |
 | `organizador-v3:<uid>:vault-visto` | `{ [id da nota]: ms }`: maior `atualizado_em` que o servidor já mostrou de cada nota do Vault (lido como objeto sem protótipo) |
 | `organizador-v3:<uid>:vault-meta-visto` | `{ t, salt, trocados: [salt] }`: maior `atualizado_em` da `vaultmeta` vista do servidor, o salt dela e até 50 salts substituídos |
 | `organizador-v3-vault-ilegivel` | Só texto cifrado: cópia única do Vault lido do disco quando algo nele não passou na validação; o estado segue sem o que falhou. Sair apaga |
@@ -346,7 +384,7 @@ App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários i
 | `organizador-aviso` (`sessionStorage`) | Texto do aviso de sessão terminada ou conta excluída, mostrado uma vez na tela de login |
 | `organizador-v3-corrompido` | Só modo local: texto cru de `organizador-v3` quando a chave existe e não foi lida (JSON cortado, `versao` de outro app). Uma cópia que já esteja lá não é trocada |
 
-**Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, `pasta`, `nota`, `vault` (uma nota cifrada), `painel` (um hábito ou uma marcação), e um de cada `categorias`, `prefs`, `perfil`, `vaultmeta` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
+**Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, `pasta`, `nota`, `vault` (uma nota cifrada), `painel` (um hábito ou uma marcação), `quadro` (um quadro, um card ou uma seta; no banco vai como `painel`), e um de cada `categorias`, `prefs`, `perfil`, `vaultmeta` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
 
 **Regras**
 

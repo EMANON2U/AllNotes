@@ -64,6 +64,15 @@ Confirme estes pontos antes de publicar. O texto afirma:
 
 Links de vídeo do YouTube (`youtube-nocookie.com`) e do Vimeo (`player.vimeo.com`) em notas só se conectam ao provedor depois do clique; antes disso não há requisição nem miniatura. A pessoa que clica passa a trocar dados com o provedor, que age por conta própria. Para o advogado: confirmar se os provedores de vídeo exigem aviso adicional.
 
+## 4c. Quadros (a entrar no texto junto com a próxima versão dos termos)
+
+`privacidade.html` ainda não cita os quadros. Acrescentar, na parte que fala de notas e pastas em texto aberto:
+
+- Português: "Os quadros também ficam no servidor em texto legível: o nome do quadro, os textos, os links, os rótulos das setas e a posição de cada card. Quem administra o banco de dados pode ler esse conteúdo. Para senhas e segredos, use o Vault."
+- Inglês: "Boards are also stored on the server as readable text: the board name, the texts, the links, the arrow labels and the position of each card. Whoever manages the database can read this content. For passwords and secrets, use the Vault."
+
+O tratamento, a finalidade e os fornecedores são os mesmos das notas. Ao publicar, suba `VERSAO_TERMOS` e a data das páginas, como nas outras mudanças.
+
 ## 5. O que os textos não fazem
 
 - Não inventam dados do responsável, certificações, prazos ou fornecedores além de Cloudflare, Supabase, Resend e Google.

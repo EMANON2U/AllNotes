@@ -361,7 +361,7 @@
 
   function amostraAnonima(anon) {
     const titulo = s => String(s || '').trim().slice(0, 60);
-    return [...anon.itens.map(x => titulo(x.titulo)), ...anon.projetos.map(x => titulo(x.nome)), ...anon.notas.map(x => titulo(x.titulo)),
+    return [...anon.itens.map(x => titulo(x.titulo)), ...anon.projetos.map(x => titulo(x.nome)), ...anon.notas.map(x => titulo(x.titulo)), ...anon.quadros.filter(App.u.ehQuadro).map(x => titulo(x.nome)),
       ...anon.janelas.filter(j => !j.id || !['tarefas', 'projetos'].includes(j.id)).map(x => titulo(x.nome))].filter(Boolean).slice(0, 3);
   }
   function exportarAnonimo(anon) {

@@ -271,6 +271,7 @@
     ligacoesLimpas: v => ligacoesLimpas(v),
     tipoItem: i => tipoItem(i),
     ehHabito: r => !r.id.includes('~'),
+    ehQuadro: r => !r.id.includes('~'),
     ehTarefa: i => tipoItem(i) === 'tarefa',
     ehGasto: i => tipoItem(i) === 'gasto',
     ehCompromisso: i => tipoItem(i) === 'compromisso',
@@ -478,11 +479,17 @@
     pasta: { texto: ['nome'], num: ['ordem'], numNulo: [], bool: [], ref: [], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
     nota: { texto: ['titulo', 'texto'], num: [], numNulo: [], bool: ['fixada'], ref: ['pastaId'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
     painel: { texto: ['nome'], num: ['ordem'], numNulo: [], bool: ['feito'], ref: [], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
+    quadro: { texto: ['nome', 'texto', 'rotulo'], num: ['ordem'], numNulo: [], bool: ['travado'], ref: ['ref'], tempo: ['criadoEm', 'atualizadoEm', 'excluidoEm'], lista: [] },
     janela: { texto: ['nome', 'tipo', 'visao', 'ordemSemData'], num: ['ordem'], numNulo: [], bool: ['kanbanAtivo'], ref: [], tempo: ['atualizadoEm', 'excluidoEm'], lista: [] }
   };
-  const SOLTAS = { pasta: 'pastas', nota: 'notas', painel: 'habitos' };
+  const SOLTAS = { pasta: 'pastas', nota: 'notas', painel: 'habitos', quadro: 'quadros' };
   const HABITO_ID = /^h[\w-]{1,100}$/, MARCA_ID = /^h[\w-]{1,100}~(\d{4}-\d{2}-\d{2})$/;
   u.HABITO_NOME_MAX = 80;
+  const QUADRO_ID = /^q[\w-]{1,50}$/, CARD_ID = /^(q[\w-]{1,50})~c[\w-]{1,50}$/, SETA_ID = /^(q[\w-]{1,50})~s[\w-]{1,50}$/;
+  const QUADRO = u.QUADRO = {
+    CARDS_MAX: 300, SETAS_MAX: 600, NOME_MAX: 80, TEXTO_MAX: 2000, ROTULO_MAX: 200, URL_MAX: 2000, POSICAO_MAX: 1000000, LADO_MIN: 40, LADO_MAX: 10000, NIVEL_MAX: 1000000,
+    CARDS: ['nota', 'item', 'projeto', 'texto', 'link', 'grupo'], LADOS: ['cima', 'direita', 'baixo', 'esquerda'], TRACOS: ['cheio', 'tracejado'], PONTAS: ['fim', 'ambas', 'nenhuma']
+  };
   const COLECOES = { janela: 'janelas', item: 'itens', projeto: 'projetos', ...SOLTAS };
   const GCAL_ID_OK = /^[A-Za-z0-9_-]{1,1024}$/;
   const limparPassos = lista => lista.filter(objeto).map(p => ({ ...p, t: typeof p.t === 'string' ? p.t : '', feito: !!p.feito }));
@@ -531,6 +538,42 @@
     return { ...comum, nome: (o.nome || '').trim().slice(0, u.HABITO_NOME_MAX), ordem: o.ordem || 0, agenda };
   }
 
+  const urlWeb = u.urlWeb = s => {
+    try {
+      const x = new URL(typeof s === 'string' ? s.trim() : '');
+      return /^https?:$/.test(x.protocol) && x.href.length <= QUADRO.URL_MAX ? x.href : '';
+    } catch (err) { return ''; }
+  };
+  const cortar = (s, n) => (s || '').slice(0, n).replace(/[\u0000\p{Cs}]/gu, '');
+  const medida = (v, min, max, padrao) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) + 0 : padrao);
+  function limparQuadro(o) {
+    if (typeof o.id !== 'string') return null;
+    const comum = { id: o.id };
+    for (const k of ['criadoEm', 'atualizadoEm', 'excluidoEm']) if (k in o) comum[k] = o[k];
+    if (QUADRO_ID.test(o.id)) return { ...comum, nome: cortar((o.nome || '').trim(), QUADRO.NOME_MAX).trim(), ordem: medida(o.ordem, 0, QUADRO.NIVEL_MAX, 0), travado: !!o.travado };
+    const cor = typeof o.cor === 'string' && COR_OK.test(o.cor) ? o.cor : '', um = (v, lista, padrao) => (lista.includes(v) ? v : padrao);
+    if (CARD_ID.test(o.id)) {
+      if (!QUADRO.CARDS.includes(o.t)) return null;
+      const P = QUADRO.POSICAO_MAX, N = QUADRO.NIVEL_MAX;
+      return { ...comum, t: o.t, ref: ['nota', 'item', 'projeto'].includes(o.t) ? o.ref || null : null, texto: cortar(o.texto, QUADRO.TEXTO_MAX), url: o.t === 'link' ? urlWeb(o.url) : '',
+        x: medida(o.x, -P, P, 0), y: medida(o.y, -P, P, 0), w: medida(o.w, QUADRO.LADO_MIN, QUADRO.LADO_MAX, 240), h: medida(o.h, QUADRO.LADO_MIN, QUADRO.LADO_MAX, 120), z: medida(o.z, -N, N, 0), cor };
+    }
+    const seta = SETA_ID.exec(o.id), ponta = v => { const m = typeof v === 'string' ? CARD_ID.exec(v) : null; return !!m && m[1] === seta[1]; };
+    if (!seta || !ponta(o.de) || !ponta(o.para) || o.de === o.para) return null;
+    return { ...comum, de: o.de, para: o.para, ladoDe: um(o.ladoDe, QUADRO.LADOS, null), ladoPara: um(o.ladoPara, QUADRO.LADOS, null), rotulo: cortar(o.rotulo, QUADRO.ROTULO_MAX), cor,
+      traco: um(o.traco, QUADRO.TRACOS, 'cheio'), pontas: um(o.pontas, QUADRO.PONTAS, 'fim') };
+  }
+  function limitarQuadros(lista, local) {
+    const unicos = [...new Map(lista.map(r => [r.id, r])).values()], conta = new Map();
+    if (local) return unicos;
+    return unicos.filter(r => {
+      if (u.ehQuadro(r) || r.excluidoEm) return true;
+      const card = CARD_ID.exec(r.id), k = card ? card[1] + 'c' : SETA_ID.exec(r.id)[1] + 's', n = (conta.get(k) || 0) + 1;
+      conta.set(k, n);
+      return n <= 2 * (card ? QUADRO.CARDS_MAX : QUADRO.SETAS_MAX);
+    });
+  }
+
   function limparColecao(tipo, o) {
     if (typeof o.id === 'number') o.id = String(o.id);
     if (typeof o.id !== 'string' || !ID_OK.test(o.id)) delete o.id;
@@ -563,6 +606,8 @@
       if ('inicio' in o && !(typeof o.inicio === 'string' && DATA_OK.test(o.inicio))) o.inicio = null;
     } else if (tipo === 'painel') {
       return limparHabito(o);
+    } else if (tipo === 'quadro') {
+      return limparQuadro(o);
     } else if (tipo === 'pasta') {
       if ('icone' in o && !iconeValido(o.icone)) delete o.icone;
     } else if (tipo === 'nota') {
@@ -662,7 +707,7 @@
     };
     const o = { versao: 3, janelas: lista(bruto.janelas, 'janela'), itens: lista(bruto.itens, 'item'), projetos: lista(bruto.projetos, 'projeto'),
       categorias: validarRegistro('categorias', bruto.categorias, local) || {} };
-    for (const [t, c] of Object.entries(SOLTAS)) if (Array.isArray(bruto[c])) o[c] = lista(bruto[c], t);
+    for (const [t, c] of Object.entries(SOLTAS)) if (Array.isArray(bruto[c])) o[c] = t === 'quadro' ? limitarQuadros(lista(bruto[c], t), local) : lista(bruto[c], t);
     for (const t of ['prefs', 'perfil']) { const r = validarRegistro(t, bruto[t], local); if (r) o[t] = r; }
     o.vault = limparVault(bruto.vault, local);
     return o;
@@ -946,6 +991,10 @@
   App.busca = '';
   let chave = COM_CONTA ? null : CHAVE, chaveBackup = COM_CONTA ? null : CHAVE_BACKUP;
   let ultimoVisto = null, gravacaoFalhou = false, avisoCheio = 0;
+  let selo = 0, seloLido = 0, quadrosVistos = '';
+  const seloDe = e => (Number.isFinite(e.quadrosSelo) && e.quadrosSelo > 0 ? e.quadrosSelo : 0);
+  const verQuadros = e => { selo = seloDe(e); quadrosVistos = JSON.stringify(e.quadros); };
+  verQuadros(App.estado);
   App.avisarArmazenamento = () => {
     App.emit('armazenamento:falhou');
     avisarSemEspaco();
@@ -961,9 +1010,13 @@
     try {
       if (rastreando) incorporarOutraAba();
       if (!gravarVaultIlegivel()) avisarSemEspaco();
+      const quadros = JSON.stringify(App.estado.quadros), novo = quadros === quadrosVistos ? selo : Math.max(selo + 1, Date.now());
+      App.estado.quadrosSelo = novo;
       const txt = JSON.stringify(App.estado);
       localStorage.setItem(chave, txt);
       ultimoVisto = txt;
+      selo = novo;
+      quadrosVistos = quadros;
       gravacaoFalhou = false;
       return true;
     } catch (err) {
@@ -1059,6 +1112,7 @@
       if (texto === null || texto === ultimoVisto) return;
       const disco = JSON.parse(texto);
       if (!disco || disco.versao !== 3 || !Array.isArray(disco.itens)) return;
+      if (seloDe(disco) > selo) verQuadros(disco); else disco.quadros = [];
       for (const c of Object.values(COLECOES)) if (!Array.isArray(disco[c])) disco[c] = [];
       const e = App.estado, deles = registrosDe(disco), meus = registrosDe(e);
       for (const [k, d] of deles) {
@@ -1069,16 +1123,35 @@
     } catch (err) { console.warn('Não foi possível juntar a edição de outra aba', err); }
   }
 
+  function devolverQuadros(meus, pendentes, gravarSempre) {
+    const lista = App.estado.quadros, deles = new Map(lista.map((r, i) => [r.id, i]));
+    let voltou = false;
+    for (const r of meus) {
+      const k = `quadro:${r.id}`, i = deles.get(r.id);
+      if (i === undefined) {
+        if (!pendentes.has(k)) continue;
+        lista.push(r);
+        foto.delete(k);
+      } else if (ms(r.atualizadoEm) > ms(lista[i].atualizadoEm) && serial('quadro', r) !== serial('quadro', lista[i])) {
+        lista[i] = r;
+      } else continue;
+      voltou = true;
+    }
+    if (voltou) persistir(); else if (gravarSempre) gravar();
+  }
+
   App.registros = {
     NUNCA,
     COLECOES,
     CHAVE_ANONIMA: CHAVE,
-    TIPOS: ['janela', 'categorias', 'prefs', 'perfil', 'projeto', 'pasta', 'item', 'nota', 'painel', 'vaultmeta', 'vault'],
+    TIPOS: ['janela', 'categorias', 'prefs', 'perfil', 'projeto', 'pasta', 'item', 'nota', 'painel', 'quadro', 'vaultmeta', 'vault'],
     validar: validarRegistro,
-    idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : typeof id === 'string' && ID_OK.test(id)),
+    idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : tipo === 'quadro' ? typeof id === 'string' && [QUADRO_ID, CARD_ID, SETA_ID].some(r => r.test(id)) : typeof id === 'string' && ID_OK.test(id)),
     paraEnvio,
     mapa: () => { descarregar(); return registrosDe(App.estado); },
     chave: () => chave,
+    selo: () => selo,
+    seloLido: () => seloLido,
     abrir(uid) {
       descarregar();
       chave = `${CHAVE}:${uid}`;
@@ -1086,11 +1159,13 @@
       const salvo = lido(chave);
       ultimoVisto = cru(chave);
       App.estado = prepararEstado(salvo && salvo.versao === 3 && Array.isArray(salvo.itens) ? higienizar(salvo) : estadoVazioConta());
+      verQuadros(App.estado);
+      seloLido = selo;
       fotografar();
       rastreando = true;
       gravar();
     },
-    recarregar() {
+    recarregar(pendentes = new Set()) {
       descarregar();
       const texto = chave && cru(chave);
       if (!texto || texto === ultimoVisto) return false;
@@ -1098,8 +1173,13 @@
       try { salvo = JSON.parse(texto); } catch (err) { return false; }
       if (!salvo || salvo.versao !== 3 || !Array.isArray(salvo.itens)) return false;
       ultimoVisto = texto;
+      const veio = seloDe(salvo), devolver = veio < selo, maisNovo = veio > selo;
+      const meus = App.estado.quadros;
+      if (!maisNovo) salvo.quadros = meus;
       App.estado = prepararEstado(salvo);
+      if (maisNovo) verQuadros(App.estado);
       fotografar();
+      if (maisNovo || devolver) devolverQuadros(meus, pendentes, devolver);
       return true;
     },
     gravacaoFalhou: () => { descarregar(); return gravacaoFalhou; },
@@ -1176,9 +1256,9 @@
       const usadas = new Set(itens.map(x => x.categoria));
       const categorias = {};
       for (const nome of Object.keys(e.categorias)) if (usadas.has(nome) || e.prefs[PRE_LIMITE + nome] || !CATEGORIAS_AMOSTRA.includes(nome)) categorias[nome] = e.categorias[nome];
-      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length + e.pastas.length + e.notas.length + e.habitos.filter(u.ehHabito).length + (e.vault ? e.vault.entradas.length : 0);
+      const qtd = itens.length + projetos.length + janelas.filter(j => !fixaDe(j.id)).length + e.pastas.length + e.notas.length + e.habitos.filter(u.ehHabito).length + e.quadros.filter(u.ehQuadro).length + (e.vault ? e.vault.entradas.length : 0);
       if (!qtd && !e.perfil.nome) return null;
-      return { bruto, qtd, itens, projetos, janelas, pastas: e.pastas, notas: e.notas, habitos: e.habitos, categorias, nome: e.perfil.nome, prefs: e.prefs, vault: e.vault };
+      return { bruto, qtd, itens, projetos, janelas, pastas: e.pastas, notas: e.notas, habitos: e.habitos, quadros: e.quadros, categorias, nome: e.perfil.nome, prefs: e.prefs, vault: e.vault };
     },
     trazer(a) {
       const e = App.estado;
@@ -1440,7 +1520,7 @@
     }
   };
 
-  const MODULOS = ['calendario', 'gastos', 'projetos', 'notas', 'habitos', 'vault'];
+  const MODULOS = ['calendario', 'gastos', 'projetos', 'notas', 'quadros', 'habitos', 'vault'];
   const campoModulo = id => 'mod' + id[0].toUpperCase() + id.slice(1);
   const ligado = id => !App.estado || App.estado.prefs[campoModulo(id)] !== false;
   App.modulos = {
@@ -1808,7 +1888,7 @@
     if (App.rota) rotear();
     return guardou;
   };
-  App.exportar = () => { const o = clone(App.estado); delete o.selos; return o; };
+  App.exportar = () => { const o = clone(App.estado); delete o.selos; delete o.quadrosSelo; return o; };
 
   const resumir = novo => {
     const e = App.estado;
@@ -1825,9 +1905,10 @@
       projetos: por(e.projetos, novo.projetos, x => !x.excluidoEm),
       janelas: por(e.janelas.filter(j => !fixaDe(j.id)), novo.janelas.filter(j => !fixaDe(j.id)), x => !x.excluidoEm),
       ...Object.fromEntries(Object.values(SOLTAS).map(c => {
-        const contados = l => (c === 'habitos' ? l.filter(u.ehHabito) : l);
+        const contados = l => (c === 'habitos' ? l.filter(u.ehHabito) : c === 'quadros' ? l.filter(u.ehQuadro) : l);
         return [c, novo[c] ? por(contados(e[c]), contados(novo[c]), x => !x.excluidoEm) : { apaga: 0, mantem: 0, novos: 0 }];
       })),
+      cartoes: novo.quadros ? por(e.quadros.filter(x => !u.ehQuadro(x)), novo.quadros.filter(x => !u.ehQuadro(x)), x => !x.excluidoEm) : { apaga: 0, mantem: 0, novos: 0 },
       semNotas: !novo.notas && App.ativos(e.notas).length > 0,
       vault,
       trocaVault
@@ -1852,7 +1933,7 @@
   };
   App.aplicarImportacao = pronto => {
     const agora = resumir(pronto.novo), visto = pronto.resumo || {};
-    if ([...Object.values(COLECOES), 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
+    if ([...Object.values(COLECOES), 'cartoes', 'vault'].some(k => JSON.stringify(agora[k]) !== JSON.stringify(visto[k]))) {
       pronto.resumo = { ...agora, descartados: visto.descartados || 0 };
       return { ok: false };
     }

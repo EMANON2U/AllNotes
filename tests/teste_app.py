@@ -37,6 +37,73 @@ window.supabase = { createClient() {
 } };
 """
 
+SUPABASE_NUVEM = SUPABASE_FALSO + """
+const criarSemNuvem = window.supabase.createClient;
+window.supabase.createClient = () => {
+  const c = criarSemNuvem();
+  const pedir = async corpo => {
+    try {
+      const r = await fetch('/nuvem', { method: 'POST', body: JSON.stringify(corpo) });
+      return await r.json();
+    } catch (err) { return { data: null, error: { message: 'Failed to fetch' }, status: 0 }; }
+  };
+  c.from = () => {
+    const f = { eq: {}, in: null, gte: null, limit: 1000 };
+    const q = {
+      select: () => q, order: () => q,
+      eq: (k, v) => { f.eq[k] = v; return q; }, in: (k, v) => { f.in = v; return q; },
+      gte: (k, v) => { f.gte = v; return q; }, limit: n => { f.limit = n; return q; },
+      then: (ok, ruim) => pedir({ ler: f }).then(ok, ruim)
+    };
+    return { select: () => q, upsert: linhas => ({ select: () => pedir({ gravar: linhas }) }) };
+  };
+  return c;
+};
+"""
+TIPOS_DO_BANCO = {'item', 'projeto', 'janela', 'categorias', 'prefs', 'painel', 'perfil', 'vaultmeta', 'vault', 'pasta', 'nota'}
+
+
+class Banco:
+    def __init__(self):
+        self.linhas, self.trava, self.relogio, self.gravadas = {}, threading.Lock(), 0, 0
+        self.gravar([{'tipo': 'prefs', 'id': 'geral', 'dados': {'tourVisto': True}, 'atualizado_em': '2026-01-01T00:00:00.000Z', 'apagado': False}])
+
+    def agora(self):
+        self.relogio += 1
+        return (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(microseconds=self.relogio)).isoformat(timespec='microseconds')
+
+    def quando(self, s):
+        return datetime.datetime.fromisoformat(s.replace('Z', '+00:00'))
+
+    def atender(self, pedido):
+        with self.trava:
+            return self.ler(pedido['ler']) if 'ler' in pedido else self.gravar(pedido['gravar'])
+
+    def ler(self, f):
+        achadas = [l for l in self.linhas.values() if all(l[k] == v for k, v in f['eq'].items()) and (f['in'] is None or l['id'] in f['in'])
+                   and (not f['gte'] or self.quando(l['recebido_em']) >= self.quando(f['gte']))]
+        achadas.sort(key=lambda l: (l['recebido_em'], l['tipo'], l['id']))
+        return {'data': achadas[:f['limit']], 'error': None, 'status': 200}
+
+    def gravar(self, linhas):
+        if any(l['tipo'] not in TIPOS_DO_BANCO for l in linhas):
+            return {'data': None, 'error': {'code': '23514', 'message': 'registros_tipo_valido'}, 'status': 400}
+        if any(l['apagado'] and l['dados'] for l in linhas):
+            return {'data': None, 'error': {'code': '23514', 'message': 'registros_lapide_vazia'}, 'status': 400}
+        voltam = []
+        self.gravadas += len(linhas)
+        agora = datetime.datetime.now(datetime.timezone.utc)
+        for l in linhas:
+            if self.quando(l['atualizado_em']) > agora + datetime.timedelta(minutes=5):
+                l = {**l, 'atualizado_em': agora.isoformat(timespec='milliseconds')}
+            k, antes = (l['tipo'], l['id']), self.linhas.get((l['tipo'], l['id']))
+            if antes and self.quando(l['atualizado_em']) < self.quando(antes['atualizado_em']):
+                continue
+            self.linhas[k] = {'user_id': '00000000-0000-4000-8000-000000000001', **l, 'recebido_em': self.agora()}
+            voltam.append({c: l[c] for c in ('tipo', 'id', 'atualizado_em')})
+        return {'data': voltam, 'error': None, 'status': 200}
+
+
 CHAVE_PUSH = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8'
 CONFIG_PUSH = CONFIG_CONTA.replace("'};", "',pushChavePublica:'" + CHAVE_PUSH + "'};")
 SUPABASE_PUSH = SUPABASE_FALSO + """
@@ -97,6 +164,10 @@ class Nuvem(Quieto):
         self.end_headers()
         self.wfile.write(corpo)
 
+    def do_POST(self):
+        corpo = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        self.responder(200, json.dumps(self.server.banco.atender(corpo)), 'application/json')
+
     def do_GET(self):
         srv = self.server
         srv.pedidos.append(self.path)
@@ -118,7 +189,7 @@ class Nuvem(Quieto):
         if caminho == '/js/config.js':
             return self.responder(200, CONFIG_PUSH if srv.push else CONFIG_CONTA if srv.conta else CONFIG_LOCAL, js)
         if caminho.startswith('/js/vendor/supabase-'):
-            return self.responder(200, SUPABASE_PUSH if srv.push else SUPABASE_FALSO, js)
+            return self.responder(200, SUPABASE_PUSH if srv.push else SUPABASE_NUVEM if srv.banco else SUPABASE_FALSO, js)
         if caminho == '/dados.local.js':
             return self.responder(200, '', js)
         arquivo = RAIZ / (caminho.lstrip('/') or 'index.html')
@@ -135,9 +206,9 @@ class Fila(http.server.ThreadingHTTPServer):
 
 
 class Servidor(Fila):
-    def __init__(self, conta=False, redireciona=True, push=False):
+    def __init__(self, conta=False, redireciona=True, push=False, banco=None):
         super().__init__(('127.0.0.1', 0), Nuvem)
-        self.conta, self.redireciona, self.push = conta or push, redireciona, push
+        self.conta, self.redireciona, self.push, self.banco = conta or push or bool(banco), redireciona, push, banco
         self.modo, self.quebrados, self.pedidos = 'ok', set(), []
         self.solto, self.no_ar = threading.Event(), True
         self.cabecalhos = ler_cabecalhos()
@@ -937,6 +1008,377 @@ class App(unittest.TestCase):
         self.esperar(pg, 'location.hash === "#/inicio"')
         self.assertEqual(self.erros, [])
 
+    def aparelho(self, srv):
+        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', service_workers='block')
+        self.addCleanup(ctx.close)
+        return ctx, self.aba(srv, ctx)
+
+    def aba(self, srv, ctx):
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda e: self.erros.append(str(e)))
+        pg.goto(srv.base)
+        pg.wait_for_function("document.querySelector('#view h1') || document.querySelector('#contaTela input[name=aceite]')")
+        if pg.locator('#contaTela input[name=aceite]').count():
+            pg.check('#contaTela input[name=aceite]')
+            pg.click('#contaTela button[type=submit]')
+        pg.wait_for_selector('#view h1')
+        self.sincronizar(pg)
+        return pg
+
+    def sincronizar(self, pg):
+        self.assertTrue(pg.evaluate('App.sync.puxarAgora()'))
+        self.assertEqual(pg.evaluate('App.sync.situacao()'), 'sincronizado')
+
+    def nuvem(self):
+        self.erros = []
+        banco = Banco()
+        return banco, self.servir(banco=banco)
+
+    CRIAR_QUADRO = """() => {
+      const q = App.quadros.criar({ nome: 'Mapa' });
+      const [a, b] = App.quadros.criarCards(q.id, [{ t: 'texto', texto: 'um', x: 10, y: 20 }, { t: 'link', url: 'https://exemplo.com/a', x: -300.6, y: 5, w: 200, h: 90, cor: 'blue' }]);
+      const s = App.quadros.criarSeta(q.id, { de: a.id, para: b.id, ladoDe: 'direita', ladoPara: 'cima', rotulo: 'leva a', traco: 'tracejado', pontas: 'ambas' });
+      return { q: q.id, a: a.id, b: b.id, s: s.id };
+    }"""
+    SEM_DATAS = "id => { const { criadoEm, atualizadoEm, ...r } = App.quadros.buscar(id) || {}; return r; }"
+
+    def test_quadro_vai_e_volta_pela_nuvem_como_painel(self):
+        banco, srv = self.nuvem()
+        _, um = self.aparelho(srv)
+        habito = um.evaluate("App.habitos.criar({ nome: 'Ler', dias: [1] }).id")
+        ids = um.evaluate(self.CRIAR_QUADRO)
+        self.sincronizar(um)
+        self.assertFalse(um.evaluate('App.sync.temPendencias()'))
+        self.assertEqual({t for t, _ in banco.linhas if t in ('quadro', 'painel')}, {'painel'})
+        self.assertEqual({i for t, i in banco.linhas if t == 'painel'}, {habito, *ids.values()})
+        _, dois = self.aparelho(srv)
+        for i in ids.values():
+            self.assertEqual(dois.evaluate(self.SEM_DATAS, i), um.evaluate(self.SEM_DATAS, i))
+        self.assertEqual(dois.evaluate(self.SEM_DATAS, ids['b']), {'id': ids['b'], 'excluidoEm': None, 't': 'link', 'ref': None, 'texto': '', 'url': 'https://exemplo.com/a', 'x': -301, 'y': 5, 'w': 200, 'h': 90, 'z': 2, 'cor': 'blue'})
+        self.assertEqual(dois.evaluate('App.habitos.ativos().length'), 1)
+        dois.evaluate('q => { App.quadros.excluir(q); location.hash = "#/lixeira"; }', ids['q'])
+        linha = dois.locator('.lx-linha', has_text='Mapa')
+        self.assertEqual(linha.locator('.lx-origem').inner_text(), 'Quadro · 2 cards · 1 seta')
+        linha.get_by_role('button', name='Excluir para sempre').click()
+        linha.get_by_role('button', name='Excluir para sempre').click()
+        self.esperar(dois, 'App.estado.quadros.length === 0')
+        self.sincronizar(dois)
+        self.sincronizar(um)
+        self.assertEqual(um.evaluate('App.estado.quadros.length'), 0)
+        self.assertTrue(all(banco.linhas['painel', i]['apagado'] for i in ids.values()))
+        self.assertFalse(banco.linhas['painel', habito]['apagado'])
+        self.assertEqual(self.erros, [])
+
+    def test_quadro_em_dois_aparelhos(self):
+        banco, srv = self.nuvem()
+        ctx1, um = self.aparelho(srv)
+        ids = um.evaluate(self.CRIAR_QUADRO)
+        self.sincronizar(um)
+        ctx2, dois = self.aparelho(srv)
+        mover = '([id, x]) => { App.quadros.mover([{ id, x, y: 1 }]); App.salvarAgora(); }'
+        lugar = 'ids => ids.map(id => App.quadros.buscar(id).x)'
+        ctx1.set_offline(True)
+        ctx2.set_offline(True)
+        um.evaluate(mover, [ids['a'], 111])
+        dois.evaluate(mover, [ids['b'], 222])
+        for ctx, pg in ((ctx1, um), (ctx2, dois), (ctx1, um)):
+            ctx.set_offline(False)
+            self.sincronizar(pg)
+        for pg in (um, dois):
+            self.assertEqual(pg.evaluate(lugar, [ids['a'], ids['b']]), [111, 222])
+        um.evaluate(mover, [ids['a'], 5])
+        um.wait_for_timeout(20)
+        dois.evaluate(mover, [ids['a'], 6])
+        for pg in (dois, um, dois):
+            self.sincronizar(pg)
+        self.assertEqual([pg.evaluate(lugar, [ids['a']]) for pg in (um, dois)], [[6], [6]])
+        saem = um.evaluate('id => App.quadros.remover([id])', ids['a'])
+        self.assertEqual(set(saem), {ids['a'], ids['s']})
+        for pg in (um, dois):
+            self.sincronizar(pg)
+        self.assertEqual(dois.evaluate('q => App.quadros.contagem(q)', ids['q']), {'cards': 1, 'setas': 0})
+        um.evaluate('ids => App.quadros.recuperar(ids)', saem)
+        for pg in (um, dois):
+            self.sincronizar(pg)
+        self.assertEqual(dois.evaluate('q => App.quadros.contagem(q)', ids['q']), {'cards': 2, 'setas': 1})
+        self.assertEqual(self.erros, [])
+
+    def test_duas_abas_mexem_no_mesmo_quadro(self):
+        banco, srv = self.nuvem()
+        ctx, um = self.aparelho(srv)
+        ids = um.evaluate(self.CRIAR_QUADRO)
+        dois = self.aba(srv, ctx)
+        um.evaluate('id => App.quadros.mover([{ id, x: 70, y: 1 }])', ids['a'])
+        self.esperar(dois, f"App.quadros.buscar('{ids['a']}').x === 70")
+        dois.evaluate('id => App.quadros.remover([id])', ids['b'])
+        self.esperar(um, f"App.quadros.contagem('{ids['q']}').cards === 1")
+        um.evaluate('id => App.quadros.mover([{ id, x: 71, y: 1 }])', ids['a'])
+        self.esperar(dois, f"App.quadros.buscar('{ids['a']}').x === 71")
+        self.assertEqual(dois.evaluate('q => App.quadros.contagem(q)', ids['q']), {'cards': 1, 'setas': 0})
+        escritas = 'window.__n = 0; addEventListener("storage", e => { if (e.key === App.registros.chave()) window.__n++; });'
+        um.evaluate(escritas)
+        dois.evaluate(escritas)
+        um.wait_for_timeout(1500)
+        self.assertEqual([um.evaluate('__n'), dois.evaluate('__n')], [0, 0])
+        self.assertEqual(self.erros, [])
+
+    def test_relogio_adiantado_nao_faz_duas_abas_reenviarem_sem_parar(self):
+        banco, srv = self.nuvem()
+        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', service_workers='block')
+        self.addCleanup(ctx.close)
+        ctx.add_init_script("""const Certa = Date; window.Date = class extends Certa {
+          constructor(...a) { if (a.length) super(...a); else super(Certa.now() + 36e5); }
+          static now() { return Certa.now() + 36e5; } };""")
+        um, dois = self.aba(srv, ctx), self.aba(srv, ctx)
+        ids = um.evaluate(self.CRIAR_QUADRO)
+        um.wait_for_timeout(4000)
+        self.assertIn(('painel', ids['a']), banco.linhas)
+        antes = banco.gravadas
+        um.wait_for_timeout(7000)
+        self.assertEqual(banco.gravadas, antes)
+        self.assertEqual(dois.evaluate('q => App.quadros.contagem(q)', ids['q']), {'cards': 2, 'setas': 1})
+        self.assertEqual(self.erros, [])
+
+    def test_aba_antiga_nao_apaga_os_quadros(self):
+        banco, srv = self.nuvem()
+        ctx, pg = self.aparelho(srv)
+        velha = ctx.new_page()
+        velha.goto(srv.base + 'termos.html')
+        chave = pg.evaluate('App.registros.chave()')
+        gravar = """([chave, mudar]) => { const e = JSON.parse(localStorage.getItem(chave)), m = JSON.parse(localStorage.getItem(chave + ':sync'));
+          if (mudar === 'sem') { delete e.quadros; delete e.quadrosSelo; } else { e.quadros = window.velhos.quadros; e.quadrosSelo = window.velhos.quadrosSelo; }
+          e.itens.push({ ...e.itens[0], id: 't-' + mudar, titulo: mudar });
+          m.pendentes = m.pendentes.filter(k => !k.startsWith('quadro:'));
+          localStorage.setItem(chave, JSON.stringify(e)); localStorage.setItem(chave + ':sync', JSON.stringify(m)); }"""
+        pg.evaluate("App.itens.criar({ titulo: 'base' })")
+        ids = pg.evaluate(self.CRIAR_QUADRO)
+        pg.evaluate('App.salvarAgora()')
+        velha.evaluate('chave => { window.velhos = JSON.parse(localStorage.getItem(chave)); }', chave)
+        pg.evaluate('id => { App.quadros.mover([{ id, x: 555, y: 5 }]); App.salvarAgora(); }', ids['a'])
+        for modo in ('sem', 'passado'):
+            with self.subTest(modo=modo):
+                velha.evaluate(gravar, [chave, modo])
+                self.esperar(pg, f"App.itens.achar('t-{modo}') !== null")
+                self.assertEqual(pg.evaluate('id => App.quadros.buscar(id).x', ids['a']), 555)
+                self.assertEqual(pg.evaluate("chave => JSON.parse(localStorage.getItem(chave)).quadros.find(c => c.x === 555).x", chave), 555)
+        self.sincronizar(pg)
+        self.assertEqual(banco.linhas['painel', ids['a']]['dados']['x'], 555)
+        self.assertEqual(banco.linhas['painel', ids['s']]['apagado'], False)
+        pg.close()
+        velha.evaluate(gravar, [chave, 'sem'])
+        pg = self.aba(srv, ctx)
+        self.assertEqual(pg.evaluate('id => App.quadros.buscar(id).x', ids['a']), 555)
+        banco.gravar([{'tipo': 'painel', 'id': 'qoutro', 'dados': {'id': 'qoutro', 'nome': 'Outro'}, 'atualizado_em': '2026-12-01T00:00:00.000Z', 'apagado': False}])
+        banco.linhas['painel', 'qoutro']['recebido_em'] = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=1)).isoformat(timespec='microseconds')
+        velha.evaluate("chave => { const m = JSON.parse(localStorage.getItem(chave + ':sync')); m.cursor = new Date(Date.now() + 36e5).toISOString(); localStorage.setItem(chave + ':sync', JSON.stringify(m)); }", chave)
+        self.sincronizar(pg)
+        self.assertEqual(pg.evaluate("App.quadros.achar('qoutro')?.nome"), 'Outro')
+        self.assertFalse(any(l['apagado'] for l in banco.linhas.values()))
+        self.assertEqual(self.erros, [])
+
+    def velho_sem_internet(self, srv, ctx, mudar):
+        fora = ctx.new_page()
+        fora.goto(srv.base + 'termos.html')
+        fora.evaluate(mudar, '00000000-0000-4000-8000-000000000001')
+        fora.route('**/nuvem', lambda r: r.abort())
+        fora.add_init_script("Object.defineProperty(navigator, 'onLine', { get: () => false })")
+        fora.goto(srv.base)
+        fora.wait_for_selector('#view h1')
+        return fora
+
+    def test_abrir_sem_internet_com_estado_velho_rele_depois(self):
+        banco, srv = self.nuvem()
+        ctx, pg = self.aparelho(srv)
+        ids = pg.evaluate(self.CRIAR_QUADRO)
+        self.sincronizar(pg)
+        velho = pg.evaluate('localStorage.getItem(App.registros.chave())')
+        pg.evaluate("id => App.quadros.atualizar(id, { texto: 'novo' })", ids['a'])
+        self.sincronizar(pg)
+        pg.close()
+        semChave = "uid => { const k = 'organizador-v3:' + uid, e = JSON.parse(localStorage.getItem(k)); delete e.quadros; delete e.quadrosSelo; localStorage.setItem(k, JSON.stringify(e)); }"
+        fora = self.velho_sem_internet(srv, ctx, semChave)
+        self.assertEqual(fora.evaluate('App.estado.quadros.length'), 0)
+        fora.close()
+        pg = self.aba(srv, ctx)
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', ids['q']), {'cards': 2, 'setas': 1})
+        pg.close()
+        fora = self.velho_sem_internet(srv, ctx, "uid => localStorage.setItem('organizador-v3:' + uid, " + json.dumps(velho) + ")")
+        self.assertEqual(fora.evaluate('id => App.quadros.buscar(id).texto', ids['a']), 'um')
+        fora.evaluate('id => { App.quadros.mover([{ id, x: 77, y: 7 }]); App.salvarAgora(); }', ids['b'])
+        fora.close()
+        pg = self.aba(srv, ctx)
+        self.assertEqual(pg.evaluate('ids => [App.quadros.buscar(ids.a).texto, App.quadros.buscar(ids.b).x]', ids), ['novo', 77])
+        self.assertEqual(banco.linhas['painel', ids['a']]['dados']['texto'], 'novo')
+        self.assertEqual(banco.linhas['painel', ids['b']]['dados']['x'], 77)
+        self.assertEqual(self.erros, [])
+
+    def test_exclusao_definitiva_vence_estado_velho(self):
+        banco, srv = self.nuvem()
+        ctx, pg = self.aparelho(srv)
+        ids = pg.evaluate(self.CRIAR_QUADRO)
+        self.sincronizar(pg)
+        velho = pg.evaluate('localStorage.getItem(App.registros.chave())')
+        pg.route('**/nuvem', lambda r: r.abort())
+        pg.evaluate('() => { App.estado.quadros = []; App.salvar(); App.salvarAgora(); }')
+        pg.close()
+        self.velho_sem_internet(srv, ctx, "uid => localStorage.setItem('organizador-v3:' + uid, " + json.dumps(velho) + ")").close()
+        pg = self.aba(srv, ctx)
+        self.assertEqual(pg.evaluate('App.estado.quadros.length'), 0)
+        self.assertTrue(all(banco.linhas['painel', i]['apagado'] for i in ids.values()))
+        self.assertFalse(pg.evaluate('App.sync.temPendencias()'))
+        self.assertEqual(self.erros, [])
+
+    def test_aba_parada_nao_perde_card_que_nao_subiu(self):
+        banco, srv = self.nuvem()
+        ctx, pg = self.aparelho(srv)
+        ids = pg.evaluate(self.CRIAR_QUADRO)
+        self.sincronizar(pg)
+        pg.route('**/nuvem', lambda r: r.abort())
+        novo = pg.evaluate("ids => { App.quadros.mover([{ id: ids.a, x: 88, y: 8 }]); const c = App.quadros.criarCard(ids.q, { t: 'texto', texto: 'so aqui' }); App.salvarAgora(); return c.id; }", ids)
+        r = pg.evaluate("""([ids, novo]) => {
+          const k = App.registros.chave(), e = JSON.parse(localStorage.getItem(k)), pend = new Set(['quadro:' + novo]);
+          e.quadros = e.quadros.filter(r => r.id !== novo && r.id !== ids.s);
+          Object.assign(e.quadros.find(r => r.id === ids.a), { x: 1, atualizadoEm: '2026-01-01T00:00:00.000Z' });
+          e.quadrosSelo += 1000;
+          localStorage.setItem(k, JSON.stringify(e));
+          App.registros.recarregar(pend);
+          const disco = JSON.parse(localStorage.getItem(k)).quadros;
+          return [App.quadros.buscar(ids.a).x, !!App.quadros.buscar(novo), !!App.quadros.buscar(ids.s), disco.find(r => r.id === ids.a).x, disco.some(r => r.id === novo)];
+        }""", [ids, novo])
+        self.assertEqual(r, [88, True, False, 88, True])
+        pg.unroute('**/nuvem')
+        self.sincronizar(pg)
+        self.assertEqual(banco.linhas['painel', ids['a']]['dados']['x'], 88)
+        self.assertIn(('painel', novo), banco.linhas)
+        self.assertEqual(self.erros, [])
+
+    def test_tipo_novo_rele_a_conta_uma_vez(self):
+        banco, srv = self.nuvem()
+        ctx, pg = self.aparelho(srv)
+        banco.gravar([{'tipo': 'painel', 'id': 'qantes', 'dados': {'id': 'qantes', 'nome': 'Antes'}, 'atualizado_em': '2026-12-01T00:00:00.000Z', 'apagado': False}])
+        banco.linhas['painel', 'qantes']['recebido_em'] = '2026-12-01T00:00:00.000000+00:00'
+        self.sincronizar(pg)
+        self.assertIsNone(pg.evaluate("App.quadros.achar('qantes')"))
+        banco.gravar([{'tipo': 'painel', 'id': 'qtrocado', 'dados': {'id': 'q1~c1', 't': 'texto'}, 'atualizado_em': '2026-12-01T00:00:00.000Z', 'apagado': False}])
+        self.sincronizar(pg)
+        self.assertEqual(pg.evaluate('App.estado.quadros.length'), 0)
+        pg.evaluate("""() => { const k = App.registros.chave() + ':sync', m = JSON.parse(localStorage.getItem(k)); delete m.quadros; m.tipos = App.registros.TIPOS.filter(t => t !== 'quadro').join(); localStorage.setItem(k, JSON.stringify(m)); }""")
+        pg.close()
+        pg = self.aba(srv, ctx)
+        self.assertEqual(pg.evaluate("App.quadros.achar('qantes')?.nome"), 'Antes')
+        self.assertIsNotNone(pg.evaluate("JSON.parse(localStorage.getItem(App.registros.chave() + ':sync')).quadros.cursor"))
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_de_antes_do_login_entram_na_conta(self):
+        banco, srv = self.nuvem()
+        ctx, pg = self.contexto(service_workers='block')
+        pg.route('**/js/config.js*', lambda r: r.fulfill(body=CONFIG_LOCAL, content_type='text/javascript'))
+        pg.goto(srv.base)
+        pg.wait_for_selector('#view h1')
+        ids = pg.evaluate(self.CRIAR_QUADRO)
+        pg.evaluate('App.salvarAgora()')
+        pg.unroute('**/js/config.js*')
+        pg.reload()
+        pg.wait_for_selector('#contaTela [data-sim]')
+        self.assertEqual(pg.evaluate('App.estado.quadros.length'), 0)
+        self.assertEqual(pg.locator('#contaTela .ct-amostra').inner_text(), 'Mapa')
+        pg.click('#contaTela [data-sim]')
+        self.esperar(pg, 'App.estado.quadros.length === 4')
+        self.sincronizar(pg)
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', ids['q']), {'cards': 2, 'setas': 1})
+        self.assertEqual({i for t, i in banco.linhas if t == 'painel'}, set(ids.values()))
+        pg.evaluate("App.registros.abrir('00000000-0000-4000-8000-000000000002')")
+        self.assertEqual(pg.evaluate('App.estado.quadros.length'), 0)
+        pg.evaluate("App.registros.abrir('00000000-0000-4000-8000-000000000001')")
+        self.assertEqual(pg.evaluate('App.estado.quadros.length'), 4)
+        self.assertEqual(self.erros, [])
+
+    def test_quadro_importa_exporta_duplica_e_sobrevive_ao_recarregar(self):
+        pg = self.abrir(390)
+        ids = pg.evaluate(self.CRIAR_QUADRO)
+        r = pg.evaluate("""ids => {
+          const arquivo = App.exportar(), sem = App.exportar();
+          delete sem.quadros;
+          App.aplicarImportacao(App.prepararImportacao(sem));
+          const ficaram = App.estado.quadros.length;
+          const copia = App.quadros.duplicar(ids.q), dela = App.quadros.cards(copia.id), setaDela = App.quadros.setas(copia.id)[0];
+          App.quadros.remover([ids.a]);
+          const pronto = App.prepararImportacao(arquivo), ok = App.aplicarImportacao(pronto).ok;
+          App.salvarAgora();
+          return { ficaram, selo: 'quadrosSelo' in arquivo, nome: copia.nome, ligada: dela.map(c => c.id).join() === [setaDela.de, setaDela.para].join(), quadros: pronto.resumo.quadros, cartoes: pronto.resumo.cartoes, ok, total: App.estado.quadros.length };
+        }""", ids)
+        self.assertEqual(r, {'ficaram': 4, 'selo': False, 'nome': 'Mapa (cópia)', 'ligada': True, 'quadros': {'apaga': 1, 'mantem': 1, 'novos': 0},
+                             'cartoes': {'apaga': 3, 'mantem': 3, 'novos': 0}, 'ok': True, 'total': 4})
+        pg.reload()
+        pg.wait_for_selector('#view h1')
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', ids['q']), {'cards': 2, 'setas': 1})
+        self.assertEqual(self.erros, [])
+
+    def test_quadro_recusa_conteudo_malicioso_e_respeita_limites(self):
+        pg = self.abrir(390)
+        ids = pg.evaluate(self.CRIAR_QUADRO)
+        r = pg.evaluate("""ids => {
+          const v = o => App.registros.validar('quadro', o), c = ids.q + '~cx', s = ids.q + '~sx';
+          const recusados = [{ id: 'q"x' }, { id: 'q<x>' }, { id: 'hx' }, { id: 'q1~x1', t: 'texto' }, { id: 'q1~c1~c2', t: 'texto' }, { id: c, t: 'html' }, { id: c, t: '__proto__' }, { id: s, de: ids.a, para: ids.a },
+            { id: s, de: ids.a, para: 'qoutro~c1' }, { id: s, de: '"><img>', para: ids.b }].map(v);
+          const card = v({ id: c, t: 'link', url: 'javascript:alert(1)', texto: 'a'.repeat(5000), x: 1e99, y: 'NaN', w: -5, h: null, z: 1.6, cor: 'red;background:url(x)', extra: 1, excluidoEm: 'ontem' });
+          const seta = v({ id: s, de: ids.a, para: ids.b, ladoDe: '"onload=1', traco: 'x', pontas: 'constructor', cor: '"' });
+          const urls = ['data:text/html,x', 'file:///c:/x', 'mailto:a@b.c', '//x.com', ' java\\nscript:alert(1)', 'https://x.com/"><img>', 'HTTP://X.com'].map(App.u.urlWeb);
+          const corte = v({ id: c, t: 'texto', texto: 'a'.repeat(1999) + '\\u{1F600}' + String.fromCharCode(0) }).texto.length;
+          App.quadros.atualizar(ids.a, { x: NaN, y: undefined, texto: undefined, w: 'x' });
+          const igual = App.quadros.buscar(ids.a);
+          const A = App.quadros, antes = App.estado.quadros.length;
+          const nada = [A.criarCard(ids.q, { t: 'link', url: 'javascript:1' }), A.criarCard(ids.q, { t: 'nota' }), A.criarCard('qnao', { t: 'texto' }), A.criarSeta(ids.q, { de: ids.a, para: 'q1~c1' })];
+          A.atualizar(ids.b, { url: 'javascript:1', id: 'q9', excluidoEm: 'x', x: 9 });
+          const link = A.buscar(ids.b);
+          const cheio = A.criarCards(ids.q, Array.from({ length: 299 }, () => ({ t: 'texto' }))).length, cabe = A.criarCards(ids.q, Array.from({ length: 298 }, () => ({ t: 'texto' }))).length;
+          const arquivo = App.exportar();
+          arquivo.quadros.push(...Array.from({ length: 5000 }, (_, i) => ({ id: ids.q + '~cz' + i, t: 'texto' })), { id: 'q"', nome: 'x' }, { id: ids.a, t: 'texto', texto: 'repetido' });
+          const p = App.prepararImportacao(arquivo);
+          return { corte, igual: [igual.x, igual.y, igual.w, igual.texto], recusados, card, seta, urls, nada, sobrou: App.estado.quadros.length - antes, link: [link.url, link.x, link.excluidoEm], cheio, cabe, importados: p.novo.quadros.length, descartados: p.resumo.descartados };
+        }""", ids)
+        self.assertEqual(r['recusados'], [None] * 10)
+        self.assertEqual(r['corte'], 1999)
+        self.assertEqual(r['igual'], [10, 20, 240, 'um'])
+        self.assertEqual({k: r['card'][k] for k in ('url', 'x', 'y', 'w', 'h', 'z', 'cor', 'excluidoEm')}, {'url': '', 'x': 1000000, 'y': 0, 'w': 40, 'h': 120, 'z': 2, 'cor': '', 'excluidoEm': None})
+        self.assertEqual(len(r['card']['texto']), 2000)
+        self.assertNotIn('extra', r['card'])
+        self.assertEqual({k: r['seta'][k] for k in ('ladoDe', 'traco', 'pontas', 'cor')}, {'ladoDe': None, 'traco': 'cheio', 'pontas': 'fim', 'cor': ''})
+        self.assertEqual(r['urls'], ['', '', '', '', '', 'https://x.com/%22%3E%3Cimg%3E', 'http://x.com/'])
+        self.assertEqual(r['nada'], [None] * 4)
+        self.assertEqual(r['link'], ['https://exemplo.com/a', 9, None])
+        self.assertEqual([r['cheio'], r['cabe'], r['sobrou']], [0, 298, 298])
+        self.assertEqual(r['importados'], 602)
+        self.assertEqual(r['descartados'], 4702)
+        self.assertEqual(self.erros, [])
+
+    def test_quadro_na_lixeira_restaura_e_limpa_cards_antigos(self):
+        pg = self.abrir(390)
+        ids = pg.evaluate(self.CRIAR_QUADRO)
+        pg.evaluate('q => { App.quadros.excluir(q); location.hash = "#/lixeira"; }', ids['q'])
+        pg.locator('.lx-linha', has_text='Mapa').get_by_role('button', name='Restaurar').click()
+        self.esperar(pg, 'App.quadros.ativos().length === 1')
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', ids['q']), {'cards': 2, 'setas': 1})
+        r = pg.evaluate("""ids => {
+          App.quadros.remover([ids.a]);
+          App.salvarAgora();
+          const antes = App.lixeira.purgar();
+          for (const r of App.estado.quadros) if (r.excluidoEm) r.excluidoEm = new Date(Date.now() - 31 * 864e5).toISOString();
+          const n = App.lixeira.purgar();
+          App.salvarAgora();
+          return { antes, n, ficam: App.estado.quadros.map(r => r.id) };
+        }""", ids)
+        self.assertEqual(r, {'antes': 0, 'n': 2, 'ficam': [ids['q'], ids['b']]})
+        self.assertEqual(self.erros, [])
+
+    def test_modulo_quadros_em_ajustes(self):
+        pg = self.abrir(390)
+        self.assertTrue(pg.evaluate("App.modulos.ligado('quadros')"))
+        pg.evaluate("App.confirmarDesativar('quadros')")
+        pg.locator('dialog[open]').get_by_role('button', name='Desativar').click()
+        self.esperar(pg, "!App.modulos.ligado('quadros')")
+        self.assertEqual(self.erros, [])
+
     def test_paginas_legais(self):
         for arquivo in ('termos.html', 'privacidade.html'):
             with self.subTest(arquivo=arquivo):
@@ -1131,6 +1573,7 @@ class App(unittest.TestCase):
           App.categorias.criar(mau('cat'));
           App.categoriasGasto.criar(mau('catg'));
           App.habitos.criar({ nome: mau('hab'), dias: [0, 1, 2, 3, 4, 5, 6] });
+          App.quadros.excluir(App.quadros.criar({ nome: mau('quad') }).id);
           App.itens.criar({ titulo: mau('tarefa'), notas: mau('obs'), data: hoje, categoria: mau('cat'), projetoId: projeto.id, noLista: true, noKanban: true });
           const item = App.itens.criar({ titulo: mau('item'), janelaId: janela.id, data: hoje });
           App.estado.perfil.nome = mau('eu');
@@ -1140,7 +1583,7 @@ class App(unittest.TestCase):
         }""")
         pg.reload()
         rotas = {'inicio': 'tarefa', 'calendario': None, 'calendario/' + ids['hoje']: 'tarefa', 'gastos': None, 'habitos': 'hab', 'notas': 'nota', 'notas/pasta/' + ids['pasta']: 'nota', 'notas/nota/' + ids['nota']: 'texto',
-                 'janela/tarefas': 'tarefa', 'janela/tarefas/kanban': 'tarefa', 'janela/projetos': 'proj', 'janela/' + ids['janela']: 'item', 'ajustes': None, 'ajustes?secao=categorias': 'cat', 'lixeira': None}
+                 'janela/tarefas': 'tarefa', 'janela/tarefas/kanban': 'tarefa', 'janela/projetos': 'proj', 'janela/' + ids['janela']: 'item', 'ajustes': None, 'ajustes?secao=categorias': 'cat', 'lixeira': 'quad'}
         for rota, visto in rotas.items():
             with self.subTest(rota=rota):
                 pg.evaluate('r => location.hash = "#/" + r', rota)

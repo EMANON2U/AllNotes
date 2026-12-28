@@ -24,11 +24,12 @@
     { tipo: 'projeto', nome: 'Projetos', lista: () => App.estado.projetos, titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'janela', nome: 'Janelas', lista: () => App.estado.janelas, titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'painel', nome: 'Hábitos', lista: () => App.estado.habitos.filter(App.u.ehHabito), titulo: x => x.nome, vazio: 'Sem nome' },
+    { tipo: 'quadro', nome: 'Quadros', lista: () => App.estado.quadros.filter(App.u.ehQuadro), titulo: x => x.nome, vazio: 'Sem nome' },
     { tipo: 'nota', nome: 'Notas', lista: () => App.estado.notas, titulo: x => x.titulo, vazio: 'Sem título' },
     { tipo: 'pasta', nome: 'Pastas', lista: () => App.estado.pastas, titulo: x => x.nome, vazio: 'Sem nome' }
   ];
-  const AVISOS = { painel: 'O hábito e as marcações dele serão excluídos para sempre. Não dá para desfazer.', janela: 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.', pasta: 'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.' };
-  const RESTAURADOS = { item: 'Item restaurado', gasto: 'Gasto restaurado', compromisso: 'Compromisso restaurado', projeto: 'Projeto restaurado', janela: 'Janela restaurada', nota: 'Nota restaurada', pasta: 'Pasta restaurada', painel: 'Hábito restaurado' };
+  const AVISOS = { quadro: 'O quadro, os cards e as setas dele serão excluídos para sempre. As notas, tarefas e projetos continuam. Não dá para desfazer.', painel: 'O hábito e as marcações dele serão excluídos para sempre. Não dá para desfazer.', janela: 'A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.', pasta: 'A pasta será excluída para sempre. As notas dela continuam em “Sem pasta”.' };
+  const RESTAURADOS = { item: 'Item restaurado', gasto: 'Gasto restaurado', compromisso: 'Compromisso restaurado', projeto: 'Projeto restaurado', janela: 'Janela restaurada', nota: 'Nota restaurada', pasta: 'Pasta restaurada', painel: 'Hábito restaurado', quadro: 'Quadro restaurado' };
 
   const campo = (rotulo, valor) => valor ? `${t(rotulo)}: ${valor}` : '';
   const lugar = (rotulo, lista, id, nome) => {
@@ -45,6 +46,7 @@
     nota: x => x.modelo ? [t(x.modelo.tipo === 'tarefa' ? 'Modelo de tarefa' : 'Modelo de nota'), campo('Categoria', x.modelo.categoria)] : [t('Nota'), lugar('Pasta', App.estado.pastas, x.pastaId, nomeOu) || t('Sem pasta')],
     pasta: () => [t('Pasta de notas')],
     painel: () => [t('Hábito')],
+    quadro: x => { const n = App.quadros.contagem(x.id); return [t('Quadro'), App.u.pl(n.cards, 'card', 'cards'), App.u.pl(n.setas, 'seta', 'setas')]; },
     projeto: () => [t('Projeto')],
     janela: () => [t('Janela')]
   };
@@ -63,7 +65,7 @@
     for (const v of alvos) ids[v.tipo].add(v.id);
     if (ids.projeto.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.projeto.has(i.projetoId)).map(i => ({ id: i.id, patch: { projetoId: null } })));
     if (ids.janela.size) App.itens.atualizarLote(App.estado.itens.filter(i => ids.janela.has(i.janelaId) && !i.excluidoEm).map(i => ({ id: i.id, patch: { janelaId: 'tarefas', coluna: null } })));
-    for (const [t, c] of colecoes) App.estado[c] = App.estado[c].filter(y => !ids[t].has(y.id) && !(t === 'item' && ids.janela.has(y.janelaId)) && !(t === 'painel' && ids.painel.has(y.id.split('~')[0])));
+    for (const [t, c] of colecoes) App.estado[c] = App.estado[c].filter(y => !ids[t].has(y.id) && !(t === 'item' && ids.janela.has(y.janelaId)) && !(['painel', 'quadro'].includes(t) && ids[t].has(y.id.split('~')[0])));
     App.salvar();
   }
   const apagar = (tipo, id) => apagarLote([{ tipo, id }]);
@@ -87,14 +89,16 @@
   function purgar() {
     const velhos = [];
     for (const g of GRUPOS) for (const x of g.lista()) if (x.excluidoEm && idade(x) > PRAZO_DIAS * DIA) velhos.push({ tipo: g.tipo, id: x.id });
+    const visiveis = velhos.length;
+    for (const x of App.estado.quadros) if (!App.u.ehQuadro(x) && x.excluidoEm && idade(x) > PRAZO_DIAS * DIA) velhos.push({ tipo: 'quadro', id: x.id });
     if (!velhos.length) return 0;
     if (!relogioPlausivel()) return 0;
-    if (!App.backup()) return 0;
-    const copia = velhos.length > LOTE_AVISO ? App.copiaAnterior() : null;
+    if (visiveis && !App.backup()) return 0;
+    const copia = visiveis > LOTE_AVISO ? App.copiaAnterior() : null;
     lote = true;
     try { apagarLote(velhos); } finally { lote = false; }
     if (copia) {
-      App.toastDesfazer(t('{n} itens da Lixeira foram excluídos de vez', { n: velhos.length }), () => restaurarCopia(copia));
+      App.toastDesfazer(t('{n} itens da Lixeira foram excluídos de vez', { n: visiveis }), () => restaurarCopia(copia));
     }
     return velhos.length;
   }

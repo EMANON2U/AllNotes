@@ -44,7 +44,7 @@ O código pessoal do widget e do atalho do iPhone (`tokens_widget`, funções `w
 
 ## Notas e pastas (texto aberto)
 
-A seção Notas guarda título, texto e nomes de pasta em texto legível no banco, como as tarefas; quem administra o banco pode ler. Senhas e outros segredos vão no Vault. A política de privacidade e os termos dizem isso, e `VERSAO_TERMOS` pede novo aceite.
+A seção Notas guarda título, texto e nomes de pasta em texto legível no banco, como as tarefas; quem administra o banco pode ler. Os quadros também: nome, textos, links, rótulos e posição de cada card e seta ficam legíveis no banco, no tipo `painel`. Senhas e outros segredos vão no Vault. A política de privacidade e os termos dizem isso, e `VERSAO_TERMOS` pede novo aceite.
 
 **Passo obrigatório antes de publicar esta versão num projeto existente:** rode de novo `supabase/schema.sql` (idempotente) e depois `supabase/teste-rls.sql`. É o que acrescenta `pasta` e `nota` à restrição `registros_tipo_valido`. Sem isso as notas funcionam no navegador, não sincronizam, e a tela Notas avisa; depois de rodar o SQL, recarregar a página envia o que ficou.
 

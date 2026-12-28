@@ -15,14 +15,29 @@
 
   const chaveMeta = () => `${App.registros.chave()}:sync`;
   const metaVazia = () => ({ pendentes: [], lapides: {}, rejeitados: {}, cursor: null, completo: false });
+  const FIO = { quadro: 'painel' };
+  const noFio = tipo => (Object.hasOwn(FIO, tipo) ? FIO[tipo] : tipo);
+  const doFio = l => (l.tipo === 'painel' && String(l.id).startsWith('q') ? { ...l, tipo: 'quadro' } : l);
+  const ehDeQuadro = k => k.startsWith('quadro:');
+  const parte = (o, fica) => Object.fromEntries(Object.entries(o).filter(([k]) => fica(k)));
+  function separarMeta(m) {
+    const fora = k => !ehDeQuadro(k), antes = m.quadros || {};
+    return { ...m, pendentes: m.pendentes.filter(fora), lapides: parte(m.lapides, fora), rejeitados: parte(m.rejeitados, fora),
+      quadros: { pendentes: m.pendentes.filter(ehDeQuadro), lapides: parte(m.lapides, ehDeQuadro), rejeitados: parte(m.rejeitados, ehDeQuadro), cursor: m.cursor, selo: Math.max(antes.selo || 0, App.registros.selo()) } };
+  }
+  function juntarMeta(m) {
+    const q = m.quadros && typeof m.quadros === 'object' ? m.quadros : {};
+    return { ...m, pendentes: [...new Set([...m.pendentes, ...(q.pendentes || [])])], lapides: { ...m.lapides, ...q.lapides }, rejeitados: { ...m.rejeitados, ...q.rejeitados },
+      cursor: m.cursor && q.cursor ? (ms(q.cursor) < ms(m.cursor) ? q.cursor : m.cursor) : null };
+  }
   function lerMeta() {
     let m = null;
     if (!(metaSujo && metaMem)) { try { m = JSON.parse(localStorage.getItem(chaveMeta())); } catch (err) {} }
     if (!m || typeof m !== 'object') m = metaMem;
-    return { ...metaVazia(), ...(m || {}) };
+    return juntarMeta({ ...metaVazia(), ...(m || {}) });
   }
-  function gravarMeta(m, silencioso) {
-    metaMem = m;
+  function gravarMeta(junta, silencioso) {
+    const m = metaMem = separarMeta(junta);
     try {
       localStorage.setItem(chaveMeta(), JSON.stringify(m));
       metaSujo = false;
@@ -121,7 +136,7 @@
       if (!App.registros.TIPOS.includes(l.tipo) || !App.registros.idValido(l.tipo, l.id) || !ms(l.atualizado_em)) { console.warn('Registro inválido ignorado', l.tipo); continue; }
       const t = new Date(ms(l.atualizado_em)).toISOString();
       const dados = l.apagado ? null : App.registros.validar(l.tipo, l.dados);
-      if (!l.apagado && !dados) { console.warn('Registro inválido ignorado', k); continue; }
+      if (!l.apagado && (!dados || (l.tipo === 'quadro' && dados.id !== l.id))) { console.warn('Registro inválido ignorado', k); continue; }
       if (vistos) vistos.add(k);
       const loc = mapa.get(k), lap = m.lapides[k];
       if (l.tipo === 'vault') {
@@ -181,7 +196,7 @@
       const { data, error, status } = await q;
       if (error) throw falha(error, status);
       if (data.length) {
-        data.forEach(l => acumulado.set(`${l.tipo}:${l.id}`, l));
+        data.map(doFio).forEach(l => acumulado.set(`${l.tipo}:${l.id}`, l));
         cursor = data[data.length - 1].recebido_em;
       }
       if (data.length < PAGINA || cursor === desde) break;
@@ -207,8 +222,16 @@
     if (alterou) redesenhar();
   }
 
+  const recarregar = () => App.registros.recarregar(new Set(lerMeta().pendentes));
+  function apagarDeNovo() {
+    const mapa = App.registros.mapa(), saem = Object.entries(lerMeta().lapides).filter(([k, t]) => ehDeQuadro(k) && mapa.has(k) && ms(t) > ms(mapa.get(k).t));
+    if (!saem.length) return;
+    App.registros.aplicar(saem.map(([k, t]) => ({ tipo: 'quadro', id: partir(k)[1], t, dados: null })));
+    redesenhar();
+  }
   function montarLinhas() {
     App.salvarAgora();
+    apagarDeNovo();
     const m = lerMeta(), mapa = App.registros.mapa(), linhas = [], pend = new Set(m.pendentes);
     const bytes = new TextEncoder();
     for (const k of new Set([...m.pendentes, ...Object.keys(m.lapides)])) {
@@ -234,7 +257,7 @@
   function confirmar(lote, voltaram) {
     App.salvarAgora();
     const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [], carimbos = [];
-    const volta = new Map(voltaram.map(l => [`${l.tipo}:${l.id}`, l]));
+    const volta = new Map(voltaram.map(doFio).map(l => [`${l.tipo}:${l.id}`, l]));
     const visto = lerVisto(), mv = lerMetaVista();
     let vistoMudou = false, mvMudou = false;
     for (const l of lote) {
@@ -278,9 +301,9 @@
     for (const [tipo, ids] of porTipo) {
       for (let i = 0; i < ids.length; i += 20) {
         const { data, error, status } = await cliente.from('registros').select('tipo,id,dados,atualizado_em,apagado,recebido_em')
-          .eq('user_id', uid).eq('tipo', tipo).in('id', ids.slice(i, i + 20));
+          .eq('user_id', uid).eq('tipo', noFio(tipo)).in('id', ids.slice(i, i + 20));
         if (error) throw falha(error, status);
-        (data || []).forEach(l => achadas.set(`${l.tipo}:${l.id}`, l));
+        (data || []).map(doFio).forEach(l => achadas.set(`${l.tipo}:${l.id}`, l));
       }
     }
     const mapa = App.registros.mapa(), doBanco = [];
@@ -326,7 +349,7 @@
     const fora = todas.filter(l => recusadosAgora.has(l.tipo)), lote = todas.filter(l => !recusadosAgora.has(l.tipo));
     if (fora.length) recusarTipo(fora);
     if (!lote.length) return undefined;
-    const corpo = lote.map(({ k, tam, ...l }) => ({ ...l, user_id: uid }));
+    const corpo = lote.map(({ k, tam, ...l }) => ({ ...l, tipo: noFio(l.tipo), user_id: uid }));
     const { data, error, status } = await cliente.from('registros').upsert(corpo, { onConflict: 'user_id,tipo,id' }).select('tipo,id,atualizado_em');
     if (!error) {
       const faltam = confirmar(lote, data || []);
@@ -415,7 +438,15 @@
     timerEnvio = setTimeout(() => pedir(false), DEBOUNCE);
   }
 
+  function conferirSelo() {
+    const m = lerMeta();
+    if (App.registros.seloLido() >= ((m.quadros || {}).selo || 0)) return;
+    m.cursor = null;
+    m.quadros.selo = 0;
+    gravarMeta(m);
+  }
   function preparar() {
+    conferirSelo();
     if (preparado) return;
     preparado = true;
     App.on('registros:mudaram', ({ mudados, apagados }) => {
@@ -431,11 +462,11 @@
       const chave = App.registros.chave();
       if (!chave || ev.storageArea !== localStorage) return;
       if (ev.key === null || (ev.key === chave && ev.newValue === null)) { location.reload(); return; }
-      if (ev.key === chave && App.registros.recarregar()) redesenhar();
+      if (ev.key === chave && recarregar()) redesenhar();
     });
     let ultimaVolta = 0;
     const aoVoltar = () => {
-      if (App.registros.recarregar()) redesenhar();
+      if (recarregar()) redesenhar();
       if (Date.now() - ultimaVolta < 1000) return;
       ultimaVolta = Date.now();
       pedir(true);
@@ -489,11 +520,12 @@
         delete meta.tiposRecusados;
         gravarMeta(meta);
       }
+      for (const k of Object.keys(meta.rejeitados)) if (ehDeQuadro(k)) delete meta.rejeitados[k];
       if (meta.tipos !== conhecidos) {
         meta.tipos = conhecidos;
         meta.cursor = null;
-        gravarMeta(meta);
       }
+      gravarMeta(meta);
       clearInterval(timerPull);
       timerPull = setInterval(() => { if (!document.hidden) pedir(true); }, INTERVALO);
       return pedir(true);

@@ -256,6 +256,7 @@
     gastos: ['Gastos', ['A tela de Gastos e o lançamento no Início saem.', 'Valor previsto e pagamento saem do formulário de tarefa.']],
     projetos: ['Projetos', ['A janela Projetos sai do menu.', 'O campo Projeto sai do formulário de tarefa.']],
     notas: ['Notas', ['A tela de Notas, a nota rápida e as notas ligadas saem.', 'O campo de notas dentro da tarefa continua.']],
+    quadros: ['Quadros', ['A tela de Quadros sai do menu.', 'Os quadros, os cards e as setas continuam guardados.']],
     habitos: ['Hábitos', ['A tela de Hábitos e os hábitos no Início saem.', 'As marcações continuam guardadas.']],
     vault: ['Vault', ['O Vault sai do menu e trava agora.']]
   };
@@ -298,7 +299,7 @@
     return `<div class="ct-confirma" role="alertdialog" aria-label="${T(copia ? 'Restaurar a cópia guardada?' : 'Substituir seus dados pelo arquivo?')}">
       <p><strong>${T(copia ? 'Restaurar a cópia guardada?' : 'Substituir seus dados pelo arquivo?')}</strong></p>
       <p>${T(copia ? 'Isto troca tudo o que há aqui pela cópia de {data}. O estado de agora passa a ser a nova cópia.' : 'Isto troca tudo o que há aqui pelo conteúdo do arquivo. O estado de agora fica guardado e pode voltar em “Restaurar cópia”.', { data: quando })}${App.contaAtiva ? ' ' + T('A troca vale em todos os seus aparelhos.') : ''}</p>
-      <ul class="aj-contagem">${linha('Itens', r.itens)}${linha('Projetos', r.projetos)}${linha('Janelas', r.janelas)}${temNovidade(r.notas) ? linha('Notas', r.notas) : ''}${temNovidade(r.pastas) ? linha('Pastas', r.pastas) : ''}${temNovidade(r.habitos) ? linha('Hábitos', r.habitos) : ''}${r.vault && (r.vault.apaga || r.vault.mantem || r.vault.novos) ? linha('Notas do Vault', r.vault) : ''}</ul>
+      <ul class="aj-contagem">${linha('Itens', r.itens)}${linha('Projetos', r.projetos)}${linha('Janelas', r.janelas)}${temNovidade(r.notas) ? linha('Notas', r.notas) : ''}${temNovidade(r.pastas) ? linha('Pastas', r.pastas) : ''}${temNovidade(r.habitos) ? linha('Hábitos', r.habitos) : ''}${temNovidade(r.quadros) ? linha('Quadros', r.quadros) : ''}${temNovidade(r.cartoes) ? linha('Cards e setas dos quadros', r.cartoes) : ''}${r.vault && (r.vault.apaga || r.vault.mantem || r.vault.novos) ? linha('Notas do Vault', r.vault) : ''}</ul>
       ${r.vault && r.vault.apaga ? `<p>${T('{n} notas do Vault daqui serão removidas e o arquivo não as tem. Só voltam por “Restaurar cópia”, que guarda uma posição neste navegador.', { n: r.vault.apaga })}</p>` : ''}
       ${r.semNotas ? `<p>${T('Este arquivo não traz notas nem pastas: as daqui continuam.')}</p>` : ''}
       ${r.descartados ? `<p>${T('{n} registros do arquivo estão com problema e serão ignorados.', { n: r.descartados })}</p>` : ''}
