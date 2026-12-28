@@ -807,6 +807,7 @@
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
     if (e.prefs.atalhosTecla !== false) delete e.prefs.atalhosTecla;
     if (e.prefs.habitosCompacto !== true) delete e.prefs.habitosCompacto;
+    if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(e.prefs.novidadesVista)) delete e.prefs.novidadesVista;
     delete e.prefs.travarLayout; delete e.prefs.travarCards;
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
     if (Object.hasOwn(e.prefs, 'gastoPalavras')) e.prefs.gastoPalavras = palavrasLimpas(e.prefs.gastoPalavras);
@@ -931,6 +932,7 @@
       console.error(err);
       if (!bloqueada) protegerIlegivel(cru(CHAVE_V2) || cru(CHAVE_V1) || '');
     }
+    App.primeiraVisita = true;
     return prepararEstado(deV2(globais()));
   }
 
@@ -1800,6 +1802,7 @@
     if (App.estado.perfil.aceite) novo.perfil.aceite = clone(App.estado.perfil.aceite); else delete novo.perfil.aceite;
     novo.prefs = { ...novo.prefs };
     if (App.estado.prefs.tourVisto) novo.prefs.tourVisto = true;
+    if (App.estado.prefs.novidadesVista) novo.prefs.novidadesVista = App.estado.prefs.novidadesVista;
     if (novo.prefs.abasFixas === undefined && App.estado.prefs.abasFixas !== undefined) novo.prefs.abasFixas = App.estado.prefs.abasFixas;
     if (COM_CONTA) novo.selos = App.estado.selos || {};
     App.estado = prepararEstado(novo);
@@ -2110,7 +2113,8 @@
     let partes = null;
     try { partes = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent); } catch (err) { return null; }
     const [a, b, c, d] = partes;
-    if (a === 'ajustes?secao=categorias' && !b) return { visao: 'ajustes', params: { secao: 'categorias' }, hash: '#/ajustes', corrigir: true };
+    const secao = !b && /^ajustes\?secao=(categorias|modulos|novidades)$/.exec(a);
+    if (secao) return { visao: 'ajustes', params: { secao: secao[1] }, hash: '#/ajustes', corrigir: true };
     if (a === 'gastos?rapido' && !b) return { visao: 'gastos', params: {}, hash: '#/gastos', corrigir: true };
     if (!a || a === 'inicio') return { visao: 'inicio', params: {}, hash: '#/inicio' };
     if (a === 'janela') {
