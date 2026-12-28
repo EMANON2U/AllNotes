@@ -2294,6 +2294,75 @@ class App(unittest.TestCase):
         self.assertEqual({type(v) for k, v in banco.linhas['prefs', 'geral']['dados'].items() if k.startswith('limite:')}, {int})
         self.assertNotIn('bases', um.evaluate('JSON.stringify(App.exportar())'))
 
+    def test_sem_conta_duas_abas_nao_se_sobrescrevem(self):
+        self.erros = []
+        srv = self.servir()
+        ctx, a = self.contexto(service_workers='block')
+        a.goto(srv.base)
+        a.wait_for_selector('#view h1')
+        ids = a.evaluate("""() => { const n = t => App.notas.criar({ titulo: t, texto: t }).id, t = x => App.itens.criar({ titulo: x }).id;
+          const r = { nota: n('aberta'), outra: n('outra'), some: t('some'), fica: t('fica'), some2: t('some2') };
+          App.categoriasGasto.criar('Mercado'); App.categoriasGasto.criar('Lazer'); App.categoriasGasto.atualizar('Lazer', { limite: 9 }); App.salvarAgora(); return r; }""")
+        a.evaluate('id => { location.hash = App.u.rotaNota(id); }', ids['nota'])
+        a.wait_for_selector('.visao-nota .ed-area')
+        b = ctx.new_page()
+        b.goto(srv.base)
+        b.wait_for_selector('#view h1')
+        b.evaluate("""ids => { App.notas.criar({ titulo: 'da outra aba', texto: 'b' }); App.notas.atualizar(ids.outra, { texto: 'mudada em b' }); App.itens.apagar(ids.some); App.itens.atualizar(ids.some2, { titulo: 'editada em b' });
+          App.itens.atualizar(ids.fica, { titulo: 'mudada em b' }); App.categoriasGasto.atualizar('Mercado', { limite: 100 }); App.categoriasGasto.atualizar('Lazer', { limite: null }); App.salvarAgora(); }""", ids)
+        a.click('.ed-area')
+        a.keyboard.press('Control+End')
+        a.keyboard.type(' e digitada')
+        a.evaluate("ids => { App.itens.apagar(ids.some2); App.estado.prefs.tema = 'escuro'; App.salvar(); App.salvarAgora(); }", ids)
+        a.wait_for_timeout(800)
+        a.reload()
+        a.wait_for_selector('#view h1, .visao-nota')
+        r = a.evaluate("""ids => ({ notas: Object.fromEntries(App.estado.notas.map(n => [n.titulo, n.texto])), itens: [ids.some, ids.some2, ids.fica].map(i => App.itens.achar(i)?.titulo ?? null),
+          prefs: [App.estado.prefs['limite:Mercado'], App.estado.prefs['limite:Lazer'] ?? null, App.estado.prefs.tema], vezes: App.estado.itens.length })""", ids)
+        self.assertEqual([r['notas']['aberta'], r['notas']['da outra aba'], r['notas']['outra']], ['aberta e digitada', 'b', 'mudada em b'])
+        self.assertEqual(r['itens'], [None, None, 'mudada em b'])
+        self.assertEqual(r['prefs'], [100, None, 'escuro'])
+        self.assertEqual(self.erros, [])
+
+    def test_sem_conta_importar_com_outra_aba_aberta_troca_tudo(self):
+        srv = self.servir()
+        ctx, a = self.contexto(service_workers='block')
+        a.goto(srv.base)
+        a.wait_for_selector('#view h1')
+        b = ctx.new_page()
+        b.goto(srv.base)
+        b.wait_for_selector('#view h1')
+        a.evaluate("""() => { const p = App.prepararImportacao({ versao: 3, itens: [{ id: 'tnovo', titulo: 'do arquivo' }], projetos: [], janelas: [], categorias: {} }); App.aplicarImportacao(p); App.salvarAgora(); }""")
+        b.evaluate("App.itens.criar({ id: 'tdepois', titulo: 'depois' }); App.salvarAgora()")
+        self.assertEqual(sorted(b.evaluate("JSON.parse(localStorage.getItem('organizador-v3')).itens.map(i => i.id)")), ['tdepois', 'tnovo'])
+        self.assertEqual(self.erros, [])
+
+    def test_duas_abas_da_conta_somam_ajustes_e_respeitam_exclusao(self):
+        banco, srv = self.nuvem()
+        ctx, um = self.aparelho(srv)
+        ids = um.evaluate("() => { App.categoriasGasto.criar('Mercado'); const r = ['x', 'y'].map(t => App.itens.criar({ titulo: t }).id); App.salvarAgora(); return r; }")
+        self.sincronizar(um)
+        dois = self.aba(srv, ctx)
+        surda = "addEventListener('storage', ev => ev.stopImmediatePropagation(), true)"
+        dois.close()
+        dois = ctx.new_page()
+        dois.on('pageerror', lambda e: self.erros.append(str(e)))
+        dois.add_init_script(surda)
+        dois.goto(srv.base)
+        dois.wait_for_selector('#view h1')
+        self.sincronizar(dois)
+        self.mexer(um, "App.categoriasGasto.atualizar('Mercado', { limite: 100 }); App.itens.apagar('" + ids[0] + "')")
+        self.sincronizar(um)
+        self.mexer(dois, "App.estado.prefs.tema = 'escuro'; App.itens.apagar('" + ids[1] + "')")
+        self.sincronizar(dois)
+        self.sincronizar(um)
+        for pg in (um, dois):
+            self.assertEqual(pg.evaluate("[App.estado.prefs['limite:Mercado'], App.estado.prefs.tema, App.estado.itens.length, App.sync.temPendencias()]"), [100, 'escuro', 0, False])
+        dados = banco.linhas['prefs', 'geral']['dados']
+        self.assertEqual([dados['limite:Mercado'], dados['tema']], [100, 'escuro'])
+        self.assertTrue(all(banco.linhas['item', i]['apagado'] for i in ids))
+        self.assertEqual(self.erros, [])
+
     def test_quadros_de_antes_do_login_entram_na_conta(self):
         banco, srv = self.nuvem()
         ctx, pg = self.contexto(service_workers='block')

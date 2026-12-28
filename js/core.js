@@ -1009,7 +1009,7 @@
   App.estado = carregar();
   App.busca = '';
   let chave = COM_CONTA ? null : CHAVE, chaveBackup = COM_CONTA ? null : CHAVE_BACKUP;
-  let ultimoVisto = null, gravacaoFalhou = false, avisoCheio = 0;
+  let ultimoVisto = chave && cru(chave), gravacaoFalhou = false, avisoCheio = 0;
   let selo = 0, seloLido = 0, quadrosVistos = '';
   const seloDe = e => (Number.isFinite(e.quadrosSelo) && e.quadrosSelo > 0 ? e.quadrosSelo : 0);
   const verQuadros = e => { selo = seloDe(e); quadrosVistos = JSON.stringify(e.quadros); };
@@ -1027,7 +1027,7 @@
     if (!chave) return true;
     if (bloqueada) { avisarBloqueio(); return true; }
     try {
-      if (rastreando) incorporarOutraAba();
+      incorporarOutraAba();
       if (!gravarVaultIlegivel()) avisarSemEspaco();
       const quadros = JSON.stringify(App.estado.quadros), novo = quadros === quadrosVistos ? selo : Math.max(selo + 1, Date.now());
       App.estado.quadrosSelo = novo;
@@ -1097,6 +1097,7 @@
     if (deles === undefined && objeto(meu)) return meu;
     return meuVence ? meu : deles;
   }
+  const serialSolto = (tipo, dados) => canon(paraEnvio(tipo, dados));
   const VAZIO_UNICO = { categorias: {}, prefs: {}, perfil: { nome: '' } };
   const prontoParaJuntar = (tipo, dados) => { const o = clone(dados); return paraEnvio(tipo, tipo === 'prefs' ? normalizarPrefs(o) : o); };
   const definirBase = (tipo, dados) => {
@@ -1151,27 +1152,45 @@
     if (d.tipo === 'vault' && !e.vault) return;
     if (d.tipo === 'vaultmeta') {
       e.vault = { ...(e.vault || { entradas: [] }), ...d.dados };
-    } else if (UNICOS.includes(d.tipo)) {
-      e[d.tipo] = d.dados;
-      if (d.t !== NUNCA) (e.selos = e.selos || {})[d.tipo] = d.t;
     } else if (atual) trocaInterna(atual.dados, d.dados);
     else colecao(e, d.tipo).push(d.dados);
     foto.set(`${d.tipo}:${d.id}`, { s: serial(d.tipo, d.dados), t: d.t });
+  }
+  function retirar(e, r) {
+    if (r.tipo === 'vaultmeta') e.vault = null;
+    else if (r.tipo !== 'vault') e[COLECOES[r.tipo]] = e[COLECOES[r.tipo]].filter(x => x.id !== r.id);
+    else if (e.vault) e.vault.entradas = e.vault.entradas.filter(x => x.id !== r.id);
+    foto.delete(`${r.tipo}:${r.id}`);
+  }
+  function juntarUnicoDaAba(e, d, visto, disco) {
+    const tipo = d.tipo, t = (e.selos || {})[tipo] || NUNCA;
+    const juntos = juntarCampos(visto && visto.dados, e[tipo], d.dados, ms(t) >= ms(d.t)), igual = serialSolto(tipo, juntos) === serialSolto(tipo, d.dados);
+    e[tipo] = juntos;
+    if (!rastreando) return;
+    const novo = igual ? d.t : new Date(Math.max(ms(t), ms(d.t) + 1)).toISOString();
+    if (novo !== NUNCA) (e.selos = e.selos || {})[tipo] = novo;
+    definirBase(tipo, objeto(disco.bases) && u.tem(disco.bases, tipo) ? disco.bases[tipo] : igual ? null : paraEnvio(tipo, d.dados));
+    foto.set(`${tipo}:geral`, { s: serial(tipo, juntos), t: novo });
   }
   function incorporarOutraAba() {
     try {
       const texto = cru(chave);
       if (texto === null || texto === ultimoVisto) return;
-      const disco = JSON.parse(texto);
+      const disco = JSON.parse(texto), antes = (ultimoVisto && JSON.parse(ultimoVisto)) || {};
       if (!disco || disco.versao !== 3 || !Array.isArray(disco.itens)) return;
-      if (seloDe(disco) > selo) verQuadros(disco); else disco.quadros = [];
-      for (const c of Object.values(COLECOES)) if (!Array.isArray(disco[c])) disco[c] = [];
-      const e = App.estado, deles = registrosDe(disco), meus = registrosDe(e);
+      const semNoticia = new Set(Object.keys(COLECOES).filter(tipo => !Array.isArray(disco[COLECOES[tipo]])));
+      if (!('vault' in disco)) semNoticia.add('vaultmeta').add('vault');
+      if (seloDe(disco) > selo) verQuadros(disco); else { disco.quadros = []; semNoticia.add('quadro'); }
+      for (const c of Object.values(COLECOES)) for (const x of [disco, antes]) if (!Array.isArray(x[c])) x[c] = [];
+      const e = App.estado, deles = registrosDe(disco), meus = registrosDe(e), vistos = registrosDe(antes);
+      const mesmo = (a, b) => !!a && !!b && ms(a.t) === ms(b.t) && serial(a.tipo, a.dados) === serial(b.tipo, b.dados);
       for (const [k, d] of deles) {
-        const m = meus.get(k), f = foto.get(k);
-        if (!m) { if (!f) adotar(e, d); continue; }
-        if (ms(d.t) > ms(m.t) && f && serial(m.tipo, m.dados) === f.s && ms(m.t) === ms(f.t)) adotar(e, d, m);
+        const m = meus.get(k), v = vistos.get(k);
+        if (UNICOS.includes(d.tipo)) juntarUnicoDaAba(e, d, v, disco);
+        else if (!m) { if (!v) adotar(e, d); }
+        else if (!mesmo(d, v) && (mesmo(m, v) || ms(d.t) > ms(m.t))) adotar(e, d, m);
       }
+      for (const [k, m] of meus) if (!deles.has(k) && !UNICOS.includes(m.tipo) && !semNoticia.has(m.tipo) && mesmo(m, vistos.get(k))) retirar(e, m);
     } catch (err) { console.warn('Não foi possível juntar a edição de outra aba', err); }
   }
 
