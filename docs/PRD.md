@@ -43,7 +43,7 @@ Já existe no código e entra na versão para convidados:
 - **Notas** com edição visual (título, negrito, listas, caixas) e guardadas em Markdown, com pastas, ligadas a tarefas, compromissos e projetos. Texto legível no servidor; segredo vai no Vault.
 - **Vault** de notas cifradas no navegador.
 - **Lixeira** com recuperação.
-- **Ajustes:** tema, idioma (português e inglês), aparência, importação e exportação.
+- **Ajustes:** tema, idioma (português e inglês), aparência, importação e exportação, e Novidades, com o que mudou em cada atualização e como testar.
 - **Conta e sincronização** com Supabase: entrada por link de e-mail, cadastro fechado.
 - **Importar** de Notion, Obsidian, Google Keep, Trello, ClickUp, Todoist, TickTick, Google Tasks, CSV e texto.
 

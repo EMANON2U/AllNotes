@@ -125,6 +125,8 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 - **Escolhido em seletor:** preenchido no acento, com o texto sobre o acento.
 - **Barra de baixo:** até quatro itens escolhidos pela pessoa, mais "Mais". Não some ao digitar.
 - **Primeiro acesso:** tour em janela central com fundo escurecido; Pular à esquerda, voltar (seta) e Continuar à direita.
+- **Aviso de novidades:** faixa de cartão no topo do Início, com uma frase, "Ver novidades" e fechar. Uma linha no computador; no celular, o botão desce. Fica até a pessoa fechar ou abrir a tela.
+- **Novidades (Ajustes):** data como título, grupos por área e, em cada item, título, passo para testar e botão de texto que leva ao lugar.
 - **Estado vazio:** uma frase que explica o próximo passo e um botão com a ação. Dois tamanhos: de tela (ícone de traço 40 px, título, frase e botão, centrado) e compacto, para mês e coluna (frase e botão de texto). Busca sem resultado diz o termo buscado e oferece "Limpar busca". Gastos tem estado vazio próprio: resumo zerado com barra tracejada e guia de 3 passos com exemplos que preenchem o campo.
 - **Carregando:** esqueleto com a forma do conteúdo, só depois de 150 ms; opacidade apenas; parado com movimento reduzido. O contêiner fica com `aria-busy` e o texto de espera continua para leitor de tela. Ação demorada (Vault) troca o rótulo do botão pelo que está acontecendo e trava os campos.
 - **Erro:** diz o problema e como resolver, no lugar onde ocorreu. Em folha: texto em vermelho logo abaixo do campo, contorno do campo na cor de erro, foco no primeiro campo errado; nunca só o balão do navegador.
