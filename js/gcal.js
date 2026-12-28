@@ -306,5 +306,5 @@
     });
   }
 
-  App.gcal = { montarAjustes, revogar, corpo };
+  App.gcal = { montarAjustes, revogar, corpo, regra };
 })();

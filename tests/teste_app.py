@@ -1018,6 +1018,7 @@ class App(unittest.TestCase):
                 pg.evaluate("['itens', 'notas'].forEach(c => App.estado[c].forEach(x => { x.excluidoEm = App.u.agora(); })); App.salvarAgora()")
                 self.ir_area(pg, 'lixeira', '.lx-linha')
                 self.pelo_menu(pg, pg.locator('.lx-linha', has_text='alfa um').first, 'Selecionar vários')
+                pg.wait_for_selector('.sel-barra')
                 self.assertFalse(pg.locator('.lx-linha .lx-acoes').first.is_visible())
                 pg.locator('.lx-linha', has_text='beta um').first.click()
                 pg.click('[data-sel=restaurar]')

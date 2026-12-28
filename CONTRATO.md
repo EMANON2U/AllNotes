@@ -232,7 +232,7 @@ App.u.marcar(texto, termo)                     // HTML já escapado com <mark cl
 App.md = { html(texto, { videos, marcar }), alternar(texto, linha, on), continuar(texto, pos) } // marcar: caixas clicáveis com data-md-linha (linha do texto de origem); alternar devolve o texto com a caixa trocada ou null; continuar diz o que o Enter faz numa lista: { inserir }, { apagar: [início, fim] } ou null
 App.modelos = { abrir(tipo, usar, aoSair), deNota(id), deTarefa(form), pegar(tipo, id), miolo(tipo), fileira(tipo), ligarTarefa(dlg, form, mostrar) }   // modelos.js
 App.u.modeloLimpo(v)                           // campo modelo validado, ou null
-App.gastoRapido = { lerValor(txt), reais(n), aprender(titulo, categoria), montar(el), focar(), preencher(txt), mensagens() /*bool*/, definirMensagens(bool) }   // gasto-rapido.js
+App.gastoRapido = { lerValor(txt), reais(n), aprender(titulo, categoria), montar(el), focar(), preencher(txt), vigiar(item), alertaLigado() /*bool*/, definirAlerta(bool) }   // gasto-rapido.js
 App.opcoesTarefa = { html(ids), ligar(dlg, ids) -> { atualizar() } }   // opcoes-tarefa.js: blocos [data-chip] e o botão [data-mais]; sheets.js mostra o campo e chama atualizar() quando muda o que vale
 // interpretar(texto, hojeISO, categorias, aprendido, { ordem }?), interna, não toca em estado nem na tela: { ok, erro: ''|'valor'|'limite', centavos, valor, titulo, data, categoria, subcategoria, origem: ''|'nome'|'subcategoria'|'aprendida' }
 App.atalhos = { lista(), ligados() }           // atalhos.js: lista() = [[tecla, descrição]], a mesma de Ajustes > Atalhos; com ligados() falso sobram Esc e Ctrl + Z e o <html> ganha .sem-atalhos, que esconde as dicas de tecla; a janela de ajuda abre pela tecla ?

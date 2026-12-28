@@ -241,6 +241,7 @@
 
   function tecla(ev) {
     if (ev.key === 'ContextMenu' || (ev.key === 'F10' && ev.shiftKey)) {
+      if (App.selecao.ativa()) return;
       const card = ev.target.closest('.hab[data-id]'), itens = card && menu(card.dataset.id);
       if (!itens) return;
       ev.preventDefault();

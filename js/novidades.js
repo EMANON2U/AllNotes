@@ -123,7 +123,7 @@
 
   let aberta = false, espera = 0;
   const livre = () => !aberta && pendente() && !!App.rota && App.rota.visao === 'inicio' && !document.getElementById('contaTela')
-    && !document.querySelector('dialog[open]') && !App.u.editando(document.activeElement);
+    && !document.querySelector('dialog[open]') && !App.menu.aberto() && !App.u.editando(document.activeElement);
 
   function mostrar() {
     if (!livre()) return;

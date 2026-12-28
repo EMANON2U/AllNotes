@@ -3,6 +3,7 @@
   const { esc, icone, T } = App.u;
 
   Object.assign(App.I18N.en, {
+    '{n} item será excluído para sempre. Não dá para desfazer.': '{n} item will be deleted forever. This cannot be undone.', '{n} itens serão excluídos para sempre. Não dá para desfazer.': '{n} items will be deleted forever. This cannot be undone.', 'Os itens apagados da janela marcada também saem.': 'The deleted items of the selected window go too.',
     'Seleção múltipla': 'Multiple selection', 'Sair da seleção': 'Exit selection', 'Marcar': 'Select', 'Desmarcar da seleção': 'Deselect',
     '{n} item excluído': '{n} item deleted', '{n} itens excluídos': '{n} items deleted',
     '{n} item restaurado': '{n} item restored', '{n} itens restaurados': '{n} items restored',
@@ -73,7 +74,7 @@
     const botao = (acao, rotulo, classe, vazio) => `<button type="button" class="botao ${classe}" data-sel="${acao}"${vazio && !n ? ' disabled' : ''}>${T(rotulo)}</button>`;
     const janela = lixo && [...sel.ids].some(c => c.startsWith('janela:'));
     const html = sel.confirma
-      ? `<p class="sel-aviso" role="alert">${T('{n} serão excluídos para sempre. Não dá para desfazer.', { n: App.t(n === 1 ? '{n} item' : '{n} itens', { n }) })}${janela ? ' ' + T('A janela e os itens apagados dela serão excluídos para sempre. Não dá para desfazer.') : ''}</p>
+      ? `<p class="sel-aviso" role="alert">${T(n === 1 ? '{n} item será excluído para sempre. Não dá para desfazer.' : '{n} itens serão excluídos para sempre. Não dá para desfazer.', { n })}${janela ? ' ' + T('Os itens apagados da janela marcada também saem.') : ''}</p>
         <div class="sel-acoes">${botao('apagar-sim', 'Excluir para sempre', 'perigo')}${botao('apagar-nao', 'Cancelar', '')}</div>`
       : `<div class="sel-topo"><button type="button" class="botao-icone" data-sel="sair" aria-label="${T('Sair da seleção')}" title="${T('Sair da seleção')}">${icone('x')}</button>
           <span class="sel-n" role="status">${contagem}</span>${botao('tudo', 'Selecionar tudo', '')}</div>
@@ -209,8 +210,10 @@
     toque = ev.pointerType === 'touch';
     if (doModo(ev.target) && !App.menu.aberto()) ev.stopPropagation();
   }, true);
+  const deOutroTipo = el => { const r = sel && ler(el); return !!r && r.tipo !== sel.tipo; };
   window.addEventListener('click', ev => {
     const r = doModo(ev.target);
+    if (!r && deOutroTipo(ev.target)) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
     if (!r) return;
     ev.preventDefault();
     ev.stopImmediatePropagation();

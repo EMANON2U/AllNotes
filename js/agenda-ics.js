@@ -38,6 +38,7 @@
     const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//AllNotes//AllNotes//PT', 'CALSCALE:GREGORIAN'];
     for (const it of itens) {
       const b = App.gcal.corpo(it, false);
+      if (!App.u.ehCompromisso(it) && it.recorrencia && !it.feito) b.recurrence = App.gcal.regra(it);
       linhas.push('BEGIN:VEVENT', `UID:${it.id}@allnotes`, `DTSTAMP:${carimbo(it.atualizadoEm)}`, campoData('DTSTART', b.start), campoData('DTEND', b.end), `SUMMARY:${fugir(b.summary)}`);
       if (it.notas) linhas.push(`DESCRIPTION:${fugir(it.notas)}`);
       if (b.location) linhas.push(`LOCATION:${fugir(b.location)}`);
@@ -158,6 +159,10 @@
       const item = { id, titulo, notas: soltar(v('DESCRIPTION')).replace(SEM_FUSO, '').trim().slice(0, NOTAS_MAX), data: inicio.data, hora: inicio.hora };
       if (tipo === 'VTODO' || v('X-ALLNOTES-TIPO') === 'tarefa') {
         Object.assign(item, { tipo: 'tarefa', janelaId: 'tarefas', noLista: true, noKanban: false, feito: v('X-ALLNOTES-FEITO') === '1' || v('STATUS').trim().toUpperCase() === 'COMPLETED' });
+        if (v('RRULE') && !item.feito) {
+          item.recorrencia = repeticao(v('RRULE'), inicio.data);
+          if (!item.recorrencia) conta.umaVez++;
+        }
       } else {
         const fim = quando(campos.get('DTEND')) || porDuracao(inicio, campos.get('DURATION'));
         let dataFim = null, horaFim = null;
