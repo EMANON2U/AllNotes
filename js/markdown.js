@@ -79,15 +79,7 @@
   const RE_H = /^\s{0,3}(#{1,6})\s+(.*)$/;
   const RE_Q = /^\s{0,3}&gt;\s?(.*)$/;
 
-  const RE_TAREFA = /^((?:\s{0,3}>\s?)*\s*(?:[-*+]|\d+[.)])\s+\[)( |x|X)(?=\]\s)/;
-  function alternar(texto, n, on) {
-    const linhas = String(texto).split('\n');
-    if (!RE_TAREFA.test(linhas[n] || '')) return null;
-    linhas[n] = linhas[n].replace(RE_TAREFA, (m, antes) => antes + (on ? 'x' : ' '));
-    return linhas.join('\n');
-  }
-
-  function blocos(linhas, videos, nivel, nums) {
+  function blocos(linhas, videos, nivel) {
     const saida = [];
     let par = [];
     const fechaPar = () => { if (par.length) saida.push(`<p>${par.map(inline).join('<br>')}</p>`); par = []; };
@@ -111,9 +103,9 @@
       if (RE_HR.test(l)) { fechaPar(); saida.push('<hr>'); i++; continue; }
       if (RE_Q.test(l) && nivel < 6) {
         fechaPar();
-        const q = [], ini = i;
+        const q = [];
         while (i < linhas.length && RE_Q.test(linhas[i])) q.push(linhas[i++].match(RE_Q)[1]);
-        saida.push(`<blockquote>${blocos(q, videos, nivel + 1, nums && nums.slice(ini, i))}</blockquote>`);
+        saida.push(`<blockquote>${blocos(q, videos, nivel + 1)}</blockquote>`);
         continue;
       }
       if (RE_ITEM.test(l) && nivel < 6) {
@@ -124,19 +116,17 @@
         while (i < linhas.length) {
           const m = linhas[i].match(RE_ITEM);
           if (!m || m[1].length !== base || /\d/.test(m[2]) !== ord) break;
-          const sub = [], n = nums && nums[i];
+          const sub = [];
           i++;
-          const ini = i;
           while (i < linhas.length && linhas[i].trim() && (linhas[i].match(/^\s*/)[0].length > base)) sub.push(linhas[i++].slice(Math.min(linhas[i - 1].match(/^\s*/)[0].length, base + 2)));
-          itens.push({ t: m[3], sub, n, nums: nums && nums.slice(ini, i) });
+          itens.push({ t: m[3], sub });
         }
         const tag = ord ? 'ol' : 'ul';
         saida.push(`<${tag}>${itens.map(it => {
           const tk = it.t.match(/^\[( |x|X)\]\s+(.*)$/);
           const corpo = (tk ? tk[2] : it.t);
-          const viva = tk && nums ? ` data-md-linha="${it.n}" aria-label="${corpo.replace(/[*_~`]/g, '')}"` : ` disabled aria-label="${T(tk && tk[1] !== ' ' ? 'Tarefa concluída' : 'Tarefa pendente')}"`;
-          const caixa = tk ? `<input type="checkbox"${viva}${tk[1] === ' ' ? '' : ' checked'}> ` : '';
-          return `<li${tk ? ' class="md-task"' : ''}>${caixa}${inline(corpo)}${it.sub.length ? blocos(it.sub, videos, nivel + 1, it.nums) : ''}</li>`;
+          const caixa = tk ? `<input type="checkbox" disabled aria-label="${T(tk[1] === ' ' ? 'Tarefa pendente' : 'Tarefa concluída')}"${tk[1] === ' ' ? '' : ' checked'}> ` : '';
+          return `<li${tk ? ' class="md-task"' : ''}>${caixa}${inline(corpo)}${it.sub.length ? blocos(it.sub, videos, nivel + 1) : ''}</li>`;
         }).join('')}</${tag}>`);
         continue;
       }
@@ -152,8 +142,7 @@
   function html(texto, opc) {
     const videos = !opc || opc.videos !== false;
     const t = esc(String(texto == null ? '' : texto).replace(/[\u0001\u0002]/g, '').replace(/\r\n?/g, '\n'));
-    const linhas = t.split('\n');
-    return blocos(linhas, videos, 0, opc && opc.marcar ? linhas.map((l, i) => i) : null);
+    return blocos(t.split('\n'), videos, 0);
   }
 
   document.addEventListener('click', ev => {
@@ -189,5 +178,5 @@
     return { inserir: `\n${m[1]}${m[3] ? Number(m[3]) + 1 + m[4] : m[2]}${m[5]}${m[6] ? '[ ] ' : ''}` };
   }
 
-  App.md = { html, alternar, continuar };
+  App.md = { html, continuar, urlOk, inline: t => inline(esc(t)), ehVideo: l => !!achaVideo(esc(l)) };
 })();

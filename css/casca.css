@@ -17,6 +17,7 @@
 .aj-menu [data-aj-sec="dados"] .aj-menu-ic { color: var(--a-projeto); }
 .aj-menu [data-aj-sec="vault"] .aj-menu-ic { color: var(--fg2); }
 .aj-menu [data-aj-sec="gcal"] .aj-menu-ic { color: var(--a-comp); }
+.aj-menu [data-aj-sec="novidades"] .aj-menu-ic { color: var(--a-nota); }
 .aj-menu [data-aj-sec="legal"] .aj-menu-ic { color: var(--fg2); }
 .rail-item[data-chave][aria-current="page"] { background: color-mix(in srgb, var(--area) 14%, transparent); font-weight: 600; }
 .rail-item[data-chave][aria-current="page"] svg { color: var(--area); }

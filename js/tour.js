@@ -38,7 +38,7 @@
 
   const prefs = () => App.estado.prefs;
   const visto = () => prefs().tourVisto === true;
-  const marcar = () => { if (visto()) return; prefs().tourVisto = true; App.salvar(); };
+  const marcar = () => { if (visto()) return; prefs().tourVisto = true; App.novidades.marcar(); App.salvar(); };
 
   const segmento = (nome, rotulo, ops, valor) => `<div class="aj-seg" role="radiogroup" aria-label="${T(rotulo)}">${ops.map(([v, r]) => `<label class="aj-seg-op"><input type="radio" name="${nome}" value="${v}"${valor === v ? ' checked' : ''}><span>${T(r)}</span></label>`).join('')}</div>`;
 

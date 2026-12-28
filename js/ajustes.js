@@ -244,9 +244,9 @@
   const DESTINOS = [['lista', 'Só na Lista'], ['kanban', 'Só no Kanban'], ['ambos', 'Na Lista e no Kanban']];
   const MODOS_LEMBRETE = [['popup', 'Pop-up'], ['sutil', 'Sutil']];
   const SECOES = [['conta', 'Conta'], ['aparencia', 'Aparência'], ['categorias', 'Categorias'], ['workspace', 'Workspace'], ['tarefas', 'Tarefas e lembretes'],
-    ['gastos', 'Gastos'], ['modulos', 'Módulos'], ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['legal', 'Legal']];
+    ['gastos', 'Gastos'], ['modulos', 'Módulos'], ['atalhos', 'Atalhos'], ['idioma', 'Idioma e região'], ['dados', 'Dados'], ['vault', 'Vault'], ['gcal', 'Google Calendar'], ['novidades', 'Novidades'], ['legal', 'Legal']];
   const ICONE_SECAO = { conta: 'pessoa', aparencia: 'paleta', categorias: 'tag', workspace: 'janela', tarefas: 'tarefas', gastos: 'gastos', atalhos: 'teclado',
-    idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc', modulos: 'janela' };
+    idioma: 'globo', dados: 'dados', vault: 'cadeado', gcal: 'cal', legal: 'doc', modulos: 'janela', novidades: 'sino' };
   const MODULO_DA_SECAO = { vault: 'vault', gcal: 'calendario', gastos: 'gastos' };
   Object.assign(App.I18N.en, {
     'Módulos': 'Modules', 'Desativar': 'Turn off', 'Desativar {nome}?': 'Turn off {nome}?', 'Nada é apagado. Ligando de novo, volta como estava.': 'Nothing is deleted. Turn it on again and it comes back as before.', 'Desligado, o módulo some das telas. Nada é apagado. Tarefas ficam sempre ligadas.': 'When off, a module leaves every screen. Nothing is deleted. Tasks are always on.', 'As telas de mês e dia saem do menu.': 'The month and day screens leave the menu.', 'Os compromissos ficam desativados: somem do Início e das buscas e não tocam lembrete.': 'Appointments are turned off: they leave Home and search and no reminder fires.', 'A sincronização com o Google Calendar para.': 'Google Calendar sync stops.', 'As tarefas continuam, com a data delas.': 'Tasks stay, with their dates.', 'A tela de Gastos e o lançamento no Início saem.': 'The Spending screen and quick entry on Home go away.', 'Valor previsto e pagamento saem do formulário de tarefa.': 'Estimate and payment leave the task form.', 'A janela Projetos sai do menu.': 'The Projects window leaves the menu.', 'O campo Projeto sai do formulário de tarefa.': 'The Project field leaves the task form.', 'A tela de Notas, a nota rápida e as notas ligadas saem.': 'The Notes screen, quick note and linked notes go away.', 'O campo de notas dentro da tarefa continua.': 'The notes field inside a task stays.', 'O Vault sai do menu e trava agora.': 'The Vault leaves the menu and locks now.', 'Calendário desligado': 'Calendar is off', 'Gastos desligado': 'Spending is off', 'Projetos desligado': 'Projects is off', 'Notas desligadas': 'Notes are off', 'Vault desligado': 'Vault is off'
@@ -387,6 +387,7 @@
           ${painel('vault', () => grupo(T('Vault'), linha(T('Travar depois de'), `<select class="aj-select" data-aj-vault>${App.vault.MINUTOS.map(m => `<option value="${m}"${App.vault.minutos() === m ? ' selected' : ''}>${m === 0 ? T('Imediatamente') : T('{n} min', { n: m })}</option>`).join('')}</select>`),
               `${T('O Vault trava sozinho depois deste tempo sem uso da tela do Vault. Fora dela, trava em até 1 minuto. Sair e recarregar a página travam na hora.')} ${T('Com “Imediatamente”, o Vault trava assim que você sai desta tela, troca de aba ou de janela.')}`))}
           ${painel('gcal', '<section class="aj-grupo aj-livre" data-aj-gcal></section>')}
+          ${painel('novidades', () => App.novidades.html())}
           ${painel('legal', () => grupo(T('Legal'),
               `<a class="aj-linha aj-link" href="termos.html" target="_blank" rel="noopener noreferrer"><span class="aj-rotulo">${T('Termos de Uso')}</span><span class="aj-ext" aria-hidden="true"></span></a>
                <a class="aj-linha aj-link" href="privacidade.html" target="_blank" rel="noopener noreferrer"><span class="aj-rotulo">${T('Política de Privacidade')}</span><span class="aj-ext" aria-hidden="true"></span></a>`, T('Abre em outra aba.')))}
@@ -419,6 +420,7 @@
       el.append(raiz);
       desenharAjustes(raiz);
       if (secaoAberta) raiz.dataset.ajNivel = 'secao';
+      if (secaoAberta && secao === 'novidades') App.novidades.marcar();
       const msg = t => { const m = raiz.querySelector('[data-aj-msg]'); if (m) m.textContent = t; };
       const focarCat = (acao, nome) => {
         const alvo = [...raiz.querySelectorAll(`[data-cat-acao="${acao}"]`)].find(b => b.dataset.cat === nome);
@@ -454,6 +456,8 @@
       });
       raiz.addEventListener('click', ev => {
         if (ev.target.closest('[data-aj-tour]')) return App.tour.abrir();
+        const novidade = ev.target.closest('[data-nov]');
+        if (novidade) return App.novidades.abrir(novidade.dataset.nov);
         const nav = ev.target.closest('[data-aj-sec]');
         if (ev.target.closest('[data-aj-voltar]')) {
           secaoAberta = false;
@@ -470,6 +474,7 @@
           window.scrollTo(0, 0);
           raiz.querySelectorAll('[data-aj-sec]').forEach(b => { if (b === nav) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
           raiz.querySelectorAll('[data-painel]').forEach(p => { p.hidden = p.dataset.painel !== secao; });
+          if (secao === 'novidades') App.novidades.marcar();
           return;
         }
         const gb = ev.target.closest('[data-gcat-acao]');

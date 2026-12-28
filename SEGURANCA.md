@@ -8,6 +8,7 @@ Vale quando `js/config.js` está preenchido. Com os campos vazios o app roda só
 | --- | --- |
 | Uma pessoa ler ou mudar dados de outra | RLS forçada em `public.registros`; prova em `supabase/teste-rls.sql` |
 | Notas com HTML ou link perigoso (Markdown) | `App.md.html` escapa tudo antes de formatar; links só http, https e mailto; vídeo só com id validado e só após clique, em iframe com `sandbox`; CSP `frame-src` só com youtube-nocookie.com e player.vimeo.com |
+| HTML colado ou arrastado para a nota | `js/editor.js` lê o HTML num documento inerte (`DOMParser`), aproveita só texto, negrito, itálico, riscado, código, listas, títulos e links http, https e mailto, converte para Markdown e desenha pelo mesmo `App.md`. Nada do HTML colado entra na página |
 | Visitante sem login mexer no banco | Privilégios de `anon` revogados; políticas só para `authenticated` |
 | Script injetado por dado salvo ou importado | Escape com `App.u.esc`, validação na importação e no pull, CSP sem `unsafe-inline` em scripts |
 | Link de e-mail interceptado | PKCE: o código só troca por sessão no navegador que pediu o link |
