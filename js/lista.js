@@ -129,7 +129,7 @@
       <div class="corpo">
         <div class="linha" role="button" tabindex="0" data-acao="abrir" data-foco="l:${esc(i.id)}" aria-expanded="${aberta}">
           <span class="titulo">${App.u.marcar(i.titulo, App.busca)}</span>
-          ${prio || quando || prazo || subsHtml || catHtml ? `<span class="quieto">${prio}${quando}${prazo}${subsHtml}${catHtml}</span>` : ''}
+          ${prio || quando || prazo || subsHtml || catHtml ? `<span class="quieto">${quando}${prazo}${prio}${subsHtml}${catHtml}</span>` : ''}
         </div>
         ${aberta ? `<div class="detalhes">
           ${extras ? `<div class="meta">${extras}</div>` : ''}

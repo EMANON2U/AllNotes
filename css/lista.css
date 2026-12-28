@@ -126,7 +126,7 @@
 .visao-lista .corpo { flex: 1; min-width: 0; padding: 0; }
 .visao-lista .tarefa + .tarefa .corpo { border-top: 0; }
 .visao-lista .linha {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--esp-4);
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 0;
   min-height: 52px; padding: var(--esp-2) 0; border-radius: var(--raio-s); cursor: pointer;
 }
 .visao-lista .linha:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; box-shadow: none !important; }
@@ -136,7 +136,7 @@
 }
 .visao-lista .tarefa.feita .titulo { color: var(--fg2); text-decoration: line-through; text-decoration-color: var(--contorno); }
 .visao-lista .quieto {
-  display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: var(--esp-1) var(--esp-4);
+  display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 0 var(--esp-4); margin-top: 2px;
   font-size: var(--t-s); line-height: 20px; color: var(--fg2); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .visao-lista .quando { font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
@@ -244,8 +244,8 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
   .visao-lista .alca { width: 44px; height: 56px; }
   .visao-lista .alca svg { width: 16px; height: 16px; }
   .visao-lista .tarefa::after { left: 16px; right: 16px; }
-  .visao-lista .linha { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 56px; padding: var(--esp-3) 0; align-content: center; }
-  .visao-lista .quieto { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--esp-1); }
+  .visao-lista .linha { min-height: 56px; padding: var(--esp-3) 0; }
+  .visao-lista .quieto { margin-top: var(--esp-1); }
   .visao-lista .tarefa .check { margin-top: var(--esp-2); }
   .visao-lista .subs button { min-height: 44px; }
   .visao-lista .acoes .link { min-height: 44px; }
