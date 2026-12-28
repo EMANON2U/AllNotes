@@ -30,6 +30,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/dia.js`, `css/dia.css` | calendário | Visão `#/calendario/AAAA-MM-DD`: linha do tempo de um dia (ver "Visão do dia"). Itens sem hora numa faixa no topo, linha de "agora" só em hoje, clique num horário vazio abre o formulário com data e hora |
 | `js/push.js` | avisos | `App.push`: avisos com o app fechado (ver "Avisos com o app fechado"); só existe com conta e `pushChavePublica` |
 | `push/` | avisos | Worker do Cloudflare que envia os avisos; não vai para o `dist` |
+| `js/agenda-ics.js` | calendário | `App.agendaIcs`: importar e exportar `.ics` (ver "Arquivo .ics do Calendário") |
 | `js/gcal.js` | calendário | `App.gcal`: Google Calendar opcional (ver "Google Calendar") |
 | `dados.exemplo.js` | fase 0 | Dados fictícios (versionado) |
 | `dados.local.js` | usuário | Dados reais (no `.gitignore`); sobrescreve o exemplo |
@@ -76,7 +77,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `iniciar.bat` | uso local | Servidor em `http://127.0.0.1:8080` sem conta (ver README) |
 | `docs/` | docs | PRD, sistema de design, convites, e-mails, imagens do README |
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `editor.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `push.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `habitos.js`, `quadros-dados.js`, `quadros-geo.js`, `quadros-cards.js`, `quadros-lista.js`, `quadros-historico.js`, `quadros.js`, `quadros-acoes.js`, `quadros-selecao.js`, `quadros-teclas.js`, `quadros-paineis.js`, `quadros-modelos.js`, `quadros-canvas.js`, `quadros-foto.js`, `menu.js`, `atalhos.js`, `movimento.js`, `tour.js`, `novidades.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `editor.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `push.js`, `gcal.js`, `agenda-ics.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `habitos.js`, `quadros-dados.js`, `quadros-geo.js`, `quadros-cards.js`, `quadros-lista.js`, `quadros-historico.js`, `quadros.js`, `quadros-acoes.js`, `quadros-selecao.js`, `quadros-teclas.js`, `quadros-paineis.js`, `quadros-modelos.js`, `quadros-canvas.js`, `quadros-foto.js`, `menu.js`, `atalhos.js`, `movimento.js`, `tour.js`, `novidades.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
@@ -117,8 +118,10 @@ categorias = { 'Casa': { cor: 'orange', subs: ['Compras', …], icone?, ordem? }
 // Limite de gasto por mês: prefs['limite:<categoria>'] (reais, > 0 e <= 9.999.999; inválido conta como sem limite). Mora em prefs, e não em 'categorias', porque versão antiga do app joga fora campo desconhecido de categoria e mantém chave simples de prefs. Sincroniza e entra no backup sem SQL.
 //   Vale para todos os meses. App.categoriasGasto.situacao(nome, 'AAAA-MM') devolve null sem limite, ou { limite, gasto, sobra /*distância até o limite, sempre positiva*/, estado: 'dentro'|'perto' /*de 80% a menos de 100%*/|'atingido'|'acima' }.
 //     Conta só item pago com data naquele mês (gasto, tarefa ou compromisso). atualizar(nome, { limite }) grava; null tira. renomear leva o limite; remover apaga junto, e foto()/restaurar(foto) devolvem.
-//     Renomear ou excluir o lado tarefa de uma categoria não mexe no limite. Gastos mostra categoria com limite mesmo sem gasto no mês (fora da busca) e o lançamento rápido avisa a partir de 80%, na mensagem "Gasto adicionado" ou, com as mensagens desligadas, no toast.
-// Mensagens do gasto rápido: prefs.gastoMensagens só existe como false (desligadas em "Não mostrar de novo" ou em Ajustes > Gastos); ausente = ligadas. Uma chave para as duas mensagens. Sincroniza com prefs.
+//     Renomear ou excluir o lado tarefa de uma categoria não mexe no limite. Gastos mostra categoria com limite mesmo sem gasto no mês (fora da busca).
+// Alerta de limite (gasto-rapido.js): gasto novo mostra só o aviso com Desfazer. Quando um gasto entra numa categoria em 80% ou mais do limite do mês dele, abre a folha "Alerta de limite" (Concluído e Não quero ver mais). "Entra" = passou a contar, mudou de categoria ou mês, ou o valor subiu; editar só o nome não avisa.
+//   Quem grava gasto chama const conferir = App.gastoRapido.vigiar(itemAntes /*ou null*/) antes e conferir(itemDepois) depois: caixa rápida, "Marcar como pago", folha de gasto e folha de tarefa e compromisso. Importação, sincronização e Desfazer não avisam.
+//   prefs.gastoAlerta80 só existe como false ("Não quero ver mais" ou Ajustes > Gastos); ausente = ligado. Sincroniza com prefs. A antiga prefs.gastoMensagens não é mais lida: ela desligava as mensagens de gasto adicionado, não este alerta.
 // cor (de categoria, janela, projeto e coluna): token ('blue'…) ou hex livre '#rgb'/'#rrggbb' (App.u.hex normaliza para '#rrggbb'; nada fora desse formato vira CSS).
 // icone (janela e categoria): nome da biblioteca (App.ICONES_JANELA), 'emoji:<emoji>' ou 'img:data:image/(png|jpeg);base64,…' (até 24000 caracteres, reduzida a 128x128 por canvas; PNG começa por iVBORw0KGgo, JPEG por /9j/). SVG nunca é aceito: o que não passa em App.u.iconeOk é descartado na validação e vira o ícone padrão.
 // ordem (categoria): posição escolhida em Ajustes (o banco não guarda a ordem das chaves); sem ela vale a ordem de criação. Leia sempre por App.categorias.nomes().
@@ -147,7 +150,7 @@ item = { id, tipo: 'tarefa'|'compromisso'|'gasto' /*ausente ou desconhecido = 't
 // Barra lateral: estado.prefs.barraLateral ('flexivel'|'fixa') deixou de ter efeito: a barra é sempre fixa no computador e vira abas no celular. O campo continua aceito na importação e na normalização só para não quebrar arquivo antigo; é ignorado e não há opção em Ajustes.
 // Botão direito (js/menu.js): abre em qualquer ponto da página; sem ação específica do contexto valem as gerais da página (nova tarefa, alternar visão, travas, Início/Ajustes). Campo de texto, texto selecionado, diálogo aberto e link dentro de #view ficam com o menu do navegador. Itens aceitam { cab } (linha de cabeçalho) e { desc } (descrição pequena).
 // estado.prefs.atalhosTecla: só existe como false (atalhos de uma tecla desligados em Ajustes > Atalhos); ausente = ligados. Sincroniza com prefs.
-// estado.prefs.habitosCompacto: só existe como true (tela de Hábitos na visão compacta); ausente = completa. Sincroniza com prefs.
+// Tamanho de cada hábito: estado.prefs['habitoCompacto:<id>'] true ou false, escolhido no menu do hábito (botão direito, toque longo, Shift+F10 ou tecla de menu). Ausente, vale a antiga estado.prefs.habitosCompacto (só existe como true), que não tem mais botão. Mora em prefs porque versão antiga do app joga fora campo desconhecido de hábito. Sincroniza com prefs.
 // Preferências de novas tarefas: estado.prefs.destinoNovo 'lista'|'kanban'|'ambos' (padrão 'lista'), estado.prefs.horaPadrao 'HH:MM' (padrão '09:00').
 
 // Campos extras de item (js/recorrencia.js), opcionais:
@@ -297,6 +300,16 @@ App.recorrencia = { dias(item, de, ate) /*todo dia tocado*/, trecho(item, dia) /
 - **Busca**: no escopo Tarefas, `App.compromissosAchados` (`lista.js`) põe o grupo "Compromissos" acima dos resultados, na Lista e no Kanban. Procura em título, notas, categoria e local, mostra a ocorrência atual ou a próxima, e deixa os passados por último. Respeita a categoria escolhida e ignora o filtro de situação, que é de tarefa.
 - Sem busca, Lista e Kanban não mostram compromissos. Gastos mostra os que têm valor ou pagamento; o projeto lista os ligados a ele, fora da contagem de tarefas.
 
+## Arquivo .ics do Calendário
+
+`js/agenda-ics.js`, botão ao lado da navegação do mês, com Importar e Exportar. Sem biblioteca.
+
+- **Exportar**: toda tarefa com data e todo compromisso, um `VEVENT` cada, com `UID <id>@allnotes`. Datas, local e repetição vêm de `App.gcal.corpo`, o mesmo do Google Calendar. Horário vai sem fuso (hora local). Tarefa leva `X-ALLNOTES-TIPO:tarefa`.
+- **Importar**: até 5 MB e 2000 eventos. `VEVENT` vira compromisso; `VTODO` e evento nosso marcado como tarefa viram tarefa. Só repetição mensal ou anual simples é mantida; as outras entram só na primeira data.
+- **Sem duplicar**: o id vem do `UID` (hash `ics-...`, ou o próprio id quando o arquivo é nosso). Id que já existe, mesmo na Lixeira, não entra de novo.
+- **Desfazer**: no resumo e no aviso que fica depois dele. Item alterado depois da importação continua.
+- Com o Google Calendar conectado, o que foi importado sobe para a agenda AllNotes como qualquer item novo.
+
 ## Hábitos
 
 Módulo desligável (`prefs.modHabitos`, em `App.modulos`). Tudo mora em `estado.habitos`, com dois formatos de registro, e sincroniza com o tipo `painel`, que o `schema.sql` já aceita. Nenhuma mudança no banco.
@@ -310,8 +323,7 @@ App.u.ehHabito(r)                              // separa o hábito da marcação
 - **Um registro por hábito e por dia.** A sincronização é "mais novo vence" por registro. Com uma lista de datas dentro do hábito (ou um registro por mês), dois aparelhos sem internet que marcassem dias diferentes perderiam as marcações de um deles. Com um registro por dia, só há disputa no mesmo hábito e no mesmo dia, e vale a última ação. O nome e os dias do hábito são um registro só: edições simultâneas neles não se somam.
 - **Desmarcar grava `feito: false`**, não remove o registro. Removido, outra aba com o estado antigo o devolveria.
 - **Sequência**: conta só os dias previstos (`agenda`). Hoje sem marcação não quebra a sequência atual; o dia previsto anterior sem marcação quebra. Marcação em dia não previsto ou no futuro não conta. A melhor sequência é calculada das marcações, não é gravada.
-- **O motivo aparece na tela**: quem marca dias separados vê a sequência em 0 ou parada, e isso parecia defeito. Quando há marcação antes de um dia previsto que ficou vazio, o cartão diz "Zerou porque faltou marcar 22/12." ou "Recomeçou porque…". Com mais de um dia vazio seguido, diz "de 20/12 a 22/12". Vale a falta mais recente antes de hoje, só dentro das 5 semanas da grade, para uma falta antiga não ficar na tela para sempre.
-- **Visão compacta** (`prefs.habitosCompacto`): nome, sequência com o motivo, a semana atual e o lápis. O motivo fica porque, no domingo, a semana só tem um dia passado e o dia que faltou não aparece.
+- **Tamanho compacto**: nome, sequência, a semana atual e o lápis. O completo mostra os dias escolhidos, sequência, melhor sequência e as 5 semanas. Marca-se o dia tocando no quadrado dele; o botão de hoje existe só no Início.
 - **Dias futuros** mostram o número apagado, para a semana compacta não parecer cortada.
 - **Mudar os dias** vale de hoje em diante: entra uma nova entrada em `agenda`, e as sequências passadas não mudam. Hábito criado hoje ou ainda sem marcação troca a agenda inteira.
 - **Lixeira**: excluir marca `excluidoEm` no hábito e mantém as marcações; restaurar traz tudo. Apagar para sempre (ou passar de 30 dias) remove o hábito e as marcações dele. Marcação sem hábito é ignorada.
