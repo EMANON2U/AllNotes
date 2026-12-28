@@ -3345,7 +3345,7 @@ class App(unittest.TestCase):
         self.assertEqual(self.erros, [])
 
     def test_quadros_canvas_vai_e_volta(self):
-        pg, r = self.quadro(cards=[{'t': 'texto', 'texto': 'um **a**', 'x': -10, 'y': 5, 'w': 200, 'h': 90, 'cor': 'red'}, {'t': 'link', 'url': 'https://exemplo.com/a(b)', 'texto': 'Site', 'x': 400, 'y': 0}, {'t': 'link', 'url': 'https://exemplo.com/', 'x': 400, 'y': 200}, {'t': 'grupo', 'texto': 'G', 'x': -50, 'y': -50, 'w': 300, 'h': 200, 'cor': 'blue'}],
+        pg, r = self.quadro(cards=[{'t': 'texto', 'texto': 'um **a**', 'x': -10, 'y': 5, 'w': 200, 'h': 90, 'cor': 'red'}, {'t': 'link', 'url': 'https://exemplo.com/a(b)', 'texto': 'Site [x] a\\b\\\\ [', 'x': 400, 'y': 0}, {'t': 'link', 'url': 'https://exemplo.com/', 'x': 400, 'y': 200}, {'t': 'link', 'url': 'https://exemplo.com/c?d=e', 'texto': 'n' * 300, 'x': 400, 'y': 400}, {'t': 'grupo', 'texto': 'G', 'x': -50, 'y': -50, 'w': 300, 'h': 200, 'cor': 'blue'}],
                          setas=[(0, 1, {'rotulo': 'vai', 'ladoDe': 'direita', 'ladoPara': 'esquerda', 'pontas': 'ambas', 'cor': 'green'}), (1, 2, {'pontas': 'nenhuma'})])
         pg.click('[data-qt=mais]')
         with pg.expect_download() as d:
@@ -3362,8 +3362,11 @@ class App(unittest.TestCase):
         self.esperar(pg, "App.quadroNucleo.b && App.quadroNucleo.quadro().nome === 'Volta'")
         forma = "q => ({ cards: App.quadros.cards(q).map(c => [c.t, c.texto, c.url, c.x, c.y, c.w, c.h, c.t === 'grupo' ? '' : c.cor].join('|')).sort(), setas: App.quadros.setas(q).map(s => [s.rotulo, s.pontas, s.cor].join('|')).sort() })"
         ida, volta = pg.evaluate(forma, r['q']), pg.evaluate(forma, pg.evaluate('App.quadroNucleo.b.id'))
-        self.assertEqual([c.replace('(b)', '%28b%29') for c in ida['cards']], volta['cards'])
+        self.assertEqual(ida['cards'], volta['cards'])
         self.assertEqual(ida['setas'], volta['setas'])
+        antigos = ['[Site](https://exemplo.com/a%28b%29)', '[pasta c:\\a](https://exemplo.com/)', '[' + '\\' * 5000 + '](https://exemplo.com/', '[a](javascript:alert(1))', '[a](<https://exemplo.com/> x)']
+        lidos = pg.evaluate("l => { const t = performance.now(); return [App.quadrosCanvas.ler(JSON.stringify({ nodes: l.map((text, i) => ({ id: 'n' + i, type: 'text', text, x: 0, y: i * 300, width: 200, height: 100 })) })).cards.map(c => [c.t, c.texto.slice(0, 40), c.url || '']), performance.now() - t < 500]; }", antigos)
+        self.assertEqual(lidos, [[['link', 'Site', 'https://exemplo.com/a%28b%29'], ['link', 'pasta c:\\a', 'https://exemplo.com/'], ['texto', antigos[2][:40], ''], ['texto', antigos[3], ''], ['texto', antigos[4], '']], True])
         self.assertEqual(self.erros, [])
 
     def test_quadros_canvas_hostil(self):
