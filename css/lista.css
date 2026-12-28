@@ -263,7 +263,7 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .folha-edicao .grupo { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-m); }
 .folha-edicao .ghead { margin: 0 0 var(--esp-2) var(--esp-1); font-size: var(--t-s); line-height: 20px; font-weight: 500; text-transform: none; letter-spacing: var(--trk-texto); color: var(--fg2); }
 .folha-edicao .campo { min-height: 48px; padding: var(--esp-2) var(--esp-4); }
-.folha-edicao .campo:not(.pilha) > span:first-child { min-width: 7em; color: var(--fg); font-size: var(--t-l); }
+.folha-edicao .campo:not(.pilha) > span:first-child { color: var(--fg); font-size: var(--t-l); }
 .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select { text-align: left; text-align-last: left; color: var(--fg); font-size: var(--t-l); }
 .campo.rot-oculto { position: relative; }
 .folha-edicao .campo.rot-oculto:not(.pilha) > span:first-child { position: absolute; width: 1px; min-width: 0; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -300,7 +300,6 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .campos-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--linha); }
 .campos-par > .campo { min-width: 0; }
 .campos-par > .campo + .campo { border-top: 0; border-left: 1px solid var(--linha); }
-.folha-edicao .campos-par .campo:not(.pilha) > span:first-child { min-width: 0; }
 .campos-par + .campo { border-top: 1px solid var(--linha); }
 @media (min-width: 721px) { .campos-par { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
 @media (max-width: 360px) { .campos-par { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
