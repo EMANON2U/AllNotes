@@ -82,6 +82,8 @@
     'Dica: uma frase com 4 palavras soltas é forte e fácil de lembrar.': 'Tip: a phrase of 4 unrelated words is strong and easy to remember.',
     'Curta demais: faltam {n} caracteres.': 'Too short: {n} more characters needed.',
     'Repetitiva demais.': 'Too repetitive.',
+    'Nome ou palavra com número: fácil de adivinhar.': 'Name or word with a number: easy to guess.',
+    'Nome ou palavra com número no fim é fácil de adivinhar. Use uma frase com 4 palavras soltas.': 'A name or word with a number at the end is easy to guess. Use a phrase of 4 unrelated words.',
     'Muito comum: está entre as senhas mais usadas.': 'Too common: it is among the most used passwords.',
     'Sequência de teclado ou de letras: fácil de adivinhar.': 'Keyboard or letter sequence: easy to guess.',
     'Aceitável. Uma frase com 4 palavras é mais forte.': 'Acceptable. A phrase of 4 words is stronger.',
@@ -266,16 +268,18 @@
     if (senhaRepetitiva(s)) return { ok: false, motivo: 'repetitiva' };
     if (lista && lista.tem(s)) return { ok: false, motivo: 'comum' };
     if (lista && lista.sequencia(s)) return { ok: false, motivo: 'sequencia' };
+    if (lista && lista.previsivel(s)) return { ok: false, motivo: 'previsivel' };
     const palavras = s.trim().split(/[\s._,;:-]+/u).filter(p => [...p].length >= 2).length;
     return { ok: true, motivo: n >= 16 || palavras >= 4 ? 'forte' : 'aceitavel' };
   }
   const erroSenha = a => (a.motivo === 'curta' ? App.t('A senha precisa de pelo menos {n} caracteres.', { n: MIN_SENHA })
     : a.motivo === 'repetitiva' ? App.t('A senha é repetitiva demais. Use uma frase ou misture caracteres.')
       : a.motivo === 'comum' ? App.t('Esta senha é muito comum. Use uma frase com 4 palavras soltas.')
-        : App.t('Esta senha é uma sequência de teclado ou de letras. Use uma frase com 4 palavras soltas.'));
-  const TEXTO_FORCA = { curta: 'Curta demais: faltam {n} caracteres.', repetitiva: 'Repetitiva demais.', comum: 'Muito comum: está entre as senhas mais usadas.',
+        : a.motivo === 'previsivel' ? App.t('Nome ou palavra com número no fim é fácil de adivinhar. Use uma frase com 4 palavras soltas.')
+          : App.t('Esta senha é uma sequência de teclado ou de letras. Use uma frase com 4 palavras soltas.'));
+  const TEXTO_FORCA = { curta: 'Curta demais: faltam {n} caracteres.', repetitiva: 'Repetitiva demais.', previsivel: 'Nome ou palavra com número: fácil de adivinhar.', comum: 'Muito comum: está entre as senhas mais usadas.',
     sequencia: 'Sequência de teclado ou de letras: fácil de adivinhar.', aceitavel: 'Aceitável. Uma frase com 4 palavras é mais forte.', forte: 'Forte.' };
-  const NIVEL_FORCA = { curta: 1, repetitiva: 1, comum: 1, sequencia: 1, aceitavel: 2, forte: 3 };
+  const NIVEL_FORCA = { curta: 1, repetitiva: 1, comum: 1, sequencia: 1, previsivel: 1, aceitavel: 2, forte: 3 };
   const medidor = () => `<div class="vault-forca" data-nivel="0"><span class="vault-forca-barra" aria-hidden="true"><i></i><i></i><i></i></span>
     <p class="vault-forca-txt" data-vault-forca aria-live="polite">${T('Dica: uma frase com 4 palavras soltas é forte e fácil de lembrar.')}</p></div>`;
   function medir(campo) {

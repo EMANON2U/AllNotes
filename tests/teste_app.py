@@ -4112,6 +4112,29 @@ class App(unittest.TestCase):
         self.assertEqual(avisos, ['beforeunload'])
         self.assertEqual(self.erros, [])
 
+    def test_vault_recusa_nome_com_numero_e_aceita_frase(self):
+        srv = self.servir()
+        _, pg = self.contexto()
+        pg.goto(srv.base)
+        pg.evaluate('location.hash = "#/vault"')
+        form = pg.locator('[data-vault-form=criar]')
+        campo = form.locator('input[name=senha]')
+        for senha in ('joaosilva1990', 'Mariaejose123', 'andrewlopes26', 'eu amo voce 1', 'João.Silva.1990', '1990 joao silva!', '19870423150319', 'joaosilva19901990'):
+            with self.subTest(senha=senha):
+                campo.fill(senha)
+                self.assertEqual(form.locator('.vault-forca').get_attribute('data-nivel'), '1')
+        campo.fill('joaosilva1990')
+        form.locator('input[name=confirma]').fill('joaosilva1990')
+        form.locator('input[name=ciente]').check()
+        form.locator('button[type=submit]').click()
+        self.assertIn('fácil de adivinhar', form.locator('[data-vault-msg]').inner_text())
+        self.assertIsNone(pg.evaluate('App.estado.vault ?? null'))
+        for senha in (self.SENHA, 'casa bola gato azul', 'kX9mQ2vRt7Lp', 'x7#Kd!p2Wq9z', 'cavalobateriagrampo'):
+            with self.subTest(senha=senha):
+                campo.fill(senha)
+                self.assertIn(form.locator('.vault-forca').get_attribute('data-nivel'), ('2', '3'))
+        self.assertEqual(self.erros, [])
+
     def test_worker_de_avisos(self):
         node = shutil.which('node')
         if not node:

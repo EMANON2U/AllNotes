@@ -87,5 +87,12 @@ senha123 senha1234 senha12345 admin123 password123 iloveyou123 teste123
     return sobra.length < 4 || tem(sobra);
   }
 
-  App.senhasComuns = { tem, sequencia };
+  function previsivel(senha) {
+    const s = semAcento(String(senha || '')).trim();
+    if (s.split(/[\s._,;:@&+-]+/u).filter(p => /\p{L}{2}/u.test(p)).length >= 4) return false;
+    const nucleo = s.replace(/[\s._,;:@&+-]+/gu, '').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
+    return nucleo ? /^[a-z]{1,15}$/.test(nucleo) : [...s].length < 20;
+  }
+
+  App.senhasComuns = { tem, sequencia, previsivel };
 })();
