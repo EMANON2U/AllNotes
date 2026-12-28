@@ -1,8 +1,7 @@
-.nov-aviso { display: flex; align-items: center; gap: var(--esp-2) var(--esp-4); max-width: 1200px; margin: 0 auto var(--esp-3); padding: var(--esp-1) var(--esp-1) var(--esp-1) var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); font-size: var(--t-m); line-height: 20px; }
-.nov-aviso p { margin: 0; min-width: 0; text-wrap: pretty; }
-.nov-aviso .link { flex: none; min-height: 44px; font-weight: 500; }
-.nov-aviso .botao-icone { flex: none; width: 44px; height: 44px; margin-left: auto; border-color: transparent; background: none; }
-@media (hover: hover) { .nov-aviso .botao-icone:hover { background: var(--card2); color: var(--fg); } }
+.nov-destaques { margin: 0; padding: 0; list-style: none; border: 1px solid var(--linha); border-radius: var(--raio-m); }
+.nov-destaques li { padding: var(--esp-3) var(--esp-4); font-size: var(--t-l); line-height: 22px; text-wrap: balance; }
+.nov-destaques li + li { border-top: 1px solid var(--linha); }
+.nov-mais { margin: var(--esp-3) var(--esp-1) 0; font-size: var(--t-m); line-height: 20px; color: var(--fg2); }
 
 .ajustes .nov-intro { margin: 0; }
 .nov-versao { display: flex; flex-direction: column; gap: var(--esp-5); }
@@ -13,10 +12,3 @@
 .nov-item h4 { margin: 0; font-size: var(--t-l); line-height: 22px; font-weight: 500; text-wrap: balance; }
 .nov-item p { margin: var(--esp-1) 0 0; font-size: var(--t-m); line-height: 20px; color: var(--fg2); text-wrap: pretty; }
 .nov-item .link { min-height: 44px; margin-bottom: calc(var(--esp-2) * -1); font-size: var(--t-m); font-weight: 500; }
-
-@media (max-width: 720px) {
-  .nov-aviso { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; }
-  .nov-aviso p { grid-area: 1 / 1; padding-top: var(--esp-2); }
-  .nov-aviso .botao-icone { grid-area: 1 / 2; align-self: start; }
-  .nov-aviso .link { grid-area: 2 / 1; justify-self: start; }
-}

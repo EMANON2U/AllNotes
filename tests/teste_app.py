@@ -1382,7 +1382,7 @@ class App(unittest.TestCase):
 
     def antigo(self, largura, prefs=''):
         pg = self.abrir(largura)
-        self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+        self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
         pg.evaluate('() => { delete App.estado.prefs.novidadesVista; ' + prefs + ' App.salvar(); App.salvarAgora(); }')
         pg.reload()
         pg.wait_for_selector('#view h1')
@@ -1392,45 +1392,44 @@ class App(unittest.TestCase):
         pg = self.abrir(390)
         for _ in range(2):
             pg.wait_for_selector('#view h1')
-            self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+            self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
             pg.evaluate("App.itens.criar({ titulo: 'x' }); App.salvarAgora()")
             pg.reload()
         self.assertEqual(self.erros, [])
 
-    def test_novidades_avisa_quem_ja_usava_e_some_ao_fechar(self):
-        for largura in (390, 1440):
+    def test_novidades_avisa_quem_ja_usava_uma_vez(self):
+        for largura, botao in ((390, '.folha-pe [data-fechar]'), (1440, None)):
             with self.subTest(largura=largura):
                 pg = self.antigo(largura)
-                faixa = pg.locator('.nov-aviso')
-                faixa.wait_for()
-                self.assertEqual(pg.locator('dialog[open]').count(), 0)
+                modal = pg.locator('dialog.folha-novidades[open]')
+                modal.wait_for()
                 self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
-                pg.evaluate('location.hash = "#/calendario"')
-                pg.wait_for_function('App.rota.visao === "calendario"')
-                self.assertTrue(faixa.is_hidden())
-                pg.reload()
-                pg.evaluate('location.hash = "#/inicio"')
-                faixa.wait_for()
-                pg.click('[data-nov-fechar]')
-                self.assertTrue(faixa.is_hidden())
+                if botao:
+                    modal.locator(botao).click()
+                else:
+                    pg.keyboard.press('Escape')
+                pg.wait_for_selector('dialog', state='detached')
+                pg.evaluate('App.salvarAgora()')
                 pg.reload()
                 pg.wait_for_selector('#view h1')
-                self.assertTrue(faixa.is_hidden())
+                pg.wait_for_timeout(600)
+                self.assertEqual(pg.locator('dialog[open]').count(), 0)
                 self.assertEqual(self.erros, [])
 
     def test_novidades_espera_quem_esta_escrevendo(self):
         pg = self.abrir(390)
         pg.click('.hj-nota-campo')
         pg.evaluate('() => { delete App.estado.prefs.novidadesVista; App.salvar(); App.salvarAgora(); }')
-        self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+        pg.wait_for_timeout(600)
+        self.assertEqual(pg.locator('dialog[open]').count(), 0)
         pg.evaluate('() => { document.activeElement.blur(); App.emit("mudou"); }')
-        pg.locator('.nov-aviso').wait_for()
+        pg.wait_for_selector('dialog.folha-novidades[open]')
 
     def test_novidades_cada_item_leva_ao_lugar(self):
         for idioma in ('pt', 'en'):
             with self.subTest(idioma=idioma):
                 pg = self.antigo(390, f"App.estado.prefs.idioma = '{idioma}';")
-                pg.click('[data-nov-ver]')
+                pg.click('dialog.folha-novidades [type=submit]')
                 links = pg.locator('.nov-item .link')
                 links.first.wait_for()
                 self.assertEqual(pg.evaluate('App.rota.hash'), '#/ajustes')
@@ -1453,7 +1452,7 @@ class App(unittest.TestCase):
 
     def test_novidades_com_modulo_desligado_aponta_para_modulos(self):
         pg = self.antigo(390, 'App.modulos.definir("gastos", false);')
-        pg.click('[data-nov-ver]')
+        pg.click('dialog.folha-novidades [type=submit]')
         pg.wait_for_selector('.nov-item')
         self.assertEqual(pg.locator('[data-nov=gastos]').count(), 0)
         pg.click('[data-nov=modulos]')
@@ -1476,20 +1475,19 @@ class App(unittest.TestCase):
                 pg.wait_for_selector('#contaTela input[name=aceite]')
                 if not nova:
                     pg.evaluate('App.estado.prefs.tourVisto = true; App.salvar(); App.salvarAgora()')
-                self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+                self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
                 pg.check('#contaTela input[name=aceite]')
                 pg.click('#contaTela button[type=submit]')
                 if nova:
                     pg.wait_for_selector('dialog.tour[open]')
-                    self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+                    self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
                     pg.click('dialog.tour [data-pular]')
                     pg.wait_for_selector('dialog.tour', state='detached')
                     pg.wait_for_timeout(300)
-                    self.assertTrue(pg.locator('.nov-aviso').is_hidden())
+                    self.assertEqual(pg.locator('dialog.folha-novidades').count(), 0)
                     self.assertTrue(pg.evaluate('!!App.estado.prefs.novidadesVista'))
                 else:
-                    pg.locator('.nov-aviso').wait_for()
-                    self.assertEqual(pg.locator('dialog[open]').count(), 0)
+                    pg.wait_for_selector('dialog.folha-novidades[open]')
                 self.assertEqual(self.erros, [])
 
     def test_paginas_legais(self):
