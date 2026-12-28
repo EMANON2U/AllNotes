@@ -1203,6 +1203,19 @@ class App(unittest.TestCase):
                 r = pg.evaluate('t => App.frase.ler(t, "2026-12-27", "dmy")', texto)
                 self.assertEqual(r and [r['titulo'], r['data'], r['hora']], esperado)
 
+    def test_frase_com_lugar_antes_do_intervalo_fica_como_texto(self):
+        pg = self.abrir(390)
+        casos = {
+            'Abrir loja 8h às 18h': None, 'Limpar quarto 14h às 16h': None, 'Turno do dia 8h às 18h': None, 'Vestir mesa 10h-11h': None,
+            'Reunião sala 14:00 às 15:00': None, 'Reunião sala 3 14h às 16h': None, 'Reunião 9 às 11h': None,
+            'Consulta dia 3 às 14:00': ['Consulta', '2027-01-03', '14:00'], 'Reunião sala 2 às 15h': ['Reunião sala 2', None, '15:00'],
+            'Prova 05/01 às 8h': ['Prova', '2027-01-05', '08:00'],
+        }
+        for texto, esperado in casos.items():
+            with self.subTest(texto=texto):
+                r = pg.evaluate('t => App.frase.ler(t, "2026-12-27", "dmy")', texto)
+                self.assertEqual(r and [r['titulo'], r['data'], r['hora']], esperado)
+
     def test_ics_guarda_a_repeticao_e_o_intervalo_da_tarefa(self):
         pg = self.abrir(390)
         r = pg.evaluate("""() => {
@@ -2396,6 +2409,20 @@ class App(unittest.TestCase):
         self.mexer(um, "App.categoriasGasto.atualizar('Lazer', { limite: null })")
         self.assertEqual(self.assentar_par(um, dois)['limites'], {})
 
+    def test_categoria_apagada_nao_volta_quando_o_outro_so_reordena(self):
+        preparo = "App.categoriasGasto.garantir('Mercado')"
+        banco, (c1, um), (c2, dois) = self.par_ligado(preparo)
+        c1.set_offline(True)
+        c2.set_offline(True)
+        self.mexer(um, "App.categorias.remover('Trabalho'); App.categorias.remover('Saúde'); App.categoriasGasto.remover('Mercado')")
+        self.mexer(dois, "App.categorias.mover('Trabalho', 0); App.categorias.atualizar('Saúde', { cor: 'teal' }); App.categoriasGasto.mover('Mercado', 99)")
+        r = self.assentar_par(um, dois)
+        self.assertNotIn('Trabalho', r['cats'])
+        self.assertNotIn('Trabalho', banco.linhas['categorias', 'geral']['dados'])
+        self.assertEqual(r['cats']['Saúde'][0], 'teal')
+        for pg in (um, dois):
+            self.assertNotIn('Mercado', pg.evaluate('App.categoriasGasto.nomes()'))
+
     def test_ajustes_de_tres_aparelhos_em_rodadas(self):
         banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
         c3, tres = self.aparelho(type('S', (), {'base': um.evaluate('location.origin') + '/'}))
@@ -2563,6 +2590,35 @@ class App(unittest.TestCase):
                 self.assertNotIn('particular', guardado)
                 self.assertNotIn('organizador-v3:', guardado)
                 self.assertEqual(self.erros, [])
+
+    def test_chave_da_conta_apagada_sem_aviso_recarrega_uma_vez(self):
+        banco, srv = self.nuvem()
+        ctx, pg = self.aparelho(srv)
+        pg.evaluate("App.itens.criar({ titulo: 'ja estava na nuvem' })")
+        self.sincronizar(pg)
+        for linha in banco.linhas.values():
+            linha['recebido_em'] = '2026-01-01T00:00:00.000000+00:00'
+        cargas = []
+        pg.on('load', lambda: cargas.append(1))
+        with pg.expect_event('load', timeout=10000):
+            pg.evaluate("""() => {
+              const travar = App.vault.travar;
+              App.vault.travar = (...a) => { sessionStorage.setItem('teste-travou', '1'); return travar(...a); };
+              localStorage.removeItem(App.registros.chave());
+              App.itens.criar({ titulo: 'depois de apagar' });
+              App.salvarAgora();
+            }""")
+        pg.wait_for_selector('#view h1')
+        self.assertEqual(pg.evaluate("sessionStorage.getItem('teste-travou')"), '1')
+        self.sincronizar(pg)
+        self.assertEqual(pg.evaluate('App.estado.itens.map(i => i.titulo)'), ['ja estava na nuvem'])
+        pg.evaluate("App.itens.criar({ titulo: 'volta a gravar' })")
+        self.sincronizar(pg)
+        self.assertIn('volta a gravar', pg.evaluate('localStorage.getItem(App.registros.chave())'))
+        self.assertIn('volta a gravar', [l['dados'].get('titulo') for (t, _), l in banco.linhas.items() if t == 'item'])
+        pg.wait_for_timeout(1500)
+        self.assertEqual(len(cargas), 1)
+        self.assertEqual(self.erros, [])
 
     def test_quadros_de_antes_do_login_entram_na_conta(self):
         banco, srv = self.nuvem()
@@ -4236,6 +4292,19 @@ class App(unittest.TestCase):
         self.assertEqual(dois.evaluate("(App.categorias.redefinirPadrao(), App.categorias.nomes())"), pt)
         self.assertEqual(self.erros, [])
 
+    def test_redefinir_segue_o_idioma_com_mais_nomes_padrao(self):
+        pg = self.abrir(390)
+        redefinir = """([nomes, idioma]) => {
+          App.estado.prefs.idioma = idioma;
+          App.estado.categorias = Object.fromEntries(nomes.map((n, ordem) => [n, { cor: 'gray', subs: [], ordem }]));
+          App.categorias.redefinirPadrao();
+          return App.categorias.nomes()[0];
+        }"""
+        for nomes, idioma, primeiro in ((['Car', 'Home', 'Work', 'Trabalho'], 'en', 'Car'), (['Car', 'Home', 'Trabalho'], 'pt', 'Car'),
+                                        (['Carro', 'Casa', 'Work'], 'en', 'Carro'), (['Trabalho', 'Work'], 'en', 'Car'), (['Trabalho', 'Work'], 'pt', 'Carro'), (['Garden'], 'en', 'Car')):
+            with self.subTest(nomes=nomes, idioma=idioma):
+                self.assertEqual(pg.evaluate(redefinir, [nomes, idioma]), primeiro)
+
     def test_desfazer_anotacao_rapida_nunca_perde_o_texto(self):
         for largura in (390, 1440):
             pg = self.abrir(largura)
@@ -4348,6 +4417,23 @@ class App(unittest.TestCase):
             with self.subTest(senha=senha):
                 campo.fill(senha)
                 self.assertIn(form.locator('.vault-forca').get_attribute('data-nivel'), ('2', '3'))
+        self.assertEqual(self.erros, [])
+
+    def test_vault_aceita_letras_sorteadas_e_recusa_nome_com_maiusculas(self):
+        srv = self.servir()
+        _, pg = self.contexto()
+        pg.goto(srv.base)
+        pg.evaluate('location.hash = "#/vault"')
+        campo = pg.locator('[data-vault-form=criar] input[name=senha]')
+        medidor = pg.locator('[data-vault-form=criar] .vault-forca')
+        for senha in ('KxVbQzJwPtHm', 'QzJwPtHmKxVbRnL', 'hTgKwPzqRmYd', 'KxVbQzJwPt26'):
+            with self.subTest(senha=senha):
+                campo.fill(senha)
+                self.assertIn(medidor.get_attribute('data-nivel'), ('2', '3'))
+        for senha in ('JoaoSilva1990', 'JSilvaNeto1990', 'MariaDaSilva26', 'JoãoDeSá1990', 'JOAOSILVA1990', 'JohnSmith1990', 'Kx1990199026'):
+            with self.subTest(senha=senha):
+                campo.fill(senha)
+                self.assertEqual(medidor.get_attribute('data-nivel'), '1')
         self.assertEqual(self.erros, [])
 
     def test_worker_de_avisos(self):

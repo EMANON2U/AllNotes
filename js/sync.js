@@ -493,6 +493,11 @@
 
   function conferirSelo() {
     const m = lerMeta();
+    if (App.registros.semCopia() && (m.completo || m.cursor)) {
+      m.completo = false;
+      m.cursor = null;
+      gravarMeta(m);
+    }
     if (App.registros.seloLido() >= ((m.quadros || {}).selo || 0)) return;
     m.cursor = null;
     m.quadros.selo = 0;

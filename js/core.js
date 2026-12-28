@@ -788,7 +788,11 @@
   const nomeNoIdioma = (nome, id = App.idioma()) => (id === 'en' && App.I18N.en[nome]) || nome;
   function categoriasPadrao(id = 'pt') { return Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, icone], ordem) => [nomeNoIdioma(nome, id), { cor, icone, subs: [], ordem }])); }
   const nomesPadrao = () => new Set([...Object.keys(categoriasPadrao('pt')), ...Object.keys(categoriasPadrao('en'))]);
-  const padraoDaqui = () => categoriasPadrao(['pt', 'en'].find(id => Object.keys(categoriasPadrao(id)).some(n => u.tem(App.estado.categorias, n) && !App.estado.categorias[n].semTarefa)) || App.idioma());
+  const padraoDaqui = () => {
+    const cats = App.estado.categorias, quantos = id => Object.keys(categoriasPadrao(id)).filter(n => u.tem(cats, n) && !cats[n].semTarefa).length;
+    const pt = quantos('pt'), en = quantos('en');
+    return categoriasPadrao(pt === en ? App.idioma() : pt > en ? 'pt' : 'en');
+  };
   const ladoGasto = c => ({ cor: c.cor || 'gray', subs: [...(c.subs || [])], ...(c.icone ? { icone: c.icone } : {}), ...(Number.isFinite(c.ordem) ? { ordem: c.ordem } : {}) });
   function separarGastos(e) {
     const usados = new Set(), deTarefa = new Set(), padrao = nomesPadrao();
@@ -1029,8 +1033,20 @@
     App.toast(App.t('Sem espaço no navegador: as últimas alterações podem não ficar salvas aqui. Exporte seus dados e libere espaço.'), { ms: 12000 });
   };
   const apagadaFora = () => rastreando && ultimoVisto !== null && cru(chave) === null;
+  let recarregando = false, semCopia = false;
+  const largarApagada = () => {
+    if (!apagadaFora()) return false;
+    if (!recarregando) {
+      recarregando = true;
+      setTimeout(() => {
+        if (apagadaFora()) { App.vault.travar(); location.reload(); }
+        recarregando = false;
+      }, 0);
+    }
+    return true;
+  };
   const gravar = () => {
-    if (!chave || apagadaFora()) return true;
+    if (!chave || largarApagada()) return true;
     if (bloqueada) { avisarBloqueio(); return true; }
     try {
       incorporarOutraAba();
@@ -1050,7 +1066,7 @@
       return false;
     }
   };
-  const persistir = () => { if (apagadaFora()) return; if (rastreando) rastrear(); gravar(); };
+  const persistir = () => { if (largarApagada()) return; if (rastreando) rastrear(); gravar(); };
   let salvarPendente = false;
   const descarregar = () => {
     if (!salvarPendente) return;
@@ -1086,6 +1102,13 @@
     const tinha = new Set(base), a = new Set(vence), b = new Set(perde);
     return [...new Set([...vence.filter(x => b.has(x) || !tinha.has(x)), ...perde.filter(x => !a.has(x) && !tinha.has(x))])];
   };
+  const semOrdem = v => {
+    if (!objeto(v)) return v;
+    const { ordem, ...resto } = v;
+    if (objeto(resto.gasto)) resto.gasto = semOrdem(resto.gasto);
+    return resto;
+  };
+  const soReordenado = (base, v) => objeto(base) && canon(semOrdem(base)) === canon(semOrdem(v));
   function juntarCampos(base, meu, deles, meuVence) {
     const b = canon(base), m = canon(meu), d = canon(deles);
     if (m === d || d === b) return meu;
@@ -1099,8 +1122,8 @@
       }
       return o;
     }
-    if (meu === undefined && objeto(deles)) return deles;
-    if (deles === undefined && objeto(meu)) return meu;
+    if (meu === undefined && objeto(deles)) return soReordenado(base, deles) ? undefined : deles;
+    if (deles === undefined && objeto(meu)) return soReordenado(base, meu) ? undefined : meu;
     return meuVence ? meu : deles;
   }
   const serialSolto = (tipo, dados) => canon(paraEnvio(tipo, dados));
@@ -1243,6 +1266,7 @@
     mapa: () => { descarregar(); return registrosDe(App.estado); },
     chave: () => chave,
     apagadaFora,
+    semCopia: () => semCopia,
     selo: () => selo,
     seloLido: () => seloLido,
     abrir(uid) {
@@ -1251,6 +1275,7 @@
       chaveBackup = `${CHAVE_BACKUP}:${uid}`;
       const salvo = lido(chave);
       ultimoVisto = cru(chave);
+      semCopia = ultimoVisto === null;
       App.estado = prepararEstado(salvo && salvo.versao === 3 && Array.isArray(salvo.itens) ? higienizar(salvo) : estadoVazioConta());
       verQuadros(App.estado);
       seloLido = selo;

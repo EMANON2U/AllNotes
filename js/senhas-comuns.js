@@ -48,7 +48,8 @@ senha123 senha1234 senha12345 admin123 password123 iloveyou123 teste123
   ];
   const todas = SEQUENCIAS.concat(SEQUENCIAS.map(s => [...s].reverse().join('')));
 
-  const semAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const semMarca = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const semAcento = s => semMarca(s).toLowerCase();
   const LEET = { '@': 'a', '$': 's', '!': 'i', '0': 'o', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b' };
   const trocar = (s, um) => s.replace(/[@$!0134578]/g, c => (c === '1' ? um : LEET[c]));
 
@@ -87,11 +88,18 @@ senha123 senha1234 senha12345 admin123 password123 iloveyou123 teste123
     return sobra.length < 4 || tem(sobra);
   }
 
+  function sorteada(letras) {
+    if (letras.length < 8 || letras === letras.toLowerCase() || letras === letras.toUpperCase()) return false;
+    const partes = letras.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+/g);
+    const estranha = (p, i) => (p.length === 1 ? i > 0 && i < partes.length - 1 : /[^aeiouy]{4}/i.test(p) || (!/[aeiouy]/i.test(p) && !(i === 0 && p.length === 2)));
+    return letras.length / partes.length < 2.6 || letras.replace(/[^aeiouy]/gi, '').length < letras.length / 5 || partes.some(estranha);
+  }
+
   function previsivel(senha) {
-    const s = semAcento(String(senha || '')).trim();
+    const s = semMarca(String(senha || '')).trim();
     if (s.split(/[\s._,;:@&+-]+/u).filter(p => /\p{L}{2}/u.test(p)).length >= 4) return false;
     const nucleo = s.replace(/[\s._,;:@&+-]+/gu, '').replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '');
-    return nucleo ? /^[a-z]{1,15}$/.test(nucleo) : [...s].length < 20;
+    return nucleo ? /^[a-z]{1,15}$/i.test(nucleo) && !sorteada(nucleo) : [...s].length < 20;
   }
 
   App.senhasComuns = { tem, sequencia, previsivel };
