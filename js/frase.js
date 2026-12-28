@@ -13,8 +13,9 @@
   const RELATIVAS = [[re('depois de amanh[ãa]'), 2], [re(NOME + '(?:amanh[ãa]|tomorrow)'), 1], [re(NOME + '(?:hoje|today)'), 0]];
   const DIA_MES = re('((?:no|em|para|pra|on)\\s+(?:o\\s+)?(?:dia\\s+)?|dia\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}))?');
   const DIA_SO = re('(?:(?:no|em|para)\\s+)?dia\\s+(\\d{1,2})');
+  const NUMERADO = '(?:dia|sala|quarto|mesa|loja|andar|apto|bloco|turma|fase|etapa|cap[íi]tulo|n[ºo°]\\.?|n[úu]mero|room|table|gate)\\s+';
   const VARIOS = [/(?<![\p{L}])(?:tod[oa]s?|cada|every)(?![\p{L}])/iu,
-    /\d\s*(?:h|hs|:\d{2})?\s*(?:-|–|às|as|até|ate|to)\s*\d{1,2}\s*(?:h|:\d{2})/iu,
+    new RegExp(`(?<![\\p{L}\\d/:.]|(?<!\\p{L})${NUMERADO})(?:[01]?\\d|2[0-4])\\s*(?:h\\d{2}|(?::\\d{2})?\\s*(?:hs?)?)\\s*(?:-|–|às|as|até|ate|to)\\s*\\d{1,2}\\s*(?:h|:\\d{2})`, 'iu'),
     /(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|monday|friday)(?:-feira)?\s+(?:a|à|até|ate|to)\s+(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|sunday|saturday)/iu];
 
   const comPeriodo = (h, p) => (p && /tarde|noite/i.test(p) && h < 12 ? h + 12 : h);
