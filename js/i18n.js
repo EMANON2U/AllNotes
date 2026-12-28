@@ -271,6 +271,7 @@ Object.assign(App.I18N.en, {
   'Algum dado dela está com problema. Volte ao Início ou recarregue a página.': 'Some of its data has a problem. Go back to Home or reload the page.',
   'Ir para o Início': 'Go to Home',
   'Pasta com caracteres não permitidos: o comando não é gerado.': 'Folder has characters that are not allowed: the command is not generated.',
+  'Pasta de rede: o comando não é gerado.': 'Network folder: the command is not generated.',
   'A pasta só pode ter letras, números, espaço e \\ / : . _ - ( ).': 'The folder can only have letters, numbers, spaces and \\ / : . _ - ( ).',
   'Os termos mudaram': 'The terms changed',
   'Aceite os termos': 'Accept the terms',
