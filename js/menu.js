@@ -152,6 +152,7 @@
     if (alvo.closest('.visao-dia')) return acoesDia(App.rota.params.dia);
     if ((el = alvo.closest('.kb-cartao[data-id]'))) { const j = janelaAtual(); return j && j.tipo === 'projetos' ? acoesProjeto(el.dataset.id) : acoesItem(el.dataset.id); }
     if ((el = alvo.closest('.cartao-projeto[data-id]'))) return acoesProjeto(el.dataset.id);
+    if ((el = alvo.closest('.hab[data-id]'))) return App.habitos.menu(el.dataset.id);
     if ((el = alvo.closest('.nt-pasta[data-id]'))) return App.notas.menuPasta(el.dataset.id);
     if ((el = alvo.closest('.nt-linha[data-id]'))) return App.notas.menuNota(el.dataset.id);
     if ((el = alvo.closest('.qd-linha[data-id]'))) return App.quadrosLista.menu(el.dataset.id);

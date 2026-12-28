@@ -854,6 +854,7 @@
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
     if (e.prefs.atalhosTecla !== false) delete e.prefs.atalhosTecla;
     if (e.prefs.habitosCompacto !== true) delete e.prefs.habitosCompacto;
+    for (const chave of Object.keys(e.prefs)) if (chave.startsWith('habitoCompacto:') && typeof e.prefs[chave] !== 'boolean') delete e.prefs[chave];
     if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(e.prefs.novidadesVista)) delete e.prefs.novidadesVista;
     delete e.prefs.travarLayout; delete e.prefs.travarCards;
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
@@ -1286,7 +1287,7 @@
       }
       if (a.nome && !e.perfil.nome) e.perfil.nome = a.nome;
       if (!e.selos.prefs) Object.assign(e.prefs, paraEnvio('prefs', a.prefs));
-      for (const k of Object.keys(a.prefs)) if (k.startsWith(PRE_LIMITE) && !(k in e.prefs)) e.prefs[k] = a.prefs[k];
+      for (const k of Object.keys(a.prefs)) if ((k.startsWith(PRE_LIMITE) || k.startsWith('habitoCompacto:')) && !(k in e.prefs)) e.prefs[k] = a.prefs[k];
       if (!e.vault && a.vault) e.vault = a.vault;
       prepararEstado(e);
       App.salvar();

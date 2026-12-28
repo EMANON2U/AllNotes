@@ -1,6 +1,7 @@
 .visao-habitos h2, .visao-habitos p, .hab-lista-hoje { margin: 0; padding: 0; }
 .hab-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--esp-4); align-items: start; }
-.hab { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; padding: var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); }
+.hab { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; padding: var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); -webkit-touch-callout: none; }
+@media (hover: none) { .hab { -webkit-user-select: none; user-select: none; } }
 .hab-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
 .hab-topo > div { min-width: 0; }
 .hab-topo h2 { font-size: var(--t-xl); line-height: 24px; font-weight: 500; overflow-wrap: anywhere; }
@@ -13,12 +14,9 @@
 .hab-hoje[aria-pressed="true"] .hab-visto { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); }
 .hab-hoje-txt { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
 .hab-hoje small { flex: none; color: var(--fg2); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
-.visao-habitos .hab-folga { display: flex; align-items: center; min-height: 48px; color: var(--fg2); font-size: var(--t-m); }
 .hab-seq { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-3); font-size: var(--t-m); font-variant-numeric: tabular-nums; }
 .hab-seq strong { font-weight: 500; }
 .hab-seq span { color: var(--fg2); }
-.hab-falta { color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
-.hab-seq + .hab-falta { margin-top: calc(var(--esp-2) * -1); }
 .visao-habitos .hab-periodo { margin-bottom: calc(var(--esp-2) * -1); color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
 
 .hab-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
