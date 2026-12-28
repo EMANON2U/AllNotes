@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, cv, norm, brl, faixa, ehGasto, ehTarefa, T, tem, decimais2 } = App.u;
+  const { esc, icone, cv, norm, brl, faixa, diaPago, ehGasto, ehTarefa, T, tem, decimais2 } = App.u;
   const t = App.t;
   Object.assign(App.I18N.en, {
     'Resumo': 'Summary', 'Pago do previsto': 'Paid of the expected total', '{n}% do previsto pago': '{n}% of the expected total paid',
@@ -83,9 +83,9 @@
   }
 
   function recorte(todos) {
-    const m = mes || mesAtual(), noMes = todos.filter(i => i.data && i.data.slice(0, 7) === m);
+    const m = mes || mesAtual(), mesDe = i => (diaPago(i) || '').slice(0, 7), noMes = todos.filter(i => mesDe(i) === m);
     if (App.busca) return { m, noMes, escopo: todos };
-    const fora = m === mesAtual() ? todos.filter(i => (!i.data || i.data.slice(0, 7) !== m) && (!i.pago || !i.data)) : [];
+    const fora = m === mesAtual() ? todos.filter(i => mesDe(i) !== m && (!i.pago || !mesDe(i))) : [];
     return { m, noMes, escopo: [...noMes, ...fora] };
   }
 
@@ -106,7 +106,7 @@
   function ritmo(m, noMes, anima) {
     const [a, n] = m.split('-').map(Number), total = new Date(a, n, 0).getDate();
     const dias = Array.from({ length: total }, (_, k) => {
-      const iso = `${m}-${String(k + 1).padStart(2, '0')}`, do_ = noMes.filter(i => i.data === iso);
+      const iso = `${m}-${String(k + 1).padStart(2, '0')}`, do_ = noMes.filter(i => diaPago(i) === iso);
       return { n: k + 1, iso, v: gasto(do_), parte: cat === null ? 0 : gasto(do_.filter(i => (i.categoria || '') === cat)) };
     });
     const maior = Math.max(1, ...dias.map(d => d.v));
@@ -206,7 +206,7 @@
     const grupos = new Map();
     const solto = i => !App.busca && !i.pago && (!i.data || i.data.slice(0, 7) !== m);
     for (const i of lista) {
-      const k = solto(i) ? '!' : i.data || '';
+      const k = solto(i) ? '!' : diaPago(i) || '';
       if (!grupos.has(k)) grupos.set(k, []);
       grupos.get(k).push(i);
     }
@@ -234,7 +234,7 @@
     if (dia && dia.slice(0, 7) !== m) dia = null;
     atual.busca = App.busca;
     const f = FILTROS.find(x => x.id === filtro) || FILTROS[0];
-    const base = escopo.filter(i => (cat === null || (i.categoria || '') === cat) && (!dia || i.data === dia));
+    const base = escopo.filter(i => (cat === null || (i.categoria || '') === cat) && (!dia || diaPago(i) === dia));
     const anima = visto !== m;
     visto = m;
 
@@ -253,8 +253,8 @@
     const lateral = rolagem ? rolagem.scrollLeft : 0;
     topo.innerHTML = `<div class="cabeca-txt"><h1 class="titulo-pagina">${esc(t('Gastos'))}</h1></div>`;
     const periodo = [dia ? App.u.fmtDiaMes(App.u.parse(dia)) : nomeMes(m), cat === null ? '' : nomeCat(cat)].filter(Boolean).join(' · ');
-    const soma = gasto(noMes.filter(i => (cat === null || (i.categoria || '') === cat) && (!dia || i.data === dia)));
-    const ultimo = todos.reduce((u, i) => i.data && i.data.slice(0, 7) > u ? i.data.slice(0, 7) : u, mesAtual());
+    const soma = gasto(noMes.filter(i => (cat === null || (i.categoria || '') === cat) && (!dia || diaPago(i) === dia)));
+    const ultimo = todos.reduce((u, i) => { const x = (diaPago(i) || '').slice(0, 7); return x > u ? x : u; }, mesAtual());
     const seta = (acao, rotulo, d, off) => `<button type="button" class="gs-mes" data-acao="${acao}" data-foco="${acao}" aria-label="${esc(t(rotulo))}" title="${esc(t(rotulo))}"${off ? ' disabled' : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></button>`;
     total.hidden = vazia;
     total.innerHTML = vazia ? '' : `<p class="gs-rot-total">${esc(t('Gasto em {periodo}', { periodo }))}</p>

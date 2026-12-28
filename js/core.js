@@ -277,6 +277,7 @@
     ehTarefa: i => tipoItem(i) === 'tarefa',
     ehGasto: i => tipoItem(i) === 'gasto',
     ehCompromisso: i => tipoItem(i) === 'compromisso',
+    diaPago: i => i.data || (i.pago && i.pagoEm) || null,
     viraNoite: i => !i.dataFim && !!i.hora && !!i.horaFim && i.horaFim < i.hora,
     noites: (de, ate) => Math.round((u.parse(ate) - u.parse(de)) / 864e5),
     faixaHora: i => (i.hora ? u.fmtHora(i.hora) + (i.horaFim ? ' – ' + u.fmtHora(i.horaFim) : '') : ''),
@@ -506,7 +507,7 @@
     for (const k of ['valorPago', 'valorMax', 'valorMin']) if (valor === null) valor = valorGasto(o[k]);
     Object.assign(o, { tipo: 'gasto', janelaId: 'tarefas', coluna: null, projetoId: null, noLista: false, noKanban: false, feito: true, prioridade: 'nenhuma',
       hora: null, prazo: null, lembrete: null, recorrencia: null, subtarefas: [], pago: true, valorMin: valor, valorMax: valor, valorPago: valor });
-    for (const k of ['recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia', 'lembreteModo', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'gcalId']) delete o[k];
+    for (const k of ['recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia', 'lembreteModo', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'gcalId', 'pagoEm']) delete o[k];
     if (!o.data && u.ms(o.criadoEm)) o.data = u.iso(new Date(o.criadoEm));
     return o;
   }
@@ -598,6 +599,7 @@
     if (tipo === 'item') {
       if ('data' in o && !(typeof o.data === 'string' && DATA_OK.test(o.data))) o.data = null;
       if ('prazo' in o && !(typeof o.prazo === 'string' && DATA_OK.test(o.prazo))) o.prazo = null;
+      if ('pagoEm' in o && !(typeof o.pagoEm === 'string' && DATA_OK.test(o.pagoEm))) delete o.pagoEm;
       if ('hora' in o && !u.horaOk(o.hora)) o.hora = null;
       if ('lembrete' in o && !u.horaOk(o.lembrete)) o.lembrete = null;
       if ('prioridade' in o && !['alta', 'media', 'baixa', 'nenhuma'].includes(o.prioridade)) o.prioridade = 'nenhuma';
@@ -764,6 +766,7 @@
     novo.subcategoria = novo.subcategoria || '';
     if ('lembreteModo' in novo && !['popup', 'sutil'].includes(novo.lembreteModo)) novo.lembreteModo = null;
     if ('gcalId' in novo && !(typeof novo.gcalId === 'string' && GCAL_ID_OK.test(novo.gcalId))) delete novo.gcalId;
+    if (!novo.pago) delete novo.pagoEm;
     Object.assign(it, novo);
     for (const k of Object.keys(it)) if (!(k in novo)) delete it[k];
     if (it.tipo === 'gasto') return fixarGasto(it);
@@ -1395,6 +1398,11 @@
   const achar = App.u.achar = (lista, id) => lista.find(x => x.id === id) || null;
   const proximaOrdem = (lista, filtro) => lista.filter(filtro).reduce((m, x) => Math.max(m, x.ordem || 0), 0) + 1;
 
+  const marcarPago = (it, antes) => {
+    if (!it.pago || u.ehGasto(it)) delete it.pagoEm;
+    else if (!antes && !it.pagoEm) it.pagoEm = u.hoje();
+  };
+
   App.itens = {
     achar: id => achar(App.estado.itens, id),
     tarefas: () => App.ativos(App.estado.itens).filter(u.ehTarefa),
@@ -1404,6 +1412,7 @@
       const it = { ...dados, id: dados.id || u.id('t'), janelaId: j.id, titulo: String(dados.titulo || '').trim(),
         criadoEm: u.agora(), atualizadoEm: u.agora(), excluidoEm: null };
       if (it.ordem == null) it.ordem = 0;
+      marcarPago(it, false);
       normalizarItem(it);
       if (dados.ordem == null) it.ordem = proximaOrdem(App.estado.itens, x => x.janelaId === j.id && x.coluna === it.coluna);
       if (dados.ordemLista == null) it.ordemLista = App.estado.itens.reduce((m, x) => x.janelaId === j.id ? Math.max(m, x.ordemLista || 0) : m, 0) + 1;
@@ -1418,8 +1427,9 @@
       for (const { id, patch } of lista) {
         const it = achar(App.estado.itens, id);
         if (!it) continue;
-        const estava = it.feito, lugarAntes = it.janelaId + '|' + it.coluna;
+        const estava = it.feito, pago = !!it.pago, lugarAntes = it.janelaId + '|' + it.coluna;
         Object.assign(it, patch);
+        marcarPago(it, pago);
         if (!u.ehTarefa(it)) {
           if (u.ehGasto(it)) fixarGasto(it); else fixarCompromisso(it);
           toque(it);
@@ -1907,7 +1917,7 @@
       const mapa = App.categoriasGasto.mapa();
       const limite = nome && u.tem(mapa, nome) ? mapa[nome].limite : null;
       if (!limite) return null;
-      const centavos = App.ativos(App.estado.itens).reduce((s, i) => i.categoria === nome && i.pago && i.data && i.data.slice(0, 7) === mes
+      const centavos = App.ativos(App.estado.itens).reduce((s, i) => i.categoria === nome && i.pago && (u.diaPago(i) || '').slice(0, 7) === mes
         ? s + Math.round((i.valorPago ?? i.valorMax ?? i.valorMin ?? 0) * 100) : s, 0);
       const teto = Math.round(limite * 100);
       const estado = centavos > teto ? 'acima' : centavos === teto ? 'atingido' : centavos * 5 >= teto * 4 ? 'perto' : 'dentro';

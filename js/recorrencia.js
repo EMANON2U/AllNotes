@@ -125,7 +125,7 @@
   }
 
   const IGNORA_USO = new Set([...SO_REGISTRO,
-    'data', 'prazo', 'recorrenciaDia', 'feito', 'coluna', 'valorPago', 'pago', 'subtarefas', 'recorrencia']);
+    'data', 'prazo', 'recorrenciaDia', 'feito', 'coluna', 'valorPago', 'pago', 'pagoEm', 'subtarefas', 'recorrencia']);
   function emUso(prox, item) {
     if (prox.feito || prox.pago || prox.valorPago != null) return true;
     if (JSON.stringify(prox.recorrencia) !== JSON.stringify(item.recorrenciaOrig)) return true;

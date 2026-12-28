@@ -3954,6 +3954,39 @@ class App(unittest.TestCase):
             self.assertEqual(pg.evaluate(ver), [{'ativo': False, 'calendario': 'meu@group.calendar.google.com'}, 0, 'escuro'])
         self.assertEqual(self.erros, [])
 
+    def test_tarefa_sem_data_paga_conta_no_mes_do_pagamento(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            pg.evaluate("""() => { App.categoriasGasto.garantir('Moradia'); App.categoriasGasto.atualizar('Moradia', { limite: 1000 });
+                App.itens.criar({ id: 'aluguel', titulo: 'aluguel', valorMin: 900, categoria: 'Moradia' });
+                App.itens.criar({ id: 'antigo', titulo: 'antigo', valorMin: 70 });
+                Object.assign(App.itens.achar('antigo'), { pago: true, valorPago: 70 }); App.salvar(); App.ir('#/gastos'); }""")
+            pg.click('.gs-btn[data-id="aluguel"]')
+            pg.wait_for_selector('dialog.folha-alerta')
+            self.assertIn('900', pg.inner_text('dialog.folha-alerta .gm-nota'))
+            pg.click('dialog.folha-alerta .folha-pe .forte')
+            pg.wait_for_selector('dialog', state='detached')
+            hoje = pg.evaluate('App.u.hoje()')
+            self.assertEqual(pg.evaluate("(i => [i.data, i.pagoEm])(App.itens.achar('aluguel'))"), [None, hoje])
+            self.assertIn('R$ 900', pg.inner_text('.gs-valor-total'))
+            self.assertIn('R$ 900', pg.get_attribute(f'.gs-dia-col[data-dia="{hoje}"]', 'aria-label'))
+            self.assertIn('R$ 900', pg.inner_text('.gs-cat[data-cat="Moradia"] .gs-cv'))
+            self.assertEqual(pg.evaluate("App.categoriasGasto.situacao('Moradia', App.u.hoje().slice(0, 7)).estado"), 'perto')
+            grupo = "id => document.querySelector(`.gs-linha[data-id=\"${id}\"]`).closest('.gs-grupo').querySelector('h3').textContent"
+            self.assertEqual([pg.evaluate(grupo, 'aluguel'), pg.evaluate(grupo, 'antigo')], ['Hoje', 'Sem data'])
+            pg.evaluate("App.itens.atualizar('aluguel', { titulo: 'aluguel de casa', pagoEm: '2025-01-31' }); App.salvarAgora()")
+            pg.reload()
+            pg.wait_for_selector('.gs-valor-total')
+            self.assertNotIn('R$ 900', pg.inner_text('.gs-valor-total'))
+            self.assertEqual(pg.locator('.gs-linha[data-id="aluguel"]').count(), 0)
+            pg.evaluate("App.itens.atualizar('aluguel', { pago: false })")
+            self.assertFalse(pg.evaluate("'pagoEm' in App.itens.achar('aluguel')"))
+            self.assertEqual(pg.evaluate("App.itens.criar({ titulo: 'já paga', valorMin: 5, pago: true }).pagoEm"), hoje)
+            pg.evaluate("App.itens.atualizar('antigo', { titulo: 'antigo editado' })")
+            self.assertFalse(pg.evaluate("'pagoEm' in App.itens.achar('antigo')"))
+            self.assertEqual(self.erros, [])
+            pg.context.close()
+
     def test_worker_de_avisos(self):
         node = shutil.which('node')
         if not node:
