@@ -4,7 +4,7 @@
   const K = App.quadroNucleo, A = App.quadros, Q = App.u.QUADRO;
 
   Object.assign(App.I18N.en, {
-    'Fundo do quadro': 'Board background', 'Cor do fundo': 'Background color', 'Estilo das setas': 'Arrow style', 'Voltar ao estilo padrão': 'Restore default style', 'Em uso': 'In use', 'Formato': 'Shape', 'Traço': 'Line',
+    'Fundo do quadro': 'Board background', 'Cor do fundo': 'Background color', 'Estilo das setas': 'Arrow style', 'Voltar ao estilo padrão': 'Restore default style', 'Formato': 'Shape', 'Traço': 'Line',
     'Pontos': 'Dots', 'Liso': 'Plain', 'Curva': 'Curved', 'Reta': 'Straight', 'Em ângulo': 'Elbow', 'Cheia': 'Solid', '{forma}, {traco}': '{forma}, {traco}', 'Estilo do quadro': 'Board style'
   });
 
