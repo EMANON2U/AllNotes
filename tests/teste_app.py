@@ -4082,6 +4082,36 @@ class App(unittest.TestCase):
         self.assertEqual(pg.evaluate(rascunhos), 0)
         self.assertEqual(self.erros, [])
 
+    def test_recarregar_com_rascunho_do_vault_pede_confirmacao(self):
+        srv = self.servir()
+        _, pg = self.contexto()
+        pg.goto(srv.base)
+        self.criar_vault(pg)
+        avisos, aceitar = [], [False]
+
+        def responder(d):
+            avisos.append(d.type)
+            d.accept() if aceitar[0] else d.dismiss()
+        pg.on('dialog', responder)
+        pg.click('.vault-nota-titulo')
+        campo = 'dialog[open] textarea[name=texto]'
+        pg.wait_for_selector(campo)
+        pg.click(campo)
+        self.assertEqual(pg.input_value(campo), 'conteúdo sigiloso')
+        pg.keyboard.press('End')
+        pg.keyboard.type(' e mais')
+        pg.evaluate('location.reload()')
+        pg.wait_for_timeout(500)
+        self.assertEqual(avisos, ['beforeunload'])
+        self.assertEqual(pg.input_value(campo), 'conteúdo sigiloso e mais')
+        pg.evaluate("document.querySelector('dialog[open] form').requestSubmit()")
+        pg.wait_for_selector('dialog', state='detached')
+        aceitar[0] = True
+        pg.reload()
+        pg.wait_for_selector('[data-vault-form=destravar]')
+        self.assertEqual(avisos, ['beforeunload'])
+        self.assertEqual(self.erros, [])
+
     def test_worker_de_avisos(self):
         node = shutil.which('node')
         if not node:

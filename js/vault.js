@@ -164,6 +164,7 @@
     if (document.hidden && imediato()) travar('imediato'); else armar();
   });
   window.addEventListener('blur', () => setTimeout(() => { if (chave && imediato() && !document.hasFocus()) travar('imediato'); }, 0));
+  window.addEventListener('beforeunload', ev => { if (chave && rascunhos().length) { ev.preventDefault(); ev.returnValue = true; } });
   window.addEventListener('pagehide', () => travar());
   const AVISA_ABAS = ['pessoa', 'tempo', 'imediato'];
   const canal = 'BroadcastChannel' in window ? new BroadcastChannel('allnotes-vault') : null;
