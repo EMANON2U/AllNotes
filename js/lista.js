@@ -179,6 +179,7 @@
     const j = App.janela(janelaId);
     if (!j) return;
     const e = App.estado, st = ui(janelaId);
+    if (st.cat && !App.categorias.nomes().includes(st.cat)) st.cat = st.sub = null;
     atual.busca = App.busca;
     const todos = App.itens.tarefas().filter(i => i.janelaId === j.id && (i.noLista || i.noKanban && !App.kanbanAtivo(j)));
     const q = norm(App.busca);
@@ -495,7 +496,14 @@
       if (acabou && li) { el.classList.add('on'); marcar(li); }
       else if (subs[n].feito) atual.traco = item.id + ':' + n;
       App.itens.atualizar(item.id, { subtarefas: subs });
-      if (acabou) App.itens.concluir(item.id, true);
+      if (acabou) {
+        const id = item.id;
+        App.itens.concluir(id, true);
+        App.toastDesfazer(App.t('Concluída'), () => {
+          reabrir(id);
+          App.itens.atualizar(id, { subtarefas: item.subtarefas.map((s, k) => k === n ? { ...s, feito: false } : s) });
+        });
+      }
       return;
     }
     if (acao === 'editar') return App.abrirItem(item);
