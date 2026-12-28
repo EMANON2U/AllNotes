@@ -17,7 +17,7 @@
 .nt-mais svg { width: 18px; height: 18px; }
 @media (hover: hover) { .nt-mais:hover { background: var(--card2); color: var(--fg); } }
 
-.nt-lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
+.nt-lista { max-width: 800px; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
 .nt-linha, .nt-pasta { position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--esp-2); border-bottom: 1px solid var(--linha); }
 .nt-linha::before, .nt-pasta::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--esp-3)); border-radius: var(--raio-s); transition: background-color var(--dur-hover) var(--ease); }
 @media (hover: hover) { .nt-linha:hover::before, .nt-pasta:hover::before { background: var(--card2); } }
@@ -78,11 +78,12 @@
 @media (hover: none) { .nt-linha { -webkit-user-select: none; user-select: none; } }
 
 @media (max-width: 720px) {
-  .visao-notas .migalhas a, .visao-nota .migalhas a { display: inline-flex; align-items: center; min-height: 44px; }
+  .visao-notas .migalhas a, .visao-nota .migalhas a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
   .visao-notas .migalhas, .visao-nota .migalhas { margin-bottom: 0; }
   .visao-notas .cabeca .botao-icone, .visao-notas .cabeca .botao, .nt-modo { min-height: 44px; }
   .visao-notas .cabeca .botao-icone { width: 44px; }
-  .nt-cabeca { gap: var(--esp-2); }
+  .nt-cabeca { flex-wrap: wrap; gap: var(--esp-2); }
+  .nt-titulo { flex: 1 1 100%; }
   .nt-barra { gap: var(--esp-2) var(--esp-4); }
   .nt-onde-campo { flex: 1 1 0; }
   .nt-onde-campo select { flex: 1; max-width: none; height: 44px; font-size: 16px; }

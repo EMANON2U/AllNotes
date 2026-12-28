@@ -43,4 +43,6 @@ dialog.atalhos {
 dialog.atalhos::backdrop { background: var(--folha-veu); }
 .atalhos-corpo { padding: 20px 22px; overflow-y: auto; max-height: calc(100dvh - 48px); }
 .atalhos-corpo h2 { margin: 0 0 var(--esp-1); font-size: 18px; }
+.aj-atalhos { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--esp-2) var(--esp-4); margin: var(--esp-3) 0 0; }
+.aj-atalhos dd { margin: 0; }
 .atalhos-corpo .botao { margin-top: 18px; }

@@ -110,10 +110,11 @@ li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.a
   .gs-filtro, .gs-chip, .gs-ex, .gs-btn, .onde-op, .aj-seg-op span, .det-chip, .aj-select, .aj-texto, .nt-onde-campo select, .gr-cat select, .lg-chip, .md-troca .pilula, .folha-pe .link,
   .visao-lista .lista-cat, .visao-lista .lista-cat.sub, .visao-lista .subs button, .visao-lista .acoes .link, .gs-cats-bloco .gs-editar, .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select { min-height: 44px; }
   .botao-icone, .alterna.so-icone a, .toast .toast-x, .ib, .x, .kb-ib, .folha-edicao .campo-data .cal-btn { min-width: 44px; min-height: 44px; }
-  .link { display: inline-flex; align-items: center; }
+  .link { display: inline-flex; align-items: center; min-width: 44px; }
+  .qd-url { padding: 4px 0 22px; margin: -4px 0 -22px; }
   .det-x { top: -10px; right: -4px; width: 44px; height: 44px; }
   .busca { height: 44px; }
-  .busca-ico { width: 44px; height: 42px; }
+  .busca-ico { width: 44px; height: 44px; }
   .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select, .folha-edicao .campo.pilha textarea, .etapa input,
   .busca input, .busca-escopo, .aj-select, .aj-texto, .aj-campo input, .imp-texto, .nt-onde-campo select, .gr-cat select, .kb-renome, .kb-confirma select, .lg-busca input { font-size: 16px; }
 }

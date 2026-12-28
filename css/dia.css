@@ -23,13 +23,13 @@
 
 .dia-rolo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: var(--raio-xs); }
 .visao-dia .dia-rolo:focus-visible { outline-offset: -2px; }
-.dia-grade { position: relative; height: calc(var(--dia-hora) * 24); margin-block: var(--esp-2); cursor: pointer; }
+.dia-grade { position: relative; isolation: isolate; height: calc(var(--dia-hora) * 24); margin-block: var(--esp-2); cursor: pointer; }
 .dia-linha { position: absolute; top: calc(var(--ini) / 60 * var(--dia-hora)); left: 0; right: 0; height: var(--dia-hora); }
 .dia-linha::before { content: ""; position: absolute; inset: 0 0 0 var(--dia-calha); border-top: 1px solid var(--linha); transition: background-color var(--dur-hover) var(--ease); }
 @media (hover: hover) { .dia-linha:hover::before { background: var(--realce); } }
 .dia-linha span { position: absolute; top: -8px; left: 0; color: var(--fg3); font-size: var(--t-xs); line-height: 16px; font-variant-numeric: tabular-nums; }
 .dia-linha.perto span { visibility: hidden; }
-.dia-blocos { position: absolute; inset: 0 -2px 0 calc(var(--dia-calha) + var(--esp-1)); margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.dia-blocos { position: absolute; z-index: 1; inset: 0 -2px 0 calc(var(--dia-calha) + var(--esp-1)); margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .dia-blocos .dia-item {
   position: absolute; pointer-events: auto; top: calc(var(--ini) / 60 * var(--dia-hora) + 1px); height: calc(var(--dur) / 60 * var(--dia-hora) - 2px);
   left: calc(100% / var(--total) * var(--col)); width: calc(100% / var(--total) * var(--larg) - 2px);
@@ -41,7 +41,7 @@
 @media (hover: hover) { .dia-item.comp:hover { background: color-mix(in srgb, var(--f), var(--fg) 6%); } }
 .comp .dia-abre { padding-left: var(--esp-2); }
 .comp .dia-tit { font-weight: 500; }
-.comp .dia-meta { flex: 0 1 auto; min-width: 0; display: block; margin-left: 0; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.comp .dia-meta { flex: 0 1 auto; min-width: 0; display: block; color: var(--fg2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .comp.alto .dia-abre { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; padding-top: 6px; }
 .comp.alto .dia-tit { flex: none; position: sticky; top: 6px; }
 .comp.alto .dia-meta { flex: none; position: sticky; top: 24px; }
@@ -58,17 +58,17 @@
   background: none; color: var(--fg); font-size: var(--t-s); line-height: 16px; text-align: left;
 }
 .dia-tit { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dia-meta { flex: none; display: inline-flex; align-items: center; gap: var(--esp-1); margin-left: auto; color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+.dia-meta { flex: none; display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
 .feito .dia-tit { text-decoration: line-through; text-decoration-color: var(--contorno); color: var(--fg3); }
 .dia-resto { background: var(--card2); }
 .dia-resto .dia-abre { justify-content: center; padding: 0; color: var(--fg2); font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .dia-resto .dia-abre:hover { color: var(--fg); } }
 @container (max-width: 150px) { .dia-item:not(.alto) .dia-meta { display: none; } .dia-abre { padding-right: var(--esp-1); } }
 .dia-item :focus-visible { outline-offset: -2px; box-shadow: none !important; }
-.dia-agora { position: absolute; z-index: 2; top: calc(var(--ini) / 60 * var(--dia-hora)); left: 0; right: 0; pointer-events: none; }
+.dia-agora { position: absolute; top: calc(var(--ini) / 60 * var(--dia-hora)); left: 0; right: 0; pointer-events: none; }
 .dia-agora::before { content: ""; position: absolute; top: -1px; left: var(--dia-calha); right: 0; height: 2px; background: var(--acento); }
-.dia-agora::after { content: ""; position: absolute; top: -4px; left: calc(var(--dia-calha) - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--acento); }
-.dia-agora-h { position: absolute; top: -8px; left: 0; background: var(--bg); color: var(--acento-texto); font-size: var(--t-xs); line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.dia-agora::after { content: ""; position: absolute; z-index: 2; top: -4px; left: calc(var(--dia-calha) - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--acento); }
+.dia-agora-h { position: absolute; z-index: 2; top: -8px; left: 0; background: var(--bg); color: var(--acento-texto); font-size: var(--t-xs); line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 720px) {
   .app:has(.visao-dia) { padding-bottom: var(--abas-h); }
@@ -81,7 +81,8 @@
   .dia-topo h2.dia-calha { padding-top: 14px; }
   .dia-topo-mais .cal-mais { height: 44px; }
   .dia-check { width: 36px; }
-  @container (min-width: 200px) { .dia-check { width: 44px; } }
+  .dia-check::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--esp-2)) 0 0; }
+  @container (min-width: 200px) { .dia-check { width: 44px; } .dia-check::after { content: none; } }
   .dia-rolo { touch-action: pan-y; }
   .dia-grade { margin-bottom: 88px; }
 }

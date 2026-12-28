@@ -19,7 +19,7 @@
 .hj-nota-campo { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 10px 0; border: 0; border-radius: 0; background: none; color: var(--fg); font: inherit; font-size: var(--t-xl); line-height: 24px; resize: none; overflow-y: auto; }
 .hj-nota-campo:focus-visible { outline: none; }
 .hj-nota-campo::placeholder { color: var(--fg3); opacity: 1; }
-.hj-nota-enviar { flex: none; min-width: 72px; height: 44px; padding: 0 var(--esp-4); border: 0; border-radius: var(--raio-s); background: var(--a-nota); color: var(--bg); font-size: var(--t-m); font-weight: 600; }
+.hj-nota-enviar { flex: none; min-width: 72px; height: 44px; padding: 0 var(--esp-4); border: 0; border-radius: var(--raio-s); background: var(--acento); color: var(--sobre-acento); font-size: var(--t-m); font-weight: 600; }
 .hj-gasto .gr-rot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hj-gasto .gr-caixa, .hj-gasto .gr-pe { max-width: none; }
 .hj-gasto .gr-pe { flex-wrap: wrap; }
@@ -64,7 +64,7 @@
 .hj-vista .hj-concluir:hover:not(:disabled) { background: var(--a-tarefa); filter: brightness(1.08); }
 
 .hj-vista .hj-tit { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-3); font-size: var(--t-xl); line-height: 24px; font-weight: 500; }
-.hj-tit span { margin-left: auto; font-size: var(--t-m); font-weight: 400; color: var(--fg2); font-variant-numeric: tabular-nums; }
+.hj-tit span { font-size: var(--t-m); font-weight: 400; color: var(--fg2); font-variant-numeric: tabular-nums; }
 
 .hj-h { display: flex; gap: var(--esp-3); min-height: 44px; border-top: 1px solid var(--linha); padding: var(--esp-1) 0; }
 .hj-h:first-child { border-top: 0; }
@@ -107,7 +107,13 @@
 
 .hj-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--acento-texto); font-size: var(--t-m); }
 
+@media (max-width: 420px) {
+  .hj-anota:has(.hj-lado > [data-painel="gasto"]:not([hidden])) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "modo" "lado" "campo"; gap: var(--esp-2); }
+  .hj-anota:has(.hj-lado > [data-painel="gasto"]:not([hidden])) .hj-lado { justify-self: start; }
+}
 @media (max-width: 360px) {
+  .hj-anota { grid-template-columns: minmax(0, 1fr); grid-template-areas: "modo" "lado" "campo"; gap: var(--esp-2); }
+  .hj-lado { justify-self: start; }
   .hj-semana { margin: -2px calc(var(--esp-3) * -1); }
   .hj-pag { gap: 0; }
   .hj-modo button { min-width: 0; padding: 0 var(--esp-3); }
@@ -139,4 +145,4 @@
 .hj-conta strong { font-size: var(--t-l); font-weight: 500; color: var(--acento-texto); }
 .hj-conta small { font-size: var(--t-xs); color: var(--fg2); }
 @media (hover: hover) { .hj-conta button:hover { background: var(--card2); } }
-.hj-previa { padding: var(--esp-2) 0 0; }
+.hj-vista .hj-previa { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--esp-3); padding: var(--esp-2) 0 0; }

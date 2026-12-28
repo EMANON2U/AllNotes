@@ -122,7 +122,6 @@ Object.assign(App.I18N.en, {
   'Excluindo…': 'Deleting…',
   'Não foi possível excluir agora. Nada foi apagado. Tente de novo em instantes.': 'Could not delete right now. Nothing was deleted. Try again in a moment.',
 
-  'OK': 'OK',
   'Salvar': 'Save',
   'Descartar alterações?': 'Discard changes?',
   'Descartar': 'Discard',
@@ -339,7 +338,7 @@ Object.assign(App.I18N.en, {
   'Google Calendar': 'Google Calendar', 'Conectar Google Calendar': 'Connect Google Calendar', 'Reconectar Google Calendar': 'Reconnect Google Calendar',
   'Reconectar': 'Reconnect', 'Desconectar': 'Disconnect', 'Google Calendar: {erro}': 'Google Calendar: {erro}', 'sem conexão': 'no connection',
   'Não foi possível conectar ao Google Calendar': 'Could not connect to Google Calendar', 'Entrar com Google': 'Sign in with Google', 'Não foi possível entrar com Google agora.': 'Could not sign in with Google right now.', '{n} envios pendentes': '{n} pending uploads',
-  'A integração precisa de um Client ID do Google em js/config.js (googleClientId).': 'The integration needs a Google Client ID in js/config.js (googleClientId).',
+  'A ligação com o Google Calendar não está disponível aqui.': 'The Google Calendar connection is not available here.',
   'Conectado. Tarefas com data e compromissos criados daqui em diante viram eventos na agenda AllNotes do seu Google Calendar.': 'Connected. Tasks with a date and appointments created from now on become events in the AllNotes calendar of your Google Calendar.', 'resposta inválida': 'invalid response', 'aguardando a sincronização': 'waiting for sync',
   'Opcional. Tarefas com data e compromissos viram eventos numa agenda própria, AllNotes, separada dos seus eventos pessoais; só os criados depois de conectar.': 'Optional. Tasks with a date and appointments become events in their own AllNotes calendar, apart from your personal events; only those created after connecting.',
   'Eventos que já estão no Google continuam lá. Notas do Vault nunca são enviadas.': 'Events already in Google stay there. Vault notes are never sent.'

@@ -284,7 +284,7 @@
   }
   function desenhar(el) {
     let corpoHtml;
-    if (!clientId()) corpoHtml = `<p class="subtitulo">${T('A integração precisa de um Client ID do Google em js/config.js (googleClientId).')}</p>`;
+    if (!clientId()) corpoHtml = `<p class="subtitulo">${T('A ligação com o Google Calendar não está disponível aqui.')}</p>`;
     else if (ativo()) {
       corpoHtml = `<p class="subtitulo">${T('Conectado. Tarefas com data e compromissos criados daqui em diante viram eventos na agenda AllNotes do seu Google Calendar.')}</p>
         ${fila.length ? `<p class="aviso" role="status">${T('{n} envios pendentes', { n: fila.length })}</p>` : ''}
