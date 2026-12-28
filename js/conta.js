@@ -291,7 +291,7 @@
     App.sync.parar();
     if (App.push) await App.push.sair();
     await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
-    if (excluida) limparDaConta(); else tirar(CHAVE_CONTA);
+    if (excluida) { App.sync.apagarCopiaAnonima(usuario.id); limparDaConta(); } else tirar(CHAVE_CONTA);
     try { sessionStorage.setItem(CHAVE_AVISO, excluida ? 'Sua conta foi excluída.' : 'Sua sessão terminou. Entre de novo para continuar.'); } catch (err) {}
     location.reload();
   }
@@ -382,7 +382,7 @@
       const t = tela(`<h1 tabindex="-1">${T('Levar estes dados para a sua conta?')}</h1>
         <p class="ct-texto">${T('Este navegador tem dados salvos antes do login ({n}). Uma cópia de segurança fica guardada aqui em qualquer caso.', { n: App.u.pl(anon.qtd, 'registro', 'registros') })}</p>
         ${amostra.length ? `<p class="ct-texto ct-amostra-tit">${T('Alguns deles:')}</p><ul class="ct-amostra">${amostra.map(x => `<li>${App.u.esc(x)}</li>`).join('')}</ul>` : ''}
-        <p class="ct-texto">${T('Esta cópia não é apagada pelo app: fica neste navegador, sem prazo, até você remover os dados do site nas configurações do navegador. Quem usar este navegador pode vê-la.')}</p>
+        <p class="ct-texto">${T('Esta cópia fica neste navegador, sem prazo, e quem usar este navegador pode vê-la. Se você responder Sim, ela é apagada junto com a conta, se um dia você excluir a conta por aqui. Fora isso, só sai quando você remover os dados do site nas configurações do navegador.')}</p>
         ${notasPerdidas ? `<p class="ct-texto" role="alert"><strong>${T('Sua conta já tem um Vault. As {n} notas do Vault deste navegador não serão juntadas a ele: ficam só na cópia de segurança, que o app não consegue abrir. Exporte essa cópia agora se quiser guardá-las.', { n: notasPerdidas })}</strong></p>` : ''}
         <div class="ct-acoes">
           <button type="button" class="ct-primario" data-sim>${T('Sim')}</button>
@@ -427,7 +427,7 @@
           <button type="button" class="botao" data-conta="cancelar">${T('Cancelar')}</button></div></div>`;
     } else if (modoAjustes === 'excluir') {
       extra = `<div class="ct-confirma" role="alertdialog" aria-label="${T('Excluir minha conta')}">
-        <p>${T('Isto apaga de vez a conta e todos os dados dela, em todos os aparelhos. Não dá para desfazer. Exporte seus dados antes, se quiser guardá-los.')}</p>
+        <p>${T('Isto apaga de vez a conta e todos os dados dela, em todos os aparelhos. Não dá para desfazer. Exporte seus dados antes, se quiser guardá-los.')}${App.sync.temCopiaAnonima(usuario.id) ? ' ' + T('A cópia dos dados que você tinha neste navegador antes de entrar também será apagada.') : ''}</p>
         <label class="aj-campo">${T('Digite {email} para confirmar', { email: usuario.email })}
           <input type="text" data-conta-confirma autocomplete="off" autocapitalize="none" spellcheck="false"></label>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-conta="excluir-mesmo" disabled>${T('Excluir minha conta')}</button>
@@ -526,6 +526,7 @@
       return;
     }
     if (App.gcal) App.gcal.revogar();
+    App.sync.apagarCopiaAnonima(usuario.id);
     try { sessionStorage.setItem(CHAVE_AVISO, 'Sua conta foi excluída.'); } catch (err) {}
     await encerrar();
   }

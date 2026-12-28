@@ -554,13 +554,20 @@
   }
   function responderAnonimo(anon, sim) {
     try {
-      localStorage.setItem(CHAVE_PERGUNTA, sim ? 'sim' : 'nao');
+      localStorage.setItem(CHAVE_PERGUNTA, sim ? 'sim:' + uid : 'nao');
       if (sim) {
         localStorage.setItem(CHAVE_ANON_BACKUP, JSON.stringify(anon.bruto));
         localStorage.removeItem(App.registros.CHAVE_ANONIMA);
       }
     } catch (err) {}
     if (sim) App.registros.trazer(anon);
+  }
+
+  function temCopiaAnonima(id) {
+    try { return localStorage.getItem(CHAVE_ANON_BACKUP) !== null && ['sim', 'sim:' + id].includes(localStorage.getItem(CHAVE_PERGUNTA)); } catch (err) { return false; }
+  }
+  function apagarCopiaAnonima(id) {
+    if (temCopiaAnonima(id)) localStorage.removeItem(CHAVE_ANON_BACKUP);
   }
 
   App.sync = {
@@ -606,6 +613,8 @@
     situacao: () => situacao,
     definir,
     anonimoPendente,
-    responderAnonimo
+    responderAnonimo,
+    temCopiaAnonima,
+    apagarCopiaAnonima
   };
 })();

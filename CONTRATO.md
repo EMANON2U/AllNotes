@@ -458,7 +458,7 @@ App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários i
 | `organizador-tema` | Só o tema, para `tema-inicial.js` não piscar |
 | `organizador-cores-recentes` | Cores recentes do popover "Mais cores", só deste navegador |
 | `organizador-conta` | `{ id, email }`, para abrir offline com token vencido |
-| `organizador-v3`, `organizador-v3-anonimo-backup`, `organizador-v3-migracao` | Dados de antes do login, cópia deles e a resposta à pergunta (uma vez por navegador) |
+| `organizador-v3`, `organizador-v3-anonimo-backup`, `organizador-v3-migracao` | Dados de antes do login, cópia deles e a resposta à pergunta, uma vez por navegador: `nao` ou `sim:<uid>` (`sim` em versões antigas). Sair da conta não apaga a cópia; excluir a conta que respondeu Sim apaga, e a confirmação avisa. Com Não, os dados seguem em `organizador-v3` e nada os apaga |
 | `organizador-aceite-pendente` | `{ em, versao }`: aceite dos termos dado antes de entrar; o primeiro pull o passa para `perfil.aceite` se for mais novo e apaga a chave |
 | `organizador-aviso` (`sessionStorage`) | Texto do aviso de sessão terminada ou conta excluída, mostrado uma vez na tela de login |
 | `organizador-rascunho:<chave do estado>` (`sessionStorage`) | Texto da anotação rápida do Início ainda não enviado, só desta aba; volta ao recarregar. A tela de login apaga o de conta cujo estado já saiu do navegador. Desfazer uma nota ou tarefa rápida devolve o texto ao campo, antes do que já estiver digitado; se a tela saiu ou o registro mudou, ele vai para a Lixeira |

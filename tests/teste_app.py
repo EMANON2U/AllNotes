@@ -32,6 +32,7 @@ window.supabase = { createClient() {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => ({ error: null })
     },
+    rpc: async () => ({ error: null }),
     from: () => ({ select: () => consulta([]), upsert: linhas => consulta(linhas) })
   };
 } };
@@ -2408,6 +2409,39 @@ class App(unittest.TestCase):
         pg.evaluate("App.registros.abrir('00000000-0000-4000-8000-000000000001')")
         self.assertEqual(pg.evaluate('App.estado.quadros.length'), 4)
         self.assertEqual(self.erros, [])
+
+    def test_excluir_a_conta_apaga_a_copia_de_antes_do_login(self):
+        copia = "localStorage.getItem('organizador-v3-anonimo-backup')"
+        frase = 'antes de entrar também será apagada'
+        for resposta, fica in (('sim', False), ('sim:00000000-0000-4000-8000-000000000001', False), ('sim:outra-conta', True)):
+            with self.subTest(resposta=resposta):
+                banco, srv = self.nuvem()
+                ctx, pg = self.contexto(service_workers='block')
+                pg.route('**/js/config.js*', lambda r: r.fulfill(body=CONFIG_LOCAL, content_type='text/javascript'))
+                pg.goto(srv.base)
+                pg.wait_for_selector('#view h1')
+                pg.evaluate("App.itens.criar({ titulo: 'segredo de antes' }); App.salvarAgora()")
+                pg.unroute('**/js/config.js*')
+                pg.reload()
+                pg.click('#contaTela [data-sim]')
+                pg.wait_for_selector('#contaTela input[name=aceite]')
+                pg.check('#contaTela input[name=aceite]')
+                pg.click('#contaTela button[type=submit]')
+                self.esperar(pg, "App.estado.itens.some(i => i.titulo === 'segredo de antes')")
+                self.assertIn('segredo de antes', pg.evaluate(copia))
+                self.assertIn(pg.evaluate("localStorage.getItem('organizador-v3-migracao')"), ('sim', 'sim:00000000-0000-4000-8000-000000000001'))
+                pg.evaluate("r => { localStorage.setItem('organizador-v3-migracao', r); App.estado.prefs.novidadesVista = '2099-01-01'; App.salvar(); App.salvarAgora(); }", resposta)
+                pg.reload()
+                pg.wait_for_selector('#view h1')
+                pg.evaluate("""App.ir('#/ajustes')""")
+                pg.wait_for_selector('[data-conta=excluir]', state='attached')
+                pg.evaluate("document.querySelector('[data-conta=excluir]').click()")
+                self.assertEqual(frase in pg.locator('.ct-confirma').text_content(), not fica)
+                pg.evaluate("""() => { const c = document.querySelector('[data-conta-confirma]'); c.value = 'teste@exemplo.com'; c.dispatchEvent(new Event('input', { bubbles: true }));
+                    localStorage.setItem('teste-sem-sessao', '1'); document.querySelector('[data-conta="excluir-mesmo"]').click(); }""")
+                pg.wait_for_selector('#contaTela input[name=email]')
+                self.assertEqual(pg.evaluate(copia) is not None, fica)
+                self.assertEqual(self.erros, [])
 
     def test_quadro_importa_exporta_duplica_e_sobrevive_ao_recarregar(self):
         pg = self.abrir(390)
