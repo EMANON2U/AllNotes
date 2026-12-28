@@ -264,8 +264,31 @@
     previa();
   }
 
+  const chaveRascunho = () => 'organizador-rascunho:' + App.registros.chave();
+  function guardarRascunho(texto) {
+    rascunhoNota = texto;
+    try { if (texto) sessionStorage.setItem(chaveRascunho(), texto); else sessionStorage.removeItem(chaveRascunho()); } catch (err) {}
+  }
+  function lerRascunho() {
+    try { return sessionStorage.getItem(chaveRascunho()) || ''; } catch (err) { return ''; }
+  }
+  function desfazerAnotacao(colecao, lista, criado, escrito, tipo) {
+    const visto = criado.atualizadoEm;
+    return () => {
+      const vivo = App.u.achar(App.estado[lista], criado.id);
+      if (!vivo || vivo.excluidoEm) return;
+      if (vivo.atualizadoEm !== visto || !atual || !atual.raiz.isConnected) return colecao.excluir(criado.id, { silencioso: true });
+      colecao.apagar(criado.id);
+      const campo = atual.slots.texto.value;
+      if (modo === 'gasto') trocarModo(tipo);
+      escreverNota(campo.trim() ? escrito.trimEnd() + '\n' + campo : escrito);
+      atual.slots.texto.focus();
+    };
+  }
+
   function escreverNota(texto) {
-    rascunhoNota = atual.slots.texto.value = texto;
+    atual.slots.texto.value = texto;
+    guardarRascunho(texto);
     if (!texto) recusada = false;
     crescer();
     previa();
@@ -297,12 +320,7 @@
       noLista: destino !== 'kanban', noKanban: destino === 'kanban' || destino === 'ambos' });
     escreverNota('');
     atual.slots.texto.focus();
-    App.toastDesfazer(App.t('Tarefa criada'), () => {
-      App.itens.apagar(it.id);
-      if (rascunhoNota || !atual || !atual.raiz.isConnected) return;
-      escreverNota(escrito);
-      atual.slots.texto.focus();
-    });
+    App.toastDesfazer(App.t('Tarefa criada'), desfazerAnotacao(App.itens, 'itens', it, escrito, 'tarefa'));
   }
 
   function salvarNota() {
@@ -313,12 +331,7 @@
     const nota = App.notas.criar({ titulo: App.u.curto(primeira, TITULO_NOTA), texto: primeira === texto && texto.length <= TITULO_NOTA ? '' : texto });
     escreverNota('');
     atual.slots.texto.focus();
-    App.toastDesfazer(App.t('Nota salva'), () => {
-      App.notas.apagar(nota.id);
-      if (rascunhoNota || !atual || !atual.raiz.isConnected) return;
-      escreverNota(escrito);
-      atual.slots.texto.focus();
-    });
+    App.toastDesfazer(App.t('Nota salva'), desfazerAnotacao(App.notas, 'notas', nota, escrito, 'nota'));
   }
 
   function clicar(ev) {
@@ -364,8 +377,8 @@
     semana = 0; sel = vistoHoje = hoje(); foco = null; pulo = 0; tocando = false;
     raiz.addEventListener('click', clicar);
     const forma = raiz.querySelector('.hj-nota'), texto = slots.texto, faixa = slots.semana;
-    texto.value = rascunhoNota;
-    texto.addEventListener('input', () => { rascunhoNota = texto.value; if (!texto.value.trim()) recusada = false; crescer(); previa(); });
+    texto.value = rascunhoNota = rascunhoNota || lerRascunho();
+    texto.addEventListener('input', () => { guardarRascunho(texto.value); if (!texto.value.trim()) recusada = false; crescer(); previa(); });
     texto.addEventListener('keydown', ev => {
       if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing || (App.u.movel() && !ev.ctrlKey && !ev.metaKey)) return;
       ev.preventDefault();

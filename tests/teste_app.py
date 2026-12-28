@@ -4021,6 +4021,67 @@ class App(unittest.TestCase):
         self.assertEqual(dois.evaluate("(App.categorias.redefinirPadrao(), App.categorias.nomes())"), pt)
         self.assertEqual(self.erros, [])
 
+    def test_desfazer_anotacao_rapida_nunca_perde_o_texto(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            for modo, lista in (('nota', 'notas'), ('tarefa', 'itens')):
+                with self.subTest(largura=largura, modo=modo):
+                    vivos = f"App.estado.{lista}.filter(x => JSON.stringify(x).includes('ideia importante')).map(x => !!x.excluidoEm)"
+                    escrito = 'ideia importante\nsegunda linha'
+
+                    def anotar():
+                        pg.click(f'.hj-anota [data-modo={modo}]')
+                        pg.fill('.hj-nota-campo', escrito)
+                        pg.click('.hj-nota-enviar')
+                        self.assertEqual(pg.input_value('.hj-nota-campo'), '')
+
+                    def desfazer():
+                        pg.locator('.toast-acao').last.click()
+                        pg.wait_for_timeout(100)
+
+                    anotar()
+                    desfazer()
+                    self.assertEqual([pg.input_value('.hj-nota-campo'), pg.evaluate(vivos)], [escrito, []])
+                    anotar()
+                    pg.fill('.hj-nota-campo', 'outra coisa')
+                    desfazer()
+                    self.assertEqual([pg.input_value('.hj-nota-campo'), pg.evaluate(vivos)], [escrito + '\noutra coisa', []])
+                    anotar()
+                    pg.click('.hj-anota [data-modo=gasto]')
+                    desfazer()
+                    self.assertTrue(pg.is_visible('.hj-nota-campo'))
+                    self.assertEqual(pg.input_value('.hj-nota-campo'), escrito)
+                    anotar()
+                    pg.evaluate(f"(x => App.{lista}.atualizar(x.id, {{ titulo: 'ideia importante e editada' }}))(App.estado.{lista}.at(-1))")
+                    desfazer()
+                    self.assertEqual(pg.evaluate(vivos), [True])
+                    pg.evaluate(f"App.estado.{lista} = App.estado.{lista}.filter(x => !x.excluidoEm); App.salvar()")
+            self.assertEqual(self.erros, [])
+            pg.context.close()
+
+    def test_rascunho_da_anotacao_volta_ao_recarregar_e_sai_com_a_conta(self):
+        rascunhos = "Object.keys(sessionStorage).filter(k => k.startsWith('organizador-rascunho')).length"
+        pg = self.abrir(390)
+        pg.fill('.hj-nota-campo', 'pensamento pela metade')
+        pg.reload()
+        pg.wait_for_selector('.hj-nota-campo')
+        self.assertEqual(pg.input_value('.hj-nota-campo'), 'pensamento pela metade')
+        pg.click('.hj-nota-enviar')
+        self.assertEqual(pg.evaluate(rascunhos), 0)
+        pg.context.close()
+        _, srv = self.nuvem()
+        _, pg = self.aparelho(srv)
+        pg.evaluate("App.estado.prefs.novidadesVista = '2099-01-01'; App.salvar(); App.salvarAgora()")
+        pg.fill('.hj-nota-campo', 'rascunho particular')
+        pg.reload()
+        pg.wait_for_selector('.hj-nota-campo')
+        self.assertEqual(pg.input_value('.hj-nota-campo'), 'rascunho particular')
+        pg.evaluate("App.registros.apagarLocal('00000000-0000-4000-8000-000000000001'); localStorage.setItem('teste-sem-sessao', '1')")
+        pg.reload()
+        pg.wait_for_selector('#contaTela input[name=email]')
+        self.assertEqual(pg.evaluate(rascunhos), 0)
+        self.assertEqual(self.erros, [])
+
     def test_worker_de_avisos(self):
         node = shutil.which('node')
         if not node:

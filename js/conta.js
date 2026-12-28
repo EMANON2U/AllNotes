@@ -101,7 +101,12 @@
       .replace('{privacidade}', link('privacidade.html', 'Política de Privacidade'));
   }
 
+  function limparRascunhos() {
+    const pre = 'organizador-rascunho:';
+    try { for (const k of Object.keys(sessionStorage)) if (k.startsWith(pre) && localStorage.getItem(k.slice(pre.length)) === null) sessionStorage.removeItem(k); } catch (err) {}
+  }
   function mostrarLogin(aviso, aberto) {
+    limparRascunhos();
     const t = tela(`<h1 class="ct-titulo">${T('Seu dia inteiro num lugar só')}</h1>
       <form class="ct-form" novalidate>
         <label class="ct-campo">${T('E-mail')}

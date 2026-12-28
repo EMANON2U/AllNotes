@@ -461,6 +461,7 @@ App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários i
 | `organizador-v3`, `organizador-v3-anonimo-backup`, `organizador-v3-migracao` | Dados de antes do login, cópia deles e a resposta à pergunta (uma vez por navegador) |
 | `organizador-aceite-pendente` | `{ em, versao }`: aceite dos termos dado antes de entrar; o primeiro pull o passa para `perfil.aceite` se for mais novo e apaga a chave |
 | `organizador-aviso` (`sessionStorage`) | Texto do aviso de sessão terminada ou conta excluída, mostrado uma vez na tela de login |
+| `organizador-rascunho:<chave do estado>` (`sessionStorage`) | Texto da anotação rápida do Início ainda não enviado, só desta aba; volta ao recarregar. A tela de login apaga o de conta cujo estado já saiu do navegador. Desfazer uma nota ou tarefa rápida devolve o texto ao campo, antes do que já estiver digitado; se a tela saiu ou o registro mudou, ele vai para a Lixeira |
 | `organizador-v3-corrompido` | Só modo local: texto cru de `organizador-v3` quando a chave existe e não foi lida (JSON cortado, `versao` de outro app). Uma cópia que já esteja lá não é trocada |
 
 **Registro**: unidade de sincronização, chave `tipo:id`. Tipos: `item`, `projeto`, `janela`, `pasta`, `nota`, `vault` (uma nota cifrada), `painel` (um hábito ou uma marcação), `quadro` (um quadro, um card ou uma seta; no banco vai como `painel`), e um de cada `categorias`, `prefs`, `perfil`, `vaultmeta` (id `geral`). Em `public.registros`: `dados`, `atualizado_em`, `apagado` e `recebido_em` (relógio do servidor).
