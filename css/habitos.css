@@ -8,13 +8,13 @@
 .hab-topo p { color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
 .hab-topo .botao-icone { flex: none; width: 44px; height: 44px; }
 
-.hab-hoje { display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-width: 0; min-height: 48px; padding: var(--esp-1) var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card); color: var(--fg); font-size: var(--t-m); text-align: left; }
-.hab-visto { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--fg3); border-radius: 50%; color: transparent; }
+.hab-hoje { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 var(--esp-3); width: 100%; min-width: 0; min-height: 48px; padding: var(--esp-1) var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card); color: var(--fg); font-size: var(--t-m); text-align: left; }
+.hab-visto { grid-row: 1 / span 2; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--fg3); border-radius: 50%; color: transparent; }
 .hab-visto svg { width: 18px; height: 18px; }
 .hab-hoje[aria-pressed="true"] .hab-visto { border-color: var(--acento); background: var(--acento); color: var(--sobre-acento); }
-.hab-hoje-txt { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
-.hab-hoje small { flex: none; color: var(--fg2); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
-.hab-seq { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-3); font-size: var(--t-m); font-variant-numeric: tabular-nums; }
+.hab-hoje-txt { min-width: 0; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; }
+.hab-hoje small { grid-column: 2; line-height: 16px; color: var(--fg2); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+.hab-seq { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); font-size: var(--t-m); font-variant-numeric: tabular-nums; }
 .hab-seq strong { font-weight: 500; }
 .hab-seq span { color: var(--fg2); }
 .visao-habitos .hab-periodo { margin-bottom: calc(var(--esp-2) * -1); color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }

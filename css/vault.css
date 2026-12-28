@@ -2,8 +2,6 @@
 .vault .cabeca { margin-bottom: var(--esp-5); }
 .vault .cabeca-ctl { justify-content: flex-start; }
 .vault .botao { height: 44px; padding: 0 var(--esp-5); border-radius: var(--raio-s); }
-.vault .botao.primario { background: var(--acento); color: var(--sobre-acento); }
-@media (hover: hover) { .vault .botao.primario:hover { background: var(--acento); filter: brightness(1.08); } }
 .vault .cabeca-ctl .botao svg { width: 18px; height: 18px; }
 .vault .aviso:empty { display: none; }
 

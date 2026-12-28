@@ -78,7 +78,8 @@ Proibido: gradiente de matiz para matiz, texto em gradiente, brilho colorido, so
 - Page padding: 16 no celular, 32 no computador. Largura máxima do conteúdo 1200.
 - Navegação lateral de 248 de largura no computador; no celular, barra de abas embaixo com alvo de 44 px.
 - Alvo de toque mínimo de 44 px, mesmo quando a marca visual é menor.
-- Alinhamento: ícones numa coluna, rótulos começando na mesma linha, números à direita.
+- Alinhamento: ícones numa coluna, rótulos começando na mesma linha, valores em dinheiro à direita, todos na mesma borda.
+- Data, hora, contagem e ação de um item ficam junto do nome dele (sob o título ou logo depois), não no outro lado da tela.
 - Responsivo é estrutural: reordenar e colapsar, não diminuir. Ordem de foco igual à ordem visual.
 - Pontos de quebra: 390, 768, 1024, 1440.
 - Sem card dentro de card. Agrupar por proximidade antes de pôr caixa.
@@ -107,7 +108,7 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 - **Campo rápido (Gastos):** uma linha de texto com botão quadrado de enviar (44) dentro dela, texto 17 e contorno forte, porque é a ação principal da tela. O botão só ganha o acento quando a frase já tem valor. No computador fica no topo, com até 640 de largura; no celular fica fixo sobre as abas e sobe com o teclado (com a tela vazia, fica no topo, junto dos exemplos). No celular o rótulo existe só para leitor de tela, exceção à regra acima: a barra é única na tela e o exemplo no campo já diz o que escrever.
 - **Linha de prévia:** mostra o que vai ser gravado antes de gravar ("R$ 25,00 · Mercado · Casa · hoje"), com um seletor pequeno para corrigir a categoria. Aparece 180 ms depois de parar de digitar, é lida por `aria-live="polite"` e some com o campo vazio. Erro ocupa o mesmo lugar, em vermelho e com contorno no campo.
 - **Selo de tipo:** ícone e nome em fundo neutro ("Gasto"), sem cor própria; separa gasto avulso de tarefa com valor.
-- **Linha de tarefa:** círculo de concluir (assinatura), título, meta discreta à direita (data, categoria). Uma altura só. Com subtarefas, a meta mostra as feitas e o total ("2/5"). Na busca, o termo achado ganha fundo `--selecao` e peso 600.
+- **Linha de tarefa:** círculo de concluir (assinatura), título e, sob o título, a meta discreta (data, prazo, prioridade, subtarefas, categoria), nunca na outra ponta da linha. Com subtarefas, a meta mostra as feitas e o total ("2/5"). Na busca, o termo achado ganha fundo `--selecao` e peso 600.
 - **Compromisso no calendário:** etiqueta preenchida com o fundo claro da categoria (`App.u.pastel`), hora e título, sem círculo e sem ponto. É o oposto da tarefa, que é contorno com círculo: a forma diz o tipo mesmo sem a cor. De vários dias, vira uma barra contínua entre as células, com canto redondo só no começo e no fim. No Início e na busca vale a mesma etiqueta preenchida.
 - **Seletor de tipo:** o controle segmentado de Ajustes (`.aj-seg`) em largura cheia, no topo da folha.
 - **Folha e diálogo:** só quando a tarefa pede interrupção. Fecham com Esc e toque fora (exceto lembrete). Foco preso dentro e devolvido ao fechar.
@@ -121,7 +122,7 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 - **Tela Notas:** um botão no cabeçalho alterna entre só as notas e por pastas. Por pastas, cada pasta é uma linha da mesma lista (quadro com o ícone, nome, contagem e menu) e as notas sem pasta vêm depois, avulsas; "Nova pasta" é botão de texto no cabeçalho, só nesse modo.
 - **Modelos na nota nova:** a fileira de fichas da tarefa nova, dentro da área de texto enquanto ela está vazia.
 - **Seção "Notas ligadas":** no fim da folha de tarefa, compromisso e projeto, com a linha das etapas (`.etapa`). Embaixo, "Nova nota" e "Ligar nota existente". Linha desligada continua no lugar, riscada, com "Desfazer".
-- **Seletor com busca:** folha com campo de busca no topo e caixas de marcar em grupos, os já ligados primeiro. Marcar grava na hora; "OK" só fecha.
+- **Seletor com busca:** folha com campo de busca no topo e caixas de marcar em grupos, os já ligados primeiro. Marcar grava na hora; "Fechar" só fecha.
 - **Sair com alteração:** ação dentro da folha que leva a outra tela pergunta antes, numa faixa presa acima do rodapé: Descartar, Continuar editando, Salvar e abrir.
 - **Rodapé de folha:** Cancelar e a ação ficam embaixo, nunca no topo. No celular os dois dividem a largura; no computador ficam à direita.
 - **Escolhido em seletor:** preenchido no acento, com o texto sobre o acento.

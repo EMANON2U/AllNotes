@@ -16,7 +16,7 @@
 @media (hover: hover) { .gs-mes:not(:disabled):hover { background: var(--card2); color: var(--fg); } }
 
 .gs-cartao { min-width: 0; padding: var(--esp-4) var(--esp-5); border: 1px solid var(--linha); border-radius: var(--raio-l); background: var(--card); }
-.gs-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-4); margin-bottom: var(--esp-3); }
+.gs-cab { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4); margin-bottom: var(--esp-3); }
 
 .gs-resumo { margin-bottom: var(--esp-4); }
 .gs-tot { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-6); margin: 0; }
@@ -25,7 +25,7 @@
 .gs-n { font-size: var(--t-xl); line-height: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .gs-prog { height: 6px; margin-top: var(--esp-3); border-radius: var(--raio-xs); background: var(--linha); overflow: hidden; }
 .gs-prog b { display: block; height: 100%; transform-origin: left; background: var(--acento); }
-.gs-leg { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-1) var(--esp-4); margin: var(--esp-2) 0 0; color: var(--fg2); font-size: var(--t-xs); line-height: 16px; }
+.gs-leg { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-4); margin: var(--esp-2) 0 0; color: var(--fg2); font-size: var(--t-xs); line-height: 16px; }
 
 .gs-ritmo { margin-bottom: var(--esp-5); }
 .gs-legenda { color: var(--fg2); font-size: var(--t-s); }
@@ -80,7 +80,7 @@
 .folha-limites .campo input { flex: 1 1 40%; }
 
 .gs-extrato { min-width: 0; display: flex; flex-direction: column; gap: var(--esp-3); }
-.gs-extrato .gs-cab { margin-bottom: 0; justify-content: flex-start; }
+.gs-extrato .gs-cab { margin-bottom: 0; }
 .gs-chip { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 36px; max-width: 100%; padding: 0 var(--esp-3); border: 1px solid var(--a-gasto); border-radius: var(--raio-s); background: none; color: var(--fg); font-size: var(--t-s); overflow-wrap: anywhere; }
 .gs-chip svg { flex: none; width: 12px; height: 12px; }
 .gs-filtros { display: flex; gap: var(--esp-1); margin-left: auto; }
@@ -104,7 +104,7 @@
 .gs-abrir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: var(--raio-xs); }
 .gs-lista { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; color: var(--fg2); font-size: var(--t-xs); line-height: 18px; overflow-wrap: anywhere; }
 .gs-lista i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); flex: none; }
-.gs-val { display: flex; flex-direction: column; align-items: flex-end; font-size: var(--t-m); line-height: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs-val { grid-column: -2 / -1; grid-row: 1; display: flex; flex-direction: column; align-items: flex-end; font-size: var(--t-m); line-height: 22px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gs-linha.aberta .gs-val { color: var(--fg2); }
 .gs-nota { color: var(--fg3); font-size: var(--t-xs); line-height: 16px; }
 .gs-btn { justify-self: end; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; min-width: 148px; padding: 0 var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card); color: var(--fg); font-size: var(--t-s); font-weight: 500; white-space: nowrap; }
@@ -113,6 +113,10 @@
 .gs-ver-todos { align-self: flex-start; margin-top: calc(var(--esp-5) * -1); }
 .gs-nada { margin: 0; padding: var(--esp-5) 0; color: var(--fg2); font-size: var(--t-m); }
 
+@media (max-width: 1023px) {
+  .gs-num { visibility: hidden; white-space: nowrap; }
+  .marco .gs-num { visibility: visible; }
+}
 @media (max-width: 1099px) {
   .gs-cats-bloco { padding: 0; border: 0; background: none; }
   .gs-cats-bloco .gs-cab { margin-bottom: var(--esp-2); }
@@ -130,8 +134,6 @@
   .gs-cartao { padding-left: var(--esp-3); padding-right: var(--esp-3); }
   .gs-cats-bloco { padding: 0; }
   .gs-grafico { height: 158px; gap: 1px; }
-  .gs-num { visibility: hidden; white-space: nowrap; }
-  .marco .gs-num { visibility: visible; }
   .gs-filtros { width: 100%; margin-left: 0; }
   .gs-filtro { flex: 1; }
   .gs-linha { grid-template-columns: minmax(0, 1fr) auto; }

@@ -62,7 +62,7 @@
 .cal-lista .cal-vazio { margin-top: var(--esp-2); }
 .cal-lista-itens { display: flex; flex-direction: column; border-top: 1px solid var(--linha); }
 .cal-lista .cal-tar { height: auto; min-height: 52px; gap: var(--esp-3); padding: var(--esp-2) var(--esp-1); border-radius: 0; border-bottom: 1px solid var(--linha); font-size: var(--t-l); line-height: 22px; }
-.cal-lista .cal-hora { order: 3; margin-left: auto; padding-left: var(--esp-3); font-size: var(--t-s); }
+.cal-lista .cal-hora { font-size: var(--t-s); }
 .cal-lista .cal-tit { flex: 1; }
 .cal-lista .cal-tar.cal-comp { margin: var(--esp-1) 0; padding-inline: var(--esp-3); border-bottom: 0; border-radius: var(--raio-xs); }
 

@@ -1621,7 +1621,7 @@ class App(unittest.TestCase):
                     escolha.value.set_files({'name': 'a.ics', 'mimeType': 'text/calendar', 'buffer': conteudo})
                 folha = pg.locator('dialog.folha-ics[open]')
                 def fechar():
-                    folha.get_by_role('button', name='OK').click()
+                    folha.get_by_role('button', name='Fechar', exact=True).click()
                     pg.wait_for_selector('dialog', state='detached')
                 importar(arquivo)
                 folha.wait_for()

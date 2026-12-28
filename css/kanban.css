@@ -126,9 +126,10 @@
 .kb-col-topo button { cursor: pointer; }
 .kb-col-topo .kb-alca { cursor: grab; }
 .kb-alca {
-  flex: none; width: 20px; height: 32px; margin: 0 calc(var(--esp-2) * -1) 0 calc(var(--esp-3) * -1); padding: 0; border: 0; border-radius: var(--raio-xs); background: none; color: var(--fg3);
+  position: relative; flex: none; width: 20px; height: 32px; margin: 0 calc(var(--esp-2) * -1) 0 calc(var(--esp-3) * -1); padding: 0; border: 0; border-radius: var(--raio-xs); background: none; color: var(--fg3);
   display: grid; place-items: center; cursor: grab; touch-action: none; opacity: 0; transition: opacity var(--dur-hover) var(--ease), background-color var(--dur-hover) var(--ease);
 }
+@media (pointer: coarse) { .kb-alca::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--esp-3)); } }
 .kb-alca svg { width: 14px; height: 14px; }
 @media (hover: hover) { .kb-col:hover .kb-alca { opacity: 1; } .kb-alca:hover { color: var(--fg); background: var(--card2); } }
 .kb-alca:focus-visible { opacity: 1; color: var(--fg); background: var(--card2); }

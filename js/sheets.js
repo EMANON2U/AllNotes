@@ -27,7 +27,7 @@
       </header>
       <div class="folha-corpo">${opc.html || ''}</div>
       <footer class="folha-pe">
-        ${opc.salvar === null ? `<button type="button" class="link forte" data-fechar>${T('OK')}</button>` : `<button type="button" class="link" data-fechar>${T('Cancelar')}</button>
+        ${opc.salvar === null ? `<button type="button" class="link forte" data-fechar>${T('Fechar')}</button>` : `<button type="button" class="link" data-fechar>${T('Cancelar')}</button>
         <button type="submit" class="link forte">${esc(opc.salvar || App.t('Salvar'))}</button>`}
       </footer>
     </form>`;
