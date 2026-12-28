@@ -16,6 +16,7 @@
   const primeiroDoMes = d => new Date(d.getFullYear(), d.getMonth(), 1);
   const chevron = dir => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'M12 5l-5 5 5 5' : 'M8 5l5 5-5 5'}"/></svg>`;
 
+  const ARQUIVO = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4M4 7l3-3 3 3M13 4v12M10 13l3 3 3-3"/></svg>';
   let porDia = new Map();
   const { ehCompromisso } = App.u;
   function agruparPorDia(de, ate) {
@@ -95,6 +96,7 @@
     raiz.innerHTML = `
       <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina" aria-label="${esc(titulo)}">${esc(nomeMes)} <span class="cal-ano">${ano}</span></h1></div>
         <div class="cal-nav">
+          <button type="button" class="cal-bt cal-ic cal-arq" data-cal="arquivo" data-foco="arq" aria-haspopup="menu" aria-label="${T('Importar ou exportar')}" title="${T('Importar ou exportar')}">${ARQUIVO}</button>
           <button type="button" class="cal-bt cal-ic" data-cal="ant" aria-label="${T('Mês anterior')}" title="${T('Mês anterior')}">${chevron(-1)}</button>
           <button type="button" class="cal-bt" data-cal="hoje">${T('Hoje')}</button>
           <button type="button" class="cal-bt cal-ic" data-cal="prox" aria-label="${T('Próximo mês')}" title="${T('Próximo mês')}">${chevron(1)}</button>
@@ -102,7 +104,8 @@
       <div class="cal-semana" aria-hidden="true">${nomes.map(n => `<span>${esc(n)}</span>`).join('')}</div>
       <div class="cal-grade" role="group" aria-label="${esc(titulo)}">${cel}</div>
       ${doMes ? '' : `<div class="vazio-mini cal-vazio-mes"><p>${T('Nada marcado neste mês.')}</p><button type="button" class="link forte" data-cal="novo-mes">${T('Nova tarefa')}</button></div>`}
-      ${listaDoDia()}`;
+      ${listaDoDia()}
+      <button type="button" class="cal-bt cal-arq cal-arq-pe" data-cal="arquivo" data-foco="arq-pe" aria-haspopup="menu">${ARQUIVO}<span>${T('Importar ou exportar')}</span></button>`;
     if (tinhaFoco) {
       const alvo = (focoAnterior && raiz.querySelector(`[data-foco="${CSS.escape(focoAnterior)}"]`)) || raiz.querySelector(`.cal-dia[data-dia="${foco}"]`);
       if (alvo) alvo.focus({ preventScroll: true });
@@ -146,6 +149,7 @@
       else if (a === 'hoje') irParaMes(App.u.parse(hoje()), hoje());
       else if (a === 'novo' && sel) App.abrirItem(null, { janelaId: 'tarefas', data: sel });
       else if (a === 'novo-mes') App.abrirItem(null, { janelaId: 'tarefas', data: foco });
+      else if (a === 'arquivo') App.agendaIcs.menu(bt);
       return;
     }
     const abrir = ev.target.closest('[data-cal-abrir]');

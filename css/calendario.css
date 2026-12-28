@@ -9,6 +9,8 @@
 }
 .cal-bt svg { width: 18px; height: 18px; flex: none; }
 .cal-ic { padding: 0; color: var(--fg2); }
+.cal-arq { border-color: transparent; background: none; color: var(--fg3); }
+.cal-arq-pe { display: none; }
 @media (hover: hover) { .cal-bt:hover { background: var(--card-hover); } .cal-ic:hover { color: var(--fg); } }
 
 .cal-semana, .cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -84,5 +86,7 @@
   .cal-lista { margin-top: var(--esp-4); }
   .cal-lista-cab h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cal-novo { flex: none; }
+  .cal-nav .cal-arq { display: none; }
+  .cal-arq-pe { display: flex; margin: var(--esp-3) auto 0; font-size: var(--t-s); font-weight: 400; }
   .cal-lista .cal-tar { min-height: 56px; }
 }
