@@ -17,7 +17,7 @@
     'Tab passa pelos cards e setas. Setas do teclado movem o card, com Shift mais rápido e com Ctrl mudam o tamanho. Enter abre, L liga a outro card, S seleciona vários, Delete exclui, Esc cancela. Ponto de interrogação mostra todos os atalhos.': 'Tab goes through cards and arrows. Arrow keys move the card, faster with Shift, and resize it with Ctrl. Enter opens, L links to another card, S selects several, Delete removes, Esc cancels. Question mark shows every shortcut.'
   });
 
-  const LEGIVEL = .9, ZOOM_MIN = .04, LONGE = .25, ZOOM_MAX = 4, SEGURAR = 260, FOLGA_TOQUE = 8, FOLGA_MOUSE = 4, DUPLO = 350, MARGEM = 320, BORDA = 44, PASSO = 10, NOVOS_CARDS = 40, NOVAS_SETAS = 90, TEXTO_MIN = 56, ALTURA_NOME = 36;
+  const LEGIVEL = .9, ZOOM_MIN = .04, LONGE = .25, ZOOM_MAX = 4, SEGURAR = 260, LONGO = 550, FOLGA_TOQUE = 8, FOLGA_MOUSE = 4, DUPLO = 350, MARGEM = 320, BORDA = 44, PASSO = 10, NOVOS_CARDS = 40, NOVAS_SETAS = 90, TEXTO_MIN = 56, ALTURA_NOME = 36;
   const traco = p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const ICO = {
     volta: traco('<path d="M12.5 4.5 7 10l5.5 5.5"/>'), desfazer: traco('<path d="M7 4 3.5 7.5 7 11M3.5 7.5h8a4.5 4.5 0 0 1 0 9H8"/>'), refazer: traco('<path d="m13 4 3.5 3.5L13 11M16.5 7.5h-8a4.5 4.5 0 0 0 0 9H12"/>'),
@@ -48,6 +48,7 @@
     b.setas = A.setas(b.id);
     b.porId = new Map(b.cards.map(c => [c.id, c]));
     b.setaPorId = new Map(b.setas.map(s => [s.id, s]));
+    b.forma = quadro().seta || 'curva';
     b.pares = new Set(b.setas.map(s => `${s.de}>${s.para}`));
     b.ligadas = new Map();
     for (const s of b.setas) for (const k of [s.de, s.para]) { if (!b.ligadas.has(k)) b.ligadas.set(k, []); b.ligadas.get(k).push(s); }
@@ -119,13 +120,13 @@
     el.tabIndex = id === b.parada ? 0 : -1;
   }
   const SVG = 'http://www.w3.org/2000/svg';
-  const calcular = s => G.seta(s, geo(s.de), geo(s.para), b.pares.has(`${s.para}>${s.de}`) ? (s.de < s.para ? 9 : -9) : 0);
+  const calcular = s => G.seta(s, geo(s.de), geo(s.para), b.pares.has(`${s.para}>${s.de}`) ? (s.de < s.para ? 9 : -9) : 0, b.forma);
   function curvaDe(s) {
     if (b.solta.has(s.de) || b.solta.has(s.para)) return calcular(s);
     const p = b.porId.get(s.de), q = b.porId.get(s.para), dupla = b.pares.has(`${s.para}>${s.de}`), g = b.curvas.get(s.id);
-    if (g && lugarIgual(g.p, p) && lugarIgual(g.q, q) && g.dupla === dupla && g.ladoDe === s.ladoDe && g.ladoPara === s.ladoPara && g.pontas === s.pontas) return g.curva;
+    if (g && g.forma === b.forma && lugarIgual(g.p, p) && lugarIgual(g.q, q) && g.dupla === dupla && g.ladoDe === s.ladoDe && g.ladoPara === s.ladoPara && g.pontas === s.pontas) return g.curva;
     const curva = calcular(s);
-    b.curvas.set(s.id, { curva, p: soRet(p), q: soRet(q), dupla, ladoDe: s.ladoDe, ladoPara: s.ladoPara, pontas: s.pontas });
+    b.curvas.set(s.id, { curva, forma: b.forma, p: soRet(p), q: soRet(q), dupla, ladoDe: s.ladoDe, ladoPara: s.ladoPara, pontas: s.pontas });
     return curva;
   }
   function tracarSeta(s, no, curva = curvaDe(s)) {
@@ -200,6 +201,7 @@
     b.travado = q.travado;
     b.raiz.classList.toggle('qd-travado', q.travado);
     ler();
+    K.aplicarEstilo();
     if (b.editando && b.editando.id !== 'rascunho' && !b.porId.has(b.editando.id)) terminarEdicao();
     for (const id of [...b.nosC.keys()]) if (!b.porId.has(id) && id !== 'rascunho') tirarNo(b.nosC, id);
     for (const id of [...b.nosS.keys()]) if (!b.setaPorId.has(id)) tirarNo(b.nosS, id);
@@ -421,7 +423,7 @@
     if (!b.passos || b.passosDe !== id) { guardarPassos(); b.passosDe = id; b.passosIds = K.comConteudo(b.sel.has(id) ? K.cardsSel() : [id]); }
     if (tamanho) { const r = geo(id); moverVarios([[id, { ...soRet(r), w: G.limitar(r.w + dx, Q.LADO_MIN * 2, Q.LADO_MAX), h: G.limitar(r.h + dy, Q.LADO_MIN, Q.LADO_MAX) }]]); }
     else {
-      if (K.tela.grade) { const r = geo(id); dx = dx && K.grudar(r.x + Math.sign(dx) * Math.max(K.GRADE, Math.abs(dx))) - r.x; dy = dy && K.grudar(r.y + Math.sign(dy) * Math.max(K.GRADE, Math.abs(dy))) - r.y; }
+      if (K.gradeLigada()) { const r = geo(id); dx = dx && K.grudar(r.x + Math.sign(dx) * Math.max(K.GRADE, Math.abs(dx))) - r.x; dy = dy && K.grudar(r.y + Math.sign(dy) * Math.max(K.GRADE, Math.abs(dy))) - r.y; }
       moverVarios(b.passosIds.map(k => { const r = geo(k); return [k, { ...soRet(r), x: r.x + dx, y: r.y + dy }]; }));
     }
     trazerParaVista(geo(id));
@@ -665,20 +667,29 @@
     const m = mundo(g.p);
     let dx = m.x - g.m0.x, dy = m.y - g.m0.y;
     if (g.tipo === 'caixa') { K.passoDaCaixa(g, m); return; }
-    if (K.tela.grade && g.tipo !== 'seta') {
-      const r = g.tipo === 'tamanho' ? { x: g.r0.x + g.r0.w, y: g.r0.y + g.r0.h } : g.base.get(g.card);
+    if (g.tipo === 'arrastar' && K.gradeLigada()) {
+      const r = g.base.get(g.card);
       dx = K.grudar(r.x + dx) - r.x;
       dy = K.grudar(r.y + dy) - r.y;
     }
     if (g.tipo === 'arrastar') moverVarios([...g.base].map(([id, r]) => [id, { ...r, x: Math.round(r.x + dx), y: Math.round(r.y + dy) }]));
-    else if (g.tipo === 'tamanho') moverVarios([[g.card, { ...g.r0, w: Math.round(G.limitar(g.r0.w + dx, Q.LADO_MIN * 2, Q.LADO_MAX)), h: Math.round(G.limitar(g.r0.h + dy, Q.LADO_MIN, Q.LADO_MAX)) }]]);
+    else if (g.tipo === 'tamanho') moverVarios([[g.card, G.redimensionar(g.r0, dx, dy, { proporcao: g.teclas.shiftKey, centro: g.teclas.altKey, grade: K.gradeLigada() && !g.teclas.ctrlKey && !g.teclas.metaKey ? K.GRADE : 0, minW: Q.LADO_MIN * 2, minH: Q.LADO_MIN, max: Q.LADO_MAX })]]);
     else if (g.tipo === 'seta') {
-      const c = G.setaSolta(geo(g.card), g.lado, m);
+      const c = G.setaSolta(geo(g.card), g.lado, m, b.forma);
       b.previa.setAttribute('d', c.d);
       b.previaPonta.setAttribute('d', c.cabecas);
       b.previa.parentNode.removeAttribute('hidden');
       apontar(cardEm(m, g.card));
     }
+  }
+  function teclasNoGesto(ev) {
+    if (!['Shift', 'Alt', 'Control', 'Meta'].includes(ev.key)) return;
+    const g = b.gesto, redimensiona = !!g && g.tipo === 'tamanho';
+    if (ev.key === 'Alt' && (redimensiona || b.usouAlt)) ev.preventDefault();
+    b.usouAlt = redimensiona && ev.altKey;
+    if (!redimensiona) return;
+    g.teclas = ev;
+    if (g.moveu) agendar();
   }
   function limparGesto() {
     const g = b.gesto;
@@ -734,7 +745,7 @@
       ev.preventDefault();
       g.card = alca.closest('.qd-marca') === b.marcaSel ? unico() : b.hover;
       g.m0 = mundo(p);
-      if (alca.dataset.alca === 'tamanho') { g.tipo = 'tamanho'; g.r0 = soRet(geo(g.card)); b.raiz.classList.add('qd-arrastando'); }
+      if (alca.dataset.alca === 'tamanho') { g.tipo = 'tamanho'; g.r0 = soRet(geo(g.card)); g.teclas = ev; b.raiz.classList.add('qd-arrastando'); }
       else { g.tipo = 'seta'; g.lado = alca.dataset.alca; }
       capturar(ev.pointerId);
       return;
@@ -745,7 +756,8 @@
     g.junta = ev.shiftKey || ev.ctrlKey || ev.metaKey;
     g.laco = !g.toque && !b.ligando && !b.apresenta && (ev.shiftKey || b.modoSel);
     g.seta = !card && seta && (seta.dataset.id || seta.dataset.seta);
-    if (g.toque && g.card && !g.dentro && pode() && !b.ligando && !b.sel.has(g.card)) g.timer = setTimeout(() => {
+    if (g.toque && (!g.card || g.dentro) && !b.ligando && !b.apresenta && !b.modoSel) g.timer = setTimeout(() => { if (b && b.gesto === g && g.tipo === 'espera') K.menuNoToque(g, ev); }, LONGO);
+    else if (g.toque && g.card && !g.dentro && pode() && !b.ligando && !b.sel.has(g.card)) g.timer = setTimeout(() => {
       if (b.gesto !== g || g.tipo !== 'espera') return;
       b.engolir = true;
       comecarArraste(g);
@@ -760,6 +772,7 @@
     const p = local(ev), g = b.gesto;
     b.dedos.set(ev.pointerId, p);
     if (!g) return;
+    if (g.tipo === 'tamanho') g.teclas = ev;
     if (g.tipo === 'pinca') { agendar(); return; }
     if (g.id !== ev.pointerId) return;
     g.p = p;
@@ -915,11 +928,13 @@
       if (x.dataset.qa !== undefined) { K.clicarAcao(x.dataset.qa); return; }
       if (x.dataset.qn) { adicionar(x.dataset.qn); return; }
       const r = x.getBoundingClientRect();
-      ({ nome: () => pode() && L.renomear(b.id), desfazer: () => desfazer(), refazer, trava: () => travar(!travado()), mais: () => App.menu.abrir(r.right - 200, r.bottom + 4, [...K.menuDaTela(), 'sep', ...L.menu(b.id, true)], x),
+      ({ nome: () => pode() && L.renomear(b.id), desfazer: () => desfazer(), refazer, trava: () => travar(!travado()), mais: () => App.menu.abrir(r.right - 200, r.bottom + 4, [...K.menuDaTela(r.right - 200, r.bottom + 4), 'sep', ...L.menu(b.id, true)], x),
         varios: () => modoSelecao(!b.modoSel), buscar: () => K.abrirBusca(), apresentar: () => K.apresentar(), ajuda: () => K.ajuda(),
         faixa: () => { if (b.ligando) irParaNo(pararLigar()); else if (b.modoSel) { modoSelecao(false); b.palco.focus({ preventScroll: true }); } else travar(false); }, cem: () => zoomEm(meioDaTela(), 1), 'mais-zoom': () => zoomPor(1.25), 'menos-zoom': () => zoomPor(.8), tudo: () => verTudo() })[x.dataset.qt]();
     });
     ouvir(raiz, 'mousedown', ev => { if (b.editando && ev.target.closest('.qd-barra, .qd-zoom')) terminarEdicao(false, !!ev.target.closest('.qd-barra')); });
+    ouvir(window, 'keydown', teclasNoGesto, true);
+    ouvir(window, 'keyup', teclasNoGesto, true);
     ouvir(document, 'keydown', K.teclar, true);
     ouvir(document, 'keydown', K.teclarDesfazer);
     ouvir(document, 'paste', K.aoColar);

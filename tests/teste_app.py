@@ -2567,7 +2567,7 @@ class App(unittest.TestCase):
         pg.wait_for_selector('.qd-card')
         pg.click('[data-qt=mais]')
         pg.locator('.menu-app').get_by_text('Soltar da grade').click()
-        self.esperar(pg, "JSON.parse(localStorage.getItem('organizador-quadro-tela')).grade === false")
+        self.esperar(pg, "App.quadros.buscar(App.quadroNucleo.b.id).grade === false")
         self.assertEqual(self.erros, [])
 
     def test_quadros_copia_cola_e_duplica_com_as_setas(self):
@@ -2629,6 +2629,167 @@ class App(unittest.TestCase):
         self.assertEqual(pg.evaluate('id => { const c = App.quadros.buscar(id); return [c.t, c.texto]; }', b), ['texto', texto])
         pg.keyboard.press('Control+Shift+z')
         self.assertEqual(pg.evaluate('id => App.quadros.buscar(id).t', b), 'item')
+        self.assertEqual(self.erros, [])
+
+    def caixas(self, pg, *seletores):
+        return [pg.locator(s).bounding_box() for s in seletores]
+
+    def dentro_do_mapa(self, pg):
+        m, v = self.caixas(pg, '.qd-mapinha', '.qd-mapinha-vista')
+        self.assertGreaterEqual(v['x'], m['x'])
+        self.assertGreaterEqual(v['y'], m['y'])
+        self.assertLessEqual(v['x'] + v['width'], m['x'] + m['width'] + .5)
+        self.assertLessEqual(v['y'] + v['height'], m['y'] + m['height'] + .5)
+
+    def test_quadros_redimensionar_com_shift_alt_e_ctrl(self):
+        pg, r = self.quadro(cards=[{'t': 'texto', 'texto': 'um', 'x': 0, 'y': 0, 'w': 240, 'h': 120}, {'t': 'grupo', 'texto': 'G', 'x': 0, 'y': 240, 'w': 240, 'h': 120}])
+        a, g = r['cards']
+
+        def puxar(id, dx, dy, *teclas, meio=False):
+            pg.evaluate("([id, l]) => App.quadros.atualizar(id, l)", [id, {'x': 0, 'y': 0 if id == a else 240, 'w': 240, 'h': 120}])
+            pg.evaluate("id => App.quadroNucleo.selecionar([id])", id)
+            c = pg.locator('[data-marca=sel] .qd-canto').bounding_box()
+            x, y = c['x'] + c['width'] / 2, c['y'] + c['height'] / 2
+            if not meio:
+                for t in teclas:
+                    pg.keyboard.down(t)
+            pg.mouse.move(x, y)
+            pg.mouse.down()
+            pg.mouse.move(x + dx, y + dy, steps=5)
+            if meio:
+                for t in teclas:
+                    pg.keyboard.down(t)
+            pg.wait_for_timeout(60)
+            pg.mouse.up()
+            for t in teclas:
+                pg.keyboard.up(t)
+            return self.no_quadro(pg, id)
+
+        self.assertEqual(puxar(a, 120, 12), [0, 0, 360, 132])
+        for id, y in ((a, 0), (g, 240)):
+            self.assertEqual(puxar(id, 120, 12, 'Shift'), [0, y, 360, 180])
+            self.assertEqual(puxar(id, 48, 24, 'Alt'), [-48, y - 24, 336, 168])
+            self.assertEqual(puxar(id, 48, 24, 'Shift', 'Alt'), [-48, y - 24, 336, 168])
+        self.assertEqual(puxar(a, 120, 12, 'Shift', meio=True), [0, 0, 360, 180])
+        pg.evaluate('App.quadroNucleo.alternarGrade()')
+        self.assertEqual(puxar(a, 53, 17), [0, 0, 288, 144])
+        self.assertEqual(puxar(a, 53, 17, 'Control'), [0, 0, 293, 137])
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_mapa_moldura_cabe_e_arrasta(self):
+        for largura in (390, 1440):
+            with self.subTest(largura=largura):
+                pg, r = self.quadro(largura, has_touch=largura == 390)
+                if largura == 390:
+                    pg.evaluate('App.quadroNucleo.alternarMapa()')
+                pg.wait_for_selector('.qd-mapinha')
+                self.dentro_do_mapa(pg)
+                pg.evaluate('App.quadroNucleo.irPara({ x: 0, y: 0, z: .04 }, true)')
+                self.dentro_do_mapa(pg)
+                pg.evaluate('App.quadroNucleo.irPara({ x: -4000, y: -3000, z: 1 }, true)')
+                self.dentro_do_mapa(pg)
+                pg.evaluate('App.quadroNucleo.irPara({ x: 0, y: 0, z: 2 }, true)')
+                m = pg.locator('.qd-mapinha').bounding_box()
+                antes = self.vista(pg)
+                pg.mouse.move(m['x'] + m['width'] / 2, m['y'] + m['height'] / 2)
+                pg.mouse.down()
+                primeiro = self.vista(pg)
+                self.assertNotEqual(primeiro, antes)
+                pg.mouse.move(m['x'] + m['width'] - 4, m['y'] + m['height'] - 4, steps=4)
+                fim = self.vista(pg)
+                self.assertLess(fim[0], primeiro[0])
+                self.assertLess(fim[1], primeiro[1])
+                self.dentro_do_mapa(pg)
+                pg.mouse.up()
+                self.dentro_do_mapa(pg)
+                self.assertEqual(self.erros, [])
+
+    def escolher_estilo(self, pg, grupo, opcao, x=900, y=300):
+        pg.mouse.click(x, y, button='right')
+        pg.locator('.menu-app-i', has_text=grupo).click()
+        pg.locator('.menu-app-i', has_text=opcao).click()
+        pg.locator('.menu-app').wait_for(state='detached')
+        pg.wait_for_timeout(60)
+
+    def test_quadros_estilo_pelo_botao_direito_fica_no_quadro(self):
+        pg, r = self.quadro(setas=[(0, 1, {}), (1, 2, {})])
+        linha = "document.querySelector('.qd-seta-linha[d^=M]:not(.qd-previa *)').getAttribute('d')"
+        caminho = "[...document.querySelectorAll('.qd-seta .qd-seta-linha')].map(e => e.getAttribute('d'))"
+        self.assertTrue(all('C' in d for d in pg.evaluate(caminho)))
+        self.escolher_estilo(pg, 'Fundo do quadro', 'Grade')
+        self.escolher_estilo(pg, 'Cor do fundo', 'Verde')
+        self.escolher_estilo(pg, 'Estilo das setas', 'Reta')
+        self.assertTrue(all('C' not in d and d.count('L') == 1 for d in pg.evaluate(caminho)))
+        self.escolher_estilo(pg, 'Estilo das setas', 'Em ângulo')
+        self.assertTrue(all('C' not in d and 'L' in d for d in pg.evaluate(caminho)))
+        self.escolher_estilo(pg, 'Estilo das setas', 'Tracejada')
+        self.assertEqual(pg.evaluate('q => App.quadros.setas(q).map(s => s.traco)', r['q']), ['tracejado', 'tracejado'])
+        nova = pg.evaluate('([q, c]) => App.quadros.criarSeta(q, { de: c[0], para: c[2] }).traco', [r['q'], r['cards']])
+        self.assertEqual(nova, 'tracejado')
+        estilo = "q => { const x = App.quadros.achar(q); return [x.fundo, x.tom, x.seta, x.traco]; }"
+        self.assertEqual(pg.evaluate(estilo, r['q']), ['grade', 'green', 'angulo', 'tracejado'])
+        cor = "getComputedStyle(document.querySelector('.qd-palco')).backgroundColor"
+        claro = pg.evaluate(cor)
+        pg.evaluate("document.documentElement.dataset.tema = 'escuro'")
+        self.assertNotEqual(pg.evaluate(cor), claro)
+        copia = pg.evaluate('q => App.quadros.duplicar(q).id', r['q'])
+        self.assertEqual(pg.evaluate(estilo, copia), ['grade', 'green', 'angulo', 'tracejado'])
+        self.assertGreater(pg.evaluate('async q => (await App.quadrosFoto.gerar(q)).blob.size', r['q']), 100)
+        self.assertEqual(pg.evaluate("q => Object.keys(App.quadrosCanvas.montar(q))", r['q']), ['nodes', 'edges'])
+        pg.evaluate('App.salvarAgora()')
+        pg.reload()
+        pg.wait_for_selector('.qd-card')
+        self.assertEqual(pg.evaluate(estilo, r['q']), ['grade', 'green', 'angulo', 'tracejado'])
+        self.assertTrue(pg.evaluate("document.querySelector('.visao-quadro').classList.contains('qd-fundo-grade')"))
+        pg.click('[data-qt=mais]')
+        pg.locator('.menu-app-i', has_text='Voltar ao estilo padrão').click()
+        self.esperar(pg, f"App.quadros.achar('{r['q']}').fundo === 'pontos'")
+        self.assertEqual(pg.evaluate(estilo, r['q']), ['pontos', '', 'curva', 'cheio'])
+        pg.click('[data-qt=trava]')
+        pg.mouse.click(900, 300, button='right')
+        self.assertEqual(pg.locator('.menu-app-i', has_text='Fundo do quadro').count(), 0)
+        self.assertEqual(pg.locator('.menu-app-i', has_text='Ver tudo').count(), 1)
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_estilo_importado_e_validado(self):
+        pg, r = self.quadro(setas=[(0, 1, {'traco': 'tracejado'})])
+        self.escolher_estilo(pg, 'Fundo do quadro', 'Liso')
+        pg.click('[data-qt=mais]')
+        pg.locator('.menu-app-i', has_text='Voltar ao estilo padrão').click()
+        self.esperar(pg, f"App.quadros.achar('{r['q']}').fundo === 'pontos'")
+        self.assertEqual(pg.evaluate('q => App.quadros.setas(q)[0].traco', r['q']), 'tracejado')
+        ruim = {'id': 'qx', 'nome': 'n', 'fundo': '"><img>', 'tom': 'purple', 'seta': 5, 'traco': None, 'grade': 'sim', 'mapa': 1}
+        r = pg.evaluate("o => App.registros.validar('quadro', o)", ruim)
+        self.assertEqual([r[k] for k in ('fundo', 'tom', 'seta', 'traco', 'grade', 'mapa')], ['pontos', '', 'curva', 'cheio', False, False])
+        self.assertNotIn('fundo', pg.evaluate("App.registros.validar('quadro', { id: 'qy', nome: 'n' })"))
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_toque_longo_no_fundo_e_sem_barra_de_baixo(self):
+        pg, r = self.quadro(390, has_touch=True, is_mobile=True)
+        self.assertTrue(pg.locator('#abas').is_hidden())
+        area = pg.locator('.visao-quadro').bounding_box()
+        self.assertEqual(round(area['y'] + area['height']), 844)
+        dedo = self.dedo(pg)
+        antes = self.vista(pg)
+        dedo('touchStart', (60, 560))
+        pg.wait_for_timeout(700)
+        dedo('touchEnd')
+        pg.wait_for_timeout(100)
+        self.assertEqual(pg.locator('.menu-app').count(), 1)
+        self.assertEqual(self.vista(pg), antes)
+        pg.locator('.menu-app-i', has_text='Fundo do quadro').tap()
+        pg.locator('.menu-app-i', has_text='Liso').tap()
+        self.esperar(pg, f"App.quadros.achar('{r['q']}').fundo === 'liso'")
+        dedo('touchStart', (60, 560))
+        for i in range(1, 7):
+            dedo('touchMove', (60 + i * 10, 560))
+        pg.wait_for_timeout(700)
+        dedo('touchEnd')
+        self.assertEqual(pg.locator('.menu-app').count(), 0)
+        self.assertNotEqual(self.vista(pg), antes)
+        pg.click('.qd-cabeca a.botao-icone')
+        self.esperar(pg, "!document.querySelector('.visao-quadro')")
+        self.assertTrue(pg.locator('#abas').is_visible())
         self.assertEqual(self.erros, [])
 
     def test_quadros_mapa_busca_e_ajuda(self):

@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const { icone, T, norm } = App.u;
-  const K = App.quadroNucleo, G = App.quadrosGeo, traco = K.traco;
+  const K = App.quadroNucleo, A = App.quadros, G = App.quadrosGeo, traco = K.traco;
 
   Object.assign(App.I18N.en, {
     'Buscar nos cards': 'Search the cards', 'Resultado anterior': 'Previous result', 'Próximo resultado': 'Next result', 'Fechar busca': 'Close search', '{i} de {n}': '{i} of {n}', 'Nada encontrado': 'Nothing found',
@@ -23,8 +23,8 @@
 
   let mapa = null, busca = null, palestra = null;
 
-  K.mapaLigado = () => (K.tela.mapa === null ? !App.u.movel() : K.tela.mapa);
-  K.alternarMapa = () => { K.guardarTela({ mapa: !K.mapaLigado() }); desenharMapa(); };
+  K.mapaLigado = () => K.quadro().mapa ?? K.tela.mapa ?? !App.u.movel();
+  K.alternarMapa = () => { A.atualizar(K.b.id, { mapa: !K.mapaLigado() }); App.salvarAgora(); desenharMapa(); };
   function desenharMapa() {
     if (!mapa || !K.b) return;
     clearTimeout(mapa.timer);
@@ -34,34 +34,39 @@
     const mover = K.b.cards.map(c => [c.x, c.y, c.w, c.h, c.cor].join()).join(';') + '|' + K.b.setas.length;
     if (mover !== mapa.sig) {
       mapa.sig = mover;
+      mapa.area = G.caixa(K.b.cards);
       mapa.v = G.vistaDaMiniatura(K.b.cards);
       mapa.desenho.innerHTML = G.miniatura(K.b.cards, K.b.setas);
     }
-    mapa.k = mapa.el.clientWidth / G.MINI.L;
+    const W = mapa.el.clientWidth, H = mapa.el.clientHeight, k = Math.min(W / G.MINI.L, H / G.MINI.A);
+    Object.assign(mapa, { k, W, H, ox: (W - G.MINI.L * k) / 2, oy: (H - G.MINI.A * k) / 2 });
     lugarNoMapa();
   }
   function lugarNoMapa() {
     if (!mapa || mapa.el.hidden || !mapa.v) return;
-    const { vista, rect } = K.b, { v, k, janela } = mapa, x = (-vista.x / vista.z * v.z + v.x) * k, y = (-vista.y / vista.z * v.z + v.y) * k;
+    const { vista, rect } = K.b, { v, k, ox, oy, W, H, janela } = mapa;
+    const vis = { x: -vista.x / vista.z, y: -vista.y / vista.z, w: rect.width / vista.z, h: rect.height / vista.z };
+    const m = mapa.fixa || G.enquadrar(G.caixa([mapa.area, vis]), G.MINI.L, G.MINI.A, 8, .5, .00001), s = m.z / v.z;
+    mapa.m = m;
+    mapa.desenho.style.transform = `translate(${ox * (1 - s) + k * (m.x - v.x * s)}px, ${oy * (1 - s) + k * (m.y - v.y * s)}px) scale(${s})`;
+    const eixo = (ini, tam, desl, borda, total) => { const a = (ini * m.z + desl) * k + borda, z = G.limitar(a + tam * m.z * k, 4, total); const c = G.limitar(a, 0, z - 4); return [c, z - c]; };
+    const [x, w] = eixo(vis.x, vis.w, m.x, ox, W), [y, h] = eixo(vis.y, vis.h, m.y, oy, H);
     janela.style.transform = `translate(${x}px, ${y}px)`;
-    const w = Math.round(rect.width / vista.z * v.z * k), h = Math.round(rect.height / vista.z * v.z * k);
-    if (w === mapa.w && h === mapa.h) return;
-    Object.assign(mapa, { w, h });
     janela.style.width = w + 'px';
     janela.style.height = h + 'px';
   }
   function irPeloMapa(ev) {
-    const r = mapa.el.getBoundingClientRect(), { v, k } = mapa, { rect, vista } = K.b;
-    const x = ((ev.clientX - r.left) / k - v.x) / v.z, y = ((ev.clientY - r.top) / k - v.y) / v.z;
+    const r = mapa.el.getBoundingClientRect(), { m, k, ox, oy, el } = mapa, { rect, vista } = K.b;
+    const x = ((ev.clientX - r.left - el.clientLeft - ox) / k - m.x) / m.z, y = ((ev.clientY - r.top - el.clientTop - oy) / k - m.y) / m.z;
     K.irPara({ z: vista.z, x: rect.width / 2 - x * vista.z, y: rect.height / 2 - y * vista.z }, true);
   }
   function montarMapa() {
     const el = criar('qd-mapinha qd-mapa', '<div></div><span class="qd-mapinha-vista"></span>', { tabindex: '0', role: 'group', 'aria-label': App.t('Mapa do quadro. Toque num ponto para ir até lá, ou use as teclas de seta.') });
-    mapa = { el, desenho: el.firstChild, janela: el.lastChild, sig: '', v: null, k: 1, timer: 0 };
+    mapa = { el, desenho: el.firstChild, janela: el.lastChild, sig: '', v: null, m: null, fixa: null, area: null, k: 1, ox: 0, oy: 0, W: 0, H: 0, timer: 0 };
     let ativo = null;
-    el.addEventListener('pointerdown', ev => { if (ev.button) return; ev.preventDefault(); ativo = ev.pointerId; try { el.setPointerCapture(ativo); } catch (err) {} irPeloMapa(ev); });
+    el.addEventListener('pointerdown', ev => { if (ev.button) return; ev.preventDefault(); ativo = ev.pointerId; try { el.setPointerCapture(ativo); } catch (err) {} mapa.fixa = mapa.m; irPeloMapa(ev); });
     el.addEventListener('pointermove', ev => { if (ev.pointerId === ativo) irPeloMapa(ev); });
-    for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { ativo = null; });
+    for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { ativo = null; if (mapa) { mapa.fixa = null; lugarNoMapa(); } });
     el.addEventListener('keydown', ev => {
       const p = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[ev.key], { vista, rect } = K.b;
       if (!p) return;

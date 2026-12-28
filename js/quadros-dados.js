@@ -34,6 +34,8 @@
   const montar = dados => { const agora = App.u.agora(); return App.registros.validar('quadro', { ...dados, criadoEm: agora, atualizadoEm: agora, excluidoEm: null }); };
   const proximaOrdem = () => ativos().reduce((m, q) => Math.max(m, q.ordem), 0) + 1;
 
+  const estilo = q => Object.fromEntries(['fundo', 'tom', 'seta', 'traco', 'grade', 'mapa'].filter(k => k in q).map(k => [k, q[k]]));
+
   function criar({ nome } = {}) {
     const q = montar({ id: App.u.id('q'), nome, ordem: proximaOrdem(), travado: false });
     todos().push(q);
@@ -124,7 +126,7 @@
     const { cards: tem, setas: ja } = conteudo(id), ids = new Set(tem.map(c => c.id));
     if (!ids.has(dados.de) || !ids.has(dados.para) || dados.de === dados.para) return null;
     if (!cabe(ja.length, 1, QUADRO.SETAS_MAX, 'Este quadro já tem o máximo de {n} setas.')) return null;
-    const s = montar({ ...dados, id: `${id}~${App.u.id('s')}` });
+    const s = montar({ traco: achar(id).traco, ...dados, id: `${id}~${App.u.id('s')}` });
     if (!s) return null;
     todos().push(s);
     App.salvar();
@@ -149,7 +151,7 @@
     const q = ativo(id);
     if (!q) return null;
     const base = q.nome || App.t('Sem nome'), sobra = QUADRO.NOME_MAX - App.t('{nome} (cópia)', { nome: '' }).length;
-    const novo = montar({ id: App.u.id('q'), nome: App.t('{nome} (cópia)', { nome: base.slice(0, sobra) }), ordem: proximaOrdem(), travado: false });
+    const novo = montar({ id: App.u.id('q'), nome: App.t('{nome} (cópia)', { nome: base.slice(0, sobra) }), ordem: proximaOrdem(), travado: false, ...estilo(q) });
     const { cards: origem, setas: ligacoes } = conteudo(id), para = new Map(origem.map(c => [c.id, `${novo.id}~${App.u.id('c')}`]));
     todos().push(novo, ...origem.map(c => montar({ ...c, id: para.get(c.id) })), ...ligacoes.map(s => montar({ ...s, id: `${novo.id}~${App.u.id('s')}`, de: para.get(s.de), para: para.get(s.para) })));
     App.salvar();

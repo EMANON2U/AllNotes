@@ -13,9 +13,9 @@
   K.GRADE = 24;
   const lerTela = () => { try { const o = JSON.parse(localStorage.getItem(CHAVE)); return o && typeof o === 'object' ? { grade: o.grade === true, mapa: typeof o.mapa === 'boolean' ? o.mapa : null } : { grade: false, mapa: null }; } catch (err) { return { grade: false, mapa: null }; } };
   K.tela = lerTela();
-  K.guardarTela = patch => { Object.assign(K.tela, patch); try { localStorage.setItem(CHAVE, JSON.stringify(K.tela)); } catch (err) {} };
   K.grudar = v => Math.round(v / K.GRADE) * K.GRADE;
-  K.alternarGrade = () => { K.guardarTela({ grade: !K.tela.grade }); K.anunciar(K.tela.grade ? 'Alinhar à grade ligado' : 'Alinhar à grade desligado'); };
+  K.gradeLigada = () => K.quadro().grade ?? K.tela.grade;
+  K.alternarGrade = () => { const grade = !K.gradeLigada(); A.atualizar(K.b.id, { grade }); App.salvarAgora(); K.anunciar(grade ? 'Alinhar à grade ligado' : 'Alinhar à grade desligado'); };
 
   const card = id => K.b.porId.get(id);
   const ehGrupo = id => card(id).t === 'grupo';

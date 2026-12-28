@@ -490,7 +490,8 @@
   const QUADRO_ID = /^q[\w-]{1,50}$/, CARD_ID = /^(q[\w-]{1,50})~c[\w-]{1,50}$/, SETA_ID = /^(q[\w-]{1,50})~s[\w-]{1,50}$/;
   const QUADRO = u.QUADRO = {
     CARDS_MAX: 300, SETAS_MAX: 600, NOME_MAX: 80, TEXTO_MAX: 2000, ROTULO_MAX: 200, URL_MAX: 2000, POSICAO_MAX: 1000000, LADO_MIN: 40, LADO_MAX: 10000, NIVEL_MAX: 1000000,
-    CARDS: ['nota', 'item', 'projeto', 'texto', 'link', 'grupo'], LADOS: ['cima', 'direita', 'baixo', 'esquerda'], TRACOS: ['cheio', 'tracejado'], PONTAS: ['fim', 'ambas', 'nenhuma']
+    CARDS: ['nota', 'item', 'projeto', 'texto', 'link', 'grupo'], LADOS: ['cima', 'direita', 'baixo', 'esquerda'], TRACOS: ['cheio', 'tracejado'], PONTAS: ['fim', 'ambas', 'nenhuma'],
+    FUNDOS: ['pontos', 'grade', 'liso'], TONS: ['', 'gray', 'green', 'blue', 'yellow', 'pink'], FORMAS: ['curva', 'reta', 'angulo']
   };
   const COLECOES = { janela: 'janelas', item: 'itens', projeto: 'projetos', ...SOLTAS };
   const GCAL_ID_OK = /^[A-Za-z0-9_-]{1,1024}$/;
@@ -552,8 +553,14 @@
     if (typeof o.id !== 'string') return null;
     const comum = { id: o.id };
     for (const k of ['criadoEm', 'atualizadoEm', 'excluidoEm']) if (k in o) comum[k] = o[k];
-    if (QUADRO_ID.test(o.id)) return { ...comum, nome: cortar((o.nome || '').trim(), QUADRO.NOME_MAX).trim(), ordem: medida(o.ordem, 0, QUADRO.NIVEL_MAX, 0), travado: !!o.travado };
-    const cor = typeof o.cor === 'string' && COR_OK.test(o.cor) ? o.cor : '', um = (v, lista, padrao) => (lista.includes(v) ? v : padrao);
+    const um = (v, lista, padrao) => (lista.includes(v) ? v : padrao);
+    if (QUADRO_ID.test(o.id)) {
+      const q = { ...comum, nome: cortar((o.nome || '').trim(), QUADRO.NOME_MAX).trim(), ordem: medida(o.ordem, 0, QUADRO.NIVEL_MAX, 0), travado: !!o.travado };
+      for (const [k, lista] of [['fundo', QUADRO.FUNDOS], ['tom', QUADRO.TONS], ['seta', QUADRO.FORMAS], ['traco', QUADRO.TRACOS]]) if (k in o) q[k] = um(o[k], lista, lista[0]);
+      for (const k of ['grade', 'mapa']) if (k in o) q[k] = o[k] === true;
+      return q;
+    }
+    const cor = typeof o.cor === 'string' && COR_OK.test(o.cor) ? o.cor : '';
     if (CARD_ID.test(o.id)) {
       if (!QUADRO.CARDS.includes(o.t)) return null;
       const P = QUADRO.POSICAO_MAX, N = QUADRO.NIVEL_MAX;
