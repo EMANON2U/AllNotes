@@ -38,6 +38,7 @@
   }
   function gravarMeta(junta, silencioso) {
     const m = metaMem = separarMeta(junta);
+    if (App.registros.apagadaFora()) return;
     try {
       localStorage.setItem(chaveMeta(), JSON.stringify(m));
       metaSujo = false;
@@ -519,7 +520,7 @@
     window.addEventListener('storage', ev => {
       const chave = App.registros.chave();
       if (!chave || ev.storageArea !== localStorage) return;
-      if (ev.key === null || (ev.key === chave && ev.newValue === null)) { location.reload(); return; }
+      if (ev.key === null || (ev.key === chave && ev.newValue === null)) { App.vault.travar(); location.reload(); return; }
       if (ev.key === chave && recarregar()) redesenhar();
     });
     let ultimaVolta = 0;

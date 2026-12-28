@@ -1023,8 +1023,9 @@
     avisoCheio = Date.now();
     App.toast(App.t('Sem espaço no navegador: as últimas alterações podem não ficar salvas aqui. Exporte seus dados e libere espaço.'), { ms: 12000 });
   };
+  const apagadaFora = () => rastreando && ultimoVisto !== null && cru(chave) === null;
   const gravar = () => {
-    if (!chave) return true;
+    if (!chave || apagadaFora()) return true;
     if (bloqueada) { avisarBloqueio(); return true; }
     try {
       incorporarOutraAba();
@@ -1044,7 +1045,7 @@
       return false;
     }
   };
-  const persistir = () => { if (rastreando) rastrear(); gravar(); };
+  const persistir = () => { if (apagadaFora()) return; if (rastreando) rastrear(); gravar(); };
   let salvarPendente = false;
   const descarregar = () => {
     if (!salvarPendente) return;
@@ -1236,6 +1237,7 @@
     },
     mapa: () => { descarregar(); return registrosDe(App.estado); },
     chave: () => chave,
+    apagadaFora,
     selo: () => selo,
     seloLido: () => seloLido,
     abrir(uid) {

@@ -2363,6 +2363,28 @@ class App(unittest.TestCase):
         self.assertTrue(all(banco.linhas['item', i]['apagado'] for i in ids))
         self.assertEqual(self.erros, [])
 
+    def test_sair_numa_aba_nao_deixa_a_outra_regravar_os_dados(self):
+        for tentativa in range(3):
+            with self.subTest(tentativa=tentativa):
+                banco, srv = self.nuvem()
+                ctx, um = self.aparelho(srv)
+                nota = um.evaluate("(App.estado.prefs.novidadesVista = '2099-01-01', App.notas.criar({ titulo: 'segredo', texto: 'texto particular' }).id)")
+                self.sincronizar(um)
+                dois = self.aba(srv, ctx)
+                dois.evaluate('id => { location.hash = App.u.rotaNota(id); }', nota)
+                dois.click('.ed-area')
+                um.evaluate("location.hash = '#/ajustes'")
+                um.wait_for_selector('[data-conta=sair]', state='attached')
+                dois.keyboard.type('mais')
+                um.evaluate("localStorage.setItem('teste-sem-sessao', '1'); document.querySelector('[data-conta=sair]').click()")
+                for pg in (um, dois):
+                    pg.wait_for_selector('#contaTela input[name=email]')
+                    pg.wait_for_timeout(200)
+                guardado = um.evaluate('JSON.stringify({ ...localStorage })')
+                self.assertNotIn('particular', guardado)
+                self.assertNotIn('organizador-v3:', guardado)
+                self.assertEqual(self.erros, [])
+
     def test_quadros_de_antes_do_login_entram_na_conta(self):
         banco, srv = self.nuvem()
         ctx, pg = self.contexto(service_workers='block')

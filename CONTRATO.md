@@ -490,6 +490,7 @@ App.itens.atualizarLote([{ id, patch }])       // como atualizar, para vários i
 - Registros padrão têm data `App.registros.NUNCA`: nunca sobem e perdem para qualquer versão real. Aparelho novo não apaga o que já está na conta.
 - Nada sai antes de o servidor confirmar a sessão (`getUser`). Offline o app abre e grava local; a fila sobe depois.
 - Dados de `dados.*.js` nunca entram com conta: os arquivos nem são pedidos, e `App.restaurarExemplo` não faz nada. Exemplo intocado que tenha ficado no navegador também não sobe.
+- Sair ou excluir a conta numa aba apaga o estado do navegador, e as outras não o regravam: `gravar` para quando a chave da conta sumiu do disco (`apagadaFora`), e a aba trava o Vault e recarrega. O que estava sendo digitado nela e ainda não tinha sido salvo se perde.
 - Aba: o evento `storage` relê o estado antes da próxima gravação. Quem redesenha por dado de fora usa `App.redesenhar`, que não grava a visão, senão duas abas se regravam sem parar.
 - Pull não fecha folha nem perde texto: objetos existentes são atualizados no lugar, e o redesenho espera sair do campo e soltar o ponteiro. Visões que refazem o HTML ao ouvir `'mudou'` (detalhe do projeto, nome de coluna do kanban) guardam o texto digitado, o foco e a seleção antes e os devolvem depois.
 - Kanban: a última coluna `concluida` de uma janela não pode ser removida (o menu desabilita). O formulário de janela não edita colunas: elas se editam só no Kanban.

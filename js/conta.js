@@ -233,6 +233,7 @@
     if (saindo) return;
     if (evento === 'SIGNED_OUT' || (evento === 'SIGNED_IN' && sessao && (!usuario || sessao.user.id !== usuario.id))) setTimeout(async () => {
       if (evento === 'SIGNED_OUT' && App.push) await App.push.sair();
+      App.vault.travar();
       location.reload();
     }, 0);
   }
@@ -271,7 +272,7 @@
       return;
     }
     falhasVerificacao = 0;
-    if (data.user.id !== usuario.id) { location.reload(); return; }
+    if (data.user.id !== usuario.id) { App.vault.travar(); location.reload(); return; }
     usuario.email = data.user.email || usuario.email;
     gravar(CHAVE_CONTA, JSON.stringify(usuario));
     if (App.sync.ativo()) return;
