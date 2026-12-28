@@ -1970,6 +1970,7 @@
     if (App.estado.perfil.aceite) novo.perfil.aceite = clone(App.estado.perfil.aceite); else delete novo.perfil.aceite;
     novo.prefs = { ...novo.prefs };
     if (App.estado.prefs.tourVisto) novo.prefs.tourVisto = true;
+    for (const k of ['gcal', 'vaultMinutos']) if (u.tem(App.estado.prefs, k)) novo.prefs[k] = clone(App.estado.prefs[k]); else delete novo.prefs[k];
     if (App.estado.prefs.novidadesVista) novo.prefs.novidadesVista = App.estado.prefs.novidadesVista;
     if (novo.prefs.abasFixas === undefined && App.estado.prefs.abasFixas !== undefined) novo.prefs.abasFixas = App.estado.prefs.abasFixas;
     if (COM_CONTA) novo.selos = App.estado.selos || {};

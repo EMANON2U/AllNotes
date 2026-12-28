@@ -3941,6 +3941,19 @@ class App(unittest.TestCase):
         self.assertEqual(pg.locator('.vault-nota-titulo').inner_text(), 'nota secreta')
         self.assertEqual(self.erros, [])
 
+    def test_restaurar_arquivo_nao_liga_o_google_nem_muda_o_tempo_do_vault(self):
+        pg = self.abrir(1440)
+        restaurar = """prefs => { const o = App.exportar(); o.prefs = { ...o.prefs, tema: 'escuro', ...prefs }; const p = App.prepararImportacao(o); return App.aplicarImportacao(p).ok; }"""
+        ver = "[App.estado.prefs.gcal ?? null, App.estado.prefs.vaultMinutos ?? null, App.estado.prefs.tema]"
+        doArquivo = {'gcal': {'ativo': True, 'calendario': 'outro@group.calendar.google.com'}, 'vaultMinutos': 30}
+        self.assertTrue(pg.evaluate(restaurar, doArquivo))
+        self.assertEqual(pg.evaluate(ver), [None, None, 'escuro'])
+        pg.evaluate("App.estado.prefs.gcal = { ativo: false, calendario: 'meu@group.calendar.google.com' }; App.estado.prefs.vaultMinutos = 0; App.salvar(); App.salvarAgora()")
+        for arquivo in (doArquivo, {'gcal': None, 'vaultMinutos': None}):
+            self.assertTrue(pg.evaluate(restaurar, arquivo))
+            self.assertEqual(pg.evaluate(ver), [{'ativo': False, 'calendario': 'meu@group.calendar.google.com'}, 0, 'escuro'])
+        self.assertEqual(self.erros, [])
+
     def test_worker_de_avisos(self):
         node = shutil.which('node')
         if not node:
