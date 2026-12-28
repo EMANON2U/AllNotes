@@ -545,6 +545,88 @@ class App(unittest.TestCase):
         self.assertEqual(caso('1. a\n2. b\n3. c', 0, False, ['Enter']), '1. \n2. a\n3. b\n4. c')
         self.assertEqual(self.erros, [])
 
+    def test_editor_visual_colar_linhas_no_comeco_nao_mexe_na_linha(self):
+        pg = self.abrir(1440)
+        def caso(texto, linha, tipos):
+            self.nota(pg, texto).focus()
+            pg.evaluate('i => getSelection().collapse(document.querySelector(".ed-area").children[i].firstChild, 0)', linha)
+            self.colar(pg, tipos)
+            r = self.salvo(pg)
+            pg.keyboard.press('Control+z')
+            self.assertEqual(self.salvo(pg), texto)
+            return r
+        meu = lambda md: {'text/x-allnotes': md}
+        self.assertEqual(caso('- [ ] pão\n- [x] café', 1, meu('- [x] leite\n')), '- [ ] pão\n- [x] leite\n- [x] café')
+        self.assertEqual(caso('- [x] pão', 0, meu('- [ ] a\n- [x] b')), '- [ ] a\n- [x] b\n- [x] pão')
+        self.assertEqual(caso('## Título', 0, meu('um texto\n')), 'um texto\n## Título')
+        self.assertEqual(caso('- [x] pão', 0, meu('```\nx\n```')), '```\nx\n```\n- [x] pão')
+        self.assertEqual(caso('- pão', 0, meu('---')), '---\n- pão')
+        self.assertEqual(caso('um texto', 0, meu('- [ ] a\n- [ ] b')), '- [ ] a\n- [ ] b\num texto')
+        self.assertEqual(caso('- [x] pão', 0, {'text/html': '<ul><li>a</li><li>b</li></ul>'}), '- a\n- b\n- [x] pão')
+        self.assertEqual(caso('- [x] pão', 0, {'text/html': '<p>a</p>', 'text/plain': 'a'}), '- [x] apão')
+        self.assertEqual(caso('## Título', 0, {'text/html': '<h2>Outro</h2><p>corpo</p>'}), '## Outro\n\ncorpo\n## Título')
+        self.assertEqual(caso('## Título', 0, {'text/html': '<meta name="allnotes" content="um texto&#10;"><p>um texto</p>'}), 'um texto\n## Título')
+        self.assertEqual(caso('- [x] pão', 0, {'text/plain': 'leite\novos\n'}), '- [ ] leite\n- [ ] ovos\n- [x] pão')
+        self.assertEqual(caso('- [x] pão', 0, {'text/plain': 'leite '}), '- [x] leite pão')
+        self.assertEqual(caso('1. a\n2. b\n3. c', 1, {'text/plain': 'x\ny'}), '1. a\n2. x\n3. y\n4. b\n5. c')
+        self.assertEqual(caso('1998. a\n2004. b', 1, meu('2001. x\n')), '1998. a\n2001. x\n2004. b')
+        self.assertEqual(caso('um\ndois', 1, meu('a\nb')), 'um\na\nbdois')
+        self.assertEqual(self.erros, [])
+
+    def test_editor_visual_backspace_no_bloco_nao_sai_da_nota(self):
+        pg = self.abrir(1440)
+        self.nota(pg, 'outra')
+        for tecla in ('Backspace', 'Delete'):
+            self.nota(pg, 'a\n```\nx\n```\nb').focus()
+            rota = pg.evaluate('location.hash')
+            pg.evaluate('getSelection().collapse(document.querySelector(".ed-bloco code").firstChild, 0)')
+            pg.keyboard.press(tecla)
+            self.assertEqual(self.salvo(pg), 'a\n```\nx\n```\nb')
+            self.assertEqual(pg.locator('.ed-escolhido').count(), 1)
+            pg.keyboard.press(tecla)
+            self.assertEqual(self.salvo(pg), 'a\n\nb')
+            self.assertEqual(pg.evaluate('location.hash'), rota)
+        self.assertEqual(self.erros, [])
+
+    def test_editor_visual_caixa_em_selecao_mista_guarda_a_feita(self):
+        pg = self.abrir(1440)
+        self.nota(pg, '- [x] feito\n- [ ] falta\nnovo').focus()
+        pg.keyboard.press('Control+a')
+        pg.click('[data-edb=task]')
+        self.assertEqual(self.salvo(pg), '- [x] feito\n- [ ] falta\n- [ ] novo')
+        self.assertEqual(self.erros, [])
+
+    def test_editor_visual_negrito_liga_e_desliga_em_linha_com_simbolos(self):
+        pg = self.abrir(1440)
+        for texto in ('[https://exemplo.com](https://exemplo.com)', 'ver [a [b] c](https://exemplo.com)', '- [x] [https://a.com](https://a.com)'):
+            pre = '- [x] ' if texto.startswith('- [x] ') else ''
+            for botao, sinal in (('b', '**'), ('i', '*')):
+                with self.subTest(texto=texto, botao=botao):
+                    self.nota(pg, texto).focus()
+                    pg.keyboard.press('Control+a')
+                    for vez in range(4):
+                        pg.click(f'[data-edb={botao}]')
+                        ligado = vez % 2 == 0
+                        self.assertEqual(self.salvo(pg), pre + sinal + texto[len(pre):] + sinal if ligado else texto)
+                        self.assertEqual(pg.get_attribute(f'[data-edb={botao}]', 'aria-pressed'), 'true' if ligado else 'false')
+        self.nota(pg, '**[https://a.com](https://a.com)**\noutra').focus()
+        pg.keyboard.press('Control+a')
+        pg.click('[data-edb=b]')
+        self.assertEqual(self.salvo(pg), '**[https://a.com](https://a.com)**\n**outra**')
+        pg.click('[data-edb=b]')
+        self.assertEqual(self.salvo(pg), '[https://a.com](https://a.com)\noutra')
+        self.assertEqual(self.erros, [])
+
+    def test_editor_visual_barra_cabe_no_celular(self):
+        for largura in (375, 390):
+            pg = self.abrir(largura)
+            self.nota(pg, 'oi').focus()
+            pg.locator('[data-edb=h1]').wait_for()
+            pg.wait_for_function('() => !document.getAnimations().length')
+            m = pg.evaluate('''() => { const b = document.querySelector('.ed-barra'), r = [...b.children].map(x => x.getBoundingClientRect());
+              return [b.scrollWidth <= b.clientWidth, r[0].left >= 0, r.at(-1).right <= innerWidth, Math.min(...r.map(x => x.width)) >= 40, Math.min(...r.map(x => x.height)) >= 44]; }''')
+            self.assertEqual(m, [True] * 5)
+
     def test_editor_visual_colar_guarda_simbolos_e_quebras(self):
         pg = self.abrir(1440)
         for colado in ('- 5 graus', '# 12', '2. lugar', '> maior'):
