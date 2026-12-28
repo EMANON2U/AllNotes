@@ -51,13 +51,13 @@
 }
 @media (max-width: 720px) {
   .ed-barra {
-    --teclado: 0px; display: none; position: fixed; z-index: 45; top: auto; left: 0; right: 0; bottom: max(var(--abas-h), var(--teclado)); box-shadow: 0 var(--abas-h) 0 var(--bg); margin: 0; padding: 0 var(--esp-1); gap: 0;
+    --teclado: 0px; display: none; position: fixed; z-index: 45; top: auto; left: 0; right: 0; bottom: max(var(--abas-h), var(--teclado)); box-shadow: 0 var(--abas-h) 0 var(--bg); margin: 0; padding: 0; gap: 0;
     height: 52px; border-top: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
   }
   .ed-barra::-webkit-scrollbar { display: none; }
   .ed-barra.ed-ativa:not([hidden]) { display: flex; }
   .ed-barra:not([hidden]) ~ .nt-erro { top: 0; }
-  .ed-bt { flex: 1 0 44px; padding: 0; }
+  .ed-bt { flex: 1 0 40px; min-width: 40px; padding: 0; }
   .ed-novo-grupo { margin-left: 0; }
   .visao-nota:has(.ed-ativa) { padding-bottom: 60px; }
 }
