@@ -71,15 +71,10 @@
 .gs-cat.acima .gs-lim { color: var(--erro); font-weight: 500; }
 .gs-cat.com-limite:is(.perto, .atingido) .gs-bar b { background: var(--alerta); }
 .gs-cat.com-limite.acima .gs-bar b { background: var(--erro); }
-.gm-resumo { display: flex; flex-direction: column; gap: var(--esp-3); }
-.gm-resumo .campo > span:first-child { color: var(--fg2); }
-.gm-resumo .campo > .val { color: var(--fg); font-variant-numeric: tabular-nums; }
 .gm-nota { margin: 0; padding: 0 var(--esp-4); color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
 .gm-nota:is(.perto, .atingido) { color: var(--alerta); font-weight: 500; }
 .gm-nota.acima { color: var(--erro); font-weight: 500; }
-.gm-desfazer { align-self: flex-start; }
-.gm-calar small { display: block; color: var(--fg2); font-size: var(--t-xs); line-height: 16px; }
-.gm-calar > span:first-child { flex: 1; min-width: 0; }
+.folha-alerta .folha-pe .gm-calar { background: none; color: var(--fg2); font-weight: 400; }
 .gs-lim-ajuda { margin: 0; color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
 .folha-limites .campo > span:first-child { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .folha-limites .campo input { flex: 1 1 40%; }

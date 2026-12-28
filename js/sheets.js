@@ -457,7 +457,9 @@
         const mudou = categoria !== (item.categoria || '');
         if (mudou && categoria) App.categoriasGasto.garantir(categoria);
         if (mudou) g.aprender(titulo, categoria);
+        const conferir = g.vigiar(item);
         App.itens.atualizar(item.id, { titulo, data, valorPago: v, ...(mudou ? { categoria, subcategoria: '' } : {}) });
+        conferir(App.itens.achar(item.id));
         App.toast(App.t('Alterações salvas'));
         App.realcar(item.id);
       }
@@ -789,7 +791,9 @@
             tipo: 'compromisso', ...comuns(), data: App.u.lerData(f.data.value) || hoje(), dataFim: App.u.lerData(f.dataFim.value) || null, hora: f.hora.value || (f.horaFim.value || f.contagem.checked ? inicioPadrao(item && item.criadoEm, f.horaFim.value, App.u.noites(App.u.lerData(f.data.value) || hoje(), App.u.lerData(f.dataFim.value) || App.u.lerData(f.data.value) || hoje())) : null), horaFim: f.horaFim.value || null, local: f.local.value.trim(), contagem: f.contagem.checked,
             lembrete: f.lembrete.value || null, recorrencia: f.repete.value ? { freq: f.repete.value, intervalo: 1 } : null
           };
+          const conferir = App.gastoRapido.vigiar(item);
           const salvo = item ? App.itens.atualizar(item.id, patch) : App.itens.criar(patch);
+          conferir(salvo);
           const r = App.rota, dia = '#/calendario/' + patch.data;
           if (antes) avisarTroca();
           else App.toast(App.t(item ? 'Alterações salvas' : 'Compromisso criado'), !item && r && r.visao !== 'calendario' && r.hash !== dia ? { acao: { rotulo: App.t('Ver no calendário'), fn: () => App.ir(dia) } } : {});
@@ -810,7 +814,9 @@
           janelaId: f.janelaId ? f.janelaId.value : jId, coluna: f.coluna.value,
           recorrencia: freq ? { freq, intervalo: App.u.intervalo(f.intervalo.value) } : null
         };
+        const conferir = App.gastoRapido.vigiar(item);
         const salvo = item ? (App.itens.atualizar(item.id, patch), item) : App.itens.criar(patch);
+        conferir(salvo);
         if (antes) avisarTroca(); else App.toast(App.t(item ? 'Alterações salvas' : 'Tarefa criada'));
         if (salvo) App.realcar(salvo.id);
       }

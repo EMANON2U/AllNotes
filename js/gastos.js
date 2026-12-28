@@ -297,7 +297,9 @@
       if (i.valorPago != null && i.valorPago === auto(i)) patch.valorPago = null;
       App.itens.atualizar(id, patch);
     } else {
+      const conferir = App.gastoRapido.vigiar(i);
       App.itens.atualizar(id, { pago: true, valorPago: i.valorPago ?? auto(i) ?? null });
+      conferir(App.itens.achar(id));
     }
   }
 
