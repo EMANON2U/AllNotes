@@ -239,7 +239,7 @@
     <input type="date" class="cal-nativo" tabindex="-1" aria-hidden="true"></label>`;
   const ligarDatas = raiz => raiz.querySelectorAll('.campo-data').forEach(c => {
     const txt = c.querySelector('input[type=text]'), nat = c.querySelector('.cal-nativo'), btn = c.querySelector('[data-cal]');
-    const validar = () => txt.setCustomValidity(!txt.value ? (txt.dataset.exige ? App.t('Escolha a data.') : '') : App.u.lerData(txt.value) ? '' : App.t('Data inválida. Use {completo} ou {curto}.', { completo: App.u.modeloData(), curto: App.u.modeloData(true) }));
+    const validar = () => txt.setCustomValidity(!txt.value || App.u.lerData(txt.value) ? '' : App.t('Data inválida. Use {completo} ou {curto}.', { completo: App.u.modeloData(), curto: App.u.modeloData(true) }));
     txt.addEventListener('input', () => {
       txt.value = App.u.maskData(txt.value);
       validar();
@@ -468,7 +468,7 @@
 
   Object.assign(App.I18N.en, {
     'Tipo': 'Type', 'Escolha Lista, Kanban ou os dois.': 'Choose List, Kanban or both.', 'Tarefa': 'Task', 'Compromisso': 'Appointment', 'Novo compromisso': 'New appointment', 'Editar compromisso': 'Edit appointment', 'Excluir compromisso': 'Delete appointment',
-    'Compromisso criado': 'Appointment created', 'Data final': 'End date', 'Hora final': 'End time', 'Local': 'Location', 'Endereço ou link': 'Address or link', 'Escolha a data.': 'Pick a date.',
+    'Compromisso criado': 'Appointment created', 'Data final': 'End date', 'Hora final': 'End time', 'Local': 'Location', 'Endereço ou link': 'Address or link',
     'O fim precisa ser diferente do início.': 'The end must differ from the start.', 'O fim precisa ser depois do início.': 'The end must be after the start.',
     'A data final não pode ser antes do início.': 'The end date cannot be before the start.', 'Repetindo todo mês, dura no máximo 28 dias.': 'Repeating monthly, it can last up to 28 days.', 'Repetindo todo ano, dura no máximo 365 dias.': 'Repeating yearly, it can last up to 365 days.', 'Termina no dia seguinte.': 'Ends on the next day.',
     'Aparece todo mês no calendário. Editar ou excluir vale para todas as datas.': 'Shows up every month on the calendar. Editing or deleting applies to every date.',

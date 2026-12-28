@@ -175,5 +175,5 @@
     });
   }
 
-  App.quadrosCards = { TIPOS, LIGADOS, GRUPO, primeiraLinha, indice, alvo, nome, rotulo, html, abrir, restaurar, escolher, pedirLink, pedirTexto };
+  App.quadrosCards = { TIPOS, LIGADOS, GRUPO, indice, alvo, nome, rotulo, html, abrir, restaurar, escolher, pedirLink, pedirTexto };
 })();

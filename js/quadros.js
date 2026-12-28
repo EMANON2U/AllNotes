@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, T, cv, pastel } = App.u;
+  const { icone, T, cv, pastel } = App.u;
   const A = App.quadros, G = App.quadrosGeo, C = App.quadrosCards, H = App.quadrosHistorico, L = App.quadrosLista, Q = App.u.QUADRO;
   const K = App.quadroNucleo = { b: null, viaTeclado: false, ganchos: { montou: [], pintou: [], vista: [], mediu: [], sair: [] } };
 
@@ -17,7 +17,7 @@
     'Tab passa pelos cards e setas. Setas do teclado movem o card, com Shift mais rápido e com Ctrl mudam o tamanho. Enter abre, L liga a outro card, S seleciona vários, Delete exclui, Esc cancela. Ponto de interrogação mostra todos os atalhos.': 'Tab goes through cards and arrows. Arrow keys move the card, faster with Shift, and resize it with Ctrl. Enter opens, L links to another card, S selects several, Delete removes, Esc cancels. Question mark shows every shortcut.'
   });
 
-  const LEGIVEL = .9, ZOOM_MIN = .04, LONGE = .25, ZOOM_MAX = 4, SEGURAR = 260, LONGO = 550, FOLGA_TOQUE = 8, FOLGA_MOUSE = 4, DUPLO = 350, MARGEM = 320, BORDA = 44, PASSO = 10, NOVOS_CARDS = 40, NOVAS_SETAS = 90, TEXTO_MIN = 56, ALTURA_NOME = 36;
+  const LEGIVEL = .9, ZOOM_MIN = .04, LONGE = .25, ZOOM_MAX = 4, SEGURAR = 260, LONGO = 550, FOLGA_TOQUE = 8, FOLGA_MOUSE = 4, DUPLO = 350, MARGEM = 320, BORDA = 44, NOVOS_CARDS = 40, NOVAS_SETAS = 90, TEXTO_MIN = 56, ALTURA_NOME = 36;
   const traco = p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const ICO = {
     volta: traco('<path d="M12.5 4.5 7 10l5.5 5.5"/>'), desfazer: traco('<path d="M7 4 3.5 7.5 7 11M3.5 7.5h8a4.5 4.5 0 0 1 0 9H8"/>'), refazer: traco('<path d="m13 4 3.5 3.5L13 11M16.5 7.5h-8a4.5 4.5 0 0 0 0 9H12"/>'),
@@ -967,7 +967,7 @@
   });
   App.on('dia', () => { if (b && b.raiz.isConnected) pintar(); });
 
-  Object.assign(K, { traco, quadro, travado, pode, mundo, local, geo, soRet, anunciar, elDe, unico, ehSeta, alvoDe, nomeDe, curvaDe, acao, desfazer, refazer, pintar, pintarTopo, marcarCard, marcas, lugarAcoes, irPara, zoomPor, alturaLivre, margemDaTela, verTudo, verCard, trazerParaVista,
-    ordem, selecionar, alternar, modoSelecao, focarNo, irParaNo, guardarPassos, empurrar, lugarLivre, criarCard, adicionar, criarLigacao, editarTexto, medir, terminarEdicao, excluir, mudar, comecarLigar, pararLigar, abrirCard, rotular, travar, cancelarGesto, esquecerVista: id => vistas.delete(id) });
+  Object.assign(K, { traco, quadro, travado, pode, mundo, geo, anunciar, ehSeta, alvoDe, nomeDe, curvaDe, acao, desfazer, refazer, marcarCard, lugarAcoes, irPara, zoomPor, alturaLivre, verTudo, verCard, trazerParaVista,
+    ordem, selecionar, alternar, modoSelecao, focarNo, irParaNo, guardarPassos, empurrar, lugarLivre, criarCard, adicionar, criarLigacao, editarTexto, medir, terminarEdicao, excluir, mudar, comecarLigar, pararLigar, abrirCard, rotular, travar, cancelarGesto });
   App.quadroTela = { menuDoPalco: alvo => K.menuDoPalco(alvo), novoCard: () => { if (b) adicionar('texto'); } };
 })();

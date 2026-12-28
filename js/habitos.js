@@ -267,7 +267,7 @@
     }
   }
 
-  App.habitos = { ativos, achar, criar, atualizar, excluir, restaurar, marcar, marcado, sequencia, previsto, abrir, inicioHtml, clicar, menu };
+  App.habitos = { ativos, achar, criar, atualizar, excluir, restaurar, marcar, marcado, sequencia, abrir, inicioHtml, clicar, menu };
 
   App.registrarVisao('habitos', {
     titulo: 'Hábitos',

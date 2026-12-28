@@ -151,5 +151,5 @@
     App.toast(App.t(tracejadas ? 'Arquivo .canvas exportado. Setas tracejadas viraram cheias: {n}.' : 'Arquivo .canvas exportado', { n: tracejadas }));
   };
 
-  App.quadrosCanvas = { ler, montar, importar, escolher, BYTES_MAX };
+  App.quadrosCanvas = { ler, montar, importar, escolher };
 })();

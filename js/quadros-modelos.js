@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, T } = App.u;
+  const { T } = App.u;
   const A = App.quadros, G = App.quadrosGeo, Q = App.u.QUADRO;
 
   Object.assign(App.I18N.en, {
@@ -62,5 +62,5 @@
     });
   }
 
-  App.quadrosModelos = { lista: () => MODELOS.map(({ id, nome }) => ({ id, nome: App.t(nome) })), criar, novo };
+  App.quadrosModelos = { criar, novo };
 })();

@@ -242,8 +242,8 @@ App.toastAcima()                               // sobe a pilha de avisos acima d
 App.realcar(id)                               // depois do redesenho, rola até [data-id=id] em #view (nearest no computador, center no celular) e acende .realce-novo; usado ao criar e salvar tarefa
 App.registrarVisao(id, { titulo, render(el, params) })
 App.backup()                                  // core.js: guarda o estado na posição única de cópia (a de "Restaurar cópia"); false se não coube. Sem espaço para as duas, a antiga sai para a nova entrar; se nem assim couber, a antiga volta para o lugar (nunca fica sem cópia). O Vault e a limpeza da Lixeira chamam antes de apagar
-App.vault = { MINUTOS /*[0,1,5,15,30]*/, minutos(), aberto(), travar(), _inatividadeTeste(ms), _faltaTeste() }   // vault.js. Não expõe chave nem texto; _inatividadeTeste (encurta o tempo sem uso) e _faltaTeste (ms até travar, ou null) só servem ao teste de navegador
-App.habitos = { ativos(), achar(id), criar({ nome, dias }), atualizar(id, { nome, dias }), excluir(id), restaurar(id), marcar(id, data, feito), marcado(id, data), sequencia(h) /*{ atual, melhor }*/, previsto(h, data), abrir(h|null), inicioHtml(), clicar(dataset) }   // habitos.js; dias: 0 (domingo) a 6
+App.vault = { MINUTOS /*[0,1,5,15,30]*/, minutos(), aberto(), travar() }   // vault.js. Não expõe chave nem texto
+App.habitos = { ativos(), achar(id), criar({ nome, dias }), atualizar(id, { nome, dias }), excluir(id), restaurar(id), marcar(id, data, feito), marcado(id, data), sequencia(h) /*{ atual, melhor }*/, abrir(h|null), inicioHtml(), clicar(dataset) }   // habitos.js; dias: 0 (domingo) a 6
 App.novidades = { html(), marcar() /*grava a última versão como vista*/, conferir() /*mostra ou esconde o aviso*/, abrir(id do destino) }   // novidades.js
 App.primeiraVisita                             // true só sem conta e sem dado nenhum gravado neste navegador
 App.ir(rota)                                   // hash: #/habitos, #/inicio, #/calendario, #/calendario/<AAAA-MM-DD> (data inválida cai no mês), #/janela/<id>, #/janela/<id>/kanban, #/lixeira, #/gastos, #/ajustes, #/ajustes?secao=categorias, modulos ou novidades (abre a seção e vira #/ajustes), #/vault, #/notas, #/notas/pasta/<id>, #/notas/nota/<id>, #/notas/nova[/<id da pasta>], #/notas/nova/item/<id> e #/notas/nova/projeto/<id> (nota nova já ligada; alvo inexistente ou gasto vira #/notas/nova). '#/gastos?rapido' abre Gastos com o campo em foco e vira #/gastos no endereço
@@ -383,12 +383,12 @@ App.quadros = {
 
 ```js
 App.quadrosGeo = { limitar, ladosEntre(a, b), seta(s, a, b, desvio, forma) /*{ d, cabecas, meio, caixa }*/, setaSolta(a, lado, ponto, forma), redimensionar(r, dx, dy, { proporcao, centro, grade, minW, minH, max }), caixa(cards), enquadrar(r, largura, altura, margem, max, min) /*{ x, y, z }*/, contem(r, ponto), MINI, vistaDaMiniatura(cards), miniatura(cards, setas) /*svg*/ }
-App.quadrosCards = { TIPOS, LIGADOS, GRUPO /*ícone*/, primeiraLinha(texto), indice(cards), alvo(card, indice), nome, rotulo, html(card, alvo, travado) /*já escapado*/, abrir(card), restaurar(card), escolher(tipo, jaTem, pronto), pedirLink(card, pronto), pedirTexto(opc) }
+App.quadrosCards = { TIPOS, LIGADOS, GRUPO /*ícone*/, indice(cards), alvo(card, indice), nome, rotulo, html(card, alvo, travado) /*já escapado*/, abrir(card), restaurar(card), escolher(tipo, jaTem, pronto), pedirLink(card, pronto), pedirTexto(opc) }
 App.quadrosLista = { novo(), renomear(id), menu(id, dentro) }
 App.quadrosHistorico = { de(id, aoMudar) /*{ acao, desfazer, refazer, temDesfazer, temRefazer }*/ }
 App.quadroTela = { menuDoPalco(alvo), novoCard() }
-App.quadrosModelos = { lista() /*[{ id, nome }]*/, criar(nome, idModelo) /*cria e abre*/, novo() /*folha*/ }
-App.quadrosCanvas = { ler(texto, notas) /*{ cards, setas, fora } ou erro*/, montar(id) /*{ nodes, edges }*/, importar(File) /*id ou null*/, escolher(), BYTES_MAX }
+App.quadrosModelos = { criar(nome, idModelo) /*cria e abre*/, novo() /*folha*/ }
+App.quadrosCanvas = { ler(texto, notas) /*{ cards, setas, fora } ou erro*/, montar(id) /*{ nodes, edges }*/, importar(File) /*id ou null*/, escolher() }
 App.quadrosFoto = { gerar(id, ids) /*{ blob, escala } ou null se vazio*/ }
 ```
 

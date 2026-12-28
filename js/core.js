@@ -2167,7 +2167,6 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'toast-acao';
-      b.dataset.toastAcao = '';
       b.textContent = t.acao.rotulo;
       b.addEventListener('click', () => usarAcaoToast(t));
       el.append(b);

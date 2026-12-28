@@ -105,7 +105,7 @@
   const cache = new Map();
   const folhas = new Map();
   let raiz = null, busca = '', apagando = 0, apagandoNota = null, senhaAntigaPara = null, ocupado = false, seqLista = 0, sigLista = null, avisouRecusa = false;
-  let tentativas = 0, esperaAte = 0, ultimoUso = 0, timerTrava = null, limiteTeste = 0;
+  let tentativas = 0, esperaAte = 0, ultimoUso = 0, timerTrava = null;
 
   const enc = new TextEncoder();
   const paraB64 = buf => {
@@ -148,9 +148,9 @@
   const daAntiga = (n, v) => !!(n.salt && (n.salt !== v.salt || n.iter !== v.iter));
 
   const minutos = () => { const m = App.estado.prefs.vaultMinutos; return MINUTOS.includes(m) ? m : MINUTOS_PADRAO; };
-  const limite = () => { const l = limiteTeste || minutos() * 60000; return fora ? Math.min(l, FORA_MAX) : l; };
+  const limite = () => { const l = minutos() * 60000; return fora ? Math.min(l, FORA_MAX) : l; };
   const naTela = () => !!(App.rota && App.rota.visao === 'vault');
-  const imediato = () => !limiteTeste && minutos() === 0;
+  const imediato = () => minutos() === 0;
   function armar() {
     clearTimeout(timerTrava);
     if (!chave || imediato()) return;
@@ -811,6 +811,5 @@
     App.toast(App.t('O banco ainda não aceita o Vault: as notas seguem neste navegador, mas não sincronizam. O dono do site precisa rodar de novo supabase/schema.sql (veja SEGURANCA.md) e recarregar a página.'), { ms: 12000 });
   });
 
-  App.vault = { MINUTOS, minutos, aberto: () => !!chave, travar: () => travar(), _inatividadeTeste(ms) { limiteTeste = ms; if (chave) { ultimoUso = Date.now(); armar(); } },
-    _faltaTeste: () => (chave && !imediato() ? Math.max(0, ultimoUso + limite() - Date.now()) : null) };
+  App.vault = { MINUTOS, minutos, aberto: () => !!chave, travar: () => travar() };
 })();

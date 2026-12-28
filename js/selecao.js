@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, T } = App.u;
+  const { icone, T } = App.u;
 
   Object.assign(App.I18N.en, {
     '{n} item será excluído para sempre. Não dá para desfazer.': '{n} item will be deleted forever. This cannot be undone.', '{n} itens serão excluídos para sempre. Não dá para desfazer.': '{n} items will be deleted forever. This cannot be undone.', 'Os itens apagados da janela marcada também saem.': 'The deleted items of the selected window go too.',
@@ -63,11 +63,11 @@
     const lista = nos(), vivos = new Set(lista.map(no => idDe(sel.tipo, no)));
     for (const id of sel.ids) if (!vivos.has(id)) sel.ids.delete(id);
     lista.forEach(marcar);
-    desenharBarra(vivos.size);
+    desenharBarra();
     sel.obs.observe(view, { childList: true, subtree: true });
   }
 
-  function desenharBarra(total) {
+  function desenharBarra() {
     const n = sel.ids.size, lixo = sel.tipo === 'lixo';
     if (!n) sel.confirma = false;
     const contagem = T(n === 1 ? '1 selecionado' : '{n} selecionados', { n });

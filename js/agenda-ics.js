@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, T, icone, pad } = App.u;
+  const { T, icone, pad } = App.u;
 
   Object.assign(App.I18N.en, {
     'Importar ou exportar': 'Import or export', 'Importar arquivo .ics': 'Import .ics file', 'Exportar em .ics': 'Export as .ics',
