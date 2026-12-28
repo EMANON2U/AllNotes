@@ -3327,27 +3327,23 @@ class App(unittest.TestCase):
         pg.evaluate('() => { document.activeElement.blur(); App.emit("mudou"); }')
         pg.wait_for_selector('dialog.folha-novidades[open]')
 
-    def test_novidades_cada_item_leva_ao_lugar(self):
+    def test_novidades_cada_caixa_leva_ao_lugar(self):
         for idioma in ('pt', 'en'):
             with self.subTest(idioma=idioma):
                 pg = self.antigo(390, f"App.estado.prefs.idioma = '{idioma}';")
                 pg.click('dialog.folha-novidades [type=submit]')
-                links = pg.locator('.nov-item .link')
+                links = pg.locator('.nov-caixa .link')
                 links.first.wait_for()
                 self.assertEqual(pg.evaluate('App.rota.hash'), '#/ajustes')
+                self.assertEqual(pg.locator('.nov-versao').count(), 2)
                 pg.evaluate('App.salvarAgora()')
                 visto = pg.evaluate("JSON.parse(localStorage.getItem('organizador-v3')).prefs.novidadesVista")
                 self.assertRegex(visto, r'^\d{4}-\d{2}-\d{2}(\.\d)?$')
+                self.assertEqual(links.count(), 5)
                 for i in range(links.count()):
                     destino = links.nth(i).get_attribute('data-nov')
                     links.nth(i).click()
-                    if destino in ('tarefa', 'compromisso'):
-                        pg.wait_for_selector('dialog[open] input[name=titulo]')
-                        self.assertEqual(pg.locator('dialog[open] input[name=contagem]').is_visible(), destino == 'compromisso')
-                        pg.keyboard.press('Escape')
-                        pg.wait_for_selector('dialog', state='detached')
-                    else:
-                        pg.wait_for_function('v => App.rota.visao === v', arg=destino)
+                    pg.wait_for_function('v => App.rota.visao === v', arg=destino)
                     pg.evaluate('App.ir("#/ajustes?secao=novidades")')
                     links.first.wait_for()
                 self.assertEqual(self.erros, [])
@@ -3355,7 +3351,7 @@ class App(unittest.TestCase):
     def test_novidades_com_modulo_desligado_aponta_para_modulos(self):
         pg = self.antigo(390, 'App.modulos.definir("gastos", false);')
         pg.click('dialog.folha-novidades [type=submit]')
-        pg.wait_for_selector('.nov-item')
+        pg.wait_for_selector('.nov-caixa')
         self.assertEqual(pg.locator('[data-nov=gastos]').count(), 0)
         pg.click('[data-nov=modulos]')
         pg.locator('[data-aj-modulo=gastos]').wait_for()

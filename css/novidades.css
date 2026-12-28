@@ -3,12 +3,14 @@
 .nov-destaques li + li { border-top: 1px solid var(--linha); }
 .nov-mais { margin: var(--esp-3) var(--esp-1) 0; font-size: var(--t-m); line-height: 20px; color: var(--fg2); }
 
-.ajustes .nov-intro { margin: 0; }
-.nov-versao { display: flex; flex-direction: column; gap: var(--esp-5); }
-.nov-versao + .nov-versao { margin-top: var(--esp-5); }
-.nov-versao > h2 { padding: 0 var(--esp-1); font-size: var(--t-xl); line-height: 24px; font-weight: 500; }
-.nov-item { padding: var(--esp-3) var(--esp-4); }
-.nov-item + .nov-item { border-top: 1px solid var(--linha); }
-.nov-item h4 { margin: 0; font-size: var(--t-l); line-height: 22px; font-weight: 500; text-wrap: balance; }
-.nov-item p { margin: var(--esp-1) 0 0; font-size: var(--t-m); line-height: 20px; color: var(--fg2); text-wrap: pretty; }
-.nov-item .link { min-height: 44px; margin-bottom: calc(var(--esp-2) * -1); font-size: var(--t-m); font-weight: 500; }
+.nov-versao { display: flex; flex-direction: column; gap: var(--esp-3); }
+.nov-versao + .nov-versao { margin-top: var(--esp-6); }
+.nov-versao > h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--esp-3); padding: 0 var(--esp-1); font-size: var(--t-xl); line-height: 24px; font-weight: 500; }
+.nov-versao > h2 small { font-size: var(--t-m); font-weight: 400; color: var(--fg2); }
+.nov-caixa { padding: var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); }
+.nov-caixa h3 { margin: 0 0 var(--esp-2); font-size: var(--t-l); line-height: 22px; font-weight: 500; }
+.nov-caixa ul { margin: 0; padding-left: var(--esp-5); }
+.nov-caixa li { font-size: var(--t-m); line-height: 20px; color: var(--fg2); text-wrap: pretty; }
+.nov-caixa li + li { margin-top: var(--esp-1); }
+.nov-caixa .link { min-height: 44px; margin-bottom: calc(var(--esp-3) * -1); font-size: var(--t-m); font-weight: 500; }
+.nov-desligado { margin: var(--esp-3) 0 0; font-size: var(--t-m); line-height: 20px; }
