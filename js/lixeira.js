@@ -216,7 +216,30 @@
   });
   App.on('mudou', () => { if (!lote && atual && atual.raiz.isConnected) App.mov.assentar(atual.raiz, '.lx-grupo, .lx-linha', desenhar); });
 
-  App.lixeira = { purgar };
+  const separar = chaves => chaves.map(c => { const i = c.indexOf(':'); return { tipo: c.slice(0, i), id: c.slice(i + 1) }; });
+  const existe = v => GRUPOS.some(g => g.tipo === v.tipo && g.lista().some(x => x.id === v.id && x.excluidoEm));
+  const ANTES = ['janela', 'pasta', 'projeto'];
+  const posicao = v => (ANTES.includes(v.tipo) ? ANTES.indexOf(v.tipo) : ANTES.length);
+  function restaurarVarios(chaves) {
+    const alvos = separar(chaves).filter(existe).sort((a, b) => posicao(a) - posicao(b));
+    alvos.forEach(v => restaurar(v.tipo, v.id));
+    App.salvarAgora();
+    return alvos.length;
+  }
+  function apagarVarios(chaves) {
+    const alvos = separar(chaves).filter(existe);
+    lote = true;
+    try { apagarLote(alvos); App.salvarAgora(); } finally { lote = false; }
+    desenhar();
+    return alvos.length;
+  }
+  function soltar() {
+    if (!atual || !atual.confirma) return;
+    atual.confirma = null;
+    desenhar();
+  }
+
+  App.lixeira = { purgar, restaurarVarios, apagarVarios, soltar };
 
   purgar();
 })();

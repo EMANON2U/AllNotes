@@ -169,6 +169,11 @@
   }
 
   const POR_GRUPO = 200;
+  App.lista = { mostrarTudo() {
+    if (!atual || !atual.raiz.isConnected) return;
+    atual.raiz.querySelectorAll('[data-acao="mais-grupo"]').forEach(b => atual.limites.set(b.dataset.grupo, Infinity));
+    desenhar();
+  } };
   function desenhar() {
     const { raiz, janelaId } = atual;
     const j = App.janela(janelaId);

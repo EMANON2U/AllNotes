@@ -52,7 +52,7 @@
         if (x.dataset.ql === 'novo') { App.quadrosModelos.novo(); return; }
         if (x.dataset.ql === 'canvas') { App.quadrosCanvas.escolher(); return; }
         const r = x.getBoundingClientRect();
-        App.menu.abrir(r.right - 200, r.bottom + 4, menu(x.closest('[data-id]').dataset.id), x);
+        App.menu.abrir(r.right - 200, r.bottom + 4, App.selecao.juntar(x, menu(x.closest('[data-id]').dataset.id)), x);
       });
       desenharLista();
     }

@@ -1502,12 +1502,13 @@
       return App.projetos.atualizar(id, { coluna: colunaId,
         ordem: ordem != null ? ordem : proximaOrdem(App.estado.projetos, x => x.coluna === colunaId && x !== p) });
     },
-    excluir(id) {
+    excluir(id, opc = {}) {
       const p = achar(App.estado.projetos, id);
       if (!p || p.excluidoEm) return;
       p.excluidoEm = u.agora();
       toque(p);
       App.salvar();
+      if (opc.silencioso) return;
       App.toastDesfazer(App.t('Projeto “{titulo}” excluído', { titulo: u.curto(p.nome) }), () => { App.projetos.restaurar(id); App.realcar(id, { rolar: false }); });
     },
     restaurar(id) {

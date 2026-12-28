@@ -102,12 +102,13 @@
     App.salvar();
   }
 
-  function excluir(id) {
+  function excluir(id, opc = {}) {
     const h = achar(id);
     if (!h || h.excluidoEm) return;
     h.excluidoEm = App.u.agora();
     App.u.toque(h);
     App.salvar();
+    if (opc.silencioso) return;
     App.toastDesfazer(App.t('Hábito “{titulo}” excluído', { titulo: App.u.curto(h.nome) }), () => { restaurar(id); App.realcar(id, { rolar: false }); });
   }
 
@@ -159,12 +160,13 @@
       if (b) b.focus({ preventScroll: true });
     }, 0);
   }
-  function menu(id) {
+  function menu(id, soEditar) {
     const h = achar(id);
     if (!h || h.excluidoEm) return null;
     const usado = compacto(h);
     const opcao = (rotulo, v) => ({ rotulo: App.t(rotulo), desc: usado === v ? App.t('Em uso') : '', fn: () => definirTamanho(id, v) });
-    return [{ cab: App.t('Tamanho') }, opcao('Compacto', true), opcao('Completo', false), 'sep', { rotulo: App.t('Editar hábito'), fn: () => abrir(achar(id)) }];
+    return [...(soEditar ? [] : [{ cab: App.t('Tamanho') }, opcao('Compacto', true), opcao('Completo', false), 'sep']), { rotulo: App.t('Editar hábito'), fn: () => abrir(achar(id)) },
+      'sep', { rotulo: App.t('Excluir hábito'), perigo: true, fn: () => excluir(id) }];
   }
 
   function botaoHoje(h, marcas) {
@@ -244,7 +246,7 @@
       ev.preventDefault();
       ev.stopPropagation();
       const r = ev.target.getBoundingClientRect();
-      App.menu.abrir(r.left, r.bottom, itens, ev.target);
+      App.menu.abrir(r.left, r.bottom, App.selecao.juntar(ev.target, itens), ev.target);
       return;
     }
     const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key];

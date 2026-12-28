@@ -61,12 +61,13 @@
       App.salvar();
       return true;
     },
-    excluir(id) {
+    excluir(id, opc = {}) {
       const p = App.pastas.ativa(id);
       if (!p) return;
       p.excluidoEm = App.u.agora();
       toque(p);
       App.salvar();
+      if (opc.silencioso) return;
       App.toastDesfazer(App.t('Pasta “{titulo}” excluída', { titulo: App.u.curto(p.nome) }), () => { App.pastas.restaurar(id); App.realcar(id, { rolar: false }); });
     },
     restaurar: id => { App.pastas.atualizar(id, { excluidoEm: null }); }
@@ -91,10 +92,11 @@
       App.salvar();
       return n;
     },
-    excluir(id) {
+    excluir(id, opc = {}) {
       const n = achar(App.estado.notas, id);
       if (!n || n.excluidoEm) return;
       App.notas.atualizar(id, { excluidoEm: App.u.agora() });
+      if (opc.silencioso) return;
       App.toastDesfazer(App.t(n.modelo ? 'Modelo “{titulo}” excluído' : 'Nota “{titulo}” excluída', { titulo: App.u.curto(tituloDe(n)) }), () => { App.notas.restaurar(id); App.realcar(id, { rolar: false }); });
     },
     restaurar: id => { App.notas.atualizar(id, { excluidoEm: null }); },
@@ -114,6 +116,11 @@
       const n = p.notaId ? achar(App.estado.notas, p.notaId) : null;
       const pasta = App.pastas.ativa(p.pastaId || (n && n.pastaId));
       App.ir('#/notas/nova' + (pasta ? '/' + encodeURIComponent(pasta.id) : ''));
+    },
+    mostrarTudo() {
+      if (!atual || !atual.raiz.isConnected) return;
+      atual.limite = Infinity;
+      desenhar();
     },
     menuPasta, menuNota
   };
@@ -293,7 +300,7 @@
     if (acao === 'importar') App.importador.abrir();
     else if (acao === 'menu-pasta' || acao === 'menu-nota') {
       const r = b.getBoundingClientRect();
-      App.menu.abrir(r.right - 200, r.bottom + 4, acao === 'menu-pasta' ? menuPasta(li.dataset.id) : menuNota(li.dataset.id), b);
+      App.menu.abrir(r.right - 200, r.bottom + 4, App.selecao.juntar(b, acao === 'menu-pasta' ? menuPasta(li.dataset.id) : menuNota(li.dataset.id)), b);
     } else if (acao === 'nova') App.notas.nova();
     else if (acao === 'nova-pasta') abrirPasta(null);
     else if (acao === 'visao') {

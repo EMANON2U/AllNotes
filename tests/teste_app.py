@@ -915,6 +915,239 @@ class App(unittest.TestCase):
                     self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
             self.assertEqual(self.erros, [])
 
+    AREAS = [('janela/tarefas', '.tarefa', 'itens'), ('janela/projetos', '.cartao-projeto[data-id]', 'projetos'), ('gastos', '.gs-linha', 'itens'),
+             ('notas', '.nt-linha', 'notas'), ('habitos', '.hab', 'habitos'), ('quadros', '.qd-linha', 'quadros')]
+
+    def semear_lote(self, pg):
+        pg.evaluate("""() => { const h = App.u.hoje();
+          App.estado.itens = []; App.estado.projetos = []; App.estado.notas = []; App.estado.habitos = []; App.estado.quadros = [];
+          ['alfa um', 'alfa dois', 'beta um', 'beta dois'].forEach(n => {
+            App.itens.criar({ titulo: n, data: h, valorMin: 10, valorMax: 10 }); App.projetos.criar({ nome: n }); App.notas.criar({ titulo: n });
+            App.habitos.criar({ nome: n, dias: [0, 1, 2, 3, 4, 5, 6] }); App.quadros.criar({ nome: n }); });
+          App.estado.prefs.tourVisto = true; App.salvarAgora(); }""")
+
+    def vivos(self, pg, colecao):
+        return pg.evaluate("c => App.estado[c].filter(x => !x.excluidoEm && !x.modelo).map(x => x.titulo || x.nome).sort()", colecao)
+
+    def ir_area(self, pg, rota, alvo):
+        pg.evaluate('r => { location.hash = "#/" + r; }', rota)
+        pg.wait_for_selector(alvo)
+        pg.wait_for_timeout(700)
+
+    def pelo_menu(self, pg, alvo, rotulo):
+        alvo.evaluate('e => e.scrollIntoView({ block: "center", behavior: "instant" })')
+        pg.wait_for_timeout(300)
+        alvo.click(button='right', position={'x': 30, 'y': 12})
+        pg.locator('.menu-app [role=menuitem]', has_text=rotulo).first.click()
+
+    def test_lote_apaga_so_o_marcado_e_um_desfazer_restaura(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            self.semear_lote(pg)
+            todos = ['alfa dois', 'alfa um', 'beta dois', 'beta um']
+            for rota, alvo, colecao in self.AREAS:
+                with self.subTest(largura=largura, area=rota):
+                    self.ir_area(pg, rota, alvo)
+                    um = pg.locator(alvo, has_text='alfa um')
+                    self.pelo_menu(pg, um, 'Selecionar vários')
+                    self.assertEqual(pg.inner_text('.sel-n'), '1 selecionado')
+                    pg.locator(alvo, has_text='beta um').click(position={'x': 60, 'y': 12})
+                    self.assertEqual(pg.inner_text('.sel-n'), '2 selecionados')
+                    self.assertEqual(pg.locator('.sel-on').count(), 2)
+                    self.assertEqual(pg.locator('dialog[open]').count(), 0)
+                    for b in pg.locator('.sel-barra button').all():
+                        self.assertGreaterEqual(b.bounding_box()['height'], 44)
+                    pg.click('[data-sel=excluir]')
+                    self.assertEqual(self.vivos(pg, colecao), ['alfa dois', 'beta dois'])
+                    self.assertEqual(pg.locator('.sel-barra, .sel-item, .sel-caixa').count(), 0)
+                    self.assertEqual(pg.locator('.toast-acao').count(), 1)
+                    self.assertIn('2 itens excluídos', pg.inner_text('#toast'))
+                    pg.click('.toast-acao')
+                    self.assertEqual(self.vivos(pg, colecao), todos)
+                    pg.wait_for_function('!document.querySelector(".toast")')
+            self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+            self.assertEqual(self.erros, [])
+
+    def test_lote_com_busca_e_filtro_so_pega_o_que_esta_na_tela(self):
+        pg = self.abrir(1440)
+        self.semear_lote(pg)
+        for rota, alvo, colecao in (self.AREAS[0], self.AREAS[2], self.AREAS[3]):
+            with self.subTest(area=rota):
+                self.ir_area(pg, rota, alvo)
+                self.pelo_menu(pg, pg.locator(alvo, has_text='beta um'), 'Selecionar vários')
+                pg.evaluate('App.busca = "alfa"; App.emit("mudou")')
+                pg.wait_for_function('s => document.querySelectorAll(s).length === 2', arg=alvo)
+                pg.wait_for_function('document.querySelector(".sel-n").textContent === "0 selecionados"')
+                self.assertTrue(pg.locator('[data-sel=excluir]').is_disabled())
+                pg.click('[data-sel=tudo]')
+                self.assertEqual(pg.inner_text('.sel-n'), '2 selecionados')
+                pg.keyboard.press('Delete')
+                self.assertEqual(self.vivos(pg, colecao), ['beta dois', 'beta um'])
+                pg.locator('.toast-acao').last.click()
+                self.assertEqual(len(self.vivos(pg, colecao)), 4)
+                pg.evaluate('App.limparBusca(); App.emit("mudou")')
+                pg.wait_for_function('!document.querySelector(".toast")')
+        self.ir_area(pg, 'gastos', '.gs-linha')
+        pg.evaluate('App.estado.itens[0].pago = true; App.salvar()')
+        pg.click('[data-f=pagos]') if pg.locator('[data-f=pagos]').count() else None
+        pg.wait_for_timeout(700)
+        visiveis = pg.locator('.gs-linha').count()
+        self.pelo_menu(pg, pg.locator('.gs-linha').first, 'Selecionar vários')
+        pg.click('[data-sel=tudo]')
+        pg.click('[data-sel=excluir]')
+        self.assertEqual(len(self.vivos(pg, 'itens')), 4 - visiveis)
+        self.assertEqual(self.erros, [])
+
+    def test_lote_selecionar_tudo_alcanca_o_que_esta_em_mostrar_mais(self):
+        pg = self.abrir(1440)
+        pg.evaluate("App.estado.notas = []; for (let i = 0; i < 70; i++) App.notas.criar({ titulo: 'n' + i }); App.pastas.criar({ nome: 'Casa' }); App.estado.prefs.notasPorPastas = true; App.salvarAgora()")
+        self.ir_area(pg, 'notas', '.nt-linha')
+        self.pelo_menu(pg, pg.locator('.nt-linha').first, 'Selecionar vários')
+        pg.click('[data-sel=tudo]')
+        self.assertEqual(pg.inner_text('.sel-n'), '70 selecionados')
+        pg.click('[data-sel=excluir]')
+        self.assertEqual([len(self.vivos(pg, 'notas')), len(self.vivos(pg, 'pastas'))], [0, 1])
+        pg.click('.toast-acao')
+        self.assertEqual(len(self.vivos(pg, 'notas')), 70)
+
+    def test_lote_na_lixeira_restaura_e_apaga_com_confirmacao(self):
+        for largura in (390, 1440):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura)
+                self.semear_lote(pg)
+                pg.evaluate("['itens', 'notas'].forEach(c => App.estado[c].forEach(x => { x.excluidoEm = App.u.agora(); })); App.salvarAgora()")
+                self.ir_area(pg, 'lixeira', '.lx-linha')
+                self.pelo_menu(pg, pg.locator('.lx-linha', has_text='alfa um').first, 'Selecionar vários')
+                self.assertFalse(pg.locator('.lx-linha .lx-acoes').first.is_visible())
+                pg.locator('.lx-linha', has_text='beta um').first.click()
+                pg.click('[data-sel=restaurar]')
+                self.assertEqual(self.vivos(pg, 'itens'), ['alfa um', 'beta um'])
+                self.assertEqual(self.vivos(pg, 'notas'), [])
+                pg.wait_for_timeout(700)
+                self.pelo_menu(pg, pg.locator('.lx-linha').nth(0), 'Selecionar vários')
+                pg.locator('.lx-linha').nth(1).click()
+                antes = pg.evaluate('App.estado.itens.length + App.estado.notas.length')
+                pg.click('[data-sel=apagar]')
+                self.assertIn('Não dá para desfazer', pg.inner_text('.sel-aviso'))
+                self.assertEqual(pg.evaluate('document.activeElement.dataset.sel'), 'apagar-nao')
+                pg.keyboard.press('Escape')
+                self.assertEqual(pg.evaluate('App.estado.itens.length + App.estado.notas.length'), antes)
+                pg.click('[data-sel=apagar]')
+                pg.click('[data-sel=apagar-sim]')
+                self.assertEqual(pg.evaluate('App.estado.itens.length + App.estado.notas.length'), antes - 2)
+                self.assertEqual(self.erros, [])
+
+    def test_lote_pelo_teclado(self):
+        pg = self.abrir(1440)
+        self.semear_lote(pg)
+        for rota, alvo, colecao in self.AREAS:
+            with self.subTest(area=rota):
+                self.ir_area(pg, rota, alvo)
+                primeiro = pg.locator(alvo).first
+                foco = primeiro if rota in ('janela/projetos',) else primeiro.locator('.linha, a, button').first
+                foco.focus()
+                pg.keyboard.press('Shift+F10')
+                pg.locator('.menu-app [role=menuitem]', has_text='Selecionar vários').focus()
+                pg.keyboard.press('Enter')
+                pg.wait_for_selector('.sel-barra')
+                self.assertEqual(pg.evaluate('document.activeElement.getAttribute("aria-checked")'), 'true')
+                pg.keyboard.press(' ')
+                self.assertEqual(pg.inner_text('.sel-n'), '0 selecionados')
+                pg.keyboard.press('Enter')
+                self.assertEqual(pg.inner_text('.sel-n'), '1 selecionado')
+                pg.keyboard.press('Control+a')
+                self.assertEqual(pg.inner_text('.sel-n'), '4 selecionados')
+                pg.keyboard.press('Escape')
+                self.assertEqual(pg.locator('.sel-barra, .sel-item, [role=checkbox][aria-checked]:not(input)').count(), 0)
+                self.assertEqual(len(self.vivos(pg, colecao)), 4)
+        self.assertEqual(self.erros, [])
+
+    def test_lote_no_toque_longo(self):
+        pg = self.abrir(390, has_touch=True, is_mobile=True)
+        self.semear_lote(pg)
+        cdp = pg.context.new_cdp_session(pg)
+        def tocar(alvo, ms):
+            alvo.evaluate('e => e.scrollIntoView({ block: "center", behavior: "instant" })')
+            pg.wait_for_timeout(300)
+            c = alvo.bounding_box()
+            ponto = {'x': c['x'] + 60, 'y': c['y'] + 14}
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [ponto]})
+            pg.wait_for_timeout(ms)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        for rota, alvo, colecao in self.AREAS:
+            with self.subTest(area=rota):
+                self.ir_area(pg, rota, alvo)
+                tocar(pg.locator(alvo).nth(0), 800)
+                pg.locator('.menu-app [role=menuitem]', has_text='Selecionar vários').tap()
+                pg.wait_for_selector('.sel-barra')
+                pg.wait_for_timeout(900)
+                tocar(pg.locator(alvo).nth(1), 60)
+                pg.wait_for_function('document.querySelector(".sel-n").textContent === "2 selecionados"')
+                tocar(pg.locator(alvo).nth(1), 800)
+                pg.wait_for_function('document.querySelector(".sel-n").textContent === "1 selecionado"')
+                self.assertEqual(pg.locator('.menu-app, dialog[open]').count(), 0)
+                pg.locator('[data-sel=sair]').tap()
+                self.assertEqual(pg.locator('.sel-barra').count(), 0)
+        self.assertEqual(self.erros, [])
+
+    def test_menu_de_projeto_habito_gasto_e_lixeira(self):
+        pg = self.abrir(1440)
+        self.semear_lote(pg)
+        def itens(rota, alvo):
+            self.ir_area(pg, rota, alvo)
+            pg.locator(alvo, has_text='alfa um').evaluate('e => e.scrollIntoView({ block: "center", behavior: "instant" })')
+            pg.wait_for_timeout(300)
+            pg.locator(alvo, has_text='alfa um').click(button='right', position={'x': 30, 'y': 12})
+            nomes = [t.split('\n')[0] for t in pg.locator('.menu-app [role=menuitem]').all_inner_texts()]
+            pg.keyboard.press('Escape')
+            return nomes
+        self.assertEqual(itens('janela/projetos', '.cartao-projeto[data-id]'), ['Abrir', 'Editar projeto', 'Selecionar vários', 'Excluir'])
+        self.assertEqual(itens('habitos', '.hab'), ['Compacto', 'Completo', 'Editar hábito', 'Selecionar vários', 'Excluir hábito'])
+        self.assertIn('Marcar como pago', itens('gastos', '.gs-linha'))
+        pg.evaluate("App.estado.itens.forEach(x => { x.excluidoEm = App.u.agora(); }); App.salvarAgora()")
+        self.assertEqual(itens('lixeira', '.lx-linha'), ['Restaurar', 'Selecionar vários', 'Excluir para sempre'])
+        self.assertEqual(self.erros, [])
+
+    def test_menu_lateral_em_grupos(self):
+        pg = self.abrir(1440)
+        ler = """() => [...document.querySelectorAll('#rail .rail-grupo')].map(g => [(g.querySelector('.rail-rotulo') || {}).textContent || '',
+          [...g.querySelectorAll('.rail-item .rot')].map(x => x.textContent)])"""
+        pg.evaluate("App.janelas.criar({ nome: 'Estudos' })")
+        pg.wait_for_function('document.querySelector("#rail").textContent.includes("Estudos")')
+        self.assertEqual(pg.evaluate(ler), [['Planejar', ['Início', 'Calendário', 'Tarefas', 'Projetos', 'Hábitos']], ['Anotar', ['Notas', 'Quadros', 'Vault']],
+                                            ['Dinheiro', ['Gastos']], ['', ['Estudos', 'Nova janela']], ['', ['Lixeira', 'Ajustes']]])
+        pg.evaluate("['gastos', 'notas', 'quadros', 'vault'].forEach(m => App.modulos.definir(m, false))")
+        pg.wait_for_function('!document.querySelector("#rail [data-chave=gastos]")')
+        self.assertEqual([g[0] for g in pg.evaluate(ler)], ['Planejar', '', ''])
+        pg.evaluate("['gastos', 'notas', 'quadros', 'vault'].forEach(m => App.modulos.definir(m, true)); App.estado.prefs.idioma = 'en'; App.salvar()")
+        pg.wait_for_function('document.querySelector("#rail").textContent.includes("Capture")')
+        self.assertEqual([g[0] for g in pg.evaluate(ler)][:3], ['Plan', 'Capture', 'Money'])
+        pg.set_viewport_size({'width': 1440, 'height': 480})
+        pg.locator('#rail [data-chave=ajustes]').click()
+        pg.wait_for_function('location.hash.startsWith("#/ajustes")')
+        movel = self.abrir(390)
+        movel.click('[data-aba-mais]')
+        self.assertEqual(movel.locator('.mais-grupo .rail-rotulo').all_inner_texts(), ['Planejar', 'Anotar', 'Dinheiro'])
+        self.assertEqual(self.erros, [])
+
+    def test_campo_fica_perto_do_rotulo(self):
+        for largura, idioma in ((390, 'pt'), (390, 'en'), (1440, 'pt'), (1440, 'en')):
+            with self.subTest(largura=largura, idioma=idioma):
+                pg = self.abrir(largura)
+                pg.evaluate("i => { App.estado.prefs.idioma = i; App.salvarAgora(); }", idioma)
+                for abre in ('App.abrirProjeto(null)', 'App.abrirJanela(null)', 'App.abrirItem(null, { janelaId: "tarefas" })'):
+                    pg.evaluate(abre)
+                    pg.wait_for_selector('dialog[open] .campo')
+                    pg.wait_for_timeout(400)
+                    vaos = pg.evaluate("""[...document.querySelectorAll('dialog[open] .campo:not(.pilha):not(.rot-oculto)')].filter(c => c.offsetParent && !c.closest('.campos-par')).map(c => {
+                      const r = c.querySelector(':scope > span'), v = c.querySelector(':scope > input:not([type=checkbox]):not([type=radio]):not([type=hidden]), :scope > select');
+                      if (!r || !v) return 0;
+                      const t = document.createRange(); t.selectNodeContents(r);
+                      return v.getBoundingClientRect().left - t.getBoundingClientRect().right; })""")
+                    self.assertTrue(all(v <= 14 for v in vaos), vaos)
+                    pg.keyboard.press('Escape')
+                    pg.wait_for_selector('dialog', state='detached')
+
     def test_cada_traducao_tem_um_dono(self):
         pg = self.abrir(390)
         pg.add_init_script("""window.__chaves = []; const juntar = Object.assign; Object.assign = (alvo, ...fontes) => {
@@ -1521,7 +1754,7 @@ class App(unittest.TestCase):
                 ler.locator('h2').scroll_into_view_if_needed()
                 pg.wait_for_timeout(500)
                 ler.locator('h2').click(button='right')
-                self.assertEqual(pg.locator('.menu-app [role=menuitem]').all_inner_texts(), ['Compacto', 'Completo\nEm uso', 'Editar hábito'])
+                self.assertEqual(pg.locator('.menu-app [role=menuitem]').all_inner_texts(), ['Compacto', 'Completo\nEm uso', 'Editar hábito', 'Selecionar vários', 'Excluir hábito'])
                 pg.get_by_role('menuitem', name='Compacto').click()
                 self.esperar(pg, "document.querySelectorAll('.hab.compacto').length === 1")
                 self.assertEqual([ler.locator('.hab-cel').count(), correr.locator('.hab-cel').count()], [7, 35])

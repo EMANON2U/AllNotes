@@ -72,12 +72,13 @@
   const atualizar = (id, patch) => atualizarLote([{ id, patch }])[0] || null;
   const mover = lista => atualizarLote(lista.map(({ id, x, y }) => ({ id, patch: { x, y } })));
 
-  function excluir(id) {
+  function excluir(id, opc = {}) {
     const q = ativo(id);
     if (!q) return;
     q.excluidoEm = App.u.agora();
     App.u.toque(q);
     App.salvar();
+    if (opc.silencioso) return;
     App.toastDesfazer(App.t('Quadro “{titulo}” excluído', { titulo: App.u.curto(q.nome || App.t('Sem nome')) }), () => restaurar(id));
   }
   function restaurar(id) {

@@ -3,7 +3,7 @@
   const { esc } = App.u;
 
   Object.assign(App.I18N.en, {
-    'Menu de contexto': 'Context menu', 'Abrir': 'Open',
+    'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Desfazer pagamento': 'Undo payment',
     'Nova tarefa nesta coluna': 'New task in this column', 'Novo compromisso neste dia': 'New appointment on this day',
     'Opções da coluna': 'Column options', 'Mover para cima': 'Move up', 'Mover para baixo': 'Move down',
     'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
@@ -113,7 +113,7 @@
   function acoesProjeto(id) {
     const p = App.estado.projetos.find(x => x.id === id && !x.excluidoEm);
     if (!p) return null;
-    return [{ rotulo: App.t('Abrir'), fn: () => App.abrirProjeto(p) }, 'sep', { rotulo: App.t('Excluir'), perigo: true, fn: () => App.projetos.excluir(p.id) }];
+    return [{ rotulo: App.t('Abrir'), fn: () => App.detalheProjeto(p) }, { rotulo: App.t('Editar projeto'), fn: () => App.abrirProjeto(p) }, 'sep', { rotulo: App.t('Excluir'), perigo: true, fn: () => App.projetos.excluir(p.id) }];
   }
   const travaLayout = () => ({ rotulo: App.t(App.travas.layout() ? 'Destravar layout' : 'Travar layout'), desc: App.t(App.travas.descricao('layout')), trava: true, fn: () => App.travas.definir('layout', !App.travas.layout()) });
   const travaCards = () => ({ rotulo: App.t(App.travas.cards() ? 'Destravar cards' : 'Travar cards'), desc: App.t(App.travas.descricao('cards')), trava: true, fn: () => App.travas.definir('cards', !App.travas.cards()) });
@@ -144,10 +144,28 @@
     return [{ rotulo: App.t('Abrir'), fn: () => App.ir(a.getAttribute('href')) }, desativar || excluir ? 'sep' : null, desativar, excluir];
   }
 
+  function acoesGasto(id) {
+    const l = acoesItem(id), it = App.itens.achar(id);
+    if (!l || !it || App.u.ehGasto(it) || !App.u.ehTarefa(it)) return l;
+    const botao = () => document.querySelector(`#view .gs-btn[data-id="${CSS.escape(id)}"]`);
+    if (botao()) l.splice(1, 0, { rotulo: App.t(it.pago ? 'Desfazer pagamento' : 'Marcar como pago'), fn: () => clicar(document, `#view .gs-btn[data-id="${CSS.escape(id)}"]`) });
+    return l;
+  }
+  function acoesLixeira(linha) {
+    const botao = acao => linha.querySelector(`[data-acao="${acao}"]`);
+    if (!botao('restaurar')) return null;
+    const restaurar = botao('restaurar'), apagar = botao('apagar');
+    return [{ rotulo: App.t('Restaurar'), fn: () => restaurar.click() }, 'sep', { rotulo: App.t('Excluir para sempre'), perigo: true, fn: () => apagar.click() }];
+  }
+
   function contexto(alvo) {
     let el;
+    if ((el = alvo.closest('.lx-linha'))) return acoesLixeira(el);
+    if ((el = alvo.closest('.gs-linha[data-id]'))) return acoesGasto(el.dataset.id);
+    if ((el = alvo.closest('.hj-fila li[data-id]'))) return acoesItem(el.dataset.id);
+    if ((el = alvo.closest('.hj-habitos li[data-id]'))) return App.habitos.menu(el.dataset.id, true);
     if ((el = alvo.closest('#rail a[data-chave], #abas a[data-chave]'))) { const l = acoesDestino(el); if (l) return l; }
-    if ((el = alvo.closest('.tarefa[data-id], .gs-linha[data-id], .cal-tar[data-id], .dia-item[data-id], .achado[data-id]'))) return acoesItem(el.dataset.id);
+    if ((el = alvo.closest('.tarefa[data-id], .cal-tar[data-id], .dia-item[data-id], .achado[data-id]'))) return acoesItem(el.dataset.id);
     if ((el = alvo.closest('.cal-dia[data-dia]'))) return acoesDia(el.dataset.dia);
     if (alvo.closest('.visao-dia')) return acoesDia(App.rota.params.dia);
     if ((el = alvo.closest('.kb-cartao[data-id]'))) { const j = janelaAtual(); return j && j.tipo === 'projetos' ? acoesProjeto(el.dataset.id) : acoesItem(el.dataset.id); }
@@ -174,7 +192,7 @@
     return escopo ? [{ cab: App.t('Nesta janela: {nome}', { nome: App.travas.nome(escopo) }) }, ...lista] : lista;
   }
 
-  const contextoOuGeral = alvo => { const e = contexto(alvo); return temAcao(e) ? e : acoesGerais(); };
+  const contextoOuGeral = alvo => { const e = contexto(alvo); return temAcao(e) ? App.selecao.juntar(alvo, e) : acoesGerais(); };
 
   function nativo(alvo) {
     if (alvo.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], .menu-app, dialog[open], #view a[href]:not(.nt-link)')) return true;
