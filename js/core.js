@@ -854,6 +854,7 @@
     if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
     if (e.prefs.atalhosTecla !== false) delete e.prefs.atalhosTecla;
     if (e.prefs.habitosCompacto !== true) delete e.prefs.habitosCompacto;
+    if (e.prefs.notasPorPastas !== true) delete e.prefs.notasPorPastas;
     if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(e.prefs.novidadesVista)) delete e.prefs.novidadesVista;
     delete e.prefs.travarLayout; delete e.prefs.travarCards;
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
