@@ -856,6 +856,7 @@
     if (e.prefs.habitosCompacto !== true) delete e.prefs.habitosCompacto;
     for (const chave of Object.keys(e.prefs)) if (chave.startsWith('habitoCompacto:') && typeof e.prefs[chave] !== 'boolean') delete e.prefs[chave];
     if (e.prefs.gastoAlerta80 !== false) delete e.prefs.gastoAlerta80;
+    if (e.prefs.notasPorPastas !== true) delete e.prefs.notasPorPastas;
     if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(e.prefs.novidadesVista)) delete e.prefs.novidadesVista;
     delete e.prefs.travarLayout; delete e.prefs.travarCards;
     if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);

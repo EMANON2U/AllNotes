@@ -130,13 +130,6 @@
     if (salvar({ titulo: n.titulo || App.t('Sem título'), texto: n.texto, modelo: { tipo: 'nota' } })) App.toast(App.t('Modelo salvo'));
   }
 
-  function novaNota(id, pastaId) {
-    const m = pegar('nota', id);
-    if (!m) return;
-    const n = App.notas.criar({ titulo: m.titulo, texto: m.texto, pastaId });
-    App.ir(App.u.rotaNota(n.id));
-  }
-
   function editarTarefa(m, depois) {
     const nomeCampo = (nome, ph, v) => `<div class="grupo"><label class="campo pilha"><textarea name="${nome}" placeholder="${T(ph)}" aria-label="${T(ph)}">${esc(v)}</textarea></label></div>`;
     App.folha({
@@ -198,15 +191,15 @@
     });
   }
 
-  const miolo = () => `<span class="mo-rotulo">${T('Modelos')}</span>${fichas()}`;
-  const fileira = () => `<div class="mo-fileira" data-so="tarefa" role="group" aria-label="${T('Modelos')}">${miolo()}</div>`;
+  const miolo = (tipo = 'tarefa') => `<span class="mo-rotulo">${T('Modelos')}</span>${fichas(tipo)}`;
+  const fileira = (tipo = 'tarefa') => `<div class="mo-fileira" data-so="${tipo}" role="group" aria-label="${T('Modelos')}">${miolo(tipo)}</div>`;
   const FICHAS = 4, FICHAS_MINHAS = 3;
   const PRIMEIRAS = ['p-mercado', 'p-viagem', 'p-reuniao', 'p-contas'];
-  const naFileira = () => {
-    const proprias = meus('tarefa').slice(0, FICHAS_MINHAS), todas = prontos('tarefa');
+  const naFileira = tipo => {
+    const proprias = meus(tipo).slice(0, FICHAS_MINHAS), todas = prontos(tipo);
     return [...proprias, ...PRIMEIRAS.slice(0, FICHAS - proprias.length).map(id => todas.find(m => m.id === id))];
   };
-  const fichas = () => naFileira().map(m => `<button type="button" class="pilula" data-modelo="${esc(m.id)}">${esc(nomeDe(m))}</button>`).join('')
+  const fichas = tipo => naFileira(tipo).map(m => `<button type="button" class="pilula" data-modelo="${esc(m.id)}">${esc(nomeDe(m))}</button>`).join('')
     + `<button type="button" class="link" data-modelos-gerir>${T('Ver todos os modelos')}</button>`;
 
   function ligarTarefa(dlg, f, mostrar) {
@@ -256,5 +249,5 @@
     if (salvar({ titulo, texto: f.notas.value.trim(), modelo })) App.toast(App.t('Modelo salvo'));
   }
 
-  App.modelos = { abrir, deNota, deTarefa, novaNota, fileira, ligarTarefa };
+  App.modelos = { abrir, deNota, deTarefa, pegar, miolo, fileira, ligarTarefa };
 })();

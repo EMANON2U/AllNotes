@@ -44,7 +44,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/vault.js`, `css/vault.css` | vault | Visão `#/vault`: notas cifradas no navegador (`App.vault`). Chave e texto aberto só na memória do módulo. Validação de formato em `core.js`; ameaças em `SEGURANCA.md` |
 | `js/notas.js`, `css/notas.css` | notas | Visões `notas` (`#/notas` e `#/notas/pasta/<id>`) e `nota` (editor com gravação automática); `App.pastas` e `App.notas`. Texto aberto, também no servidor: segredo vai no Vault |
 | `js/ligacoes.js`, `css/ligacoes.css` | notas | `App.ligacoes`: vínculo de nota com tarefa, compromisso e projeto. Chips da nota, seção "Notas ligadas" das folhas e o seletor com busca |
-| `js/modelos.js`, `css/modelos.css` | modelos | `App.modelos`: modelos de nota e de tarefa (prontos no código, próprios como notas com `modelo`), folha "Modelos", fileira da folha de tarefa nova |
+| `js/modelos.js`, `css/modelos.css` | modelos | `App.modelos`: modelos de nota e de tarefa (prontos no código, próprios como notas com `modelo`), folha "Modelos", fileira da folha de tarefa nova e da nota nova |
 | `js/habitos.js`, `css/habitos.css` | hábitos | Visão `#/habitos` e o bloco "Hábitos de hoje" do Início (`App.habitos`); ver "Hábitos" |
 | `js/quadros-dados.js` | quadros | Dados dos quadros (`App.quadros`), sem tela; ver "Quadros" |
 | `js/quadros-geo.js` | quadros | Contas de posição, curva da seta, enquadrar e miniatura (`App.quadrosGeo`), sem DOM nem estado |
@@ -151,6 +151,7 @@ item = { id, tipo: 'tarefa'|'compromisso'|'gasto' /*ausente ou desconhecido = 't
 // Botão direito (js/menu.js): abre em qualquer ponto da página; sem ação específica do contexto valem as gerais da página (nova tarefa, alternar visão, travas, Início/Ajustes). Campo de texto, texto selecionado, diálogo aberto e link dentro de #view ficam com o menu do navegador. Itens aceitam { cab } (linha de cabeçalho) e { desc } (descrição pequena).
 // estado.prefs.atalhosTecla: só existe como false (atalhos de uma tecla desligados em Ajustes > Atalhos); ausente = ligados. Sincroniza com prefs.
 // Tamanho de cada hábito: estado.prefs['habitoCompacto:<id>'] true ou false, escolhido no menu do hábito (botão direito, toque longo, Shift+F10 ou tecla de menu). Ausente, vale a antiga estado.prefs.habitosCompacto (só existe como true), que não tem mais botão. Mora em prefs porque versão antiga do app joga fora campo desconhecido de hábito. Sincroniza com prefs.
+// estado.prefs.notasPorPastas: só existe como true (tela Notas organizada por pastas, com as sem pasta avulsas); ausente = só a lista de notas. Sincroniza com prefs.
 // Preferências de novas tarefas: estado.prefs.destinoNovo 'lista'|'kanban'|'ambos' (padrão 'lista'), estado.prefs.horaPadrao 'HH:MM' (padrão '09:00').
 
 // Campos extras de item (js/recorrencia.js), opcionais:
@@ -227,7 +228,7 @@ App.moverParaAmanha(id)                        // lista.js: data = amanhã, com 
 App.ordemManual = { pode(id), mover(id, passo) } // lista.js: pode = { cima, baixo } no grupo Sem data com ordem manual na tela; passo -1 ou 1, o mesmo caminho das setas na alça
 App.u.marcar(texto, termo)                     // HTML já escapado com <mark class="achou"> em cada trecho achado, sem diferenciar acento nem maiúscula; termo vazio só escapa. App.u.acharTermo devolve as posições [início, fim] no texto original
 App.md = { html(texto, { videos, marcar }), alternar(texto, linha, on), continuar(texto, pos) } // marcar: caixas clicáveis com data-md-linha (linha do texto de origem); alternar devolve o texto com a caixa trocada ou null; continuar diz o que o Enter faz numa lista: { inserir }, { apagar: [início, fim] } ou null
-App.modelos = { abrir(tipo, usar, aoSair), deNota(id), deTarefa(form), novaNota(id, pastaId), fileira(), ligarTarefa(dlg, form, mostrar) }   // modelos.js
+App.modelos = { abrir(tipo, usar, aoSair), deNota(id), deTarefa(form), pegar(tipo, id), miolo(tipo), fileira(tipo), ligarTarefa(dlg, form, mostrar) }   // modelos.js
 App.u.modeloLimpo(v)                           // campo modelo validado, ou null
 App.gastoRapido = { lerValor(txt), reais(n), aprender(titulo, categoria), montar(el), focar(), preencher(txt), mensagens() /*bool*/, definirMensagens(bool) }   // gasto-rapido.js
 App.opcoesTarefa = { html(ids), ligar(dlg, ids) -> { atualizar() } }   // opcoes-tarefa.js: blocos [data-chip] e o botão [data-mais]; sheets.js mostra o campo e chama atualizar() quando muda o que vale
@@ -573,7 +574,7 @@ A fonte das regras é `docs/DESIGN_SYSTEM.md`; esta seção diz onde cada regra 
 ## Por que o código é assim
 
 - Modelo é nota com `modelo`, e não preferência: `prefs` é um registro só (o último a gravar vence e apagaria o modelo criado no outro aparelho) e a validação descarta listas dentro dele. Uma versão antiga do app em cache mostra o modelo como nota comum e mantém o campo.
-- **`js/modelos.js`**: os prontos ficam em grupos na folha. A fileira da tarefa nova mostra no máximo 4 (até 3 da pessoa, depois os prontos mais comuns) e "Ver todos os modelos" abre a folha, para o formulário não descer demais. Os `id` dos prontos não mudam.
+- **`js/modelos.js`**: os prontos ficam em grupos na folha. A nota nova usa a mesma fileira, por cima da área de texto vazia, para não empurrar o texto para longe do título; some ao primeiro caractere. A fileira (tarefa e nota) mostra no máximo 4 (até 3 da pessoa, depois os prontos mais comuns) e "Ver todos os modelos" abre a folha, para o formulário não descer demais. Os `id` dos prontos não mudam.
 
 O código não tem comentários. O motivo das escolhas que não se leem no próprio código fica aqui, por arquivo.
 
