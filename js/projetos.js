@@ -79,7 +79,8 @@
       const digitado = campo0 ? { valor: campo0.value, ini: campo0.selectionStart, fim: campo0.selectionEnd, focado: document.activeElement === campo0 } : null;
       const foco = App.u.chaveFoco(dlg.corpo);
       const localOk = !!p.local && !App.u.localInvalido(p.local);
-      const cmd = localOk ? `cd "${p.local}"; claude --continue` : '';
+      const naRede = localOk && /^\s*[\\/]{2}/.test(p.local);
+      const cmd = localOk && !naRede ? `cd "${p.local}"; claude --continue` : '';
       dlg.corpo.style.setProperty('--c', cv(p.cor));
       dlg.corpo.innerHTML = `
         <div class="heroi">
@@ -97,9 +98,9 @@
         </div>
         ${p.local || p.link ? `<div class="grupo">
           ${p.local ? `<div class="campo"><span>${T('Pasta')}</span><span class="val">${esc(p.local)}</span>${localOk ? `<button type="button" class="ib" data-copiar="${esc(p.local)}" aria-label="${T('Copiar caminho')}" title="${T('Copiar caminho')}">${icone('copy')}</button>` : ''}</div>
-          ${localOk
+          ${cmd
             ? `<div class="campo"><span>${T('Retomar')}</span><span class="val">${esc(cmd)}</span><button type="button" class="ib" data-copiar="${esc(cmd)}" aria-label="${T('Copiar comando para o terminal')}" title="${T('Copiar comando para o terminal')}">${icone('copy')}</button></div>`
-            : `<div class="campo"><span>${T('Retomar')}</span><span class="val">${T('Pasta com caracteres não permitidos: o comando não é gerado.')}</span></div>`}` : ''}
+            : `<div class="campo"><span>${T('Retomar')}</span><span class="val">${T(naRede ? 'Pasta de rede: o comando não é gerado.' : 'Pasta com caracteres não permitidos: o comando não é gerado.')}</span></div>`}` : ''}
           ${p.link ? `<div class="campo"><span>${T('Link')}</span><span class="val"><a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(p.link.replace(/^https?:\/\//, ''))}</a></span><a class="ib" href="${esc(p.link)}" target="_blank" rel="noopener" aria-label="${T('Abrir link')}" title="${T('Abrir')}">${icone('ext')}</a></div>` : ''}
         </div>` : ''}
         <div>

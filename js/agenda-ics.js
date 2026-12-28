@@ -117,17 +117,19 @@
     return { data: App.u.iso(d), hora: inicio.hora ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : null };
   }
 
-  function repeticao(regra, data) {
+  function repeticao(regra, data, tarefa) {
     const p = Object.fromEntries(regra.toUpperCase().split(';').map(x => x.split('=')));
-    const freq = { MONTHLY: 'mensal', YEARLY: 'anual' }[p.FREQ];
+    const freq = { MONTHLY: 'mensal', YEARLY: 'anual', ...(tarefa ? { DAILY: 'diaria', WEEKLY: 'semanal' } : {}) }[p.FREQ];
+    const intervalo = /^\d+$/.test(p.INTERVAL ?? '1') ? Number(p.INTERVAL ?? 1) : 0;
     const [, mes, dia] = data.split('-').map(Number);
     const extra = Object.keys(p).some(k => !['', 'FREQ', 'INTERVAL', 'WKST', 'BYMONTH', 'BYMONTHDAY', 'BYSETPOS'].includes(k));
-    if (!freq || extra || (p.INTERVAL && p.INTERVAL !== '1')) return null;
+    if (!freq || extra || intervalo < 1 || intervalo > (tarefa ? 999 : 1)) return null;
+    if ((freq === 'diaria' || freq === 'semanal') && (p.BYMONTHDAY || p.BYSETPOS)) return null;
     if (p.BYMONTH && (freq !== 'anual' || Number(p.BYMONTH) !== mes)) return null;
     const dias = p.BYMONTHDAY ? p.BYMONTHDAY.split(',').map(Number) : null;
     if (dias && !dias.includes(dia)) return null;
     if (p.BYSETPOS ? p.BYSETPOS !== '-1' || !dias : dias && dias.length > 1) return null;
-    return { freq, intervalo: 1 };
+    return { freq, intervalo };
   }
 
   function espalhar(s) {
@@ -160,7 +162,7 @@
       if (tipo === 'VTODO' || v('X-ALLNOTES-TIPO') === 'tarefa') {
         Object.assign(item, { tipo: 'tarefa', janelaId: 'tarefas', noLista: true, noKanban: false, feito: v('X-ALLNOTES-FEITO') === '1' || v('STATUS').trim().toUpperCase() === 'COMPLETED' });
         if (v('RRULE') && !item.feito) {
-          item.recorrencia = repeticao(v('RRULE'), inicio.data);
+          item.recorrencia = repeticao(v('RRULE'), inicio.data, true);
           if (!item.recorrencia) conta.umaVez++;
         }
       } else {

@@ -573,11 +573,11 @@
       ${det('subcategoria', 'Subcategoria', `<div class="grupo">${campoRepetido('Subcategoria', `<input name="subcategoria" list="dlSubs" placeholder="${T('Nenhuma')}" autocomplete="off" value="${esc(v.subcategoria ?? opc.subcategoria ?? '')}"><datalist id="dlSubs"></datalist>`)}</div>`)}
       ${det('projeto', 'Projeto', `<div class="grupo">${campoRepetido('Projeto', `<select name="projetoId">${opcoes([['', App.t('Nenhum')], ...[...projetos].sort((a, b) => alfa(a.nome, b.nome)).map(p => [p.id, p.nome])], v.projetoId || opc.projetoId || '')}</select>`)}</div>`)}
       ${det('valor', 'Valor previsto', `<div class="grupo">
-        ${campo('Mínimo', `<input type="number" name="valorMin" min="0" step="any" placeholder="R$ 0" value="${v.valorMin ?? ''}">`)}
-        ${campo('Máximo', `<input type="number" name="valorMax" min="0" step="any" placeholder="R$ 0" value="${v.valorMax ?? ''}">`)}</div>`)}
+        ${campo('Mínimo', `<input type="number" name="valorMin" min="0" step="any" max="${App.u.GASTO_MAX / 100}" placeholder="R$ 0" value="${v.valorMin ?? ''}">`)}
+        ${campo('Máximo', `<input type="number" name="valorMax" min="0" step="any" max="${App.u.GASTO_MAX / 100}" placeholder="R$ 0" value="${v.valorMax ?? ''}">`)}</div>`)}
       ${det('pagamento', 'Pagamento', `<div class="grupo">
         ${campo('Pago', `<input type="checkbox" name="pago" class="chave"${v.pago ? ' checked' : ''}>`)}
-        ${campo('Valor pago', `<input type="number" name="valorPago" min="0" step="any" placeholder="R$ 0" value="${v.valorPago ?? ''}"${v.pago ? '' : ' disabled'}>`)}</div>`)}
+        ${campo('Valor pago', `<input type="number" name="valorPago" min="0" step="any" max="${App.u.GASTO_MAX / 100}" placeholder="R$ 0" value="${v.valorPago ?? ''}"${v.pago ? '' : ' disabled'}>`)}</div>`)}
       ${det('repeticao', 'Repetição', `<div class="grupo">
         ${campo('Repetir', `<select name="freq">${opcoes([['', App.t('Não repete')], ['diaria', App.t('Diária')], ['semanal', App.t('Semanal')], ['mensal', App.t('Mensal')], ['anual', App.t('Anual')]], rec ? rec.freq : '')}</select>`)}
         ${campo('A cada', `<input type="number" name="intervalo" min="1" max="999" step="1" value="${rec ? rec.intervalo : 1}">`, `data-intervalo${rec ? '' : ' hidden'}`)}
@@ -598,7 +598,10 @@
     App.folha({
       titulo: tituloFolha(tipoInicial), html, classe: 'folha-edicao',
       aoMontar(dlg, f) {
+        const validarNova = () => f.novaLista.setCustomValidity(f.categoria.value === '__nova' && !f.novaLista.value.trim() ? App.t('Escreva um nome.') : '');
+        f.novaLista.addEventListener('input', validarNova);
         const subs = () => {
+          validarNova();
           const c = App.u.tem(e.categorias, f.categoria.value) ? e.categorias[f.categoria.value] : null;
           dlg.querySelector('#dlSubs').innerHTML = (c ? [...c.subs].sort(alfa) : []).map(s => `<option value="${esc(s)}">`).join('');
           dlg.querySelector('[data-nova]').hidden = f.categoria.value !== '__nova';
@@ -805,11 +808,12 @@
           f.noLista.focus();
           return false;
         }
-        const freq = f.freq.value;
+        const freq = f.freq.value, lembrete = (freq ? f.horario.value : f.lembrete.value) || null;
+        const agora = new Date(), passou = !freq && lembrete && lembrete <= `${App.u.pad(agora.getHours())}:${App.u.pad(agora.getMinutes())}`;
         const patch = {
           tipo: 'tarefa', ...comuns(),
-          data: App.u.lerData(f.data.value) || (freq ? hoje() : null), prazo: App.u.lerData(f.prazo.value) || null,
-          hora: (freq ? f.horario.value : f.hora.value) || null, lembrete: (freq ? f.horario.value : f.lembrete.value) || null,
+          data: App.u.lerData(f.data.value) || (passou ? App.u.somarDias(hoje(), 1) : freq || lembrete ? hoje() : null), prazo: App.u.lerData(f.prazo.value) || null,
+          hora: (freq ? f.horario.value : f.hora.value) || null, lembrete,
           noLista: f.noLista.checked, noKanban: f.noKanban.checked,
           janelaId: f.janelaId ? f.janelaId.value : jId, coluna: f.coluna.value,
           recorrencia: freq ? { freq, intervalo: App.u.intervalo(f.intervalo.value) } : null

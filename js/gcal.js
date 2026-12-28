@@ -62,8 +62,11 @@
     if (!it.recorrencia) return null;
     const [, m, d] = it.data.split('-').map(Number);
     const ultimos = d > 28 ? `;BYMONTHDAY=${[28, 29, 30, 31].filter(x => x <= d).join(',')};BYSETPOS=-1` : '';
-    if (it.recorrencia.freq === 'mensal') return [`RRULE:FREQ=MONTHLY${ultimos}`];
-    return [`RRULE:FREQ=YEARLY${m === 2 && d === 29 ? ';BYMONTH=2' + ultimos : ''}`];
+    const { freq, intervalo } = it.recorrencia, cada = intervalo > 1 ? `;INTERVAL=${intervalo}` : '';
+    if (freq === 'diaria') return [`RRULE:FREQ=DAILY${cada}`];
+    if (freq === 'semanal') return [`RRULE:FREQ=WEEKLY${cada}`];
+    if (freq === 'mensal') return [`RRULE:FREQ=MONTHLY${cada}${ultimos}`];
+    return [`RRULE:FREQ=YEARLY${cada}${m === 2 && d === 29 ? ';BYMONTH=2' + ultimos : ''}`];
   }
   function corpo(it, patch, eraCompromisso) {
     const b = { summary: it.titulo || App.t('Sem título'), description: String(it.notas || '').slice(0, 8000) };

@@ -243,7 +243,8 @@
     for (const [re, v] of EMOJI_PRIO) if (re.test(s)) { d.prioridade = v; s = s.replace(re, ''); }
     s = s.replace(/🔁\ufe0f? ?([A-Za-z0-9, ]{1,80})/u, (m, v) => { d.repete = v.trim(); return ''; });
     for (const m of s.matchAll(RE_TAG)) if (/\D/.test(m[2]) && !TAG_GERAL.has(baixo(m[2]))) etiquetas.push(m[2]);
-    for (let antes = ''; antes !== s;) { antes = s; s = s.replace(/\s*(?:^|\s)#[\p{L}\p{N}_/-]{1,100}\s*$/u, ''); }
+    s = s.trimEnd();
+    for (let antes = ''; antes !== s;) { antes = s; s = s.replace(/(?:^|\s)#[\p{L}\p{N}_/-]{1,100}$/u, '').trimEnd(); }
     const urls = [...s.matchAll(/\[([^\]\n]{1,300})\]\((https?:\/\/[^\s()]{1,2000})\)/g)].map(m => linkMd(m[1], m[2]));
     const q = k => (d[k] ? lerQuando(d[k]) : null);
     const quando = datas(q('inicio') || q('comeco'), q('prazo')), rep = d.repete ? lerRepete(d.repete, quando.data) : null;
