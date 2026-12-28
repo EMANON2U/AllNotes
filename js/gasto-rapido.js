@@ -235,9 +235,9 @@
   }
   const FRASE_AVISO = { perto: 'Perto do limite de {mes}: {gasto} de {limite}', atingido: 'Limite de {mes} atingido: {gasto} de {limite}', acima: 'Passou do limite de {mes}: {gasto} de {limite}' };
   function avisoLimite(it) {
-    const s = App.categoriasGasto.situacao(it.categoria, it.data.slice(0, 7));
+    const s = App.categoriasGasto.situacao(it.categoria, App.u.diaPago(it).slice(0, 7));
     if (!s || s.estado === 'dentro') return null;
-    const mes = App.u.parse(it.data).toLocaleDateString(App.u.locale, { month: 'long' });
+    const mes = App.u.parse(App.u.diaPago(it)).toLocaleDateString(App.u.locale, { month: 'long' });
     return { estado: s.estado, texto: App.t(FRASE_AVISO[s.estado], { mes, gasto: reais(s.gasto), limite: reais(s.limite) }) };
   }
   const alertaLigado = () => App.estado.prefs.gastoAlerta80 !== false;
@@ -245,8 +245,8 @@
     if (on) delete App.estado.prefs.gastoAlerta80; else App.estado.prefs.gastoAlerta80 = false;
     App.salvar();
   }
-  const contado = i => (i && i.pago && i.categoria && i.data && !i.excluidoEm
-    ? { categoria: i.categoria, mes: i.data.slice(0, 7), valor: i.valorPago ?? i.valorMax ?? i.valorMin ?? 0 } : null);
+  const contado = i => (i && i.pago && i.categoria && App.u.diaPago(i) && !i.excluidoEm
+    ? { categoria: i.categoria, mes: App.u.diaPago(i).slice(0, 7), valor: i.valorPago ?? i.valorMax ?? i.valorMin ?? 0 } : null);
   function abrirAlerta(categoria, aviso) {
     const id = App.u.id('ga');
     let calou = false;

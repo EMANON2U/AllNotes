@@ -10,7 +10,7 @@
   let situacao = 'sincronizando', emCurso = null, querPuxar = false, querEnviar = false, falhas = 0, algoRecusado = false;
   let timerEnvio = null, timerRetry = null, timerPull = null, redesenhoPendente = false, ponteiroAtivo = false, metaMem = null;
   let metaSujo = false, cotaExcedida = false, conflito = false;
-  const tentativas = new Map(), recusadosAgora = new Set();
+  const tentativas = new Map(), recusadosAgora = new Set(), enviados = new Map(), versoes = new Map();
   const MAX_TENTATIVAS = 3;
 
   const chaveMeta = () => `${App.registros.chave()}:sync`;
@@ -38,6 +38,7 @@
   }
   function gravarMeta(junta, silencioso) {
     const m = metaMem = separarMeta(junta);
+    if (App.registros.apagadaFora()) return;
     try {
       localStorage.setItem(chaveMeta(), JSON.stringify(m));
       metaSujo = false;
@@ -126,9 +127,17 @@
   }
   const talvezRedesenhar = () => { if (redesenhoPendente) setTimeout(() => { if (redesenhoPendente) redesenhar(); }, 50); };
 
+  function juntarUnico(l, t, dados, loc) {
+    if (!dados) return ms(t) < ms(loc.t) ? null : { dados: loc.dados, t: new Date(Math.max(Date.now(), ms(t) + 1)).toISOString(), base: null, falta: true };
+    const k = `${l.tipo}:${l.id}`, nosso = enviados.has(k) && enviados.get(k).has(ms(t));
+    const r = App.registros.juntar(l.tipo, dados, t, nosso ? dados : null);
+    if (r.igualAoDeles) return { dados, t, base: null, falta: false };
+    const mesmo = r.igualAoMeu && ms(loc.t) > ms(t);
+    return { dados: r.dados, t: new Date(Math.max(Date.now(), ms(loc.t) + 1, ms(t) + 1)).toISOString(), base: App.registros.paraEnvio(l.tipo, dados), falta: true, mesmo };
+  }
   function mesclar(linhas, vistos) {
     App.salvarAgora();
-    const mapa = App.registros.mapa(), m = lerMeta(), pend = new Set(m.pendentes), aplicar = [];
+    const mapa = App.registros.mapa(), m = lerMeta(), pend = new Set(m.pendentes), aplicar = [], bases = [];
     const visto = lerVisto(), mv = lerMetaVista();
     let vistoMudou = false, voltou = false, mvMudou = false, metaVoltou = false;
     for (const l of linhas) {
@@ -157,6 +166,15 @@
         verMeta(mv, t, salt);
         mvMudou = true;
       }
+      if (loc && pend.has(k) && App.registros.unico(l.tipo)) {
+        const r = juntarUnico(l, t, dados, loc);
+        if (!r) continue;
+        if (r.mesmo) bases.push([l.tipo, r.base]);
+        else aplicar.push({ tipo: l.tipo, id: l.id, t: r.t, dados: r.dados, base: r.base });
+        delete m.rejeitados[k];
+        if (!r.falta) pend.delete(k);
+        continue;
+      }
       const local = loc ? ms(loc.t) : lap ? ms(lap) : -1;
       if (ms(t) > local) {
         if (loc || dados) aplicar.push({ tipo: l.tipo, id: l.id, t, dados });
@@ -175,6 +193,7 @@
     if (mvMudou) gravarMetaVista(mv);
     if (voltou) avisarVolta();
     if (metaVoltou) avisarMeta();
+    if (bases.length) App.registros.basear(bases);
     if (!aplicar.length) return false;
     aplicar.sort((a, b) => App.registros.TIPOS.indexOf(a.tipo) - App.registros.TIPOS.indexOf(b.tipo));
     App.registros.aplicar(aplicar);
@@ -256,7 +275,7 @@
 
   function confirmar(lote, voltaram) {
     App.salvarAgora();
-    const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [], carimbos = [];
+    const m = lerMeta(), pend = new Set(m.pendentes), mapa = App.registros.mapa(), faltam = [], carimbos = [], bases = [];
     const volta = new Map(voltaram.map(doFio).map(l => [`${l.tipo}:${l.id}`, l]));
     const visto = lerVisto(), mv = lerMetaVista();
     let vistoMudou = false, mvMudou = false;
@@ -270,6 +289,10 @@
         pend.delete(l.k);
         continue;
       }
+      if (v && App.registros.unico(l.tipo)) {
+        enviados.delete(l.k);
+        bases.push([l.tipo, atual && atual.t !== l.atualizado_em ? l.dados : null]);
+      }
       if (!atual || atual.t !== l.atualizado_em) continue;
       if (!v) { faltam.push(l.k); continue; }
       pend.delete(l.k);
@@ -277,6 +300,7 @@
       if (ms(v.atualizado_em) !== ms(l.atualizado_em)) carimbos.push([l.k, new Date(ms(v.atualizado_em)).toISOString()]);
     }
     App.registros.carimbar(carimbos);
+    App.registros.basear(bases);
     m.pendentes = [...pend];
     gravarMeta(m);
     if (vistoMudou) gravarVisto(visto);
@@ -284,13 +308,27 @@
     return faltam;
   }
 
-  const canon = v => (Array.isArray(v) ? `[${v.map(canon).join(',')}]`
-    : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`
-      : JSON.stringify(v));
+  const canon = v => App.u.canon(v);
   const conteudo = (tipo, dados) => { const { atualizadoEm, ...resto } = App.registros.paraEnvio(tipo, dados); return canon(resto); };
   const iguais = (r, s) => { const dados = App.registros.validar(s.tipo, s.dados); return !!dados && conteudo(r.tipo, r.dados) === conteudo(s.tipo, dados); };
 
-  async function resolverFaltantes(chaves) {
+  async function conferirUnicos() {
+    const { data, error, status } = await cliente.from('registros').select('tipo,id,dados,atualizado_em,apagado,recebido_em').eq('user_id', uid).eq('id', 'geral');
+    if (error) throw falha(error, status);
+    const linhas = (data || []).filter(l => App.registros.unico(l.tipo));
+    versoes.clear();
+    linhas.forEach(l => versoes.set(`${l.tipo}:geral`, l.recebido_em));
+    if (linhas.length && mesclar(linhas)) redesenhar();
+  }
+  async function resolverFaltantes(faltam) {
+    const chaves = [];
+    for (const k of faltam) {
+      if (!App.registros.unico(tipoDe(k))) { chaves.push(k); continue; }
+      const n = (tentativas.get(k) || 0) + 1;
+      tentativas.set(k, n);
+      if (n > MAX_TENTATIVAS) conflito = true; else querEnviar = true;
+    }
+    if (!chaves.length) return;
     const porTipo = new Map();
     for (const k of chaves) {
       const [tipo, id] = partir(k);
@@ -345,12 +383,18 @@
     App.emit('sync:tipoRecusado');
   }
 
+  function gravarUnico(l, linha) {
+    enviados.set(l.k, (enviados.get(l.k) || new Set()).add(ms(l.atualizado_em)));
+    const vista = versoes.get(l.k), { dados, atualizado_em, apagado } = linha;
+    if (!vista) return cliente.from('registros').upsert([linha], { onConflict: 'user_id,tipo,id', ignoreDuplicates: true });
+    return cliente.from('registros').update({ dados, atualizado_em, apagado }).eq('user_id', uid).eq('tipo', l.tipo).eq('id', l.id).eq('recebido_em', vista);
+  }
   async function enviarLote(todas) {
     const fora = todas.filter(l => recusadosAgora.has(l.tipo)), lote = todas.filter(l => !recusadosAgora.has(l.tipo));
     if (fora.length) recusarTipo(fora);
     if (!lote.length) return undefined;
     const corpo = lote.map(({ k, tam, ...l }) => ({ ...l, tipo: noFio(l.tipo), user_id: uid }));
-    const { data, error, status } = await cliente.from('registros').upsert(corpo, { onConflict: 'user_id,tipo,id' }).select('tipo,id,atualizado_em');
+    const { data, error, status } = await (App.registros.unico(lote[0].tipo) ? gravarUnico(lote[0], corpo[0]) : cliente.from('registros').upsert(corpo, { onConflict: 'user_id,tipo,id' })).select('tipo,id,atualizado_em');
     if (!error) {
       const faltam = confirmar(lote, data || []);
       aceitarTipos(new Set(lote.map(l => l.tipo)));
@@ -384,6 +428,13 @@
     const linhas = montarLinhas();
     let lote = [], tam = 0;
     for (const l of linhas) {
+      if (App.registros.unico(l.tipo)) {
+        if (lote.length) await enviarLote(lote);
+        lote = [];
+        tam = 0;
+        await enviarLote([l]);
+        continue;
+      }
       if (lote.length && (lote.length >= LOTE || tam + l.tam > LOTE_BYTES)) { await enviarLote(lote); lote = []; tam = 0; }
       lote.push(l);
       tam += l.tam;
@@ -395,6 +446,7 @@
     marcarCota(!!m.cota);
   }
 
+  const unicoPendente = () => { const m = lerMeta(); return m.pendentes.some(k => App.registros.unico(tipoDe(k)) && !m.rejeitados[k]); };
   async function rodar() {
     clearTimeout(timerRetry);
     if (navigator.onLine === false) { definir('offline'); return false; }
@@ -408,6 +460,7 @@
         querPuxar = false;
         querEnviar = false;
         if (puxa) await puxar();
+        if (unicoPendente()) await conferirUnicos();
         await enviar();
       }
       falhas = 0;
@@ -445,12 +498,18 @@
     m.quadros.selo = 0;
     gravarMeta(m);
   }
+  function conferirBases() {
+    const pend = new Set(lerMeta().pendentes);
+    App.registros.basear(App.registros.comBase().filter(t => !pend.has(`${t}:geral`)).map(t => [t, null]));
+  }
   function preparar() {
     conferirSelo();
+    conferirBases();
     if (preparado) return;
     preparado = true;
-    App.on('registros:mudaram', ({ mudados, apagados }) => {
+    App.on('registros:mudaram', ({ mudados, apagados, anteriores }) => {
       const m = lerMeta(), pend = new Set(m.pendentes);
+      for (const [tipo, dados] of Object.entries(anteriores)) if (!pend.has(`${tipo}:geral`)) App.registros.definirBase(tipo, dados);
       mudados.forEach(k => { pend.add(k); delete m.lapides[k]; delete m.rejeitados[k]; });
       apagados.forEach(({ k, t }) => { m.lapides[k] = t; pend.delete(k); delete m.rejeitados[k]; });
       if (m.cota && apagados.length && Date.now() - (m.cotaEm || 0) > 60000) m.rejeitados = {};
@@ -461,7 +520,7 @@
     window.addEventListener('storage', ev => {
       const chave = App.registros.chave();
       if (!chave || ev.storageArea !== localStorage) return;
-      if (ev.key === null || (ev.key === chave && ev.newValue === null)) { location.reload(); return; }
+      if (ev.key === null || (ev.key === chave && ev.newValue === null)) { App.vault.travar(); location.reload(); return; }
       if (ev.key === chave && recarregar()) redesenhar();
     });
     let ultimaVolta = 0;
@@ -495,13 +554,20 @@
   }
   function responderAnonimo(anon, sim) {
     try {
-      localStorage.setItem(CHAVE_PERGUNTA, sim ? 'sim' : 'nao');
+      localStorage.setItem(CHAVE_PERGUNTA, sim ? 'sim:' + uid : 'nao');
       if (sim) {
         localStorage.setItem(CHAVE_ANON_BACKUP, JSON.stringify(anon.bruto));
         localStorage.removeItem(App.registros.CHAVE_ANONIMA);
       }
     } catch (err) {}
     if (sim) App.registros.trazer(anon);
+  }
+
+  function temCopiaAnonima(id) {
+    try { return localStorage.getItem(CHAVE_ANON_BACKUP) !== null && ['sim', 'sim:' + id].includes(localStorage.getItem(CHAVE_PERGUNTA)); } catch (err) { return false; }
+  }
+  function apagarCopiaAnonima(id) {
+    if (temCopiaAnonima(id)) localStorage.removeItem(CHAVE_ANON_BACKUP);
   }
 
   App.sync = {
@@ -547,6 +613,8 @@
     situacao: () => situacao,
     definir,
     anonimoPendente,
-    responderAnonimo
+    responderAnonimo,
+    temCopiaAnonima,
+    apagarCopiaAnonima
   };
 })();

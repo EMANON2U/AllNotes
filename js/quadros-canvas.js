@@ -25,7 +25,7 @@
   const palavra = v => (typeof v === 'string' ? v : '');
   const lado = v => (typeof v === 'string' && Object.hasOwn(LADOS, v) ? LADOS[v] : null);
   const cor = v => (typeof v !== 'string' ? '' : Object.hasOwn(CORES, v) ? CORES[v] : App.u.hex(v) || '');
-  const LINK_SO = /^\[([^\[\]\n]{1,200})\]\((https?:\/\/[^\s()]+)\)$/;
+  const LINK_SO = /^\[((?:\\[\\\[\]]|\\(?![\\\[\]])|[^\\\[\]\n])+)\]\((?:<(https?:\/\/[^\s<>]+)>|(https?:\/\/[^\s()]+))\)$/;
 
   function ler(bruto, notas = []) {
     let o;
@@ -39,8 +39,8 @@
       if (!objeto(n) || typeof n.id !== 'string' || !n.id || lugar.has(n.id) || ![n.x, n.y, n.width, n.height].every(Number.isFinite)) { faltou('cardRuim'); continue; }
       const c = { x: n.x, y: n.y, w: n.width, h: n.height, cor: cor(n.color) };
       if (n.type === 'text') {
-        const txt = palavra(n.text), m = LINK_SO.exec(txt.trim()), url = m && App.u.urlWeb(m[2]);
-        Object.assign(c, url ? { t: 'link', url, texto: m[1] } : { t: 'texto', texto: cortar(txt, Q.TEXTO_MAX, 'cortado') });
+        const txt = palavra(n.text), m = LINK_SO.exec(txt.trim()), url = m && App.u.urlWeb(m[2] || m[3]);
+        Object.assign(c, url ? { t: 'link', url, texto: cortar(m[1].replace(/\\([\\\[\]])/g, '$1'), Q.TEXTO_MAX, 'cortado') } : { t: 'texto', texto: cortar(txt, Q.TEXTO_MAX, 'cortado') });
       } else if (n.type === 'group') {
         Object.assign(c, { t: 'grupo', texto: cortar(palavra(n.label), Q.NOME_MAX, 'nome') });
         if (n.background) faltou('fundo');
@@ -133,7 +133,7 @@
       const base = { id: curto(c.id), x: c.x, y: c.y, width: c.w, height: c.h, ...corFora(c.cor) };
       if (c.t === 'grupo') return { ...base, type: 'group', ...(c.texto ? { label: c.texto } : {}) };
       if (c.t === 'link' && !c.texto) return { ...base, type: 'link', url: c.url };
-      if (c.t === 'link') return { ...base, type: 'text', text: `[${c.texto.replace(/[\[\]\n]/g, ' ')}](${c.url.replace(/\(/g, '%28').replace(/\)/g, '%29')})` };
+      if (c.t === 'link') return { ...base, type: 'text', text: `[${c.texto.replace(/\n/g, ' ').replace(/[\\\[\]]/g, '\\$&')}](${/[()]/.test(c.url) ? `<${c.url}>` : c.url})` };
       return { ...base, type: 'text', text: textoFora(c, C.alvo(c, idx)) };
     });
     const edges = A.setas(id).map(s => {

@@ -277,6 +277,7 @@
     ehTarefa: i => tipoItem(i) === 'tarefa',
     ehGasto: i => tipoItem(i) === 'gasto',
     ehCompromisso: i => tipoItem(i) === 'compromisso',
+    diaPago: i => i.data || (i.pago && i.pagoEm) || null,
     viraNoite: i => !i.dataFim && !!i.hora && !!i.horaFim && i.horaFim < i.hora,
     noites: (de, ate) => Math.round((u.parse(ate) - u.parse(de)) / 864e5),
     faixaHora: i => (i.hora ? u.fmtHora(i.hora) + (i.horaFim ? ' – ' + u.fmtHora(i.horaFim) : '') : ''),
@@ -506,7 +507,7 @@
     for (const k of ['valorPago', 'valorMax', 'valorMin']) if (valor === null) valor = valorGasto(o[k]);
     Object.assign(o, { tipo: 'gasto', janelaId: 'tarefas', coluna: null, projetoId: null, noLista: false, noKanban: false, feito: true, prioridade: 'nenhuma',
       hora: null, prazo: null, lembrete: null, recorrencia: null, subtarefas: [], pago: true, valorMin: valor, valorMax: valor, valorPago: valor });
-    for (const k of ['recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia', 'lembreteModo', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'gcalId']) delete o[k];
+    for (const k of ['recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia', 'lembreteModo', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'gcalId', 'pagoEm']) delete o[k];
     if (!o.data && u.ms(o.criadoEm)) o.data = u.iso(new Date(o.criadoEm));
     return o;
   }
@@ -598,6 +599,7 @@
     if (tipo === 'item') {
       if ('data' in o && !(typeof o.data === 'string' && DATA_OK.test(o.data))) o.data = null;
       if ('prazo' in o && !(typeof o.prazo === 'string' && DATA_OK.test(o.prazo))) o.prazo = null;
+      if ('pagoEm' in o && !(typeof o.pagoEm === 'string' && DATA_OK.test(o.pagoEm))) delete o.pagoEm;
       if ('hora' in o && !u.horaOk(o.hora)) o.hora = null;
       if ('lembrete' in o && !u.horaOk(o.lembrete)) o.lembrete = null;
       if ('prioridade' in o && !['alta', 'media', 'baixa', 'nenhuma'].includes(o.prioridade)) o.prioridade = 'nenhuma';
@@ -764,6 +766,7 @@
     novo.subcategoria = novo.subcategoria || '';
     if ('lembreteModo' in novo && !['popup', 'sutil'].includes(novo.lembreteModo)) novo.lembreteModo = null;
     if ('gcalId' in novo && !(typeof novo.gcalId === 'string' && GCAL_ID_OK.test(novo.gcalId))) delete novo.gcalId;
+    if (!novo.pago) delete novo.pagoEm;
     Object.assign(it, novo);
     for (const k of Object.keys(it)) if (!(k in novo)) delete it[k];
     if (it.tipo === 'gasto') return fixarGasto(it);
@@ -782,8 +785,10 @@
     return it;
   }
 
-  function categoriasPadrao() { return Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, icone], ordem) => [nome, { cor, icone, subs: [], ordem }])); }
-  const nomesPadrao = () => new Set(CATEGORIAS_PADRAO.map(c => c[0]));
+  const nomeNoIdioma = (nome, id = App.idioma()) => (id === 'en' && App.I18N.en[nome]) || nome;
+  function categoriasPadrao(id = 'pt') { return Object.fromEntries(CATEGORIAS_PADRAO.map(([nome, cor, icone], ordem) => [nomeNoIdioma(nome, id), { cor, icone, subs: [], ordem }])); }
+  const nomesPadrao = () => new Set([...Object.keys(categoriasPadrao('pt')), ...Object.keys(categoriasPadrao('en'))]);
+  const padraoDaqui = () => categoriasPadrao(['pt', 'en'].find(id => Object.keys(categoriasPadrao(id)).some(n => u.tem(App.estado.categorias, n) && !App.estado.categorias[n].semTarefa)) || App.idioma());
   const ladoGasto = c => ({ cor: c.cor || 'gray', subs: [...(c.subs || [])], ...(c.icone ? { icone: c.icone } : {}), ...(Number.isFinite(c.ordem) ? { ordem: c.ordem } : {}) });
   function separarGastos(e) {
     const usados = new Set(), deTarefa = new Set(), padrao = nomesPadrao();
@@ -839,6 +844,34 @@
     x.excluidoEm = x.excluidoEm || null;
   }
 
+  function normalizarPrefs(p) {
+    if (p.trocarLista !== 'lista') p.trocarLista = 'manter';
+    if (p.visao !== 'kanban') p.visao = 'lista';
+    if (p.barraLateral !== 'fixa') p.barraLateral = 'flexivel';
+    if (!['auto', 'pt', 'en'].includes(p.idioma)) p.idioma = 'auto';
+    if (!['auto', 'claro', 'escuro'].includes(p.tema)) p.tema = 'auto';
+    if (!['auto', 'dmy', 'mdy', 'ymd'].includes(p.formatoData)) p.formatoData = 'auto';
+    if (!['auto', '24', '12'].includes(p.formatoHora)) p.formatoHora = 'auto';
+    if (!['lista', 'kanban', 'ambos'].includes(p.destinoNovo)) p.destinoNovo = 'lista';
+    if (!u.horaOk(p.horaPadrao)) p.horaPadrao = '09:00';
+    if (!['popup', 'sutil'].includes(p.lembreteModo)) p.lembreteModo = 'popup';
+    if (p.atalhosTecla !== false) delete p.atalhosTecla;
+    if (p.habitosCompacto !== true) delete p.habitosCompacto;
+    for (const chave of Object.keys(p)) if (chave.startsWith('habitoCompacto:') && typeof p[chave] !== 'boolean') delete p[chave];
+    if (p.gastoAlerta80 !== false) delete p.gastoAlerta80;
+    if (p.notasPorPastas !== true) delete p.notasPorPastas;
+    if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(p.novidadesVista)) delete p.novidadesVista;
+    delete p.travarLayout; delete p.travarCards;
+    if (Object.hasOwn(p, 'travas')) p.travas = travasLimpas(p.travas);
+    if (Object.hasOwn(p, 'gastoPalavras')) p.gastoPalavras = palavrasLimpas(p.gastoPalavras);
+    if (Object.hasOwn(p, 'gcal')) {
+      const g = p.gcal;
+      if (g && typeof g === 'object' && !Array.isArray(g)) p.gcal = { ativo: g.ativo === true, calendario: agendaOk(g.calendario) }; else delete p.gcal;
+    }
+    for (const k of ['apCor', 'apFundo', 'apSuperficie', 'apVidro', 'apCantos', 'apDensidade', 'apFonte']) delete p[k];
+    return p;
+  }
+
   function normalizar(e) {
     e.versao = 3;
     if (!Array.isArray(e.janelas)) e.janelas = [];
@@ -849,30 +882,7 @@
     if (!e.perfil || typeof e.perfil !== 'object') e.perfil = {};
     if (typeof e.perfil.nome !== 'string') e.perfil.nome = '';
     if (!e.prefs || typeof e.prefs !== 'object') e.prefs = {};
-    if (e.prefs.trocarLista !== 'lista') e.prefs.trocarLista = 'manter';
-    if (e.prefs.visao !== 'kanban') e.prefs.visao = 'lista';
-    if (e.prefs.barraLateral !== 'fixa') e.prefs.barraLateral = 'flexivel';
-    if (!['auto', 'pt', 'en'].includes(e.prefs.idioma)) e.prefs.idioma = 'auto';
-    if (!['auto', 'claro', 'escuro'].includes(e.prefs.tema)) e.prefs.tema = 'auto';
-    if (!['auto', 'dmy', 'mdy', 'ymd'].includes(e.prefs.formatoData)) e.prefs.formatoData = 'auto';
-    if (!['auto', '24', '12'].includes(e.prefs.formatoHora)) e.prefs.formatoHora = 'auto';
-    if (!['lista', 'kanban', 'ambos'].includes(e.prefs.destinoNovo)) e.prefs.destinoNovo = 'lista';
-    if (!u.horaOk(e.prefs.horaPadrao)) e.prefs.horaPadrao = '09:00';
-    if (!['popup', 'sutil'].includes(e.prefs.lembreteModo)) e.prefs.lembreteModo = 'popup';
-    if (e.prefs.atalhosTecla !== false) delete e.prefs.atalhosTecla;
-    if (e.prefs.habitosCompacto !== true) delete e.prefs.habitosCompacto;
-    for (const chave of Object.keys(e.prefs)) if (chave.startsWith('habitoCompacto:') && typeof e.prefs[chave] !== 'boolean') delete e.prefs[chave];
-    if (e.prefs.gastoAlerta80 !== false) delete e.prefs.gastoAlerta80;
-    if (e.prefs.notasPorPastas !== true) delete e.prefs.notasPorPastas;
-    if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(e.prefs.novidadesVista)) delete e.prefs.novidadesVista;
-    delete e.prefs.travarLayout; delete e.prefs.travarCards;
-    if (Object.hasOwn(e.prefs, 'travas')) e.prefs.travas = travasLimpas(e.prefs.travas);
-    if (Object.hasOwn(e.prefs, 'gastoPalavras')) e.prefs.gastoPalavras = palavrasLimpas(e.prefs.gastoPalavras);
-    if (Object.hasOwn(e.prefs, 'gcal')) {
-      const g = e.prefs.gcal;
-      if (g && typeof g === 'object' && !Array.isArray(g)) e.prefs.gcal = { ativo: g.ativo === true, calendario: agendaOk(g.calendario) }; else delete e.prefs.gcal;
-    }
-    for (const k of ['apCor', 'apFundo', 'apSuperficie', 'apVidro', 'apCantos', 'apDensidade', 'apFonte']) delete e.prefs[k];
+    normalizarPrefs(e.prefs);
     const agora = u.agora();
     for (const id of Object.keys(FIXAS)) if (!e.janelas.some(j => j.id === id)) e.janelas.push(FIXAS[id]());
     e.janelas.forEach((j, i) => {
@@ -1004,7 +1014,7 @@
   App.estado = carregar();
   App.busca = '';
   let chave = COM_CONTA ? null : CHAVE, chaveBackup = COM_CONTA ? null : CHAVE_BACKUP;
-  let ultimoVisto = null, gravacaoFalhou = false, avisoCheio = 0;
+  let ultimoVisto = chave && cru(chave), gravacaoFalhou = false, avisoCheio = 0;
   let selo = 0, seloLido = 0, quadrosVistos = '';
   const seloDe = e => (Number.isFinite(e.quadrosSelo) && e.quadrosSelo > 0 ? e.quadrosSelo : 0);
   const verQuadros = e => { selo = seloDe(e); quadrosVistos = JSON.stringify(e.quadros); };
@@ -1018,11 +1028,12 @@
     avisoCheio = Date.now();
     App.toast(App.t('Sem espaço no navegador: as últimas alterações podem não ficar salvas aqui. Exporte seus dados e libere espaço.'), { ms: 12000 });
   };
+  const apagadaFora = () => rastreando && ultimoVisto !== null && cru(chave) === null;
   const gravar = () => {
-    if (!chave) return true;
+    if (!chave || apagadaFora()) return true;
     if (bloqueada) { avisarBloqueio(); return true; }
     try {
-      if (rastreando) incorporarOutraAba();
+      incorporarOutraAba();
       if (!gravarVaultIlegivel()) avisarSemEspaco();
       const quadros = JSON.stringify(App.estado.quadros), novo = quadros === quadrosVistos ? selo : Math.max(selo + 1, Date.now());
       App.estado.quadrosSelo = novo;
@@ -1039,7 +1050,7 @@
       return false;
     }
   };
-  const persistir = () => { if (rastreando) rastrear(); gravar(); };
+  const persistir = () => { if (apagadaFora()) return; if (rastreando) rastrear(); gravar(); };
   let salvarPendente = false;
   const descarregar = () => {
     if (!salvarPendente) return;
@@ -1068,6 +1079,39 @@
     fora.forEach(k => { delete o[k]; });
     return o;
   };
+  const canon = u.canon = v => (Array.isArray(v) ? `[${v.map(canon).join(',')}]`
+    : v && typeof v === 'object' ? `{${Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}`
+      : JSON.stringify(v));
+  const juntarListas = (base, vence, perde) => {
+    const tinha = new Set(base), a = new Set(vence), b = new Set(perde);
+    return [...new Set([...vence.filter(x => b.has(x) || !tinha.has(x)), ...perde.filter(x => !a.has(x) && !tinha.has(x))])];
+  };
+  function juntarCampos(base, meu, deles, meuVence) {
+    const b = canon(base), m = canon(meu), d = canon(deles);
+    if (m === d || d === b) return meu;
+    if (m === b) return deles;
+    if (Array.isArray(meu) && Array.isArray(deles)) return juntarListas(Array.isArray(base) ? base : [], meuVence ? meu : deles, meuVence ? deles : meu);
+    if (objeto(meu) && objeto(deles)) {
+      const o = {}, tinha = objeto(base) ? base : {}, um = (x, k) => (u.tem(x, k) ? x[k] : undefined);
+      for (const k of new Set([...Object.keys(deles), ...Object.keys(meu)])) {
+        const v = PROIBIDAS.has(k) ? undefined : juntarCampos(um(tinha, k), um(meu, k), um(deles, k), meuVence);
+        if (v !== undefined) o[k] = v;
+      }
+      return o;
+    }
+    if (meu === undefined && objeto(deles)) return deles;
+    if (deles === undefined && objeto(meu)) return meu;
+    return meuVence ? meu : deles;
+  }
+  const serialSolto = (tipo, dados) => canon(paraEnvio(tipo, dados));
+  const VAZIO_UNICO = { categorias: {}, prefs: {}, perfil: { nome: '' } };
+  const prontoParaJuntar = (tipo, dados) => { const o = clone(dados); return paraEnvio(tipo, tipo === 'prefs' ? normalizarPrefs(o) : o); };
+  const definirBase = (tipo, dados) => {
+    const e = App.estado;
+    if (dados) (e.bases = e.bases || {})[tipo] = dados;
+    else if (e.bases) { delete e.bases[tipo]; if (!Object.keys(e.bases).length) delete e.bases; }
+  };
+
   const serial = (tipo, dados) => { const { atualizadoEm, ...resto } = paraEnvio(tipo, dados); return JSON.stringify(resto); };
   function registrosDe(e) {
     const m = new Map();
@@ -1091,11 +1135,12 @@
     for (const [k, r] of registrosDe(App.estado)) foto.set(k, { s: serial(r.tipo, r.dados), t: r.t });
   };
   function rastrear() {
-    const atual = registrosDe(App.estado), agora = u.agora(), mudados = [], apagados = [];
+    const atual = registrosDe(App.estado), agora = u.agora(), mudados = [], apagados = [], anteriores = {};
     for (const [k, r] of atual) {
       const s = serial(r.tipo, r.dados), antes = foto.get(k);
       if (antes && s === antes.s && ms(r.t) <= ms(antes.t)) { antes.t = r.t; continue; }
       if (antes ? (s !== antes.s && ms(r.t) <= ms(antes.t)) : importando) carimbar(r, antes ? new Date(Math.max(ms(agora), ms(antes.t) + 1)).toISOString() : agora);
+      if (antes && s !== antes.s && UNICOS.includes(r.tipo)) anteriores[r.tipo] = JSON.parse(antes.s);
       foto.set(k, { s, t: r.t });
       mudados.push(k);
     }
@@ -1104,7 +1149,7 @@
       foto.delete(k);
       if (antes.t !== NUNCA) apagados.push({ k, t: new Date(Math.max(ms(agora), ms(antes.t) + 1)).toISOString() });
     }
-    if (mudados.length || apagados.length) App.emit('registros:mudaram', { mudados, apagados });
+    if (mudados.length || apagados.length) App.emit('registros:mudaram', { mudados, apagados, anteriores });
   }
   const colecao = (e, tipo) => (tipo === 'vault' ? e.vault.entradas : e[COLECOES[tipo]]);
   const trocaInterna = (destino, origem) => { for (const k of Object.keys(destino)) if (!(k in origem)) delete destino[k]; Object.assign(destino, origem); };
@@ -1113,27 +1158,45 @@
     if (d.tipo === 'vault' && !e.vault) return;
     if (d.tipo === 'vaultmeta') {
       e.vault = { ...(e.vault || { entradas: [] }), ...d.dados };
-    } else if (UNICOS.includes(d.tipo)) {
-      e[d.tipo] = d.dados;
-      if (d.t !== NUNCA) (e.selos = e.selos || {})[d.tipo] = d.t;
     } else if (atual) trocaInterna(atual.dados, d.dados);
     else colecao(e, d.tipo).push(d.dados);
     foto.set(`${d.tipo}:${d.id}`, { s: serial(d.tipo, d.dados), t: d.t });
+  }
+  function retirar(e, r) {
+    if (r.tipo === 'vaultmeta') e.vault = null;
+    else if (r.tipo !== 'vault') e[COLECOES[r.tipo]] = e[COLECOES[r.tipo]].filter(x => x.id !== r.id);
+    else if (e.vault) e.vault.entradas = e.vault.entradas.filter(x => x.id !== r.id);
+    foto.delete(`${r.tipo}:${r.id}`);
+  }
+  function juntarUnicoDaAba(e, d, visto, disco) {
+    const tipo = d.tipo, t = (e.selos || {})[tipo] || NUNCA;
+    const juntos = juntarCampos(visto && visto.dados, e[tipo], d.dados, ms(t) >= ms(d.t)), igual = serialSolto(tipo, juntos) === serialSolto(tipo, d.dados);
+    e[tipo] = juntos;
+    if (!rastreando) return;
+    const novo = igual ? d.t : new Date(Math.max(ms(t), ms(d.t) + 1)).toISOString();
+    if (novo !== NUNCA) (e.selos = e.selos || {})[tipo] = novo;
+    definirBase(tipo, objeto(disco.bases) && u.tem(disco.bases, tipo) ? disco.bases[tipo] : igual ? null : paraEnvio(tipo, d.dados));
+    foto.set(`${tipo}:geral`, { s: serial(tipo, juntos), t: novo });
   }
   function incorporarOutraAba() {
     try {
       const texto = cru(chave);
       if (texto === null || texto === ultimoVisto) return;
-      const disco = JSON.parse(texto);
+      const disco = JSON.parse(texto), antes = (ultimoVisto && JSON.parse(ultimoVisto)) || {};
       if (!disco || disco.versao !== 3 || !Array.isArray(disco.itens)) return;
-      if (seloDe(disco) > selo) verQuadros(disco); else disco.quadros = [];
-      for (const c of Object.values(COLECOES)) if (!Array.isArray(disco[c])) disco[c] = [];
-      const e = App.estado, deles = registrosDe(disco), meus = registrosDe(e);
+      const semNoticia = new Set(Object.keys(COLECOES).filter(tipo => !Array.isArray(disco[COLECOES[tipo]])));
+      if (!('vault' in disco)) semNoticia.add('vaultmeta').add('vault');
+      if (seloDe(disco) > selo) verQuadros(disco); else { disco.quadros = []; semNoticia.add('quadro'); }
+      for (const c of Object.values(COLECOES)) for (const x of [disco, antes]) if (!Array.isArray(x[c])) x[c] = [];
+      const e = App.estado, deles = registrosDe(disco), meus = registrosDe(e), vistos = registrosDe(antes);
+      const mesmo = (a, b) => !!a && !!b && ms(a.t) === ms(b.t) && serial(a.tipo, a.dados) === serial(b.tipo, b.dados);
       for (const [k, d] of deles) {
-        const m = meus.get(k), f = foto.get(k);
-        if (!m) { if (!f) adotar(e, d); continue; }
-        if (ms(d.t) > ms(m.t) && f && serial(m.tipo, m.dados) === f.s && ms(m.t) === ms(f.t)) adotar(e, d, m);
+        const m = meus.get(k), v = vistos.get(k);
+        if (UNICOS.includes(d.tipo)) juntarUnicoDaAba(e, d, v, disco);
+        else if (!m) { if (!v) adotar(e, d); }
+        else if (!mesmo(d, v) && (mesmo(m, v) || ms(d.t) > ms(m.t))) adotar(e, d, m);
       }
+      for (const [k, m] of meus) if (!deles.has(k) && !UNICOS.includes(m.tipo) && !semNoticia.has(m.tipo) && mesmo(m, vistos.get(k))) retirar(e, m);
     } catch (err) { console.warn('Não foi possível juntar a edição de outra aba', err); }
   }
 
@@ -1162,8 +1225,24 @@
     validar: validarRegistro,
     idValido: (tipo, id) => (UNICOS.includes(tipo) || tipo === 'vaultmeta' ? id === 'geral' : tipo === 'quadro' ? typeof id === 'string' && [QUADRO_ID, CARD_ID, SETA_ID].some(r => r.test(id)) : typeof id === 'string' && ID_OK.test(id)),
     paraEnvio,
+    unico: tipo => UNICOS.includes(tipo),
+    definirBase,
+    basear(pares) {
+      descarregar();
+      const antes = canon(App.estado.bases);
+      for (const [tipo, dados] of pares) definirBase(tipo, dados);
+      if (canon(App.estado.bases) !== antes) gravar();
+    },
+    comBase: () => UNICOS.filter(t => objeto(App.estado.bases) && u.tem(App.estado.bases, t)),
+    juntar(tipo, deles, t, base) {
+      const e = App.estado, guardada = base || (objeto(e.bases) && e.bases[tipo]);
+      const meu = prontoParaJuntar(tipo, e[tipo]), dela = prontoParaJuntar(tipo, deles);
+      const juntos = juntarCampos(prontoParaJuntar(tipo, objeto(guardada) ? guardada : VAZIO_UNICO[tipo]), meu, dela, ms((e.selos || {})[tipo]) >= ms(t));
+      return { dados: validarRegistro(tipo, juntos, true), igualAoMeu: canon(juntos) === canon(meu), igualAoDeles: canon(juntos) === canon(dela) };
+    },
     mapa: () => { descarregar(); return registrosDe(App.estado); },
     chave: () => chave,
+    apagadaFora,
     selo: () => selo,
     seloLido: () => seloLido,
     abrir(uid) {
@@ -1202,6 +1281,7 @@
       const e = App.estado;
       e.selos = e.selos || {};
       for (const r of lista) {
+        if (r.base !== undefined) definirBase(r.tipo, r.base);
         if (r.tipo === 'vaultmeta') {
           e.vault = r.dados ? { ...(e.vault || { entradas: [] }), ...r.dados, atualizadoEm: r.t } : null;
           continue;
@@ -1320,6 +1400,11 @@
   const achar = App.u.achar = (lista, id) => lista.find(x => x.id === id) || null;
   const proximaOrdem = (lista, filtro) => lista.filter(filtro).reduce((m, x) => Math.max(m, x.ordem || 0), 0) + 1;
 
+  const marcarPago = (it, antes) => {
+    if (!it.pago || u.ehGasto(it)) delete it.pagoEm;
+    else if (!antes && !it.pagoEm) it.pagoEm = u.hoje();
+  };
+
   App.itens = {
     achar: id => achar(App.estado.itens, id),
     tarefas: () => App.ativos(App.estado.itens).filter(u.ehTarefa),
@@ -1329,6 +1414,7 @@
       const it = { ...dados, id: dados.id || u.id('t'), janelaId: j.id, titulo: String(dados.titulo || '').trim(),
         criadoEm: u.agora(), atualizadoEm: u.agora(), excluidoEm: null };
       if (it.ordem == null) it.ordem = 0;
+      marcarPago(it, false);
       normalizarItem(it);
       if (dados.ordem == null) it.ordem = proximaOrdem(App.estado.itens, x => x.janelaId === j.id && x.coluna === it.coluna);
       if (dados.ordemLista == null) it.ordemLista = App.estado.itens.reduce((m, x) => x.janelaId === j.id ? Math.max(m, x.ordemLista || 0) : m, 0) + 1;
@@ -1343,8 +1429,9 @@
       for (const { id, patch } of lista) {
         const it = achar(App.estado.itens, id);
         if (!it) continue;
-        const estava = it.feito, lugarAntes = it.janelaId + '|' + it.coluna;
+        const estava = it.feito, pago = !!it.pago, lugarAntes = it.janelaId + '|' + it.coluna;
         Object.assign(it, patch);
+        marcarPago(it, pago);
         if (!u.ehTarefa(it)) {
           if (u.ehGasto(it)) fixarGasto(it); else fixarCompromisso(it);
           toque(it);
@@ -1693,15 +1780,24 @@
       App.salvar();
       return true;
     },
+    padraoNoIdioma() {
+      const e = App.estado, pt = categoriasPadrao('pt'), nomes = Object.keys(e.categorias);
+      if (App.idioma() !== 'en' || objeto(e.perfil.aceite) || u.tem(e.selos || {}, 'categorias') || e.itens.length) return false;
+      if (nomes.length !== Object.keys(pt).length || nomes.some(n => !u.tem(pt, n) || e.categorias[n].gasto || e.categorias[n].cor !== pt[n].cor)) return false;
+      e.categorias = categoriasPadrao('en');
+      App.salvar();
+      App.salvarAgora();
+      return true;
+    },
     resumoPadrao() {
-      const padrao = nomesPadrao();
+      const padrao = new Set(Object.keys(padraoDaqui()));
       const sai = daTarefa().filter(([n]) => !padrao.has(n));
       const semCasa = App.ativos(App.estado.itens).filter(i => i.categoria && !padrao.has(i.categoria));
       return { categorias: sai.length, tarefas: semCasa.filter(u.ehTarefa).length, compromissos: semCasa.filter(u.ehCompromisso).length };
     },
     redefinirPadrao() {
       const foto = fotoCategorias(), velhas = App.estado.categorias;
-      const padrao = categoriasPadrao();
+      const padrao = padraoDaqui();
       const nomes = new Set(Object.keys(padrao));
       for (const [nome, c] of Object.entries(velhas)) {
         if (!c.gasto) continue;
@@ -1737,7 +1833,7 @@
   const gravadas = () => Object.entries(App.estado.categorias).filter(([, c]) => c.gasto);
   const virtuais = () => !App.estado.prefs.catGasto && !gravadas().length;
   function ladosGasto() {
-    if (virtuais()) return GASTO_SUGERIDAS.map(([nome, cor, icone], ordem) => [nome, { cor, subs: [], ordem, ...(icone ? { icone } : {}) }]);
+    if (virtuais()) return GASTO_SUGERIDAS.map(([nome, cor, icone], ordem) => [nomeNoIdioma(nome), { cor, subs: [], ordem, ...(icone ? { icone } : {}) }]);
     return gravadas().map(([nome, c]) => [nome, c.gasto]);
   }
   function fixarSugeridas() {
@@ -1761,7 +1857,7 @@
     cor(nome) {
       const c = u.tem(App.estado.categorias, nome) ? App.estado.categorias[nome] : null;
       if (c) return (c.gasto || c).cor;
-      const s = GASTO_SUGERIDAS.find(x => x[0] === nome);
+      const s = GASTO_SUGERIDAS.find(x => x[0] === nome || nomeNoIdioma(x[0], 'en') === nome);
       return s ? s[1] : 'gray';
     },
     garantir(nome, sub) {
@@ -1780,8 +1876,8 @@
     },
     restaurarPadrao() {
       const tem = new Set(App.categoriasGasto.nomes().map(u.norm));
-      const faltam = GASTO_SUGERIDAS.filter(([nome]) => !tem.has(u.norm(nome)));
-      for (const [nome, cor, icone] of faltam) App.categoriasGasto.criar(nome, { cor, icone });
+      const faltam = GASTO_SUGERIDAS.filter(([nome]) => !tem.has(u.norm(nome)) && !tem.has(u.norm(nomeNoIdioma(nome, 'en'))));
+      for (const [nome, cor, icone] of faltam) App.categoriasGasto.criar(nomeNoIdioma(nome), { cor, icone });
       return faltam.length;
     },
     criar(nome, dados = {}) {
@@ -1832,7 +1928,7 @@
       const mapa = App.categoriasGasto.mapa();
       const limite = nome && u.tem(mapa, nome) ? mapa[nome].limite : null;
       if (!limite) return null;
-      const centavos = App.ativos(App.estado.itens).reduce((s, i) => i.categoria === nome && i.pago && i.data && i.data.slice(0, 7) === mes
+      const centavos = App.ativos(App.estado.itens).reduce((s, i) => i.categoria === nome && i.pago && (u.diaPago(i) || '').slice(0, 7) === mes
         ? s + Math.round((i.valorPago ?? i.valorMax ?? i.valorMin ?? 0) * 100) : s, 0);
       const teto = Math.round(limite * 100);
       const estado = centavos > teto ? 'acima' : centavos === teto ? 'atingido' : centavos * 5 >= teto * 4 ? 'perto' : 'dentro';
@@ -1895,16 +1991,18 @@
     if (App.estado.perfil.aceite) novo.perfil.aceite = clone(App.estado.perfil.aceite); else delete novo.perfil.aceite;
     novo.prefs = { ...novo.prefs };
     if (App.estado.prefs.tourVisto) novo.prefs.tourVisto = true;
+    for (const k of ['gcal', 'vaultMinutos']) if (u.tem(App.estado.prefs, k)) novo.prefs[k] = clone(App.estado.prefs[k]); else delete novo.prefs[k];
     if (App.estado.prefs.novidadesVista) novo.prefs.novidadesVista = App.estado.prefs.novidadesVista;
     if (novo.prefs.abasFixas === undefined && App.estado.prefs.abasFixas !== undefined) novo.prefs.abasFixas = App.estado.prefs.abasFixas;
     if (COM_CONTA) novo.selos = App.estado.selos || {};
+    if (App.estado.bases) novo.bases = App.estado.bases; else delete novo.bases;
     App.estado = prepararEstado(novo);
     importando = rastreando;
     try { App.salvar(); App.salvarAgora(); } finally { importando = false; }
     if (App.rota) rotear();
     return guardou;
   };
-  App.exportar = () => { const o = clone(App.estado); delete o.selos; delete o.quadrosSelo; return o; };
+  App.exportar = () => { const o = clone(App.estado); delete o.selos; delete o.bases; delete o.quadrosSelo; return o; };
 
   const resumir = novo => {
     const e = App.estado;

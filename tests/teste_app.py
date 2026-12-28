@@ -32,6 +32,7 @@ window.supabase = { createClient() {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => ({ error: null })
     },
+    rpc: async () => ({ error: null }),
     from: () => ({ select: () => consulta([]), upsert: linhas => consulta(linhas) })
   };
 } };
@@ -55,7 +56,8 @@ window.supabase.createClient = () => {
       gte: (k, v) => { f.gte = v; return q; }, limit: n => { f.limit = n; return q; },
       then: (ok, ruim) => pedir({ ler: f }).then(ok, ruim)
     };
-    return { select: () => q, upsert: linhas => ({ select: () => pedir({ gravar: linhas }) }) };
+    const mudar = linha => { const c = { tipo: null, id: null }, r = { eq: (k, v) => { c[k] = v; return r; }, select: () => pedir({ gravar: [{ ...linha, tipo: c.tipo, id: c.id }], se: c.recebido_em }) }; return r; };
+    return { select: () => q, update: mudar, upsert: (linhas, opc) => ({ select: () => pedir({ gravar: linhas, novas: !!opc.ignoreDuplicates }) }) };
   };
   return c;
 };
@@ -77,7 +79,7 @@ class Banco:
 
     def atender(self, pedido):
         with self.trava:
-            return self.ler(pedido['ler']) if 'ler' in pedido else self.gravar(pedido['gravar'])
+            return self.ler(pedido['ler']) if 'ler' in pedido else self.gravar(pedido['gravar'], pedido.get('se'), pedido.get('novas'))
 
     def ler(self, f):
         achadas = [l for l in self.linhas.values() if all(l[k] == v for k, v in f['eq'].items()) and (f['in'] is None or l['id'] in f['in'])
@@ -85,7 +87,7 @@ class Banco:
         achadas.sort(key=lambda l: (l['recebido_em'], l['tipo'], l['id']))
         return {'data': achadas[:f['limit']], 'error': None, 'status': 200}
 
-    def gravar(self, linhas):
+    def gravar(self, linhas, se=None, novas=False):
         if any(l['tipo'] not in TIPOS_DO_BANCO for l in linhas):
             return {'data': None, 'error': {'code': '23514', 'message': 'registros_tipo_valido'}, 'status': 400}
         if any(l['apagado'] and l['dados'] for l in linhas):
@@ -97,6 +99,8 @@ class Banco:
             if self.quando(l['atualizado_em']) > agora + datetime.timedelta(minutes=5):
                 l = {**l, 'atualizado_em': agora.isoformat(timespec='milliseconds')}
             k, antes = (l['tipo'], l['id']), self.linhas.get((l['tipo'], l['id']))
+            if antes and novas or se and (not antes or antes['recebido_em'] != se):
+                continue
             if antes and self.quando(l['atualizado_em']) < self.quando(antes['atualizado_em']):
                 continue
             self.linhas[k] = {'user_id': '00000000-0000-4000-8000-000000000001', **l, 'recebido_em': self.agora()}
@@ -2068,8 +2072,8 @@ class App(unittest.TestCase):
         self.esperar(pg, 'location.hash === "#/inicio"')
         self.assertEqual(self.erros, [])
 
-    def aparelho(self, srv):
-        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale='pt-BR', service_workers='block')
+    def aparelho(self, srv, locale='pt-BR'):
+        ctx = self.nav.new_context(viewport={'width': 390, 'height': 844}, locale=locale, service_workers='block')
         self.addCleanup(ctx.close)
         return ctx, self.aba(srv, ctx)
 
@@ -2329,6 +2333,237 @@ class App(unittest.TestCase):
         self.assertIsNotNone(pg.evaluate("JSON.parse(localStorage.getItem(App.registros.chave() + ':sync')).quadros.cursor"))
         self.assertEqual(self.erros, [])
 
+    RETRATO = """() => ({ limites: Object.fromEntries(Object.entries(App.estado.prefs).filter(([k]) => k.startsWith('limite:'))), tema: App.estado.prefs.tema,
+      cats: Object.fromEntries(Object.entries(App.estado.categorias).map(([n, c]) => [n, [c.cor, c.subs, c.gasto ? c.gasto.cor : null]])), nome: App.estado.perfil.nome, palavras: App.estado.prefs.gastoPalavras || {} })"""
+
+    def par_ligado(self, preparo=''):
+        banco, srv = self.nuvem()
+        ctx1, um = self.aparelho(srv)
+        um.evaluate('() => { ' + preparo + '; App.salvar(); App.salvarAgora(); }')
+        self.sincronizar(um)
+        ctx2, dois = self.aparelho(srv)
+        return banco, (ctx1, um), (ctx2, dois)
+
+    def mexer(self, pg, js):
+        pg.evaluate('() => { ' + js + '; App.salvar(); App.salvarAgora(); }')
+        pg.wait_for_timeout(5)
+
+    def assentar_par(self, *paginas):
+        for pg in paginas:
+            pg.context.set_offline(False)
+        for pg in (*paginas, *paginas):
+            self.sincronizar(pg)
+        retratos = [pg.evaluate(self.RETRATO) for pg in paginas]
+        self.assertEqual(retratos[0], retratos[1])
+        for pg in paginas:
+            self.assertFalse(pg.evaluate('App.sync.temPendencias()'))
+            self.assertIsNone(pg.evaluate('App.estado.bases ?? null'))
+        self.assertEqual(self.erros, [])
+        return retratos[0]
+
+    def test_ajustes_de_dois_aparelhos_se_somam(self):
+        for sem_rede in (False, True):
+            with self.subTest(sem_rede=sem_rede):
+                banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+                if sem_rede:
+                    c1.set_offline(True)
+                    c2.set_offline(True)
+                self.mexer(um, "App.categoriasGasto.atualizar('Mercado', { limite: 100 }); App.categorias.criar('Pets', { cor: '#aa00bb' }); App.estado.perfil.nome = 'Ana'")
+                if not sem_rede:
+                    self.assertTrue(um.evaluate('App.sync.enviarAgora()'))
+                self.mexer(dois, "App.estado.prefs.tema = 'escuro'; App.categorias.criar('Viagem', { cor: '#00aabb' })")
+                if not sem_rede:
+                    self.assertTrue(dois.evaluate('App.sync.enviarAgora()'))
+                r = self.assentar_par(dois, um) if sem_rede else self.assentar_par(um, dois)
+                self.assertEqual([r['limites'], r['tema'], r['nome']], [{'limite:Mercado': 100}, 'escuro', 'Ana'])
+                self.assertEqual([r['cats']['Pets'][0], r['cats']['Viagem'][0]], ['#aa00bb', '#00aabb'])
+                self.assertEqual(banco.linhas['prefs', 'geral']['dados']['limite:Mercado'], 100)
+                self.assertNotIn('visao', banco.linhas['prefs', 'geral']['dados'])
+
+    def test_ajustes_juntos_respeitam_o_que_foi_apagado(self):
+        preparo = "App.categoriasGasto.criar('Mercado'); App.categoriasGasto.criar('Lazer'); App.categoriasGasto.atualizar('Mercado', { limite: 100 }); App.categoriasGasto.atualizar('Lazer', { limite: 50 }); App.categorias.garantir('Casa', 'Luz'); App.categorias.garantir('Casa', 'Água'); App.estado.prefs.notasPorPastas = true"
+        banco, (c1, um), (c2, dois) = self.par_ligado(preparo)
+        c1.set_offline(True)
+        c2.set_offline(True)
+        self.mexer(um, "App.categoriasGasto.atualizar('Mercado', { limite: null }); App.categorias.remover('Carro'); App.categorias.remover('Pessoas'); App.estado.categorias.Casa.subs = ['Água', 'Gás']; App.categoriasGasto.atualizar('Lazer', { limite: 60 })")
+        self.mexer(dois, "delete App.estado.prefs.notasPorPastas; App.categorias.garantir('Casa', 'Internet'); App.categorias.atualizar('Pessoas', { cor: 'teal' }); App.categoriasGasto.atualizar('Lazer', { limite: 70 })")
+        r = self.assentar_par(um, dois)
+        self.assertEqual(r['limites'], {'limite:Lazer': 70})
+        self.assertNotIn('Carro', r['cats'])
+        self.assertEqual(r['cats']['Pessoas'][0], 'teal')
+        self.assertEqual(sorted(r['cats']['Casa'][1]), ['Gás', 'Internet', 'Água'])
+        self.assertFalse(um.evaluate("'notasPorPastas' in App.estado.prefs"))
+        self.mexer(um, "App.categoriasGasto.atualizar('Lazer', { limite: null })")
+        self.assertEqual(self.assentar_par(um, dois)['limites'], {})
+
+    def test_ajustes_de_tres_aparelhos_em_rodadas(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+        c3, tres = self.aparelho(type('S', (), {'base': um.evaluate('location.origin') + '/'}))
+        for c in (c1, c2, c3):
+            c.set_offline(True)
+        self.mexer(um, "App.estado.prefs['limite:Mercado'] = 10")
+        self.mexer(dois, "App.estado.prefs['limite:Casa'] = 20; App.estado.prefs.tema = 'claro'")
+        self.mexer(tres, "App.estado.prefs['limite:Lazer'] = 30; App.estado.prefs.tema = 'escuro'")
+        for c, pg in ((c3, tres), (c1, um), (c2, dois)):
+            c.set_offline(False)
+            self.sincronizar(pg)
+            self.mexer(pg, "App.estado.prefs.gastoPalavras = { ...App.estado.prefs.gastoPalavras, ['p' + Object.keys(App.estado.prefs.gastoPalavras || {}).length + 'x']: 'Mercado' }")
+            self.sincronizar(pg)
+        for pg in (tres, um, dois):
+            self.sincronizar(pg)
+        r = [pg.evaluate(self.RETRATO) for pg in (um, dois, tres)]
+        self.assertEqual(r[0], r[1])
+        self.assertEqual(r[1], r[2])
+        self.assertEqual(r[0]['limites'], {'limite:Mercado': 10, 'limite:Casa': 20, 'limite:Lazer': 30})
+        self.assertEqual(r[0]['tema'], 'escuro')
+        self.assertEqual(len(r[0]['palavras']), 3)
+        antes = banco.gravadas
+        um.wait_for_timeout(2500)
+        for pg in (tres, um, dois):
+            self.sincronizar(pg)
+        self.assertEqual(banco.gravadas, antes)
+
+    def test_ajustes_sobem_mesmo_com_resposta_perdida_ou_sem_copia_da_ultima(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+        um.evaluate("""() => { const de = window.fetch; window.__perder = 1; window.fetch = async (u, o) => { const r = await de(u, o); if (window.__perder && o.body.includes('"gravar"')) { window.__perder = 0; throw new TypeError('Failed to fetch'); } return r; }; }""")
+        self.mexer(um, "App.estado.prefs.tema = 'escuro'; App.estado.prefs['limite:Mercado'] = 10")
+        self.assertFalse(um.evaluate('App.sync.enviarAgora()'))
+        self.assertEqual(banco.linhas['prefs', 'geral']['dados']['tema'], 'escuro')
+        self.mexer(um, "App.estado.prefs.tema = 'auto'")
+        r = self.assentar_par(um, dois)
+        self.assertEqual([r['tema'], r['limites']], ['auto', {'limite:Mercado': 10}])
+        c1.set_offline(True)
+        self.mexer(um, "App.estado.prefs.tema = 'claro'; delete App.estado.bases")
+        self.mexer(dois, "App.estado.prefs['limite:Casa'] = 5; App.estado.prefs.formatoHora = '12'")
+        self.sincronizar(dois)
+        r = self.assentar_par(um, dois)
+        self.assertEqual([r['tema'], r['limites']], ['claro', {'limite:Mercado': 10, 'limite:Casa': 5}])
+        self.assertEqual(um.evaluate('App.estado.prefs.formatoHora'), '12')
+
+    def test_ajustes_enviados_ao_mesmo_tempo_nao_se_atropelam(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+        self.mexer(um, "App.estado.prefs.tema = 'escuro'")
+        dois.evaluate("""() => { const de = window.fetch; window.__segura = new Promise(r => { window.__soltar = r; }); window.fetch = async (u, o) => { if (o.body.includes('"gravar"')) { window.__chegou = 1; await window.__segura; } return de(u, o); }; }""")
+        self.mexer(dois, "App.estado.prefs['limite:Mercado'] = 7")
+        dois.evaluate('() => { window.__fim = App.sync.enviarAgora(); }')
+        self.esperar(dois, 'window.__chegou')
+        self.assertTrue(um.evaluate('App.sync.enviarAgora()'))
+        dois.evaluate('window.__soltar()')
+        self.assertTrue(dois.evaluate('window.__fim'))
+        r = self.assentar_par(um, dois)
+        self.assertEqual([r['tema'], r['limites']], ['escuro', {'limite:Mercado': 7}])
+
+    def test_ajuste_apagado_na_nuvem_nao_leva_a_edicao_daqui(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado()
+        c1.set_offline(True)
+        self.mexer(um, "App.categorias.criar('Pets', { cor: 'pink' })")
+        banco.gravar([{'tipo': 'categorias', 'id': 'geral', 'dados': {}, 'atualizado_em': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds'), 'apagado': True}])
+        r = self.assentar_par(um, dois)
+        self.assertIn('Pets', r['cats'])
+        self.assertIn('Casa', r['cats'])
+
+    def test_ajuste_de_versao_antiga_do_app_nao_trava_a_juncao(self):
+        banco, (c1, um), (c2, dois) = self.par_ligado("App.categoriasGasto.criar('Mercado')")
+        c1.set_offline(True)
+        self.mexer(um, "App.categoriasGasto.atualizar('Mercado', { limite: 100 })")
+        linha = banco.linhas['prefs', 'geral']
+        banco.gravar([{'tipo': 'prefs', 'id': 'geral', 'dados': {**linha['dados'], 'tema': 'claro', 'apCor': 'azul', 'novaChave': 1}, 'atualizado_em': (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(seconds=20)).isoformat(timespec='milliseconds'), 'apagado': False}])
+        r = self.assentar_par(um, dois)
+        self.assertEqual([r['tema'], r['limites']], ['claro', {'limite:Mercado': 100}])
+        self.assertEqual({type(v) for k, v in banco.linhas['prefs', 'geral']['dados'].items() if k.startswith('limite:')}, {int})
+        self.assertNotIn('bases', um.evaluate('JSON.stringify(App.exportar())'))
+
+    def test_sem_conta_duas_abas_nao_se_sobrescrevem(self):
+        self.erros = []
+        srv = self.servir()
+        ctx, a = self.contexto(service_workers='block')
+        a.goto(srv.base)
+        a.wait_for_selector('#view h1')
+        ids = a.evaluate("""() => { const n = t => App.notas.criar({ titulo: t, texto: t }).id, t = x => App.itens.criar({ titulo: x }).id;
+          const r = { nota: n('aberta'), outra: n('outra'), some: t('some'), fica: t('fica'), some2: t('some2') };
+          App.categoriasGasto.criar('Mercado'); App.categoriasGasto.criar('Lazer'); App.categoriasGasto.atualizar('Lazer', { limite: 9 }); App.salvarAgora(); return r; }""")
+        a.evaluate('id => { location.hash = App.u.rotaNota(id); }', ids['nota'])
+        a.wait_for_selector('.visao-nota .ed-area')
+        b = ctx.new_page()
+        b.goto(srv.base)
+        b.wait_for_selector('#view h1')
+        b.evaluate("""ids => { App.notas.criar({ titulo: 'da outra aba', texto: 'b' }); App.notas.atualizar(ids.outra, { texto: 'mudada em b' }); App.itens.apagar(ids.some); App.itens.atualizar(ids.some2, { titulo: 'editada em b' });
+          App.itens.atualizar(ids.fica, { titulo: 'mudada em b' }); App.categoriasGasto.atualizar('Mercado', { limite: 100 }); App.categoriasGasto.atualizar('Lazer', { limite: null }); App.salvarAgora(); }""", ids)
+        a.click('.ed-area')
+        a.keyboard.press('Control+End')
+        a.keyboard.type(' e digitada')
+        a.evaluate("ids => { App.itens.apagar(ids.some2); App.estado.prefs.tema = 'escuro'; App.salvar(); App.salvarAgora(); }", ids)
+        a.wait_for_timeout(800)
+        a.reload()
+        a.wait_for_selector('#view h1, .visao-nota')
+        r = a.evaluate("""ids => ({ notas: Object.fromEntries(App.estado.notas.map(n => [n.titulo, n.texto])), itens: [ids.some, ids.some2, ids.fica].map(i => App.itens.achar(i)?.titulo ?? null),
+          prefs: [App.estado.prefs['limite:Mercado'], App.estado.prefs['limite:Lazer'] ?? null, App.estado.prefs.tema], vezes: App.estado.itens.length })""", ids)
+        self.assertEqual([r['notas']['aberta'], r['notas']['da outra aba'], r['notas']['outra']], ['aberta e digitada', 'b', 'mudada em b'])
+        self.assertEqual(r['itens'], [None, None, 'mudada em b'])
+        self.assertEqual(r['prefs'], [100, None, 'escuro'])
+        self.assertEqual(self.erros, [])
+
+    def test_sem_conta_importar_com_outra_aba_aberta_troca_tudo(self):
+        srv = self.servir()
+        ctx, a = self.contexto(service_workers='block')
+        a.goto(srv.base)
+        a.wait_for_selector('#view h1')
+        b = ctx.new_page()
+        b.goto(srv.base)
+        b.wait_for_selector('#view h1')
+        a.evaluate("""() => { const p = App.prepararImportacao({ versao: 3, itens: [{ id: 'tnovo', titulo: 'do arquivo' }], projetos: [], janelas: [], categorias: {} }); App.aplicarImportacao(p); App.salvarAgora(); }""")
+        b.evaluate("App.itens.criar({ id: 'tdepois', titulo: 'depois' }); App.salvarAgora()")
+        self.assertEqual(sorted(b.evaluate("JSON.parse(localStorage.getItem('organizador-v3')).itens.map(i => i.id)")), ['tdepois', 'tnovo'])
+        self.assertEqual(self.erros, [])
+
+    def test_duas_abas_da_conta_somam_ajustes_e_respeitam_exclusao(self):
+        banco, srv = self.nuvem()
+        ctx, um = self.aparelho(srv)
+        ids = um.evaluate("() => { App.categoriasGasto.criar('Mercado'); const r = ['x', 'y'].map(t => App.itens.criar({ titulo: t }).id); App.salvarAgora(); return r; }")
+        self.sincronizar(um)
+        dois = self.aba(srv, ctx)
+        surda = "addEventListener('storage', ev => ev.stopImmediatePropagation(), true)"
+        dois.close()
+        dois = ctx.new_page()
+        dois.on('pageerror', lambda e: self.erros.append(str(e)))
+        dois.add_init_script(surda)
+        dois.goto(srv.base)
+        dois.wait_for_selector('#view h1')
+        self.sincronizar(dois)
+        self.mexer(um, "App.categoriasGasto.atualizar('Mercado', { limite: 100 }); App.itens.apagar('" + ids[0] + "')")
+        self.sincronizar(um)
+        self.mexer(dois, "App.estado.prefs.tema = 'escuro'; App.itens.apagar('" + ids[1] + "')")
+        self.sincronizar(dois)
+        self.sincronizar(um)
+        for pg in (um, dois):
+            self.assertEqual(pg.evaluate("[App.estado.prefs['limite:Mercado'], App.estado.prefs.tema, App.estado.itens.length, App.sync.temPendencias()]"), [100, 'escuro', 0, False])
+        dados = banco.linhas['prefs', 'geral']['dados']
+        self.assertEqual([dados['limite:Mercado'], dados['tema']], [100, 'escuro'])
+        self.assertTrue(all(banco.linhas['item', i]['apagado'] for i in ids))
+        self.assertEqual(self.erros, [])
+
+    def test_sair_numa_aba_nao_deixa_a_outra_regravar_os_dados(self):
+        for tentativa in range(3):
+            with self.subTest(tentativa=tentativa):
+                banco, srv = self.nuvem()
+                ctx, um = self.aparelho(srv)
+                nota = um.evaluate("(App.estado.prefs.novidadesVista = '2099-01-01', App.notas.criar({ titulo: 'segredo', texto: 'texto particular' }).id)")
+                self.sincronizar(um)
+                dois = self.aba(srv, ctx)
+                dois.evaluate('id => { location.hash = App.u.rotaNota(id); }', nota)
+                dois.click('.ed-area')
+                um.evaluate("location.hash = '#/ajustes'")
+                um.wait_for_selector('[data-conta=sair]', state='attached')
+                dois.keyboard.type('mais')
+                um.evaluate("localStorage.setItem('teste-sem-sessao', '1'); document.querySelector('[data-conta=sair]').click()")
+                for pg in (um, dois):
+                    pg.wait_for_selector('#contaTela input[name=email]')
+                    pg.wait_for_timeout(200)
+                guardado = um.evaluate('JSON.stringify({ ...localStorage })')
+                self.assertNotIn('particular', guardado)
+                self.assertNotIn('organizador-v3:', guardado)
+                self.assertEqual(self.erros, [])
+
     def test_quadros_de_antes_do_login_entram_na_conta(self):
         banco, srv = self.nuvem()
         ctx, pg = self.contexto(service_workers='block')
@@ -2352,6 +2587,39 @@ class App(unittest.TestCase):
         pg.evaluate("App.registros.abrir('00000000-0000-4000-8000-000000000001')")
         self.assertEqual(pg.evaluate('App.estado.quadros.length'), 4)
         self.assertEqual(self.erros, [])
+
+    def test_excluir_a_conta_apaga_a_copia_de_antes_do_login(self):
+        copia = "localStorage.getItem('organizador-v3-anonimo-backup')"
+        frase = 'antes de entrar também será apagada'
+        for resposta, fica in (('sim', False), ('sim:00000000-0000-4000-8000-000000000001', False), ('sim:outra-conta', True)):
+            with self.subTest(resposta=resposta):
+                banco, srv = self.nuvem()
+                ctx, pg = self.contexto(service_workers='block')
+                pg.route('**/js/config.js*', lambda r: r.fulfill(body=CONFIG_LOCAL, content_type='text/javascript'))
+                pg.goto(srv.base)
+                pg.wait_for_selector('#view h1')
+                pg.evaluate("App.itens.criar({ titulo: 'segredo de antes' }); App.salvarAgora()")
+                pg.unroute('**/js/config.js*')
+                pg.reload()
+                pg.click('#contaTela [data-sim]')
+                pg.wait_for_selector('#contaTela input[name=aceite]')
+                pg.check('#contaTela input[name=aceite]')
+                pg.click('#contaTela button[type=submit]')
+                self.esperar(pg, "App.estado.itens.some(i => i.titulo === 'segredo de antes')")
+                self.assertIn('segredo de antes', pg.evaluate(copia))
+                self.assertIn(pg.evaluate("localStorage.getItem('organizador-v3-migracao')"), ('sim', 'sim:00000000-0000-4000-8000-000000000001'))
+                pg.evaluate("r => { localStorage.setItem('organizador-v3-migracao', r); App.estado.prefs.novidadesVista = '2099-01-01'; App.salvar(); App.salvarAgora(); }", resposta)
+                pg.reload()
+                pg.wait_for_selector('#view h1')
+                pg.evaluate("""App.ir('#/ajustes')""")
+                pg.wait_for_selector('[data-conta=excluir]', state='attached')
+                pg.evaluate("document.querySelector('[data-conta=excluir]').click()")
+                self.assertEqual(frase in pg.locator('.ct-confirma').text_content(), not fica)
+                pg.evaluate("""() => { const c = document.querySelector('[data-conta-confirma]'); c.value = 'teste@exemplo.com'; c.dispatchEvent(new Event('input', { bubbles: true }));
+                    localStorage.setItem('teste-sem-sessao', '1'); document.querySelector('[data-conta="excluir-mesmo"]').click(); }""")
+                pg.wait_for_selector('#contaTela input[name=email]')
+                self.assertEqual(pg.evaluate(copia) is not None, fica)
+                self.assertEqual(self.erros, [])
 
     def test_quadro_importa_exporta_duplica_e_sobrevive_ao_recarregar(self):
         pg = self.abrir(390)
@@ -3289,7 +3557,7 @@ class App(unittest.TestCase):
         self.assertEqual(self.erros, [])
 
     def test_quadros_canvas_vai_e_volta(self):
-        pg, r = self.quadro(cards=[{'t': 'texto', 'texto': 'um **a**', 'x': -10, 'y': 5, 'w': 200, 'h': 90, 'cor': 'red'}, {'t': 'link', 'url': 'https://exemplo.com/a(b)', 'texto': 'Site', 'x': 400, 'y': 0}, {'t': 'link', 'url': 'https://exemplo.com/', 'x': 400, 'y': 200}, {'t': 'grupo', 'texto': 'G', 'x': -50, 'y': -50, 'w': 300, 'h': 200, 'cor': 'blue'}],
+        pg, r = self.quadro(cards=[{'t': 'texto', 'texto': 'um **a**', 'x': -10, 'y': 5, 'w': 200, 'h': 90, 'cor': 'red'}, {'t': 'link', 'url': 'https://exemplo.com/a(b)', 'texto': 'Site [x] a\\b\\\\ [', 'x': 400, 'y': 0}, {'t': 'link', 'url': 'https://exemplo.com/', 'x': 400, 'y': 200}, {'t': 'link', 'url': 'https://exemplo.com/c?d=e', 'texto': 'n' * 300, 'x': 400, 'y': 400}, {'t': 'grupo', 'texto': 'G', 'x': -50, 'y': -50, 'w': 300, 'h': 200, 'cor': 'blue'}],
                          setas=[(0, 1, {'rotulo': 'vai', 'ladoDe': 'direita', 'ladoPara': 'esquerda', 'pontas': 'ambas', 'cor': 'green'}), (1, 2, {'pontas': 'nenhuma'})])
         pg.click('[data-qt=mais]')
         with pg.expect_download() as d:
@@ -3306,8 +3574,11 @@ class App(unittest.TestCase):
         self.esperar(pg, "App.quadroNucleo.b && App.quadroNucleo.quadro().nome === 'Volta'")
         forma = "q => ({ cards: App.quadros.cards(q).map(c => [c.t, c.texto, c.url, c.x, c.y, c.w, c.h, c.t === 'grupo' ? '' : c.cor].join('|')).sort(), setas: App.quadros.setas(q).map(s => [s.rotulo, s.pontas, s.cor].join('|')).sort() })"
         ida, volta = pg.evaluate(forma, r['q']), pg.evaluate(forma, pg.evaluate('App.quadroNucleo.b.id'))
-        self.assertEqual([c.replace('(b)', '%28b%29') for c in ida['cards']], volta['cards'])
+        self.assertEqual(ida['cards'], volta['cards'])
         self.assertEqual(ida['setas'], volta['setas'])
+        antigos = ['[Site](https://exemplo.com/a%28b%29)', '[pasta c:\\a](https://exemplo.com/)', '[' + '\\' * 5000 + '](https://exemplo.com/', '[a](javascript:alert(1))', '[a](<https://exemplo.com/> x)']
+        lidos = pg.evaluate("l => { const t = performance.now(); return [App.quadrosCanvas.ler(JSON.stringify({ nodes: l.map((text, i) => ({ id: 'n' + i, type: 'text', text, x: 0, y: i * 300, width: 200, height: 100 })) })).cards.map(c => [c.t, c.texto.slice(0, 40), c.url || '']), performance.now() - t < 500]; }", antigos)
+        self.assertEqual(lidos, [[['link', 'Site', 'https://exemplo.com/a%28b%29'], ['link', 'pasta c:\\a', 'https://exemplo.com/'], ['texto', antigos[2][:40], ''], ['texto', antigos[3], ''], ['texto', antigos[4], '']], True])
         self.assertEqual(self.erros, [])
 
     def test_quadros_canvas_hostil(self):
@@ -3883,6 +4154,200 @@ class App(unittest.TestCase):
         self.abrir_vault(pg, self.SENHA)
         pg.wait_for_selector('.vault-nota-titulo', timeout=20000)
         self.assertEqual(pg.locator('.vault-nota-titulo').inner_text(), 'nota secreta')
+        self.assertEqual(self.erros, [])
+
+    def test_restaurar_arquivo_nao_liga_o_google_nem_muda_o_tempo_do_vault(self):
+        pg = self.abrir(1440)
+        restaurar = """prefs => { const o = App.exportar(); o.prefs = { ...o.prefs, tema: 'escuro', ...prefs }; const p = App.prepararImportacao(o); return App.aplicarImportacao(p).ok; }"""
+        ver = "[App.estado.prefs.gcal ?? null, App.estado.prefs.vaultMinutos ?? null, App.estado.prefs.tema]"
+        doArquivo = {'gcal': {'ativo': True, 'calendario': 'outro@group.calendar.google.com'}, 'vaultMinutos': 30}
+        self.assertTrue(pg.evaluate(restaurar, doArquivo))
+        self.assertEqual(pg.evaluate(ver), [None, None, 'escuro'])
+        pg.evaluate("App.estado.prefs.gcal = { ativo: false, calendario: 'meu@group.calendar.google.com' }; App.estado.prefs.vaultMinutos = 0; App.salvar(); App.salvarAgora()")
+        for arquivo in (doArquivo, {'gcal': None, 'vaultMinutos': None}):
+            self.assertTrue(pg.evaluate(restaurar, arquivo))
+            self.assertEqual(pg.evaluate(ver), [{'ativo': False, 'calendario': 'meu@group.calendar.google.com'}, 0, 'escuro'])
+        self.assertEqual(self.erros, [])
+
+    def test_tarefa_sem_data_paga_conta_no_mes_do_pagamento(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            pg.evaluate("""() => { App.categoriasGasto.garantir('Moradia'); App.categoriasGasto.atualizar('Moradia', { limite: 1000 });
+                App.itens.criar({ id: 'aluguel', titulo: 'aluguel', valorMin: 900, categoria: 'Moradia' });
+                App.itens.criar({ id: 'antigo', titulo: 'antigo', valorMin: 70 });
+                Object.assign(App.itens.achar('antigo'), { pago: true, valorPago: 70 }); App.salvar(); App.ir('#/gastos'); }""")
+            pg.click('.gs-btn[data-id="aluguel"]')
+            pg.wait_for_selector('dialog.folha-alerta')
+            self.assertIn('900', pg.inner_text('dialog.folha-alerta .gm-nota'))
+            pg.click('dialog.folha-alerta .folha-pe .forte')
+            pg.wait_for_selector('dialog', state='detached')
+            hoje = pg.evaluate('App.u.hoje()')
+            self.assertEqual(pg.evaluate("(i => [i.data, i.pagoEm])(App.itens.achar('aluguel'))"), [None, hoje])
+            self.assertIn('R$ 900', pg.inner_text('.gs-valor-total'))
+            self.assertIn('R$ 900', pg.get_attribute(f'.gs-dia-col[data-dia="{hoje}"]', 'aria-label'))
+            self.assertIn('R$ 900', pg.inner_text('.gs-cat[data-cat="Moradia"] .gs-cv'))
+            self.assertEqual(pg.evaluate("App.categoriasGasto.situacao('Moradia', App.u.hoje().slice(0, 7)).estado"), 'perto')
+            grupo = "id => document.querySelector(`.gs-linha[data-id=\"${id}\"]`).closest('.gs-grupo').querySelector('h3').textContent"
+            self.assertEqual([pg.evaluate(grupo, 'aluguel'), pg.evaluate(grupo, 'antigo')], ['Hoje', 'Sem data'])
+            pg.evaluate("App.itens.atualizar('aluguel', { titulo: 'aluguel de casa', pagoEm: '2025-01-31' }); App.salvarAgora()")
+            pg.reload()
+            pg.wait_for_selector('.gs-valor-total')
+            self.assertNotIn('R$ 900', pg.inner_text('.gs-valor-total'))
+            self.assertEqual(pg.locator('.gs-linha[data-id="aluguel"]').count(), 0)
+            pg.evaluate("App.itens.atualizar('aluguel', { pago: false })")
+            self.assertFalse(pg.evaluate("'pagoEm' in App.itens.achar('aluguel')"))
+            self.assertEqual(pg.evaluate("App.itens.criar({ titulo: 'já paga', valorMin: 5, pago: true }).pagoEm"), hoje)
+            pg.evaluate("App.itens.atualizar('antigo', { titulo: 'antigo editado' })")
+            self.assertFalse(pg.evaluate("'pagoEm' in App.itens.achar('antigo')"))
+            self.assertEqual(self.erros, [])
+            pg.context.close()
+
+    def test_categorias_padrao_nascem_no_idioma_so_na_primeira_vez(self):
+        pt = ['Carro', 'Casa', 'Finanças', 'Pessoal', 'Pessoas', 'Saúde', 'Tecnologia', 'Trabalho']
+        en = ['Car', 'Home', 'Finances', 'Personal', 'People', 'Health', 'Technology', 'Work']
+        gasto = ['Groceries', 'Food', 'Bills', 'Subscriptions', 'Transport', 'Home', 'Health', 'Education', 'Shopping', 'Leisure']
+        nomes = '[App.categorias.nomes(), App.categoriasGasto.nomes()]'
+        banco, srv = self.nuvem()
+        _, um = self.aparelho(srv, 'en-US')
+        self.assertEqual(um.evaluate(nomes), [en, gasto])
+        self.sincronizar(um)
+        _, dois = self.aparelho(srv)
+        self.assertEqual(dois.evaluate('App.categorias.nomes()'), en)
+        r = um.evaluate("""() => {
+            App.categorias.criar('Garden');
+            App.categorias.redefinirPadrao();
+            App.categoriasGasto.garantir('Food');
+            App.categoriasGasto.remover('Bills');
+            const faltava = App.categoriasGasto.restaurarPadrao();
+            App.estado.prefs.idioma = 'pt';
+            App.categorias.redefinirPadrao();
+            return [App.categorias.nomes(), App.categoriasGasto.nomes().length, faltava, App.categoriasGasto.restaurarPadrao()];
+        }""")
+        self.assertEqual(r, [en, 10, 1, 0])
+        self.sincronizar(um)
+        self.sincronizar(dois)
+        self.assertEqual(dois.evaluate('App.categorias.nomes()'), en)
+
+        banco, srv = self.nuvem()
+        _, um = self.aparelho(srv)
+        self.assertEqual(um.evaluate('App.categorias.nomes()'), pt)
+        self.sincronizar(um)
+        _, dois = self.aparelho(srv, 'en-US')
+        self.assertEqual(dois.evaluate("(App.categorias.redefinirPadrao(), App.categorias.nomes())"), pt)
+        self.assertEqual(self.erros, [])
+
+    def test_desfazer_anotacao_rapida_nunca_perde_o_texto(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            for modo, lista in (('nota', 'notas'), ('tarefa', 'itens')):
+                with self.subTest(largura=largura, modo=modo):
+                    vivos = f"App.estado.{lista}.filter(x => JSON.stringify(x).includes('ideia importante')).map(x => !!x.excluidoEm)"
+                    escrito = 'ideia importante\nsegunda linha'
+
+                    def anotar():
+                        pg.click(f'.hj-anota [data-modo={modo}]')
+                        pg.fill('.hj-nota-campo', escrito)
+                        pg.click('.hj-nota-enviar')
+                        self.assertEqual(pg.input_value('.hj-nota-campo'), '')
+
+                    def desfazer():
+                        pg.locator('.toast-acao').last.click()
+                        pg.wait_for_timeout(100)
+
+                    anotar()
+                    desfazer()
+                    self.assertEqual([pg.input_value('.hj-nota-campo'), pg.evaluate(vivos)], [escrito, []])
+                    anotar()
+                    pg.fill('.hj-nota-campo', 'outra coisa')
+                    desfazer()
+                    self.assertEqual([pg.input_value('.hj-nota-campo'), pg.evaluate(vivos)], [escrito + '\noutra coisa', []])
+                    anotar()
+                    pg.click('.hj-anota [data-modo=gasto]')
+                    desfazer()
+                    self.assertTrue(pg.is_visible('.hj-nota-campo'))
+                    self.assertEqual(pg.input_value('.hj-nota-campo'), escrito)
+                    anotar()
+                    pg.evaluate(f"(x => App.{lista}.atualizar(x.id, {{ titulo: 'ideia importante e editada' }}))(App.estado.{lista}.at(-1))")
+                    desfazer()
+                    self.assertEqual(pg.evaluate(vivos), [True])
+                    pg.evaluate(f"App.estado.{lista} = App.estado.{lista}.filter(x => !x.excluidoEm); App.salvar()")
+            self.assertEqual(self.erros, [])
+            pg.context.close()
+
+    def test_rascunho_da_anotacao_volta_ao_recarregar_e_sai_com_a_conta(self):
+        rascunhos = "Object.keys(sessionStorage).filter(k => k.startsWith('organizador-rascunho')).length"
+        pg = self.abrir(390)
+        pg.fill('.hj-nota-campo', 'pensamento pela metade')
+        pg.reload()
+        pg.wait_for_selector('.hj-nota-campo')
+        self.assertEqual(pg.input_value('.hj-nota-campo'), 'pensamento pela metade')
+        pg.click('.hj-nota-enviar')
+        self.assertEqual(pg.evaluate(rascunhos), 0)
+        pg.context.close()
+        _, srv = self.nuvem()
+        _, pg = self.aparelho(srv)
+        pg.evaluate("App.estado.prefs.novidadesVista = '2099-01-01'; App.salvar(); App.salvarAgora()")
+        pg.fill('.hj-nota-campo', 'rascunho particular')
+        pg.reload()
+        pg.wait_for_selector('.hj-nota-campo')
+        self.assertEqual(pg.input_value('.hj-nota-campo'), 'rascunho particular')
+        pg.evaluate("App.registros.apagarLocal('00000000-0000-4000-8000-000000000001'); localStorage.setItem('teste-sem-sessao', '1')")
+        pg.reload()
+        pg.wait_for_selector('#contaTela input[name=email]')
+        self.assertEqual(pg.evaluate(rascunhos), 0)
+        self.assertEqual(self.erros, [])
+
+    def test_recarregar_com_rascunho_do_vault_pede_confirmacao(self):
+        srv = self.servir()
+        _, pg = self.contexto()
+        pg.goto(srv.base)
+        self.criar_vault(pg)
+        avisos, aceitar = [], [False]
+
+        def responder(d):
+            avisos.append(d.type)
+            d.accept() if aceitar[0] else d.dismiss()
+        pg.on('dialog', responder)
+        pg.click('.vault-nota-titulo')
+        campo = 'dialog[open] textarea[name=texto]'
+        pg.wait_for_selector(campo)
+        pg.click(campo)
+        self.assertEqual(pg.input_value(campo), 'conteúdo sigiloso')
+        pg.keyboard.press('End')
+        pg.keyboard.type(' e mais')
+        pg.evaluate('location.reload()')
+        pg.wait_for_timeout(500)
+        self.assertEqual(avisos, ['beforeunload'])
+        self.assertEqual(pg.input_value(campo), 'conteúdo sigiloso e mais')
+        pg.evaluate("document.querySelector('dialog[open] form').requestSubmit()")
+        pg.wait_for_selector('dialog', state='detached')
+        aceitar[0] = True
+        pg.reload()
+        pg.wait_for_selector('[data-vault-form=destravar]')
+        self.assertEqual(avisos, ['beforeunload'])
+        self.assertEqual(self.erros, [])
+
+    def test_vault_recusa_nome_com_numero_e_aceita_frase(self):
+        srv = self.servir()
+        _, pg = self.contexto()
+        pg.goto(srv.base)
+        pg.evaluate('location.hash = "#/vault"')
+        form = pg.locator('[data-vault-form=criar]')
+        campo = form.locator('input[name=senha]')
+        for senha in ('joaosilva1990', 'Mariaejose123', 'andrewlopes26', 'eu amo voce 1', 'João.Silva.1990', '1990 joao silva!', '19870423150319', 'joaosilva19901990'):
+            with self.subTest(senha=senha):
+                campo.fill(senha)
+                self.assertEqual(form.locator('.vault-forca').get_attribute('data-nivel'), '1')
+        campo.fill('joaosilva1990')
+        form.locator('input[name=confirma]').fill('joaosilva1990')
+        form.locator('input[name=ciente]').check()
+        form.locator('button[type=submit]').click()
+        self.assertIn('fácil de adivinhar', form.locator('[data-vault-msg]').inner_text())
+        self.assertIsNone(pg.evaluate('App.estado.vault ?? null'))
+        for senha in (self.SENHA, 'casa bola gato azul', 'kX9mQ2vRt7Lp', 'x7#Kd!p2Wq9z', 'cavalobateriagrampo'):
+            with self.subTest(senha=senha):
+                campo.fill(senha)
+                self.assertIn(form.locator('.vault-forca').get_attribute('data-nivel'), ('2', '3'))
         self.assertEqual(self.erros, [])
 
     def test_worker_de_avisos(self):

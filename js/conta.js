@@ -101,7 +101,12 @@
       .replace('{privacidade}', link('privacidade.html', 'Política de Privacidade'));
   }
 
+  function limparRascunhos() {
+    const pre = 'organizador-rascunho:';
+    try { for (const k of Object.keys(sessionStorage)) if (k.startsWith(pre) && localStorage.getItem(k.slice(pre.length)) === null) sessionStorage.removeItem(k); } catch (err) {}
+  }
   function mostrarLogin(aviso, aberto) {
+    limparRascunhos();
     const t = tela(`<h1 class="ct-titulo">${T('Seu dia inteiro num lugar só')}</h1>
       <form class="ct-form" novalidate>
         <label class="ct-campo">${T('E-mail')}
@@ -233,6 +238,7 @@
     if (saindo) return;
     if (evento === 'SIGNED_OUT' || (evento === 'SIGNED_IN' && sessao && (!usuario || sessao.user.id !== usuario.id))) setTimeout(async () => {
       if (evento === 'SIGNED_OUT' && App.push) await App.push.sair();
+      App.vault.travar();
       location.reload();
     }, 0);
   }
@@ -271,7 +277,7 @@
       return;
     }
     falhasVerificacao = 0;
-    if (data.user.id !== usuario.id) { location.reload(); return; }
+    if (data.user.id !== usuario.id) { App.vault.travar(); location.reload(); return; }
     usuario.email = data.user.email || usuario.email;
     gravar(CHAVE_CONTA, JSON.stringify(usuario));
     if (App.sync.ativo()) return;
@@ -285,7 +291,7 @@
     App.sync.parar();
     if (App.push) await App.push.sair();
     await Promise.race([cliente.auth.signOut({ scope: 'local' }).catch(() => {}), pausa(5000)]);
-    if (excluida) limparDaConta(); else tirar(CHAVE_CONTA);
+    if (excluida) { App.sync.apagarCopiaAnonima(usuario.id); limparDaConta(); } else tirar(CHAVE_CONTA);
     try { sessionStorage.setItem(CHAVE_AVISO, excluida ? 'Sua conta foi excluída.' : 'Sua sessão terminou. Entre de novo para continuar.'); } catch (err) {}
     location.reload();
   }
@@ -314,6 +320,7 @@
   async function executarPosPull() {
     const anon = App.sync.anonimoPendente();
     if (anon) await perguntarAnonimo(anon);
+    App.categorias.padraoNoIdioma();
     const bruto = ler(CHAVE_ACEITE);
     if (bruto) {
       let pend = null;
@@ -375,7 +382,7 @@
       const t = tela(`<h1 tabindex="-1">${T('Levar estes dados para a sua conta?')}</h1>
         <p class="ct-texto">${T('Este navegador tem dados salvos antes do login ({n}). Uma cópia de segurança fica guardada aqui em qualquer caso.', { n: App.u.pl(anon.qtd, 'registro', 'registros') })}</p>
         ${amostra.length ? `<p class="ct-texto ct-amostra-tit">${T('Alguns deles:')}</p><ul class="ct-amostra">${amostra.map(x => `<li>${App.u.esc(x)}</li>`).join('')}</ul>` : ''}
-        <p class="ct-texto">${T('Esta cópia não é apagada pelo app: fica neste navegador, sem prazo, até você remover os dados do site nas configurações do navegador. Quem usar este navegador pode vê-la.')}</p>
+        <p class="ct-texto">${T('Esta cópia fica neste navegador, sem prazo, e quem usar este navegador pode vê-la. Se você responder Sim, ela é apagada junto com a conta, se um dia você excluir a conta por aqui. Fora isso, só sai quando você remover os dados do site nas configurações do navegador.')}</p>
         ${notasPerdidas ? `<p class="ct-texto" role="alert"><strong>${T('Sua conta já tem um Vault. As {n} notas do Vault deste navegador não serão juntadas a ele: ficam só na cópia de segurança, que o app não consegue abrir. Exporte essa cópia agora se quiser guardá-las.', { n: notasPerdidas })}</strong></p>` : ''}
         <div class="ct-acoes">
           <button type="button" class="ct-primario" data-sim>${T('Sim')}</button>
@@ -420,7 +427,7 @@
           <button type="button" class="botao" data-conta="cancelar">${T('Cancelar')}</button></div></div>`;
     } else if (modoAjustes === 'excluir') {
       extra = `<div class="ct-confirma" role="alertdialog" aria-label="${T('Excluir minha conta')}">
-        <p>${T('Isto apaga de vez a conta e todos os dados dela, em todos os aparelhos. Não dá para desfazer. Exporte seus dados antes, se quiser guardá-los.')}</p>
+        <p>${T('Isto apaga de vez a conta e todos os dados dela, em todos os aparelhos. Não dá para desfazer. Exporte seus dados antes, se quiser guardá-los.')}${App.sync.temCopiaAnonima(usuario.id) ? ' ' + T('A cópia dos dados que você tinha neste navegador antes de entrar também será apagada.') : ''}</p>
         <label class="aj-campo">${T('Digite {email} para confirmar', { email: usuario.email })}
           <input type="text" data-conta-confirma autocomplete="off" autocapitalize="none" spellcheck="false"></label>
         <div class="ajustes-acoes"><button type="button" class="botao perigo" data-conta="excluir-mesmo" disabled>${T('Excluir minha conta')}</button>
@@ -519,6 +526,7 @@
       return;
     }
     if (App.gcal) App.gcal.revogar();
+    App.sync.apagarCopiaAnonima(usuario.id);
     try { sessionStorage.setItem(CHAVE_AVISO, 'Sua conta foi excluída.'); } catch (err) {}
     await encerrar();
   }
