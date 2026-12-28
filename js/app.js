@@ -17,7 +17,7 @@
     const r = App.rota;
     if (!r) return null;
     if (r.params && r.params.janelaId) return 'j:' + r.params.janelaId;
-    return r.visao === 'dia' ? 'calendario' : r.visao === 'nota' ? 'notas' : r.visao;
+    return r.visao === 'dia' ? 'calendario' : r.visao === 'nota' ? 'notas' : r.visao === 'quadro' ? 'quadros' : r.visao;
   }
   const abas = document.getElementById('abas');
   const mod = id => App.modulos.ligado(id);
@@ -31,7 +31,7 @@
     return [item('inicio', '#/inicio', App.t('Início'), 'inicio'),
       ...(mod('calendario') ? [item('calendario', '#/calendario', App.t('Calendário'), 'cal')] : []),
       ...App.janelas().map(j => item('j:' + j.id, destinoJanela(j), App.u.nomeJanela(j), j.icone)),
-      ...[['habitos', 'Hábitos', 'habitos'], ['notas', 'Notas', 'doc'], ['gastos', 'Gastos', 'gastos'], ['vault', 'Vault', 'cadeado']].filter(([id]) => mod(id)).map(([id, nome, ico]) => ({ ...item(id, '#/' + id, App.t(nome), ico), pe: true }))];
+      ...[['habitos', 'Hábitos', 'habitos'], ['notas', 'Notas', 'doc'], ['quadros', 'Quadros', 'quadros'], ['gastos', 'Gastos', 'gastos'], ['vault', 'Vault', 'cadeado']].filter(([id]) => mod(id)).map(([id, nome, ico]) => ({ ...item(id, '#/' + id, App.t(nome), ico), pe: true }))];
   }
   const chavesGravadas = () => String(App.estado.prefs.abasFixas || '').split(',').filter(Boolean);
   function naBarra(todos) {
@@ -167,6 +167,7 @@
   const ESCOPO_NOTAS = '#notas';
   const janelaDaRota = () => { const r = App.rota; return r && r.params && r.params.janela; };
   const emHabitos = () => !!App.rota && App.rota.visao === 'habitos';
+  const visaoE = v => !!App.rota && App.rota.visao === v;
   const emNotas = () => !!App.rota && (App.rota.visao === 'notas' || App.rota.visao === 'nota');
   function atualizarEscopo(daRota) {
     const lista = App.janelas();
@@ -247,13 +248,13 @@
   document.getElementById('icoFab').innerHTML = icone('plus');
   function atualizarFab() {
     const j = janelaDaRota();
-    const rotulo = App.t(emNotas() ? 'Nova nota' : emHabitos() ? 'Novo hábito' : j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
+    const rotulo = App.t(emNotas() ? 'Nova nota' : emHabitos() ? 'Novo hábito' : visaoE('quadros') ? 'Novo quadro' : visaoE('quadro') ? 'Novo texto' : j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
     fab.setAttribute('aria-label', rotulo);
     fab.title = rotulo;
     const rn = document.getElementById('railNovaRot'); if (rn) rn.textContent = rotulo;
     const rb = document.querySelector('.rail-nova'); if (rb) rb.hidden = !App.rota || App.rota.visao === 'vault';
     fab.hidden = !App.rota || App.rota.visao === 'vault';
-    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario', 'dia', 'notas', 'habitos'].includes(App.rota.visao));
+    fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario', 'dia', 'notas', 'habitos', 'quadros'].includes(App.rota.visao));
   }
   App.criarAqui = {
     rotulo: () => fab.getAttribute('aria-label'),
@@ -263,6 +264,8 @@
   fab.addEventListener('click', () => {
     if (emNotas()) return App.notas.nova();
     if (emHabitos()) return App.habitos.abrir(null);
+    if (visaoE('quadros')) return App.quadrosLista.novo();
+    if (visaoE('quadro')) return App.quadroTela.novoCard();
     const j = janelaDaRota();
     if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
     if (j && App.rota.visao === 'lista') return App.abrirItem(null, App.opcNovo(j.id));

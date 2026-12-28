@@ -46,6 +46,11 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `js/modelos.js`, `css/modelos.css` | modelos | `App.modelos`: modelos de nota e de tarefa (prontos no código, próprios como notas com `modelo`), folha "Modelos", fileira da folha de tarefa nova |
 | `js/habitos.js`, `css/habitos.css` | hábitos | Visão `#/habitos` e o bloco "Hábitos de hoje" do Início (`App.habitos`); ver "Hábitos" |
 | `js/quadros-dados.js` | quadros | Dados dos quadros (`App.quadros`), sem tela; ver "Quadros" |
+| `js/quadros-geo.js` | quadros | Contas de posição, curva da seta, enquadrar e miniatura (`App.quadrosGeo`), sem DOM nem estado |
+| `js/quadros-cards.js` | quadros | Conteúdo de cada tipo de card, abrir e restaurar o item real, folhas de escolher e de link (`App.quadrosCards`) |
+| `js/quadros-lista.js` | quadros | Tela `#/quadros` e menu do quadro (`App.quadrosLista`) |
+| `js/quadros-historico.js` | quadros | Desfazer e refazer por quadro (`App.quadrosHistorico`) |
+| `js/quadros.js`, `css/quadros.css` | quadros | Tela `#/quadros/<id>`: vista, gestos, teclado, ações (`App.quadroTela`) |
 | `js/novidades.js`, `css/novidades.css` | novidades | `App.novidades`: histórico em Ajustes, Novidades, e o aviso do Início depois de uma atualização; ver "Novidades" |
 | `js/senhas-comuns.js` | vault | `App.senhasComuns = { tem(senha), sequencia(senha) }`: lista local de senhas comuns (minúsculas, sem acento, com troca simples de `@ $ ! 0 1 3 4 5 7 8` por letras e sem dígitos nas pontas) e detector de sequências de letras, números e teclado. Sem rede. Usado só ao criar ou trocar a senha do Vault |
 | `js/conta.js`, `css/conta.css` | conta | Escolhe os scripts do modo, login, sessão, seção Conta de Ajustes |
@@ -64,7 +69,7 @@ App sem build: `index.html` + scripts clássicos (sem ES modules). Sem conta con
 | `iniciar.bat` | uso local | Servidor em `http://127.0.0.1:8080` sem conta (ver README) |
 | `docs/` | docs | PRD, sistema de design, convites, e-mails, imagens do README |
 
-Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `editor.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `push.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `habitos.js`, `quadros-dados.js`, `menu.js`, `atalhos.js`, `movimento.js`, `tour.js`, `novidades.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
+Ordem de carga: `tema-inicial.js` (no `<head>`), `config.js`, `conta.js`, depois o que `conta.js` escreve com `document.write` (sem conta: `dados.exemplo.js`, `dados.local.js`, 404 é ok; com conta: `vendor/supabase-2.117.3.js`, `sync.js`, `cena-login.js`), `core.js`, `importar.js`, `importar-zip.js`, `importar-apps.js`, `importar-tela.js`, `i18n.js`, `markdown.js`, `editor.js`, `sheets.js`, `opcoes-tarefa.js`, `lista.js`, `projetos.js`, `travas.js`, `inicio.js`, `kanban.js`, `lixeira.js`, `gasto-rapido.js`, `gastos.js`, `recorrencia.js`, `push.js`, `gcal.js`, `calendario.js`, `dia.js`, `ajustes.js`, `senhas-comuns.js`, `vault.js`, `notas.js`, `ligacoes.js`, `modelos.js`, `habitos.js`, `quadros-dados.js`, `quadros-geo.js`, `quadros-cards.js`, `quadros-lista.js`, `quadros-historico.js`, `quadros.js`, `menu.js`, `atalhos.js`, `movimento.js`, `tour.js`, `novidades.js`, `app.js`. `ajustes.js` e `vault.js` registram as visões `ajustes` e `vault` e precisam vir antes de `app.js`, que liga o roteador.
 
 `conta.js` e `sync.js` carregam antes de `core.js`: no nível de cima só usam `App.CONFIG`; `App.t`, `App.u` e `App.on` só dentro de funções. `core.js` preserva o `window.App` existente. No fim, `app.js` chama `App.iniciarRoteador()` (sem conta) ou `App.conta.iniciar()` (com conta, que liga o roteador depois de abrir a sessão).
 
@@ -330,7 +335,24 @@ App.quadros = {
 ```
 
 - **Para a tela**: durante o arraste mexa só no DOM e chame `mover` ao soltar; cada gravação compara e regrava o estado inteiro. `travado` é só o dado: quem impede a edição é a tela. Card de `nota`, `item` ou `projeto` guarda só o `ref`; o alvo pode estar na Lixeira ou não existir mais, e isso é estado válido (mostre "removida", como em `ligacoes`). Nota do Vault não entra em quadro. Escape `nome`, `texto`, `rotulo` e `url` com `App.u.esc` e passe `cor` por `App.u.cv` ou `App.u.pastel`.
-- **O que falta ligar com a tela**: item do menu, rota em `resolver`, `moduloDe`, `DESLIGADO` ("Quadros desligados") e o botão de criar. Não há item de menu nem rota enquanto a tela não existe.
+- **Rotas**: `#/quadros` e `#/quadros/<id>`. Id que não existe ou está na Lixeira volta para a lista com "Quadro não encontrado". Com o módulo desligado as duas vão para o Início, e os dados ficam.
+- **Desenho**: cards são elementos HTML com `left` e `top`, setas são SVG, e só `.qd-mundo` recebe `transform`. Card com `transform` próprio ou `contain: paint` vira uma camada por card: com 300 cards à vista o quadro caiu para 150 ms por quadro de animação no teste com processador 4 vezes mais lento. Pelo mesmo motivo não use `:active` nem troque classe na raiz a cada passo do gesto; `cursor` é herdado e recalcula todos os cards.
+- **Só o que está perto**: `pintarVisiveis` cria o que entra na tela mais 320 px, em lotes. O que saiu só é removido quando a vista para (`pousar`). Abaixo de 25% de zoom (`.qd-longe`) o conteúdo do card some e fica a caixa.
+- **Gravação**: arrastar, redimensionar e mover pelo teclado mexem em `b.solta` e no DOM; `soltarNoLugar` grava uma vez, ao soltar ou 450 ms depois da última tecla.
+- **Desfazer**: toda mudança passa por `acao(fn)`, que compara os registros antes e depois e guarda só os campos que mudaram. Função nova (grupo, alinhar, colar) só precisa chamar a API de dados dentro de `acao`. A pilha guarda 100 passos por quadro e some ao recarregar. Desfazer "criar nota pelo quadro" tira o card; a nota continua em Notas.
+- **Aviso de excluir**: `App.toast` com `acao.semTecla` não responde ao Ctrl+Z geral, senão a mesma tecla desfaria duas vezes.
+- **Toque**: `touch-action: none` só em `.qd-palco`. Um dedo move o quadro, também em cima de card; segurar 260 ms ergue; card selecionado arrasta direto; dois dedos dão zoom. O toque longo de `menu.js` ignora o palco.
+- **Alças**: somem quando o card ocupa menos de 72 x 36 px na tela, senão cobrem o card inteiro e arrastar vira seta.
+- **Para o próximo passo**: `b.sel` já é um conjunto, `comecarArraste` move todos os selecionados e `cardEm` ignora `grupo`.
+
+```js
+App.quadrosGeo = { limitar, ladosEntre(a, b), seta(s, a, b, desvio) /*{ d, cabecas, meio, caixa }*/, setaSolta(a, lado, ponto), caixa(cards), enquadrar(r, largura, altura, margem, max, min) /*{ x, y, z }*/, contem(r, ponto), miniatura(cards, setas) /*svg*/ }
+App.quadrosCards = { TIPOS, indice(cards), alvo(card, indice), nome, rotulo, html(card, alvo, travado) /*já escapado*/, abrir(card), restaurar(card), escolher(tipo, jaTem, pronto), pedirLink(card, pronto), pedirTexto(opc) }
+App.quadrosLista = { novo(), renomear(id), menu(id, dentro) }
+App.quadrosHistorico = { de(id, aoMudar) /*{ acao, desfazer, refazer, temDesfazer, temRefazer }*/ }
+App.quadroTela = { menuDoPalco(alvo), novoCard() }
+```
+
 - **Um registro por card e por seta.** A sincronização é "mais novo vence" por registro: dois aparelhos sem internet que movem cards diferentes ficam com as duas mudanças. No mesmo card vale a última, inteira: texto de um aparelho e posição do outro não se somam.
 - **Remover marca `excluidoEm`.** Assim Desfazer funciona e outra aba com o estado antigo não devolve o card. Os removidos somem de vez 30 dias depois, junto com a limpeza da Lixeira (sem cópia de segurança quando só há cards e setas, para não trocar a cópia da última importação por algo que nenhuma tela mostra).
 - **Seta sem uma das pontas** é guardada e não aparece. As linhas podem chegar em qualquer ordem, e apagar na chegada perderia a seta. Card ou seta de quadro que não existe aqui também só é ignorado, e não é limpo sozinho: se um aparelho sem internet cria cards num quadro que outro apagou para sempre, eles ficam guardados, sem aparecer, e contam na cota.

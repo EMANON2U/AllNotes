@@ -242,8 +242,8 @@ class App(unittest.TestCase):
         cls.pw.stop()
         cls.srv.shutdown()
 
-    def abrir(self, largura):
-        ctx = self.nav.new_context(viewport={'width': largura, 'height': 844}, locale='pt-BR', service_workers='block')
+    def abrir(self, largura, **opc):
+        ctx = self.nav.new_context(viewport={'width': largura, 'height': 844}, locale='pt-BR', service_workers='block', **opc)
         self.addCleanup(ctx.close)
         pg = ctx.new_page()
         self.erros = []
@@ -718,7 +718,7 @@ class App(unittest.TestCase):
     def test_telas_abrem(self):
         for largura in (390, 1440):
             pg = self.abrir(largura)
-            for rota in ('inicio', 'calendario', 'gastos', 'notas', 'habitos', 'vault', 'ajustes', 'lixeira'):
+            for rota in ('inicio', 'calendario', 'gastos', 'notas', 'habitos', 'quadros', 'vault', 'ajustes', 'lixeira'):
                 with self.subTest(largura=largura, rota=rota):
                     pg.evaluate('r => location.hash = "#/" + r', rota)
                     pg.wait_for_timeout(200)
@@ -1732,6 +1732,396 @@ class App(unittest.TestCase):
         self.assertEqual(r, {'antes': 0, 'n': 2, 'ficam': [ids['q'], ids['b']]})
         self.assertEqual(self.erros, [])
 
+    def quadro(self, largura=1440, cards=None, setas=(), **opc):
+        pg = self.abrir(largura, **opc)
+        cards = cards or [{'t': 'texto', 'texto': 'um', 'x': 0, 'y': 0, 'h': 64}, {'t': 'texto', 'texto': 'dois', 'x': 0, 'y': 200, 'h': 64}, {'t': 'texto', 'texto': 'tres', 'x': 0, 'y': 400, 'h': 64}]
+        r = pg.evaluate("""([cards, setas]) => {
+          const q = App.quadros.criar({ nome: 'Mapa' }), cs = App.quadros.criarCards(q.id, cards).map(c => c.id);
+          const ss = setas.map(([de, para, o]) => App.quadros.criarSeta(q.id, { de: cs[de], para: cs[para], ...o }).id);
+          App.salvarAgora();
+          location.hash = '#/quadros/' + q.id;
+          return { q: q.id, cards: cs, setas: ss };
+        }""", [cards, list(setas)])
+        pg.wait_for_selector('.qd-card')
+        pg.wait_for_timeout(250)
+        if largura > 720:
+            pg.click('[data-qt=cem]')
+            pg.wait_for_timeout(400)
+        return pg, r
+
+    def no_quadro(self, pg, id):
+        return pg.evaluate("id => { const c = App.quadros.buscar(id); return c && !c.excluidoEm ? [c.x, c.y, c.w, c.h] : null; }", id)
+
+    def meio(self, pg, id):
+        c = pg.locator(f'.qd-card[data-id="{id}"]').bounding_box()
+        return c['x'] + c['width'] / 2, c['y'] + c['height'] / 2
+
+    def vista(self, pg):
+        return pg.evaluate("() => { const m = new DOMMatrix(getComputedStyle(document.querySelector('.qd-mundo')).transform); return [m.e, m.f, m.a]; }")
+
+    def arrastar(self, pg, de, para):
+        pg.mouse.move(*de)
+        pg.mouse.down()
+        pg.mouse.move((de[0] + para[0]) / 2, (de[1] + para[1]) / 2, steps=4)
+        pg.mouse.move(*para, steps=4)
+        pg.wait_for_timeout(50)
+        pg.mouse.up()
+
+    def dedo(self, pg):
+        cdp = pg.context.new_cdp_session(pg)
+
+        def mandar(tipo, *pontos):
+            cdp.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pontos)]})
+            pg.wait_for_timeout(16)
+        return mandar
+
+    def test_quadros_lista_criar_renomear_duplicar_excluir(self):
+        for largura in (390, 1440):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura)
+                if largura == 390:
+                    pg.click('#abas [data-chave=mais], #abas button:last-child')
+                    pg.locator('.mais-item[data-chave=quadros]').click()
+                else:
+                    pg.click('#rail [data-chave=quadros]')
+                pg.click('[data-ql=novo]')
+                pg.fill('dialog[open] input[name=valor]', 'Viagem')
+                pg.keyboard.press('Enter')
+                pg.wait_for_selector('.qd-palco')
+                self.assertRegex(pg.evaluate('location.hash'), r'^#/quadros/.+')
+                pg.click('[data-qt=nome]')
+                pg.fill('dialog[open] input[name=valor]', 'Viagem de julho')
+                pg.keyboard.press('Enter')
+                self.esperar(pg, "document.querySelector('.qd-nome').textContent === 'Viagem de julho'")
+                pg.click('.qd-cabeca a')
+                pg.click('[data-ql=menu]')
+                pg.locator('.menu-app').get_by_text('Duplicar').click()
+                self.esperar(pg, "document.querySelectorAll('.qd-linha').length === 2")
+                pg.locator('.qd-abrir').first.click()
+                pg.click('[data-qt=mais]')
+                pg.locator('.menu-app').get_by_text('Excluir quadro').click()
+                self.esperar(pg, "location.hash === '#/quadros' && document.querySelectorAll('.qd-linha').length === 1")
+                pg.locator('.toast').get_by_text('Desfazer').click()
+                self.esperar(pg, "document.querySelectorAll('.qd-linha').length === 2")
+                self.assertEqual(self.erros, [])
+
+    def test_quadros_rotas_e_modulo_desligado(self):
+        pg, r = self.quadro()
+        pg.evaluate("location.hash = '#/quadros/nao-existe'")
+        self.esperar(pg, "location.hash === '#/quadros'")
+        pg.evaluate('q => location.hash = "#/quadros/" + q', r['q'])
+        pg.wait_for_selector('.qd-card')
+        pg.evaluate("App.modulos.definir('quadros', false); App.ir('#/lixeira')")
+        self.esperar(pg, "App.rota.visao === 'lixeira'")
+        pg.evaluate('q => location.hash = "#/quadros/" + q', r['q'])
+        self.esperar(pg, "location.hash.startsWith('#/inicio')")
+        self.assertEqual(pg.locator('#rail [data-chave=quadros]').count(), 0)
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q).cards', r['q']), 3)
+        pg.evaluate('q => { App.modulos.definir("quadros", true); location.hash = "#/quadros/" + q; }', r['q'])
+        pg.wait_for_selector('.qd-card')
+        pg.evaluate('q => App.quadros.excluir(q)', r['q'])
+        self.esperar(pg, "location.hash === '#/quadros'")
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_mouse_arrasta_redimensiona_e_desfaz(self):
+        pg, r = self.quadro(setas=[(0, 1, {})])
+        a = r['cards'][0]
+        x, y = self.meio(pg, a)
+        linha = "document.querySelector('.qd-seta .qd-seta-linha').getAttribute('d')"
+        antes = pg.evaluate(linha)
+        pg.mouse.move(x, y)
+        pg.mouse.down()
+        pg.mouse.move(x + 90, y + 30, steps=5)
+        pg.wait_for_timeout(50)
+        self.assertEqual(self.no_quadro(pg, a)[:2], [0, 0])
+        self.assertNotEqual(pg.evaluate(linha), antes)
+        pg.mouse.move(x + 120, y + 60, steps=3)
+        pg.wait_for_timeout(50)
+        pg.mouse.up()
+        self.assertEqual(self.no_quadro(pg, a)[:2], [120, 60])
+        c = pg.locator('.qd-canto').bounding_box()
+        canto = (c['x'] + c['width'] / 2, c['y'] + c['height'] / 2)
+        self.arrastar(pg, canto, (canto[0] + 50, canto[1] + 40))
+        self.assertEqual(self.no_quadro(pg, a), [120, 60, 290, 104])
+        pg.keyboard.press('Control+z')
+        self.assertEqual(self.no_quadro(pg, a), [120, 60, 240, 64])
+        pg.keyboard.press('Control+z')
+        self.assertEqual(self.no_quadro(pg, a), [0, 0, 240, 64])
+        self.assertTrue(pg.locator('[data-qt=desfazer]').is_disabled())
+        pg.click('[data-qt=refazer]')
+        pg.keyboard.press('Control+Shift+z')
+        self.assertEqual(self.no_quadro(pg, a), [120, 60, 290, 104])
+        pg.reload()
+        pg.wait_for_selector('.qd-card')
+        self.assertEqual(self.no_quadro(pg, a), [120, 60, 290, 104])
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_mouse_seta_pela_alca_e_card_no_vazio(self):
+        pg, r = self.quadro()
+        a, b, _ = r['cards']
+        pg.mouse.move(*self.meio(pg, a))
+        alca = pg.locator('[data-marca=hover] [data-alca=direita]').bounding_box()
+        ini = (alca['x'] + 14, alca['y'] + 14)
+        self.arrastar(pg, ini, self.meio(pg, b))
+        setas = 'q => App.quadros.setas(q).map(s => [s.de, s.para, s.ladoDe])'
+        self.assertEqual(pg.evaluate(setas, r['q']), [[a, b, 'direita']])
+        self.arrastar(pg, ini, (ini[0] + 200, ini[1] + 20))
+        pg.keyboard.type('próximo passo')
+        pg.keyboard.press('Control+Enter')
+        novo = pg.evaluate("q => App.quadros.cards(q).find(c => c.texto === 'próximo passo')?.id", r['q'])
+        self.assertIn([a, novo, 'direita'], pg.evaluate(setas, r['q']))
+        pg.keyboard.press('Control+z')
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', r['q']), {'cards': 3, 'setas': 1})
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_mouse_vista_zoom_e_texto_no_duplo_clique(self):
+        pg, r = self.quadro()
+        x, y = self.meio(pg, r['cards'][0])
+        v = self.vista(pg)
+        self.arrastar(pg, (x + 400, y + 100), (x + 460, y + 130))
+        n = self.vista(pg)
+        self.assertAlmostEqual(n[0] - v[0], 60, delta=8)
+        self.assertAlmostEqual(n[1] - v[1], 30, delta=8)
+        self.assertEqual(n[2], v[2])
+        antes = self.meio(pg, r['cards'][0])
+        pg.mouse.move(*antes)
+        pg.mouse.wheel(0, -100)
+        pg.wait_for_timeout(250)
+        self.assertGreater(self.vista(pg)[2], n[2])
+        for k in (0, 1):
+            self.assertAlmostEqual(self.meio(pg, r['cards'][0])[k], antes[k], delta=1.5)
+        pg.click('[data-qt=cem]')
+        self.esperar(pg, "document.querySelector('[data-qd-pct]').textContent === '100%'")
+        pg.click('[data-qt=tudo]')
+        pg.wait_for_timeout(500)
+        caixa = pg.locator('.qd-palco').bounding_box()
+        for id in r['cards']:
+            cx, cy = self.meio(pg, id)
+            self.assertTrue(caixa['x'] < cx < caixa['x'] + caixa['width'] and caixa['y'] < cy < caixa['y'] + caixa['height'])
+        pg.mouse.dblclick(caixa['x'] + 60, caixa['y'] + 60)
+        pg.keyboard.type('# Ideia\n- [ ] ligar')
+        pg.keyboard.press('Escape')
+        self.assertEqual(pg.locator('.qd-card.qd-sel .md-h').inner_text(), 'Ideia')
+        pg.mouse.dblclick(caixa['x'] + 60, caixa['y'] + caixa['height'] - 60)
+        pg.keyboard.press('Escape')
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q).cards', r['q']), 4)
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_teclado_faz_tudo(self):
+        pg, r = self.quadro()
+        a, b, c = r['cards']
+        foco = "document.activeElement.dataset.id || ''"
+        pg.focus('.qd-palco')
+        pg.keyboard.press('Tab')
+        self.assertEqual(pg.evaluate(foco), a)
+        pg.keyboard.press('ArrowRight')
+        pg.keyboard.press('Shift+ArrowDown')
+        pg.keyboard.press('Control+ArrowRight')
+        self.esperar(pg, f"App.quadros.buscar('{a}').x === 10")
+        self.assertEqual(self.no_quadro(pg, a), [10, 50, 250, 64])
+        pg.keyboard.press('Control+z')
+        self.assertEqual(self.no_quadro(pg, a), [0, 0, 240, 64])
+        pg.keyboard.press('l')
+        self.assertTrue(pg.locator('.qd-faixa').is_visible())
+        pg.keyboard.press('Escape')
+        self.assertFalse(pg.locator('.qd-faixa').is_visible())
+        pg.keyboard.press('l')
+        pg.keyboard.press('Tab')
+        pg.keyboard.press('Enter')
+        self.assertEqual(pg.evaluate('q => App.quadros.setas(q).map(s => [s.de, s.para])', r['q']), [[a, b]])
+        pg.keyboard.press('Shift+Tab')
+        seta = pg.evaluate(foco)
+        self.assertEqual(seta, pg.evaluate('q => App.quadros.setas(q)[0].id', r['q']))
+        self.assertIn('um', pg.evaluate("document.activeElement.getAttribute('aria-label')"))
+        pg.keyboard.press('Enter')
+        pg.fill('dialog[open] input[name=valor]', 'depois')
+        pg.keyboard.press('Enter')
+        self.esperar(pg, "document.querySelector('.qd-rot')?.textContent === 'depois'")
+        self.esperar(pg, "!document.querySelector('dialog[open]')")
+        pg.focus(f'.qd-card[data-id="{b}"]')
+        pg.keyboard.press('Enter')
+        pg.keyboard.type(' vezes')
+        pg.keyboard.press('Escape')
+        self.assertEqual(pg.evaluate('id => App.quadros.buscar(id).texto', b), 'dois vezes')
+        self.assertEqual(pg.evaluate(foco), b)
+        pg.keyboard.press('Delete')
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', r['q']), {'cards': 2, 'setas': 0})
+        self.assertEqual(pg.evaluate(foco), c)
+        pg.keyboard.press('Control+z')
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', r['q']), {'cards': 3, 'setas': 1})
+        self.esperar(pg, "document.querySelector('[data-qd-voz]').textContent === 'Desfeito'")
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_toque_um_dedo_move_segurar_ergue_dois_dao_zoom(self):
+        pg, r = self.quadro(390, has_touch=True, is_mobile=True)
+        dedo, a = self.dedo(pg), r['cards'][0]
+        x, y = self.meio(pg, a)
+        v = self.vista(pg)
+        dedo('touchStart', (x, y))
+        for i in range(1, 7):
+            dedo('touchMove', (x, y + i * 10))
+        dedo('touchEnd')
+        n = self.vista(pg)
+        self.assertGreater(n[1] - v[1], 30)
+        self.assertEqual(self.no_quadro(pg, a)[:2], [0, 0])
+        x, y = self.meio(pg, a)
+        dedo('touchStart', (x, y))
+        pg.wait_for_timeout(330)
+        self.assertEqual(pg.locator('.qd-erguido').count(), 1)
+        for i in range(1, 7):
+            dedo('touchMove', (x + i * 5, y + i * 10))
+        dedo('touchEnd')
+        depois = self.no_quadro(pg, a)
+        self.assertGreater(depois[1], 30)
+        self.assertEqual(self.vista(pg), n)
+        x, y = self.meio(pg, a)
+        dedo('touchStart', (x, y))
+        for i in range(1, 7):
+            dedo('touchMove', (x, y - i * 10))
+        dedo('touchEnd')
+        self.assertLess(self.no_quadro(pg, a)[1], depois[1])
+        dedo('touchStart', (150, 400), (240, 400))
+        for i in range(1, 7):
+            dedo('touchMove', (150 - i * 8, 400), (240 + i * 8, 400))
+        dedo('touchEnd')
+        self.assertGreater(self.vista(pg)[2], n[2] * 1.5)
+        self.assertEqual(pg.evaluate('visualViewport.scale'), 1)
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_toque_ligar_e_dois_toques_criam(self):
+        pg, r = self.quadro(390, has_touch=True, is_mobile=True)
+        a, b, _ = r['cards']
+        pg.touchscreen.tap(*self.meio(pg, a))
+        pg.locator('[data-qa=ligar]').tap()
+        pg.touchscreen.tap(*self.meio(pg, b))
+        self.assertEqual(pg.evaluate('q => App.quadros.setas(q).map(s => [s.de, s.para])', r['q']), [[a, b]])
+        pg.wait_for_timeout(400)
+        palco = pg.locator('.qd-palco').bounding_box()
+        p = (palco['x'] + 40, palco['y'] + 40)
+        pg.touchscreen.tap(*p)
+        pg.touchscreen.tap(*p)
+        pg.wait_for_selector('.qd-edit:focus')
+        pg.keyboard.type('pelo dedo')
+        pg.wait_for_timeout(400)
+        pg.touchscreen.tap(palco['x'] + 20, palco['y'] + palco['height'] - 120)
+        self.assertEqual(pg.evaluate("q => App.quadros.cards(q).filter(c => c.texto === 'pelo dedo').length", r['q']), 1)
+        pequenos = pg.evaluate("[...document.querySelectorAll('.visao-quadro button, .visao-quadro a')].filter(e => e.offsetParent && !e.closest('.qd-card')).map(e => [e.dataset.qt || e.dataset.qa || e.dataset.qn, e.offsetWidth, e.offsetHeight]).filter(x => x[1] < 44 || x[2] < 44)")
+        self.assertEqual(pequenos, [])
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_travado_nao_muda_nada(self):
+        pg, r = self.quadro(setas=[(0, 1, {})])
+        pg.click('[data-qt=trava]')
+        antes = pg.evaluate('q => JSON.stringify([App.quadros.cards(q), App.quadros.setas(q)])', r['q'])
+        x, y = self.meio(pg, r['cards'][0])
+        self.arrastar(pg, (x, y), (x + 80, y + 20))
+        pg.mouse.dblclick(x + 350, y + 40)
+        pg.mouse.dblclick(*self.meio(pg, r['cards'][0]))
+        pg.keyboard.type('xl')
+        for tecla in ('Delete', 'ArrowRight', 'Control+z', 'Enter'):
+            pg.keyboard.press(tecla)
+        pg.wait_for_timeout(600)
+        self.assertEqual(pg.evaluate('q => JSON.stringify([App.quadros.cards(q), App.quadros.setas(q)])', r['q']), antes)
+        self.assertEqual(pg.locator('.qd-edit').count(), 0)
+        self.assertFalse(pg.locator('.qd-barra').is_visible())
+        self.assertEqual(pg.locator('[data-qa=excluir], [data-qa=ligar], [data-qa=cor]').count(), 0)
+        pg.click('[data-qt=faixa]')
+        self.assertTrue(pg.locator('.qd-barra').is_visible())
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_card_e_atalho_e_mostra_o_que_sumiu(self):
+        pg = self.abrir(1440)
+        r = pg.evaluate("""() => {
+          const n = App.notas.criar({ titulo: 'Minha nota', texto: 'a' }), t = App.itens.criar({ titulo: 'Minha tarefa', janelaId: 'tarefas' }), p = App.projetos.criar({ nome: 'Meu projeto' }), q = App.quadros.criar({ nome: 'M' });
+          const cs = App.quadros.criarCards(q.id, [{ t: 'nota', ref: n.id, x: 0, y: 0 }, { t: 'item', ref: t.id, x: 300, y: 0 }, { t: 'projeto', ref: p.id, x: 600, y: 0 }]).map(c => c.id);
+          App.salvarAgora(); location.hash = '#/quadros/' + q.id;
+          return { q: q.id, n: n.id, t: t.id, p: p.id, cs };
+        }""")
+        pg.wait_for_selector('.qd-card')
+        pg.wait_for_timeout(250)
+        card = lambda i: pg.locator(f'.qd-card[data-id="{r["cs"][i]}"]')
+        card(1).dblclick()
+        pg.fill('dialog[open] input[name=titulo]', 'Outro nome')
+        pg.keyboard.press('Enter')
+        self.esperar(pg, "document.querySelector('.qd-item .qd-tit').textContent === 'Outro nome'")
+        pg.evaluate('([t, n]) => { App.itens.excluir(t); App.notas.excluir(n); }', [r['t'], r['n']])
+        self.assertIn('Está na Lixeira', card(1).inner_text())
+        card(1).locator('[data-qd=restaurar]').click()
+        self.esperar(pg, f"!App.estado.itens.find(i => i.id === '{r['t']}').excluidoEm")
+        self.assertNotIn('Lixeira', card(1).inner_text())
+        pg.evaluate("n => { App.estado.notas = App.estado.notas.filter(x => x.id !== n); App.salvar(); App.salvarAgora(); }", r['n'])
+        self.assertIn('apagado para sempre', card(0).inner_text())
+        pg.evaluate("App.modulos.definir('projetos', false)")
+        self.assertIn('está desligado', card(2).inner_text())
+        self.assertNotIn('Meu projeto', card(2).inner_text())
+        pg.evaluate("App.modulos.definir('projetos', true)")
+        self.assertIn('Meu projeto', card(2).inner_text())
+        pg.click('[data-qn=item]')
+        pg.fill('[data-qd-busca]', 'Comprar tinta')
+        pg.keyboard.press('Enter')
+        self.esperar(pg, "App.estado.itens.some(i => i.titulo === 'Comprar tinta')")
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q).cards', r['q']), 4)
+        pg.click('[data-qn=link]')
+        pg.fill('dialog[open] input[name=url]', 'javascript:alert(1)')
+        pg.keyboard.press('Enter')
+        self.assertEqual(pg.locator('dialog[open]').count(), 1)
+        pg.fill('dialog[open] input[name=url]', 'exemplo.com/a')
+        pg.keyboard.press('Enter')
+        self.esperar(pg, "document.querySelector('.qd-url')?.href === 'https://exemplo.com/a'")
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_cor_duplicar_excluir_e_estilo_da_seta(self):
+        pg, r = self.quadro(setas=[(0, 1, {})])
+        a, seta = r['cards'][0], r['setas'][0]
+        pg.locator(f'.qd-card[data-id="{a}"]').click()
+        pg.click('[data-qa=cor]')
+        pg.click('[data-qa="cor:green"]')
+        self.assertEqual(pg.evaluate('id => App.quadros.buscar(id).cor', a), 'green')
+        pg.click('[data-qa=voltar]')
+        pg.click('[data-qa=duplicar]')
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', r['q']), {'cards': 4, 'setas': 1})
+        meio = pg.evaluate("() => { const p = document.querySelector('.qd-seta .qd-seta-linha'), m = p.getPointAtLength(p.getTotalLength() / 2).matrixTransform(p.getScreenCTM()); return [m.x, m.y]; }")
+        pg.mouse.click(*meio)
+        pg.click('[data-qa=traco]')
+        pg.click('[data-qa=pontas]')
+        pg.click('[data-qa="ponta:ambas"]')
+        self.assertEqual(pg.evaluate('id => { const s = App.quadros.buscar(id); return [s.traco, s.pontas]; }', seta), ['tracejado', 'ambas'])
+        pg.locator(f'.qd-card[data-id="{a}"]').click(position={'x': 10, 'y': 10})
+        pg.click('[data-qa=excluir]')
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', r['q']), {'cards': 3, 'setas': 0})
+        pg.locator('.toast').get_by_text('Desfazer').click()
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', r['q']), {'cards': 4, 'setas': 1})
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_card_novo_procura_espaco_e_alca_some_em_card_pequeno(self):
+        pg, r = self.quadro()
+        for i in range(4):
+            pg.click('[data-qn=texto]')
+            pg.keyboard.type(f'novo {i}')
+            pg.keyboard.press('Escape')
+        self.assertEqual(pg.evaluate("""q => { const c = App.quadros.cards(q); return c.flatMap((a, i) => c.slice(i + 1).filter(b => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)).length; }""", r['q']), 0)
+        pg.keyboard.press('Escape')
+        for _ in range(8):
+            pg.click('[data-qt=menos-zoom]')
+        self.esperar(pg, "parseInt(document.querySelector('[data-qd-pct]').textContent) < 20 && !document.querySelector('.qd-em-voo')")
+        antes = self.no_quadro(pg, r['cards'][0])
+        x, y = self.meio(pg, r['cards'][0])
+        self.arrastar(pg, (x, y), (x + 30, y - 20))
+        self.assertGreater(self.no_quadro(pg, r['cards'][0])[0], antes[0])
+        self.assertEqual(pg.evaluate('q => App.quadros.contagem(q)', r['q']), {'cards': 7, 'setas': 0})
+        self.assertEqual(self.erros, [])
+
+    def test_quadros_so_desenha_o_que_esta_perto(self):
+        cards = [{'t': 'texto', 'texto': f'c{i}', 'x': (i % 20) * 300, 'y': (i // 20) * 150} for i in range(300)]
+        setas = [(i, (i + k) % 300, {}) for i in range(300) for k in (1, 20)]
+        pg, r = self.quadro(cards=cards, setas=setas)
+        pg.click('[data-qt=cem]')
+        self.esperar(pg, "document.querySelectorAll('.qd-card').length < 120")
+        self.assertGreater(pg.locator('.qd-card').count(), 5)
+        pg.click('[data-qt=tudo]')
+        self.esperar(pg, "document.querySelectorAll('.qd-card').length === 300 && document.querySelectorAll('.qd-seta').length === 600")
+        self.assertEqual(self.erros, [])
+
     def test_modulo_quadros_em_ajustes(self):
         pg = self.abrir(390)
         self.assertTrue(pg.evaluate("App.modulos.ligado('quadros')"))
@@ -2047,16 +2437,24 @@ class App(unittest.TestCase):
           App.categoriasGasto.criar(mau('catg'));
           App.habitos.criar({ nome: mau('hab'), dias: [0, 1, 2, 3, 4, 5, 6] });
           App.quadros.excluir(App.quadros.criar({ nome: mau('quad') }).id);
+          const quadro = App.quadros.criar({ nome: mau('mapa') });
           App.itens.criar({ titulo: mau('tarefa'), notas: mau('obs'), data: hoje, categoria: mau('cat'), projetoId: projeto.id, noLista: true, noKanban: true });
           const item = App.itens.criar({ titulo: mau('item'), janelaId: janela.id, data: hoje });
+          const apagada = App.itens.criar({ titulo: mau('apagada'), janelaId: janela.id });
+          App.itens.excluir(apagada.id);
+          const cards = App.quadros.criarCards(quadro.id, [
+            { t: 'texto', texto: mau('livre') + '\\n# ' + mau('tit') + '\\n- [ ] ' + mau('caixa') + '\\n[x](javascript:window.invadiu=1) [y](https://a.com/"onmouseover="window.invadiu=1)', x: 0, y: 0 },
+            { t: 'link', url: 'https://a.com/"><img data-invadiu src=x onerror="window.invadiu=1">', texto: mau('link'), x: 300, y: 0 }, { t: 'link', url: 'javascript:window.invadiu=1', texto: 'ruim', x: 300, y: 140 },
+            { t: 'nota', ref: nota.id, x: 0, y: 200 }, { t: 'item', ref: item.id, x: 300, y: 260 }, { t: 'projeto', ref: projeto.id, x: 600, y: 0 }, { t: 'item', ref: apagada.id, x: 600, y: 200 }, { t: 'item', ref: mau('ref'), x: 600, y: 340 }]);
+          App.quadros.criarSeta(quadro.id, { de: cards[0].id, para: cards[1].id, rotulo: mau('seta'), cor: '"><img data-invadiu>' });
           App.estado.perfil.nome = mau('eu');
           App.salvar();
           App.salvarAgora();
-          return { janela: janela.id, pasta: pasta.id, nota: nota.id, item: item.id, hoje };
+          return { quadro: quadro.id, janela: janela.id, pasta: pasta.id, nota: nota.id, item: item.id, hoje };
         }""")
         pg.reload()
         rotas = {'inicio': 'tarefa', 'calendario': None, 'calendario/' + ids['hoje']: 'tarefa', 'gastos': None, 'habitos': 'hab', 'notas': 'nota', 'notas/pasta/' + ids['pasta']: 'nota', 'notas/nota/' + ids['nota']: 'texto',
-                 'janela/tarefas': 'tarefa', 'janela/tarefas/kanban': 'tarefa', 'janela/projetos': 'proj', 'janela/' + ids['janela']: 'item', 'ajustes': None, 'ajustes?secao=categorias': 'cat', 'lixeira': 'quad'}
+                 'janela/tarefas': 'tarefa', 'janela/tarefas/kanban': 'tarefa', 'janela/projetos': 'proj', 'janela/' + ids['janela']: 'item', 'ajustes': None, 'ajustes?secao=categorias': 'cat', 'lixeira': 'quad', 'quadros': 'mapa', 'quadros/' + ids['quadro']: 'livre'}
         for rota, visto in rotas.items():
             with self.subTest(rota=rota):
                 pg.evaluate('r => location.hash = "#/" + r', rota)

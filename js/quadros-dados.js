@@ -143,5 +143,5 @@
     return novo;
   }
 
-  App.quadros = { ativos, achar, criar, atualizar, atualizarLote, mover, excluir, restaurar, duplicar, buscar, quadroDe, cards, setas, contagem, criarCard, criarCards, criarSeta, remover, recuperar };
+  App.quadros = { ativos, ativo, achar, criar, atualizar, atualizarLote, mover, excluir, restaurar, duplicar, buscar, quadroDe, cards, setas, contagem, criarCard, criarCards, criarSeta, remover, recuperar };
 })();

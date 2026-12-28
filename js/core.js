@@ -72,6 +72,8 @@
     pasta: svg('<path d="M3 6a1.5 1.5 0 0 1 1.5-1.5h3.2l1.8 2h6A1.5 1.5 0 0 1 17 8v6.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5z"/>'),
     fixar: svg('<path d="M7 3h6M8 3v4.8L5.5 11h9L12 7.8V3M10 11v6"/>'),
     habitos: svg('<path d="M15.5 8a5.8 5.8 0 0 0-10.8-1.2M4.5 12a5.8 5.8 0 0 0 10.8 1.2"/><path d="M4.4 3.6v3.4h3.4M15.6 16.4V13h-3.4"/>'),
+    quadros: svg('<rect x="2.5" y="3" width="6.5" height="5" rx="1.5"/><rect x="11" y="12" width="6.5" height="5" rx="1.5"/><path d="M9 5.5h2.2a3 3 0 0 1 3 3V12"/>'),
+    texto: svg('<path d="M4 5.5V4h12v1.5M10 4v12M7.8 16h4.4"/>'),
     alca: svg('<path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01" stroke-width="3"/>', 3)
   };
   App.ICONES_JANELA = ['janela', 'lista', 'estrela', 'casa', 'livro', 'coracao', 'carrinho', 'maleta', 'raio', 'carro', 'pessoas', 'saude', 'chip', 'tag', 'sino', 'pin', 'sol', 'gastos', 'pasta'];
@@ -2134,7 +2136,7 @@
     }
     if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
       if (u.editando(e.target) || document.querySelector('dialog[open]')) return;
-      const t = toasts.slice().reverse().find(x => x.acao);
+      const t = toasts.slice().reverse().find(x => x.acao && !x.acao.semTecla);
       if (!t) return;
       e.preventDefault();
       usarAcaoToast(t);
@@ -2182,11 +2184,18 @@
     return { ...raiz, corrigir: true, sumiu: b === 'pasta' ? 'Pasta não encontrada' : b === 'nota' ? 'Nota não encontrada' : null };
   }
 
-  const DESLIGADO = { calendario: 'Calendário desligado', gastos: 'Gastos desligado', projetos: 'Projetos desligado', notas: 'Notas desligadas', vault: 'Vault desligado', habitos: 'Hábitos desligados' };
+  function rotaQuadros(b) {
+    const q = b && App.quadros.achar(b);
+    if (q && !q.excluidoEm) return { visao: 'quadro', params: { quadroId: q.id }, hash: '#/quadros/' + encodeURIComponent(q.id) };
+    return { visao: 'quadros', params: {}, hash: '#/quadros', corrigir: !!b, sumiu: b ? 'Quadro não encontrado' : null };
+  }
+
+  const DESLIGADO = { calendario: 'Calendário desligado', gastos: 'Gastos desligado', projetos: 'Projetos desligado', notas: 'Notas desligadas', vault: 'Vault desligado', habitos: 'Hábitos desligados', quadros: 'Quadros desligados' };
   const moduloDe = r => {
     if (r.visao === 'calendario' || r.visao === 'dia') return 'calendario';
     if (r.visao === 'gastos' || r.visao === 'vault' || r.visao === 'habitos') return r.visao;
     if (r.visao === 'notas' || r.visao === 'nota') return 'notas';
+    if (r.visao === 'quadros' || r.visao === 'quadro') return 'quadros';
     return r.params.janelaId === 'projetos' ? 'projetos' : '';
   };
 
@@ -2209,6 +2218,7 @@
     }
     if (a === 'calendario' && b) return DATA_OK.test(b) ? { visao: 'dia', params: { dia: b }, hash: '#/calendario/' + b } : { visao: a, params: {}, hash: '#/calendario', corrigir: true };
     if (a === 'notas') return rotaNotas(b, c, d);
+    if (a === 'quadros') return rotaQuadros(b);
     if (['lixeira', 'gastos', 'ajustes', 'vault', 'calendario', 'habitos'].includes(a)) return { visao: a, params: {}, hash: '#/' + a };
     return null;
   }

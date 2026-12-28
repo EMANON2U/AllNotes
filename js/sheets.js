@@ -381,6 +381,7 @@
   App.corCampo = {
     fechar: fecharPop,
     aberto: () => !!pop,
+    nome: c => App.t(App.u.tem(NOME_COR, c) ? NOME_COR[c] : c),
     escEm: 0,
     html: sel => {
       const h = App.u.hex(sel);

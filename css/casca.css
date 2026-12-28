@@ -2,6 +2,7 @@
 .rail-item[data-chave], .aba[data-chave], .mais-item[data-chave], .op-nome[data-chave] { --area: var(--a-tarefa); }
 .rail-item[data-chave="calendario"], .aba[data-chave="calendario"], .mais-item[data-chave="calendario"], .op-nome[data-chave="calendario"] { --area: var(--a-comp); }
 :is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="notas"] { --area: var(--a-nota); }
+:is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="quadros"] { --area: var(--a-comp); }
 :is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="gastos"] { --area: var(--a-gasto); }
 :is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="j:projetos"] { --area: var(--a-projeto); }
 :is(.rail-item, .aba, .mais-item, .op-nome):is([data-chave="vault"], [data-chave="lixeira"], [data-chave="ajustes"]) { --area: var(--fg2); }

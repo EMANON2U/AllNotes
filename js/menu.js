@@ -154,6 +154,8 @@
     if ((el = alvo.closest('.cartao-projeto[data-id]'))) return acoesProjeto(el.dataset.id);
     if ((el = alvo.closest('.nt-pasta[data-id]'))) return App.notas.menuPasta(el.dataset.id);
     if ((el = alvo.closest('.nt-linha[data-id]'))) return App.notas.menuNota(el.dataset.id);
+    if ((el = alvo.closest('.qd-linha[data-id]'))) return App.quadrosLista.menu(el.dataset.id);
+    if (alvo.closest('.qd-palco')) return App.quadroTela.menuDoPalco(alvo);
     if ((el = alvo.closest('.kb-col'))) return acoesColuna(el);
     return null;
   }
@@ -195,7 +197,7 @@
   const cancelarToque = () => { if (toque) { clearTimeout(toque.t); toque = null; } };
   document.addEventListener('pointerdown', ev => {
     cancelarToque();
-    if (ev.pointerType !== 'touch' || !ev.isPrimary || !(ev.target instanceof Element) || nativo(ev.target)) return;
+    if (ev.pointerType !== 'touch' || !ev.isPrimary || !(ev.target instanceof Element) || nativo(ev.target) || ev.target.closest('.qd-palco')) return;
     const alvo = ev.target, x = ev.clientX, y = ev.clientY;
     toque = { x, y, t: setTimeout(() => {
       toque = null;
