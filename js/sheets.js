@@ -424,24 +424,78 @@
     });
   };
 
-  Object.assign(App.I18N.en, { 'Editar gasto': 'Edit expense', 'Excluir gasto': 'Delete expense', 'Escreva o que foi.': 'Enter what it was.',
-    'Escreva um valor maior que zero, até 9.999.999.': 'Enter an amount above zero, up to 9,999,999.', 'Escolha o dia do gasto.': 'Pick the day of the expense.' });
+  Object.assign(App.I18N.en, { 'Editar gasto': 'Edit expense', 'Novo gasto': 'New expense', 'Excluir gasto': 'Delete expense', 'Escreva o que foi.': 'Enter what it was.',
+    'Escreva um valor maior que zero, até 9.999.999.': 'Enter an amount above zero, up to 9,999,999.', 'Escolha o dia do gasto.': 'Pick the day of the expense.',
+    'opcional': 'optional', 'Buscar categoria': 'Search category', 'Criar “{nome}”': 'Create “{nome}”', 'Nenhuma categoria encontrada.': 'No category found.',
+    'Sem escolher, o gasto fica sem categoria.': 'With none chosen, the expense has no category.', 'Toque de novo em {nome} para tirar a categoria.': 'Tap {nome} again to remove the category.' });
+  const FICHAS_GASTO = 3;
+  function categoriaGasto(dlg, f, inicial) {
+    const nomes = App.categoriasGasto.nomes();
+    if (inicial && !nomes.includes(inicial)) nomes.push(inicial);
+    const fichas = f.querySelector('.gc-fichas'), mais = f.querySelector('.gc-mais'), lista = f.querySelector('.gc-lista'), busca = f.querySelector('.gc-busca'), dica = f.querySelector('.gc-dica');
+    const usos = new Map(nomes.map(n => [n, App.categoriasGasto.uso(n)]));
+    const vista = nomes.slice().sort((a, b) => usos.get(b) - usos.get(a)).slice(0, FICHAS_GASTO);
+    let escolhida = inicial, aberto = false;
+    const ficha = n => `<button type="button" class="gc-ficha" data-gc="${esc(n)}" aria-pressed="${n === escolhida}" style="--c:${cv(App.categoriasGasto.cor(n))}"><i aria-hidden="true"></i><span>${esc(n)}</span></button>`;
+    const pintar = () => {
+      if (escolhida && !vista.includes(escolhida)) vista.splice(Math.max(0, FICHAS_GASTO - 1), 1, escolhida);
+      fichas.innerHTML = vista.map(ficha).join('') + `<button type="button" class="gc-ficha gc-abre" data-gc-mais aria-expanded="${aberto}">${T('Mais')}</button>`;
+      const q = App.u.norm(busca.value.trim()), achadas = nomes.filter(n => !vista.includes(n) && App.u.norm(n).includes(q)), nova = busca.value.trim();
+      const existe = nomes.some(n => App.u.norm(n) === q);
+      lista.innerHTML = achadas.map(ficha).join('') + (q && !achadas.length && existe ? '' : q && !existe ? `<button type="button" class="gc-ficha gc-nova" data-gc-nova>${icone('plus')}<span>${esc(App.t('Criar “{nome}”', { nome: App.u.curto(nova) }))}</span></button>` : !achadas.length ? `<p class="gc-nada">${T('Nenhuma categoria encontrada.')}</p>` : '');
+      mais.hidden = !aberto;
+      f.categoria.value = escolhida;
+      dica.textContent = escolhida ? App.t('Toque de novo em {nome} para tirar a categoria.', { nome: App.u.curto(escolhida) }) : App.t('Sem escolher, o gasto fica sem categoria.');
+    };
+    const focar = n => { const b = f.querySelector(n === null ? '[data-gc-mais]' : `[data-gc="${CSS.escape(n)}"]`); if (b) b.focus(); };
+    const escolher = n => {
+      escolhida = escolhida === n ? '' : n;
+      aberto = false;
+      busca.value = '';
+      dlg.marcarSujo();
+      pintar();
+      focar(vista.includes(n) ? n : null);
+    };
+    const criar = () => {
+      const n = busca.value.trim().slice(0, 40);
+      if (!n) return;
+      if (!nomes.includes(n)) nomes.push(n);
+      escolhida = '';
+      escolher(n);
+    };
+    f.querySelector('.gc').addEventListener('click', ev => {
+      const b = ev.target.closest('button');
+      if (!b) return;
+      if (b.hasAttribute('data-gc-mais')) { aberto = !aberto; pintar(); if (aberto) busca.focus(); else focar(null); }
+      else if (b.hasAttribute('data-gc-nova')) criar();
+      else escolher(b.dataset.gc);
+    });
+    busca.addEventListener('input', pintar);
+    busca.addEventListener('keydown', ev => {
+      if (ev.key !== 'Enter') return;
+      ev.preventDefault();
+      const primeira = lista.querySelector('button');
+      if (primeira && busca.value.trim()) primeira.click();
+    });
+    pintar();
+  }
   App.abrirGasto = function (item) {
-    const cats = App.categoriasGasto.nomes(), g = App.gastoRapido;
-    if (item.categoria && !cats.includes(item.categoria)) cats.push(item.categoria);
-    const valor = item.valorPago;
-    const texto = valor == null ? '' : App.u.decimais2(valor);
+    const g = App.gastoRapido, novo = !item;
+    const v = item || { titulo: '', categoria: '', data: hoje(), valorPago: null };
+    const texto = v.valorPago == null ? '' : App.u.decimais2(v.valorPago);
     App.folha({
-      titulo: App.t('Editar gasto'), classe: 'folha-edicao folha-gasto',
+      titulo: App.t(novo ? 'Novo gasto' : 'Editar gasto'), classe: 'folha-edicao folha-gasto',
       html: `<div class="grupo">
           ${campo('Valor', `<input type="text" name="valor" inputmode="decimal" autocomplete="off" maxlength="16" placeholder="R$ 0" value="${esc(texto)}">`)}
-          <label class="campo"><span>${T('Descrição')}</span><input type="text" name="descricao" required maxlength="200" autocomplete="off" value="${esc(item.titulo || '')}"></label>
-          ${campo('Categoria', `<select name="categoria">${opcoes([['', App.t('Sem categoria')], ...cats.map(c => [c, c])], item.categoria || '')}</select>`)}
-          ${campoData('Data', 'data', item.data || '')}
+          <label class="campo"><span>${T('Descrição')}</span><input type="text" name="descricao"${novo ? '' : ' required'} maxlength="200" autocomplete="off" value="${esc(v.titulo || '')}"></label>
+          ${campoData('Data', 'data', v.data || '')}
         </div>
-        <div class="rodape-acoes"><button type="button" class="link perigo" data-excluir>${T('Excluir gasto')}</button></div>`,
+        <fieldset class="gc"><legend>${T('Categoria')} <small>${T('opcional')}</small></legend>
+          <div class="gc-fichas"></div>
+          <div class="gc-mais" hidden><input type="search" class="gc-busca" data-neutro placeholder="${T('Buscar categoria')}" aria-label="${T('Buscar categoria')}" maxlength="40" autocomplete="off"><div class="gc-lista"></div></div>
+          <p class="gc-dica" aria-live="polite"></p><input type="hidden" name="categoria"></fieldset>`,
       aoMontar(dlg, f) {
-        exigirTexto(f.descricao, 'Escreva o que foi.');
+        if (!novo) exigirTexto(f.descricao, 'Escreva o que foi.');
         const validarValor = () => f.valor.setCustomValidity(g.lerValor(f.valor.value) == null ? App.t('Escreva um valor maior que zero, até 9.999.999.') : '');
         f.valor.addEventListener('input', validarValor);
         validarValor();
@@ -449,16 +503,29 @@
         const validarData = () => { if (!f.data.value) f.data.setCustomValidity(App.t('Escolha o dia do gasto.')); };
         ['input', 'blur', 'change'].forEach(ev => f.data.addEventListener(ev, validarData));
         validarData();
-        dlg.querySelector('[data-excluir]').addEventListener('click', () => { dlg.close(); App.itens.excluir(item.id); });
+        categoriaGasto(dlg, f, v.categoria || '');
+        if (novo) return;
+        const excluir = document.createElement('button');
+        excluir.type = 'button';
+        excluir.className = 'link perigo gc-excluir';
+        excluir.setAttribute('data-excluir', '');
+        excluir.innerHTML = `${icone('lixeira')}<span>${T('Excluir gasto')}</span>`;
+        excluir.addEventListener('click', () => { dlg.close(); App.itens.excluir(item.id); });
+        f.querySelector('.folha-pe').prepend(excluir);
       },
       aoSalvar(f) {
-        const v = g.lerValor(f.valor.value), data = App.u.lerData(f.data.value), titulo = f.descricao.value.trim(), categoria = f.categoria.value;
-        if (v == null || !data || !titulo) return false;
+        const valor = g.lerValor(f.valor.value), data = App.u.lerData(f.data.value), titulo = f.descricao.value.trim(), categoria = f.categoria.value;
+        if (valor == null || !data || (!novo && !titulo)) return false;
+        if (novo) {
+          if (categoria && titulo) g.aprender(titulo, categoria);
+          g.registrar({ titulo, categoria, subcategoria: '', data, valor });
+          return;
+        }
         const mudou = categoria !== (item.categoria || '');
         if (mudou && categoria) App.categoriasGasto.garantir(categoria);
         if (mudou) g.aprender(titulo, categoria);
         const conferir = g.vigiar(item);
-        App.itens.atualizar(item.id, { titulo, data, valorPago: v, ...(mudou ? { categoria, subcategoria: '' } : {}) });
+        App.itens.atualizar(item.id, { titulo, data, valorPago: valor, ...(mudou ? { categoria, subcategoria: '' } : {}) });
         conferir(App.itens.achar(item.id));
         App.toast(App.t('Alterações salvas'));
         App.realcar(item.id);
