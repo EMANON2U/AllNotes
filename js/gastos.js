@@ -171,7 +171,7 @@
     const teto = [mesAtual(), meses[meses.length - 1] || ''].sort()[1];
     const primeiro = Math.min(Number(mesAtual().slice(0, 4)) - 3, Number((meses[0] || mesAtual()).slice(0, 4)), Number(ano));
     const opcoes = tipo === 'mes'
-      ? Array.from({ length: 12 }, (_, k) => { const v = `${ano}-${String(k + 1).padStart(2, '0')}`; return { v, nome: dataMes(v).toLocaleDateString(App.u.locale, { month: 'short' }).replace('.', ''), on: v === m, off: v > teto }; })
+      ? Array.from({ length: 12 }, (_, k) => { const v = `${ano}-${String(k + 1).padStart(2, '0')}`; const curto = dataMes(v).toLocaleDateString(App.u.locale, { month: 'short' }).replace('.', ''); return { v, nome: curto.charAt(0).toLocaleUpperCase(App.u.locale) + curto.slice(1), on: v === m, off: v > teto }; })
       : Array.from({ length: Number(teto.slice(0, 4)) - primeiro + 1 }, (_, k) => { const a = String(primeiro + k), v = `${a}-${mm}`; return { v: v > teto ? teto : v, nome: a, on: a === ano }; });
     const pop = document.createElement('div');
     pop.className = 'gs-pop ' + tipo;
@@ -494,11 +494,9 @@
   const t = App.t;
   Object.assign(App.I18N.en, {
     'Categoria do {n} item': 'Category of {n} item', 'Categoria de {n} itens': 'Category of {n} items',
-    'Definir': 'Set', 'Somar': 'Add up', 'Porcentagem': 'Percent', 'Novo valor': 'New amount',
-    'Como mudar': 'How to change', 'Mudar valor': 'Change amount', 'Mudar data': 'Change date', 'Aplicar a {n} item': 'Apply to {n} item', 'Aplicar a {n} itens': 'Apply to {n} items',
+    'Novo valor': 'New amount',
+    'Como mudar': 'How to change', 'Mudar data': 'Change date', 'Aplicar a {n} item': 'Apply to {n} item', 'Aplicar a {n} itens': 'Apply to {n} items',
     'Use um número. Negativo diminui.': 'Use a number. A negative one lowers it.',
-    '{n} item alterado': '{n} item changed', '{n} itens alterados': '{n} items changed',
-    '{n} item duplicado': '{n} item duplicated', '{n} itens duplicados': '{n} items duplicated',
     '{n} item ficou como estava': '{n} item was left as it was', '{n} itens ficaram como estavam': '{n} items were left as they were'
   });
 
