@@ -11,6 +11,7 @@
 
   const ORDEM_GRUPOS = ['Atrasadas', 'Hoje', 'Amanhã', 'Próximos 7 dias', 'Mais tarde', 'Sem data', 'Concluídas'];
   const ALCA = icone('alca');
+  const ORDENAR = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 16V4M3.5 7l3-3 3 3M13.5 4v12M10.5 13l3 3 3-3"/></svg>';
   const TEMPO_FEITO = 520;
   const MOVEIS = '.grupo-lista, li.tarefa';
   const FILTROS = [
@@ -45,11 +46,12 @@
   };
   function menuOrdem(st, j) {
     const o = ordemSd(j);
-    return `<span class="grupo-acoes"><span class="menu-ord">
-      <button type="button" class="link" data-acao="ord-menu" data-foco="o:btn" aria-haspopup="menu" aria-expanded="${st.menuSd}" aria-controls="menu-ord-sd">${T('Ordem: {nome}', { nome: App.t(o.nome) })}</button>
-      <div class="menu-ord-lista${st.focarMenu ? ' abre-menu' : ''}" id="menu-ord-sd" role="menu" aria-label="${T('Ordenar Sem data')}"${st.menuSd ? '' : ' hidden'}>${ORDENS_SD.map(x =>
+    const nome = T('Ordem: {nome}', { nome: App.t(o.nome) });
+    return `<span class="menu-ord">
+      <button type="button" class="ord-botao" data-acao="ord-menu" data-foco="o:btn" aria-haspopup="menu" aria-expanded="${st.menuSd}" aria-controls="menu-ord-sd" aria-label="${nome}" title="${nome}">${ORDENAR}</button>
+      <div class="menu-ord-lista${st.focarMenu ? ' abre-menu' : ''}" id="menu-ord-sd" role="menu" aria-label="${T('Ordenar Sem data')}"${st.menuSd ? '' : ' hidden'}><span class="menu-ord-cab" role="presentation">${T('Ordenar Sem data')}</span>${ORDENS_SD.map(x =>
         `<button type="button" role="menuitemradio" aria-checked="${x.id === o.id}" data-acao="ord-sd" data-ord="${x.id}" data-foco="o:${x.id}" tabindex="${x.id === o.id ? 0 : -1}"><span class="ck">${x.id === o.id ? icone('check') : ''}</span>${T(x.nome)}</button>`).join('')}</div>
-    </span></span>`;
+    </span>`;
   }
 
   App.opcNovo = janelaId => {
@@ -206,7 +208,6 @@
       const ordenavel = semData && ordemSd(j).id === 'manual' && !App.travas.cards();
       if (semData) its = ordenarSd(its, j);
       let acoes = '';
-      if (semData) acoes = menuOrdem(st, j);
       if (nome === 'Concluídas') {
         acoes = st.confirmaApagar
           ? `<span class="grupo-acoes" role="group" aria-label="${T('Confirmar')}"><span class="confirma">${T('Apagar {x}?', { x: pl(its.length, 'concluída', 'concluídas') })}</span>
@@ -254,8 +255,11 @@
             <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('lapis')}</button>
           </div>
         </div>
-        <div class="pilulas filtros-linha" role="group" aria-label="${T('Filtros')}">${FILTROS.map(f =>
-          `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${T(f.nome)}<span class="n">${noContexto.filter(f.f).length}</span></button>`).join('')}</div>
+        <div class="filtros-caixa">
+          <div class="pilulas filtros-linha" role="group" aria-label="${T('Filtros')}">${FILTROS.map(f =>
+            `<button type="button" class="pilula ${st.filtro === f.id ? 'on' : ''}" data-acao="filtro" data-f="${f.id}" data-foco="p:${f.id}" aria-pressed="${st.filtro === f.id}">${T(f.nome)}<span class="n">${noContexto.filter(f.f).length}</span></button>`).join('')}</div>
+          ${menuOrdem(st, j)}
+        </div>
       </div>
       <div class="duas-colunas">
         <div class="principal">${App.compromissosAchados.html(achados)}${corpo}</div>

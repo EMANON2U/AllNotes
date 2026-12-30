@@ -976,6 +976,22 @@ class App(unittest.TestCase):
                 self.assertTrue(pg.get_attribute('.visao-calendario h1', 'aria-label').endswith(str(ano)))
                 self.assertEqual(self.erros, [])
 
+    def test_ordem_fica_num_icone_ao_lado_dos_filtros_e_datas_em_negrito(self):
+        for largura in (390, 1440):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura)
+                pg.evaluate("App.estado.itens = []; App.itens.criar({ titulo: 'zebra' }); App.itens.criar({ titulo: 'abelha' }); App.itens.criar({ titulo: 'com data', data: App.u.hoje() }); App.estado.prefs.tourVisto = true; App.salvarAgora()")
+                self.ir_area(pg, 'janela/tarefas', '.tarefa')
+                botao = pg.locator('.filtros-caixa [data-acao=ord-menu]')
+                self.assertEqual(botao.get_attribute('aria-label'), 'Ordem: Manual')
+                self.assertEqual(pg.locator('.grupo-lista [data-acao=ord-menu]').count(), 0)
+                botao.click()
+                pg.locator('[data-acao=ord-sd][data-ord=az]').click()
+                self.esperar(pg, '[...document.querySelectorAll(".tarefa .titulo")].map(t => t.textContent).join() === "com data,abelha,zebra"')
+                self.assertEqual(botao.get_attribute('aria-label'), 'Ordem: A–Z')
+                self.assertEqual(pg.locator('.tarefa .quando').first.evaluate('e => getComputedStyle(e).fontWeight'), '600')
+                self.assertEqual(self.erros, [])
+
     def test_lote_apaga_so_o_marcado_e_um_desfazer_restaura(self):
         for largura in (390, 1440):
             pg = self.abrir(largura)
