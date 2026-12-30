@@ -8,7 +8,7 @@
     'Nome da pasta': 'Folder name', 'Sem pasta': 'No folder',
     'Escreva a primeira nota ou crie uma pasta para começar organizado.': 'Write your first note, or create a folder to start organized.',
     'Nenhuma nota nesta pasta.': 'No notes in this folder.', 'O que você escrever aqui fica guardado nesta pasta.': 'Whatever you write here is kept in this folder.',
-    'Ver por pastas': 'View by folder', 'Ver só notas': 'View notes only', 'Escreva a primeira nota.': 'Write your first note.', 'Modelo aplicado': 'Template applied',
+    'Escreva a primeira nota.': 'Write your first note.', 'Modelo aplicado': 'Template applied',
     'Confira a grafia ou busque em todas as notas.': 'Check the spelling or search all notes.', 'Buscar em todas as notas': 'Search all notes',
     'Confira a grafia ou tente outra palavra.': 'Check the spelling or try another word.',
     'Mostrar mais {n}': 'Show {n} more', 'Fixada': 'Pinned', 'Fixar': 'Pin', 'Desafixar': 'Unpin',
