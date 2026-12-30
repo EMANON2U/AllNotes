@@ -960,6 +960,7 @@ class App(unittest.TestCase):
         pg.locator('.menu-app [role=menuitem]', has_text=rotulo).first.click()
 
     def selecionar_tudo(self, pg):
+        pg.wait_for_selector('.sel-barra')
         if pg.locator('[data-sel=mais]').count():
             pg.click('[data-sel=mais]')
             pg.locator('.menu-app [role=menuitem]', has_text='Selecionar tudo').click()
