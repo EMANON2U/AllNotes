@@ -24,7 +24,6 @@
     'Destravar': 'Unlock',
     'Abrindo…': 'Opening…',
     'Digite a senha.': 'Type the passphrase.',
-    'Não foi possível destravar. Tente de novo em {n} s.': 'Could not unlock. Try again in {n} s.',
     'Aguarde {n} s para tentar de novo.': 'Wait {n} s to try again.',
     'Os dados do Vault neste navegador estão danificados e não podem ser abertos.': 'The Vault data in this browser is damaged and cannot be opened.',
     'Vault travado por inatividade.': 'Vault locked after inactivity.',
@@ -53,6 +52,7 @@
     'Informar senha antiga': 'Enter old passphrase',
     'Senha antiga': 'Old passphrase',
     'Senha antiga incorreta. Tente de novo em {n} s.': 'Old passphrase incorrect. Try again in {n} s.',
+    'Senha incorreta. Tente de novo em {n} s.': 'Wrong passphrase. Try again in {n} s.', 'Esqueci a senha': 'Forgot passphrase',
     'Recifradas com a senha atual: {n}.': 'Re-encrypted with the current passphrase: {n}.',
     'A nota aberta foi salva antes de travar.': 'The open note was saved before locking.',
     'Não foi possível salvar a nota aberta antes de travar.': 'Could not save the open note before locking.',
@@ -381,7 +381,8 @@
         <form class="vault-form" data-vault-form="destravar" novalidate>
           ${campoUsuario()}
           ${campoSenha('senha', App.t('Senha'), 'current-password')}
-          <p class="aviso" role="alert" data-vault-msg></p>
+          <div class="vault-erro"><p class="aviso" role="alert" data-vault-msg></p>
+            <button type="button" class="link" data-vault="esqueci"${tentativas ? '' : ' hidden'}>${T('Esqueci a senha')}</button></div>
           <div class="ajustes-acoes"><button type="submit" class="botao primario">${T('Destravar')}</button></div>
         </form></section>
         ${secaoApagar()}`;
@@ -503,7 +504,12 @@
       form.elements.senha.value = '';
       const vAtual = App.estado.vault;
       if (!vAtual || vAtual.salt !== meta.salt || vAtual.iter !== meta.iter || !vAtual.verificador || vAtual.verificador.ct !== meta.verificador.ct) { desenhar(); return; }
-      if (!k) { msgEm(form, App.t('Não foi possível destravar. Tente de novo em {n} s.', { n: errou() })); tremerSenha(form); return; }
+      if (!k) {
+        msgEm(form, App.t('Senha incorreta. Tente de novo em {n} s.', { n: errou() }));
+        form.querySelector('[data-vault="esqueci"]').hidden = false;
+        tremerSenha(form);
+        return;
+      }
       abrirCom(k, meta.salt, meta.iter, meta.verificador);
       desenhar();
     });
@@ -741,6 +747,7 @@
       else if (a === 'nota-abrir' && chave) abrirFolhaNota(id);
       else if (a === 'trocar' && chave) abrirFolhaTroca();
       else if (a === 'apagar') { apagando = 1; redesenharApagar(); }
+      else if (a === 'esqueci') { apagando = 1; redesenharApagar(); el.querySelector('.vault-perigo').scrollIntoView({ block: 'nearest' }); }
       else if (a === 'apagar-nao') { apagando = 0; redesenharApagar(); }
       else if (a === 'apagar-sim' && apagando === 2) apagarVault();
       else if (a === 'antiga-abrir' && chave) { senhaAntigaPara = id; desenharLista(); const c = el.querySelector('input[name="antiga"]'); if (c) c.focus(); }

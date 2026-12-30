@@ -17,6 +17,10 @@
 .vault-form { display: flex; flex-direction: column; gap: var(--esp-4); max-width: 420px; margin-top: var(--esp-5); }
 .vault-form .aj-campo, .vault .ct-confirma .aj-campo { margin-top: 0; }
 .vault-form .aviso, .vault .ct-confirma .aviso { margin: 0; }
+.vault-erro { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin-top: calc(var(--esp-2) * -1); }
+.vault-erro .aviso { flex: 1; min-width: 0; }
+.vault-erro .link { flex: none; min-height: 44px; margin-left: auto; font-size: var(--t-s); }
+.vault-erro:has([data-vault="esqueci"][hidden]):has(.aviso:empty) { display: none; }
 .vault-form .ajustes-acoes { margin-top: var(--esp-1); }
 .vault-bloco > .ajustes-acoes, .vault [data-vault-apagar] > .ajustes-acoes { margin-top: var(--esp-4); }
 .vault .ct-confirma { margin-top: var(--esp-4); max-width: 520px; display: flex; flex-direction: column; gap: var(--esp-3); }
