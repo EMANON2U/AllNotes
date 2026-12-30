@@ -1107,7 +1107,7 @@ class App(unittest.TestCase):
             pg.keyboard.press('Escape')
             return nomes
         self.assertEqual(itens('janela/projetos', '.cartao-projeto[data-id]'), ['Abrir', 'Editar projeto', 'Selecionar vários', 'Excluir'])
-        self.assertEqual(itens('habitos', '.hab'), ['Compacto', 'Completo', 'Editar hábito', 'Selecionar vários', 'Excluir hábito'])
+        self.assertEqual(itens('habitos', '.hab'), ['Compacto', 'Editar hábito', 'Selecionar vários', 'Excluir hábito'])
         self.assertIn('Marcar como pago', itens('gastos', '.gs-linha'))
         pg.evaluate("App.estado.itens.forEach(x => { x.excluidoEm = App.u.agora(); }); App.salvarAgora()")
         self.assertEqual(itens('lixeira', '.lx-linha'), ['Restaurar', 'Selecionar vários', 'Excluir para sempre'])
@@ -1950,7 +1950,7 @@ class App(unittest.TestCase):
                 ler.locator('h2').scroll_into_view_if_needed()
                 pg.wait_for_timeout(500)
                 ler.locator('h2').click(button='right')
-                self.assertEqual(pg.locator('.menu-app [role=menuitem]').all_inner_texts(), ['Compacto', 'Completo\nEm uso', 'Editar hábito', 'Selecionar vários', 'Excluir hábito'])
+                self.assertEqual(pg.locator('.menu-app [role=menuitem]').all_inner_texts(), ['Compacto', 'Editar hábito', 'Selecionar vários', 'Excluir hábito'])
                 pg.get_by_role('menuitem', name='Compacto').click()
                 self.esperar(pg, "document.querySelectorAll('.hab.compacto').length === 1")
                 self.assertEqual([ler.locator('.hab-cel').count(), correr.locator('.hab-cel').count()], [7, 35])
@@ -1967,7 +1967,6 @@ class App(unittest.TestCase):
                 pg.keyboard.press('Shift+F10')
                 pg.get_by_role('menuitem', name='Completo').wait_for()
                 self.assertEqual(pg.locator('.menu-app').count(), 1)
-                pg.keyboard.press('ArrowDown')
                 pg.keyboard.press('Enter')
                 self.esperar(pg, "!document.querySelector('.hab.compacto')")
                 if largura == 390:

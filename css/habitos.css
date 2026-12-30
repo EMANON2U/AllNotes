@@ -7,6 +7,11 @@
 .hab-topo h2 { font-size: var(--t-xl); line-height: 24px; font-weight: 500; overflow-wrap: anywhere; }
 .hab-topo p { color: var(--fg2); font-size: var(--t-s); line-height: 20px; }
 .hab-topo .botao-icone { flex: none; width: 44px; height: 44px; }
+.hab-topo .hab-acoes { display: flex; flex: none; gap: var(--esp-2); }
+.hab-tam svg { width: 18px; height: 18px; }
+.hab-topo .hab-tam { opacity: 0; pointer-events: none; transition: opacity var(--dur-hover) var(--ease); }
+.hab:is(:focus-within, .tocado) .hab-tam { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .hab:hover .hab-tam { opacity: 1; pointer-events: auto; } }
 
 .hab-hoje { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 var(--esp-3); width: 100%; min-width: 0; min-height: 48px; padding: var(--esp-1) var(--esp-3); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card); color: var(--fg); font-size: var(--t-m); text-align: left; }
 .hab-visto { grid-row: 1 / span 2; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--fg3); border-radius: 50%; color: transparent; }

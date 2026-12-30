@@ -6,13 +6,13 @@
     'Hábitos': 'Habits', 'Novo hábito': 'New habit', 'Editar hábito': 'Edit habit', 'Excluir hábito': 'Delete habit', 'Hábitos de hoje': 'Today’s habits',
     'Dias da semana': 'Days of the week', 'Todos os dias': 'Every day', 'Nome': 'Name',
     'A sequência soma os dias escolhidos que você marcou sem pular nenhum. Se um deles fica sem marcar, ela recomeça. Mudar os dias vale de hoje em diante.': 'The streak adds up the chosen days you marked without skipping any. If one is left unmarked, it starts over. Changing the days applies from today on.',
-    'Tamanho': 'Size', 'Compacto': 'Compact', 'Completo': 'Full', 'Em uso': 'In use', 'Esta semana de {nome}': 'This week of {nome}',
+    'Compacto': 'Compact', 'Completo': 'Full', 'Em uso': 'In use', 'Esta semana de {nome}': 'This week of {nome}',
     'Escolha pelo menos um dia.': 'Choose at least one day.',
     'Sequência: {n} dia': 'Streak: {n} day', 'Sequência: {n} dias': 'Streak: {n} days', 'Melhor: {n} dia': 'Best: {n} day', 'Melhor: {n} dias': 'Best: {n} days',
-    'Editar o hábito {nome}': 'Edit the habit {nome}', 'Últimas 5 semanas de {nome}': 'Last 5 weeks of {nome}', 'fora dos dias do hábito': 'not a day for this habit',
+    'Editar o hábito {nome}': 'Edit the habit {nome}', 'Ver {nome} compacto': 'Show {nome} compact', 'Ver {nome} completo': 'Show {nome} in full', 'Últimas 5 semanas de {nome}': 'Last 5 weeks of {nome}', 'fora dos dias do hábito': 'not a day for this habit',
     '{n} de {total} hoje': '{n} of {total} today', 'Nenhum hábito marcado para hoje': 'No habit set for today',
     'Nenhum hábito ainda': 'No habits yet', 'Crie um hábito, escolha os dias e marque quando fizer.': 'Create a habit, choose the days and mark it when you do it.',
-    'Hábito “{titulo}” excluído': 'Habit “{titulo}” deleted', 'Hábito restaurado': 'Habit restored', 'Hábitos desligados': 'Habits are off',
+    'Hábito “{titulo}” excluído': 'Habit “{titulo}” deleted', 'Hábito restaurado': 'Habit restored', 'Marcar hoje': 'Mark today', 'Tamanho': 'Size', 'Hábitos marcados: {n}': 'Habits marked: {n}', 'Dias alterados: {n}': 'Days changed: {n}', 'Hábitos duplicados: {n}': 'Habits duplicated: {n}', 'Hábitos desligados': 'Habits are off',
     'A tela de Hábitos e os hábitos no Início saem.': 'The Habits screen and the habits on Home go away.', 'As marcações continuam guardadas.': 'Your check marks are kept.',
     'Marque o que quer repetir e veja quantos dias seguidos fez.': 'Mark what you want to repeat and see how many days in a row you did it.',
     'O hábito e as marcações dele serão excluídos para sempre. Não dá para desfazer.': 'The habit and its check marks will be deleted forever. This cannot be undone.'
@@ -118,23 +118,29 @@
   const contar = (n, um, varios) => T(n === 1 ? um : varios, { n });
   const textoSequencia = s => contar(s.atual, 'Sequência: {n} dia', 'Sequência: {n} dias');
 
+  const caixasDeDia = marcados => `<div class="campo hab-form-dias">${semana().map(d =>
+    `<label><input type="checkbox" name="dia" value="${d}" aria-label="${esc(nomeDoDia(d, 'long'))}"${marcados.includes(d) ? ' checked' : ''}><span aria-hidden="true">${esc(App.u.maiuscula(nomeDoDia(d, 'short')))}</span></label>`).join('')}</div>`;
+  function validarDias(form) {
+    const caixas = [...form.querySelectorAll('[name=dia]')];
+    const validar = () => caixas[0].setCustomValidity(caixas.some(c => c.checked) ? '' : App.t('Escolha pelo menos um dia.'));
+    caixas.forEach(c => c.addEventListener('change', validar));
+    validar();
+  }
+
   function abrir(h) {
     const marcados = h ? diasAtuais(h) : [0, 1, 2, 3, 4, 5, 6];
     App.folha({
       titulo: App.t(h ? 'Editar hábito' : 'Novo hábito'),
       html: `<div class="grupo"><label class="campo"><span>${T('Nome')}</span><input type="text" name="nome" maxlength="${App.u.HABITO_NOME_MAX}" autocomplete="off" value="${esc(h ? h.nome : '')}"></label></div>
-        <fieldset class="grupo hab-form"><legend>${T('Dias da semana')}</legend><div class="campo hab-form-dias">${semana().map(d =>
-          `<label><input type="checkbox" name="dia" value="${d}" aria-label="${esc(nomeDoDia(d, 'long'))}"${marcados.includes(d) ? ' checked' : ''}><span aria-hidden="true">${esc(App.u.maiuscula(nomeDoDia(d, 'short')))}</span></label>`).join('')}</div></fieldset>
+        <fieldset class="grupo hab-form"><legend>${T('Dias da semana')}</legend>${caixasDeDia(marcados)}</fieldset>
         <p class="aj-grupo-desc">${T('A sequência soma os dias escolhidos que você marcou sem pular nenhum. Se um deles fica sem marcar, ela recomeça. Mudar os dias vale de hoje em diante.')}</p>
         ${h ? `<button type="button" class="botao perigo" data-hab-excluir>${T('Excluir hábito')}</button>` : ''}`,
       aoMontar(dlg, form) {
-        const nome = form.elements.nome, caixas = [...form.querySelectorAll('[name=dia]')];
+        const nome = form.elements.nome;
         const validarNome = () => nome.setCustomValidity(nome.value.trim() ? '' : App.t('Escreva um nome.'));
-        const validarDias = () => caixas[0].setCustomValidity(caixas.some(c => c.checked) ? '' : App.t('Escolha pelo menos um dia.'));
         nome.addEventListener('input', validarNome);
-        caixas.forEach(c => c.addEventListener('change', validarDias));
         validarNome();
-        validarDias();
+        validarDias(form);
         const del = dlg.querySelector('[data-hab-excluir]');
         if (del) del.addEventListener('click', () => { dlg.close(); excluir(h.id); });
         if (!h && !App.u.movel()) nome.focus();
@@ -152,10 +158,10 @@
     const v = App.estado.prefs[chaveTamanho(h.id)];
     return typeof v === 'boolean' ? v : App.estado.prefs.habitosCompacto === true;
   }
-  function definirTamanho(id, v) {
+  function definirTamanho(id, v, focar = true) {
     App.estado.prefs[chaveTamanho(id)] = v;
     App.salvar();
-    setTimeout(() => {
+    if (focar) setTimeout(() => {
       const b = atual && atual.querySelector(`[data-foco="${CSS.escape('hab:' + id + ':editar')}"]`);
       if (b) b.focus({ preventScroll: true });
     }, 0);
@@ -164,8 +170,8 @@
     const h = achar(id);
     if (!h || h.excluidoEm) return null;
     const usado = compacto(h);
-    const opcao = (rotulo, v) => ({ rotulo: App.t(rotulo), desc: usado === v ? App.t('Em uso') : '', fn: () => definirTamanho(id, v) });
-    return [...(soEditar ? [] : [{ cab: App.t('Tamanho') }, opcao('Compacto', true), opcao('Completo', false), 'sep']), { rotulo: App.t('Editar hábito'), fn: () => abrir(achar(id)) },
+    const alternar = { rotulo: App.t(usado ? 'Completo' : 'Compacto'), fn: () => definirTamanho(id, !usado) };
+    return [...(soEditar ? [] : [alternar]), { rotulo: App.t('Editar hábito'), fn: () => abrir(achar(id)) },
       'sep', { rotulo: App.t('Excluir hábito'), perigo: true, fn: () => excluir(id) }];
   }
 
@@ -211,19 +217,61 @@
   function cartao(h, marcas) {
     const s = sequencia(h, marcas), curto = compacto(h);
     const editar = `<button type="button" class="botao-icone" data-hab-editar="${esc(h.id)}" data-foco="hab:${esc(h.id)}:editar" aria-label="${T('Editar o hábito {nome}', { nome: h.nome })}" title="${T('Editar hábito')}">${icone('lapis')}</button>`;
+    const tamanho = `<button type="button" class="botao-icone hab-tam" data-hab-tam="${esc(h.id)}" data-foco="hab:${esc(h.id)}:tam" aria-label="${T(curto ? 'Ver {nome} completo' : 'Ver {nome} compacto', { nome: h.nome })}" title="${T(curto ? 'Completo' : 'Compacto')}">${curto ? EXPANDIR : ENCOLHER}</button>`;
+    const acoes = `<div class="hab-acoes">${tamanho}${editar}</div>`, extra = tocado === h.id ? ' tocado' : '';
     if (curto) {
-      return `<article class="hab compacto" data-id="${esc(h.id)}">
-      <header class="hab-topo"><div><h2>${esc(h.nome)}</h2><p>${textoSequencia(s)}</p></div>${editar}</header>
+      return `<article class="hab compacto${extra}" data-id="${esc(h.id)}">
+      <header class="hab-topo"><div><h2>${esc(h.nome)}</h2><p>${textoSequencia(s)}</p></div>${acoes}</header>
       ${grade(h, marcas, 1)}</article>`;
     }
-    return `<article class="hab" data-id="${esc(h.id)}">
-      <header class="hab-topo"><div><h2>${esc(h.nome)}</h2><p>${esc(textoDias(diasAtuais(h)))}</p></div>${editar}</header>
+    return `<article class="hab${extra}" data-id="${esc(h.id)}">
+      <header class="hab-topo"><div><h2>${esc(h.nome)}</h2><p>${esc(textoDias(diasAtuais(h)))}</p></div>${acoes}</header>
       <p class="hab-seq"><strong>${textoSequencia(s)}</strong><span>${contar(s.melhor, 'Melhor: {n} dia', 'Melhor: {n} dias')}</span></p>
       <p class="hab-periodo">${esc(App.u.fmtDiaMes(parse(inicioDaGrade(hoje()))))} – ${esc(App.u.fmtDiaMes(parse(hoje())))}</p>
       ${grade(h, marcas, SEMANAS)}</article>`;
   }
 
-  let atual = null;
+  const desenho = p => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+  const ENCOLHER = desenho('M8.5 3.5v5h-5M11.5 16.5v-5h5M8.5 8.5l-5-5M11.5 11.5l5 5'), EXPANDIR = desenho('M3.5 8V3.5H8M16.5 12v4.5H12M3.5 3.5 8 8M16.5 16.5 12 12');
+  const escolhidos = ids => ids.map(achar).filter(h => h && !h.excluidoEm);
+  const noBotao = (botao, itens) => { const r = botao.getBoundingClientRect(); App.menu.abrir(r.left, r.top - 8 - 44 * itens.length, itens, botao); };
+  function marcarVarios(ids, botao, sair) {
+    const h0 = hoje(), lista = escolhidos(ids).filter(h => previsto(h, h0) && !marcado(h.id, h0));
+    sair();
+    lista.forEach(h => marcar(h.id, h0, true));
+    App.toastDesfazer(App.t('Hábitos marcados: {n}', { n: lista.length }), () => lista.forEach(h => marcar(h.id, h0, false)));
+  }
+  function tamanhoDeVarios(ids, botao, sair) {
+    noBotao(botao, [['Compacto', true], ['Completo', false]].map(([rotulo, v]) => ({ rotulo: App.t(rotulo), fn: () => { const lista = escolhidos(ids); sair(); lista.forEach(h => definirTamanho(h.id, v, false)); } })));
+  }
+  function diasDeVarios(ids, botao, sair) {
+    const lista = escolhidos(ids);
+    if (!lista.length) return;
+    App.folha({
+      titulo: App.t('Dias da semana'),
+      html: `<fieldset class="grupo hab-form"><legend>${T('Dias da semana')}</legend>${caixasDeDia(diasAtuais(lista[0]))}</fieldset>`,
+      aoMontar(dlg, form) { validarDias(form); },
+      aoSalvar(form) {
+        const dias = [...form.querySelectorAll('[name=dia]:checked')].map(c => Number(c.value));
+        const antes = lista.map(h => [h.id, h.nome, h.agenda.map(a => ({ ...a }))]);
+        sair();
+        lista.forEach(h => atualizar(h.id, { nome: h.nome, dias }));
+        App.toastDesfazer(App.t('Dias alterados: {n}', { n: lista.length }), () => { antes.forEach(([id, , agenda]) => { const h = achar(id); h.agenda = agenda; App.u.toque(h); }); App.salvar(); });
+      }
+    });
+  }
+  function duplicarVarios(ids, botao, sair) {
+    const lista = escolhidos(ids);
+    sair();
+    const copias = lista.map(h => criar({ nome: App.t('{nome} (cópia)', { nome: h.nome }), dias: diasAtuais(h) }).id);
+    App.toastDesfazer(App.t('Hábitos duplicados: {n}', { n: copias.length }), () => copias.forEach(id => excluir(id, { silencioso: true })));
+  }
+  (App.emMassa = App.emMassa || {}).habito = [
+    { id: 'marcar', rotulo: 'Marcar hoje', fn: marcarVarios }, { id: 'dias', rotulo: 'Dias da semana', fn: diasDeVarios },
+    { id: 'tamanho', rotulo: 'Tamanho', fn: tamanhoDeVarios }, { id: 'duplicar', rotulo: 'Duplicar', fn: duplicarVarios }
+  ];
+
+  let atual = null, tocado = null;
   const paradas = new Map();
 
   function desenhar() {
@@ -232,7 +280,7 @@
     const deHoje = lista.filter(h => previsto(h, h0)), feitos = deHoje.filter(h => m.get(h.id)?.has(h0)).length;
     const sub = !lista.length ? '' : deHoje.length ? T('{n} de {total} hoje', { n: feitos, total: deHoje.length }) : T('Nenhum hábito marcado para hoje');
     atual.innerHTML = `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Hábitos')}</h1>${sub ? `<p class="subtitulo">${sub}</p>` : ''}</div></div>
-      ${lista.length ? `<div class="hab-cartoes">${lista.map(h => cartao(h, m.get(h.id))).join('')}</div>`
+      ${lista.length ? `<div class="hab-cartoes">${lista.map(h => cartao(h, m.get(h.id))).join('')}<button type="button" class="cartao-novo" data-hab-novo data-foco="hab:novo">${icone('plus')}${T('Novo hábito')}</button></div>`
         : `<div class="vazio">${icone('habitos')}<p class="vazio-tit">${T('Nenhum hábito ainda')}</p><p class="vazio-txt">${T('Crie um hábito, escolha os dias e marque quando fizer.')}</p><button type="button" class="botao primario" data-hab-novo data-foco="hab:novo">${T('Novo hábito')}</button></div>`}`;
     App.u.focarChave(atual, chave, { preventScroll: true });
   }
@@ -277,6 +325,7 @@
       el.append(raiz);
       atual = raiz;
       paradas.clear();
+      tocado = null;
       raiz.addEventListener('click', ev => {
         const b = ev.target.closest('button');
         if (!b) return;
@@ -284,10 +333,17 @@
           paradas.set(b.dataset.habito, b.dataset.data);
           return clicar(b.dataset);
         }
+        if (b.dataset.habTam) return definirTamanho(b.dataset.habTam, !compacto(achar(b.dataset.habTam)), false);
         if (b.dataset.habEditar) return abrir(achar(b.dataset.habEditar));
         if ('habNovo' in b.dataset) abrir(null);
       });
       raiz.addEventListener('keydown', tecla);
+      raiz.addEventListener('pointerdown', ev => {
+        if (ev.pointerType !== 'touch') return;
+        const card = ev.target.closest('.hab[data-id]');
+        tocado = card ? card.dataset.id : null;
+        raiz.querySelectorAll('.hab').forEach(x => x.classList.toggle('tocado', x === card));
+      });
       desenhar();
     }
   });

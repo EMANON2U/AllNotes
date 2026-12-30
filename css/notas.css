@@ -36,6 +36,9 @@
 .nt-onde { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .nt-onde > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nt-onde i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.cartao-novo { display: flex; align-items: center; justify-content: center; align-self: stretch; gap: var(--esp-2); width: 100%; min-width: 0; min-height: 72px; padding: var(--esp-4); border: 1px dashed var(--contorno); border-radius: var(--raio-m); background: none; color: var(--fg2); font-size: var(--t-m); font-weight: 500; }
+.cartao-novo svg { flex: none; width: 18px; height: 18px; }
+@media (hover: hover) { .cartao-novo:hover { background: var(--card2); color: var(--fg); } }
 .nt-resto { display: flex; justify-content: center; margin-top: var(--esp-5); }
 
 .nt-pasta-topo { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; }
