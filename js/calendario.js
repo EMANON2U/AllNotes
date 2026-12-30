@@ -2,6 +2,7 @@
   'use strict';
   const { esc, iso, hoje, icone, T, movel, maiuscula } = App.u;
   Object.assign(App.I18N.en, {
+    'Escolher mês: {mes}': 'Choose month: {mes}', 'Escolher ano: {ano}': 'Choose year: {ano}', 'Meses': 'Months', 'Anos': 'Years',
     'Ver mais {n}': '{n} more', 'feita': 'done', 'Nada marcado neste mês.': 'Nothing planned this month.',
     'Dia {n} de {total}': 'Day {n} of {total}', 'Início {hora}': 'Starts {hora}', 'Fim {hora}': 'Ends {hora}'
   });
@@ -12,6 +13,7 @@
   let sel = null;
   let atual = null;
   let chipTab = null;
+  const painel = { mes: false, ano: false };
 
   const primeiroDoMes = d => new Date(d.getFullYear(), d.getMonth(), 1);
   const chevron = dir => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${dir < 0 ? 'M12 5l-5 5 5 5' : 'M8 5l5 5-5 5'}"/></svg>`;
@@ -62,7 +64,7 @@
     return `<div class="cal-dia${fora ? ' fora' : ''}${dia === hoje() ? ' hoje' : ''}${dia === sel ? ' aberto' : ''}" data-dia="${dia}" data-foco="d:${dia}" role="group" tabindex="${dia === foco ? 0 : -1}" aria-label="${esc(rotulo)}"${dia === hoje() ? ' aria-current="date"' : ''}>
       <button type="button" class="cal-num" data-cal-abrir="${dia}" tabindex="-1" aria-label="${esc(App.t('Abrir {dia}', { dia: App.u.fmtData(dia) }))}">${d.getDate()}</button>
       <div class="cal-tars">${vis.map(it => chip(it, it === comTab, 'g', dia)).join('')}${resto > 0 ? `<button type="button" class="cal-mais" data-cal-mais="${dia}" data-foco="m:${dia}" tabindex="-1" aria-label="${esc(App.t('Ver mais {n}', { n: resto }))}">+${resto}</button>` : ''}</div>
-      ${ts.length ? `<span class="cal-pontos" aria-hidden="true">${ts.slice(0, 3).map(it => `<i${ehCompromisso(it) ? ' class="comp"' : ''} style="--c:${esc(corDe(it))}"></i>`).join('')}</span>` : ''}
+      ${ts.length ? `<span class="cal-pontos" aria-hidden="true">${ts.slice(0, 3).map(it => `<i${ehCompromisso(it) ? ' class="comp"' : it.feito ? ' class="feito"' : ''} style="--c:${esc(corDe(it))}"></i>`).join('')}</span>` : ''}
     </div>`;
   }
   function listaDoDia() {
@@ -73,6 +75,32 @@
         <button type="button" class="cal-bt cal-novo" data-cal="novo" data-foco="novo">${icone('plus')}<span>${T('Nova tarefa')}</span></button></div>
       ${ts.length ? `<div class="cal-lista-itens">${ts.map(it => chip(it, true, 'c', sel)).join('')}</div>` : `<p class="cal-vazio">${T('Nada marcado para este dia.')}</p>`}
     </section>`;
+  }
+
+  const SETA_BAIXO = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>';
+  function seletores(nomeMes, ano, m) {
+    const curto = new Intl.DateTimeFormat(App.u.locale, { month: 'short' });
+    const gatilho = (tipo, texto, rotulo) => `<button type="button" class="cal-sel cal-sel-${tipo}" data-cal="sel-${tipo}" data-foco="sel-${tipo}" aria-expanded="${painel[tipo]}" aria-controls="cal-painel-${tipo}" aria-label="${esc(rotulo)}">${esc(texto)}${SETA_BAIXO}</button>`;
+    const opcao = (tipo, valor, texto, on) => `<button type="button" data-cal="${tipo}" data-v="${valor}" data-foco="${tipo}:${valor}" aria-pressed="${on}">${esc(texto)}</button>`;
+    return `<h1 class="titulo-pagina" aria-label="${esc(nomeMes + ' ' + ano)}">${gatilho('mes', nomeMes, App.t('Escolher mês: {mes}', { mes: nomeMes }))} ${gatilho('ano', String(ano), App.t('Escolher ano: {ano}', { ano }))}</h1>
+      <div class="cal-paineis">
+        <div class="cal-painel cal-painel-mes" id="cal-painel-mes" role="group" aria-label="${T('Meses')}"${painel.mes ? '' : ' hidden'}>${Array.from({ length: 12 }, (_, i) => opcao('mes', i, maiuscula(curto.format(new Date(2024, i, 1)).replace(/\.$/, '')), i === m)).join('')}</div>
+        <div class="cal-painel cal-painel-ano" id="cal-painel-ano" role="group" aria-label="${T('Anos')}"${painel.ano ? '' : ' hidden'}>${Array.from({ length: 6 }, (_, i) => opcao('ano', ano - 2 + i, String(ano - 2 + i), i === 2)).join('')}</div>
+      </div>`;
+  }
+  function assentarPaineis() {
+    const caixa = atual.raiz.querySelector('.cal-paineis');
+    const gatilho = atual.raiz.querySelector('.cal-sel-ano');
+    caixa.style.left = !painel.mes && painel.ano ? gatilho.offsetLeft + 'px' : '';
+  }
+  function fecharPaineis() {
+    if (!painel.mes && !painel.ano) return false;
+    const dentro = document.activeElement && document.activeElement.closest('.cal-painel');
+    const tipo = painel.ano ? 'ano' : 'mes';
+    painel.mes = painel.ano = false;
+    desenhar();
+    if (dentro) atual.raiz.querySelector(`[data-foco="sel-${tipo}"]`).focus({ preventScroll: true });
+    return true;
   }
 
   function desenhar() {
@@ -94,11 +122,11 @@
     const titulo = `${nomeMes} ${ano}`;
     const doMes = [...porDia].some(([dia, ts]) => ts.length && dia.slice(0, 7) === iso(mes).slice(0, 7));
     raiz.innerHTML = `
-      <div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina" aria-label="${esc(titulo)}">${esc(nomeMes)} <span class="cal-ano">${ano}</span></h1></div>
+      <div class="cabeca"><div class="cabeca-txt cal-titulo">${seletores(nomeMes, ano, m)}</div>
         <div class="cal-nav">
           <button type="button" class="cal-bt cal-ic cal-arq" data-cal="arquivo" data-foco="arq" aria-haspopup="menu" aria-label="${T('Importar ou exportar')}" title="${T('Importar ou exportar')}">${ARQUIVO}</button>
           <button type="button" class="cal-bt cal-ic" data-cal="ant" aria-label="${T('Mês anterior')}" title="${T('Mês anterior')}">${chevron(-1)}</button>
-          <button type="button" class="cal-bt" data-cal="hoje">${T('Hoje')}</button>
+          <button type="button" class="cal-bt cal-bt-hoje" data-cal="hoje" data-foco="cal-hoje">${T('Hoje')}</button>
           <button type="button" class="cal-bt cal-ic" data-cal="prox" aria-label="${T('Próximo mês')}" title="${T('Próximo mês')}">${chevron(1)}</button>
         </div></div>
       <div class="cal-semana" aria-hidden="true">${nomes.map(n => `<span>${esc(n)}</span>`).join('')}</div>
@@ -106,6 +134,7 @@
       ${doMes ? '' : `<div class="vazio-mini cal-vazio-mes"><p>${T('Nada marcado neste mês.')}</p><button type="button" class="link forte" data-cal="novo-mes">${T('Nova tarefa')}</button></div>`}
       ${listaDoDia()}
       <button type="button" class="cal-bt cal-arq cal-arq-pe" data-cal="arquivo" data-foco="arq-pe" aria-haspopup="menu">${ARQUIVO}<span>${T('Importar ou exportar')}</span></button>`;
+    assentarPaineis();
     if (tinhaFoco) {
       const alvo = (focoAnterior && raiz.querySelector(`[data-foco="${CSS.escape(focoAnterior)}"]`)) || raiz.querySelector(`.cal-dia[data-dia="${foco}"]`);
       if (alvo) alvo.focus({ preventScroll: true });
@@ -141,10 +170,22 @@
   const ligarDeslize = raiz => App.u.deslize(raiz, ev => ev.target.closest('.cal-grade'), s => irParaMes(new Date(mes.getFullYear(), mes.getMonth() + s, 1)));
 
   function clicar(ev) {
+    if (ev.target.closest('.cal-titulo')) ev.calTitulo = true;
     const bt = ev.target.closest('[data-cal]');
     if (bt) {
       const a = bt.dataset.cal;
-      if (a === 'ant') irParaMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1));
+      if (a === 'sel-mes' || a === 'sel-ano') {
+        const tipo = a.slice(4);
+        painel[tipo] = !painel[tipo];
+        desenhar();
+        atual.raiz.querySelector(`[data-foco="${a}"]`).focus({ preventScroll: true });
+      } else if (a === 'mes' || a === 'ano') {
+        const v = Number(bt.dataset.v);
+        painel[a] = false;
+        irParaMes(a === 'mes' ? new Date(mes.getFullYear(), v, 1) : new Date(v, mes.getMonth(), 1));
+        atual.raiz.querySelector(`[data-foco="sel-${a}"]`).focus({ preventScroll: true });
+      }
+      else if (a === 'ant') irParaMes(new Date(mes.getFullYear(), mes.getMonth() - 1, 1));
       else if (a === 'prox') irParaMes(new Date(mes.getFullYear(), mes.getMonth() + 1, 1));
       else if (a === 'hoje') irParaMes(App.u.parse(hoje()), hoje());
       else if (a === 'novo' && sel) App.abrirItem(null, { janelaId: 'tarefas', data: sel });
@@ -201,6 +242,7 @@
       el.append(raiz);
       atual = { raiz };
       chipTab = null;
+      painel.mes = painel.ano = false;
       const volta = App.calendario.diaVisto || hoje();
       mes = primeiroDoMes(App.u.parse(volta));
       foco = volta;
@@ -213,9 +255,12 @@
   });
   document.addEventListener('keydown', ev => {
     if (!atual || !atual.raiz.isConnected) return;
-    if (ev.key !== 'Escape' || !sel || ev.defaultPrevented || document.querySelector('dialog[open], .menu-app')) return;
+    if (ev.key !== 'Escape' || ev.defaultPrevented || document.querySelector('dialog[open], .menu-app')) return;
+    if (fecharPaineis()) return ev.preventDefault();
+    if (!sel) return;
     sel = null; desenhar();
   });
+  document.addEventListener('click', ev => { if (!ev.calTitulo && atual && atual.raiz.isConnected) fecharPaineis(); });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) desenhar(); });
   App.on('dia', () => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();

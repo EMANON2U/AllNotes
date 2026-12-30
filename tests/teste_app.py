@@ -944,6 +944,146 @@ class App(unittest.TestCase):
         alvo.click(button='right', position={'x': 30, 'y': 12})
         pg.locator('.menu-app [role=menuitem]', has_text=rotulo).first.click()
 
+    def selecionar_tudo(self, pg):
+        if pg.locator('[data-sel=mais]').count():
+            pg.click('[data-sel=mais]')
+            pg.locator('.menu-app [role=menuitem]', has_text='Selecionar tudo').click()
+            pg.wait_for_timeout(50)
+        else:
+            pg.click('[data-sel=tudo]')
+
+    def escolher(self, pg, rotulo):
+        pg.locator('.menu-app [role=menuitem]').filter(has_text=re.compile('^' + re.escape(rotulo) + '$')).click()
+        pg.wait_for_timeout(50)
+
+    def marcar_dois(self, pg, alvo, um, outro):
+        pg.wait_for_timeout(1500)
+        pg.evaluate('s => document.querySelectorAll(s).forEach(e => e.style.contentVisibility = "visible")', alvo)
+        self.pelo_menu(pg, pg.locator(alvo, has_text=um), 'Selecionar vários')
+        pg.locator(alvo, has_text=outro).click(position={'x': 60, 'y': 12})
+
+    def test_lote_de_tarefas_muda_categoria_data_prioridade_valor_e_duplica(self):
+        for largura in (390, 1440):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura)
+                self.semear_lote(pg)
+                self.ir_area(pg, 'janela/tarefas', '.tarefa')
+                campo = lambda nome: pg.evaluate("k => App.itens.tarefas().filter(i => ['alfa um', 'beta um'].includes(i.titulo)).map(i => i[k] ?? null)", nome)
+                self.marcar_dois(pg, '.tarefa', 'alfa um', 'beta um')
+                self.assertEqual(pg.locator('.sel-barra [data-nome]').all_inner_texts(), ['Categoria', 'Data', 'Concluir'])
+                for b in pg.locator('.sel-barra button').all():
+                    caixa = b.bounding_box()
+                    self.assertGreaterEqual(caixa['height'], 44)
+                    self.assertLessEqual(caixa['x'] + caixa['width'], largura)
+                pg.click('[data-sel=mais]')
+                self.assertEqual(pg.locator('.menu-app [role=menuitem]').all_inner_texts(),
+                                 ['Mover para amanhã', 'Prioridade', 'Mover para projeto', 'Duplicar', 'Copiar', 'Mudar valor', 'Selecionar tudo'])
+                self.escolher(pg, 'Prioridade')
+                self.escolher(pg, 'Alta')
+                self.assertEqual(campo('prioridade'), ['alta', 'alta'])
+                self.assertEqual(pg.locator('.sel-barra').count(), 0)
+                pg.locator('.toast-acao').last.click()
+                self.assertEqual(campo('prioridade'), ['nenhuma', 'nenhuma'])
+                self.marcar_dois(pg, '.tarefa', 'alfa um', 'beta um')
+                pg.click('[data-nome=categoria]')
+                nome = pg.evaluate("App.categorias.nomes().filter(Boolean)[0]")
+                self.escolher(pg, nome)
+                self.assertEqual(campo('categoria'), [nome, nome])
+                self.marcar_dois(pg, '.tarefa', 'alfa um', 'beta um')
+                pg.click('[data-sel=mais]')
+                self.escolher(pg, 'Mudar valor')
+                pg.locator('dialog[open] .aj-seg-op', has_text='Somar').click()
+                pg.fill('dialog[open] [name=valor]', '5,50')
+                pg.click('dialog[open] [type=submit]')
+                self.esperar(pg, '!document.querySelector("dialog[open]")')
+                self.assertEqual(campo('valorMin'), [15.5, 15.5])
+                self.marcar_dois(pg, '.tarefa', 'alfa um', 'beta um')
+                pg.click('[data-nome=data]')
+                self.escolher(pg, 'Sem data')
+                self.assertEqual(campo('data'), [None, None])
+                self.marcar_dois(pg, '.tarefa', 'alfa um', 'beta um')
+                pg.click('[data-sel=mais]')
+                self.escolher(pg, 'Duplicar')
+                self.assertEqual(self.vivos(pg, 'itens').count('alfa um'), 2)
+                pg.locator('.toast-acao').last.click()
+                self.assertEqual(self.vivos(pg, 'itens'), ['alfa dois', 'alfa um', 'beta dois', 'beta um'])
+                self.marcar_dois(pg, '.tarefa', 'alfa um', 'beta um')
+                pg.click('[data-nome=concluir]')
+                self.assertEqual(campo('feito'), [True, True])
+                pg.wait_for_timeout(400)
+                self.assertLess(float(pg.locator('.tarefa.feita').first.evaluate('e => getComputedStyle(e).opacity')), 0.7)
+                self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+                self.assertEqual(self.erros, [])
+
+    def test_lote_de_projetos_muda_coluna_cor_e_duplica(self):
+        pg = self.abrir(1440)
+        self.semear_lote(pg)
+        self.ir_area(pg, 'janela/projetos', '.cartao-projeto[data-id]')
+        alvo = '.cartao-projeto[data-id]'
+        campo = lambda nome: pg.evaluate("k => App.ativos(App.estado.projetos).filter(p => ['alfa um', 'beta um'].includes(p.nome)).map(p => p[k])", nome)
+        self.marcar_dois(pg, alvo, 'alfa um', 'beta um')
+        self.assertEqual(pg.locator('.sel-barra [data-nome]').all_inner_texts(), ['Coluna', 'Cor', 'Duplicar'])
+        ultima = pg.evaluate("(() => { const j = App.janela('projetos'), c = j.colunas.at(-1); return [c.id, App.u.nomeColuna(j, c)]; })()")
+        pg.click('[data-nome=coluna]')
+        self.escolher(pg, ultima[1])
+        self.assertEqual(campo('coluna'), [ultima[0], ultima[0]])
+        self.marcar_dois(pg, alvo, 'alfa um', 'beta um')
+        pg.click('[data-nome=cor]')
+        self.escolher(pg, 'Rosa')
+        self.assertEqual(campo('cor'), ['pink', 'pink'])
+        self.marcar_dois(pg, alvo, 'alfa um', 'beta um')
+        pg.click('[data-nome=duplicar]')
+        self.assertEqual(len(self.vivos(pg, 'projetos')), 6)
+        self.assertEqual(self.erros, [])
+
+    def test_calendario_escolhe_mes_e_ano_em_seletores_separados(self):
+        for largura in (320, 390, 1440):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura)
+                pg.evaluate('location.hash = "#/calendario"')
+                pg.wait_for_selector('[data-cal=sel-mes]')
+                ano = pg.evaluate('new Date().getFullYear()')
+                caixas = [b.bounding_box() for b in pg.locator('.cal-sel, .cal-nav .cal-bt:not(.cal-arq)').all()]
+                for i, a in enumerate(caixas):
+                    self.assertGreaterEqual(round(a['height']), 44)
+                    for b in caixas[i + 1:]:
+                        self.assertFalse(a['x'] < b['x'] + b['width'] and b['x'] < a['x'] + a['width'] and a['y'] < b['y'] + b['height'] and b['y'] < a['y'] + a['height'])
+                pg.click('[data-cal=sel-mes]')
+                pg.click('[data-cal=sel-ano]')
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 2)
+                self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+                pg.click('[data-cal=mes][data-v="2"]')
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 1)
+                pg.click(f'[data-cal=ano][data-v="{ano + 1}"]')
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 0)
+                self.assertEqual(pg.get_attribute('.visao-calendario h1', 'aria-label'), f'Março {ano + 1}')
+                self.assertEqual(pg.evaluate('document.activeElement.dataset.cal'), 'sel-ano')
+                pg.click('[data-cal=sel-mes]')
+                pg.keyboard.press('Escape')
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 0)
+                pg.click('[data-cal=sel-ano]')
+                pg.click('.cal-semana', position={'x': 5, 'y': 5})
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 0)
+                pg.click('[data-cal=hoje]')
+                self.assertTrue(pg.get_attribute('.visao-calendario h1', 'aria-label').endswith(str(ano)))
+                self.assertEqual(self.erros, [])
+
+    def test_ordem_fica_num_icone_ao_lado_dos_filtros_e_datas_em_negrito(self):
+        for largura in (390, 1440):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura)
+                pg.evaluate("App.estado.itens = []; App.itens.criar({ titulo: 'zebra' }); App.itens.criar({ titulo: 'abelha' }); App.itens.criar({ titulo: 'com data', data: App.u.hoje() }); App.estado.prefs.tourVisto = true; App.salvarAgora()")
+                self.ir_area(pg, 'janela/tarefas', '.tarefa')
+                botao = pg.locator('.filtros-caixa [data-acao=ord-menu]')
+                self.assertEqual(botao.get_attribute('aria-label'), 'Ordem: Manual')
+                self.assertEqual(pg.locator('.grupo-lista [data-acao=ord-menu]').count(), 0)
+                botao.click()
+                pg.locator('[data-acao=ord-sd][data-ord=az]').click()
+                self.esperar(pg, '[...document.querySelectorAll(".tarefa .titulo")].map(t => t.textContent).join() === "com data,abelha,zebra"')
+                self.assertEqual(botao.get_attribute('aria-label'), 'Ordem: A–Z')
+                self.assertEqual(pg.locator('.tarefa .quando').first.evaluate('e => getComputedStyle(e).fontWeight'), '600')
+                self.assertEqual(self.erros, [])
+
     def test_lote_apaga_so_o_marcado_e_um_desfazer_restaura(self):
         for largura in (390, 1440):
             pg = self.abrir(largura)
@@ -984,7 +1124,7 @@ class App(unittest.TestCase):
                 pg.wait_for_function('s => document.querySelectorAll(s).length === 2', arg=alvo)
                 pg.wait_for_function('document.querySelector(".sel-n").textContent === "0 selecionados"')
                 self.assertTrue(pg.locator('[data-sel=excluir]').is_disabled())
-                pg.click('[data-sel=tudo]')
+                self.selecionar_tudo(pg)
                 self.assertEqual(pg.inner_text('.sel-n'), '2 selecionados')
                 pg.keyboard.press('Delete')
                 self.assertEqual(self.vivos(pg, colecao), ['beta dois', 'beta um'])
@@ -998,7 +1138,7 @@ class App(unittest.TestCase):
         pg.wait_for_timeout(700)
         visiveis = pg.locator('.gs-linha').count()
         self.pelo_menu(pg, pg.locator('.gs-linha').first, 'Selecionar vários')
-        pg.click('[data-sel=tudo]')
+        self.selecionar_tudo(pg)
         pg.click('[data-sel=excluir]')
         self.assertEqual(len(self.vivos(pg, 'itens')), 4 - visiveis)
         self.assertEqual(self.erros, [])
@@ -1008,7 +1148,7 @@ class App(unittest.TestCase):
         pg.evaluate("App.estado.notas = []; for (let i = 0; i < 70; i++) App.notas.criar({ titulo: 'n' + i }); App.pastas.criar({ nome: 'Casa' }); App.estado.prefs.notasPorPastas = true; App.salvarAgora()")
         self.ir_area(pg, 'notas', '.nt-linha')
         self.pelo_menu(pg, pg.locator('.nt-linha').first, 'Selecionar vários')
-        pg.click('[data-sel=tudo]')
+        self.selecionar_tudo(pg)
         self.assertEqual(pg.inner_text('.sel-n'), '70 selecionados')
         pg.click('[data-sel=excluir]')
         self.assertEqual([len(self.vivos(pg, 'notas')), len(self.vivos(pg, 'pastas'))], [0, 1])

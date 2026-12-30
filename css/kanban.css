@@ -71,12 +71,12 @@
   .kb-cartao:hover { background: var(--card-hover); border-color: var(--contorno); }
 }
 .kb-txt { flex: 1; min-width: 0; }
-.kb-titulo { font-size: var(--t-l); line-height: 22px; font-weight: 400; overflow-wrap: anywhere; padding-right: var(--esp-4); }
+.kb-titulo { font-size: var(--t-l); line-height: 22px; font-weight: 500; overflow-wrap: anywhere; padding-right: var(--esp-4); }
 .kb-cartao.feita .kb-titulo { color: var(--fg2); text-decoration: line-through; text-decoration-color: var(--contorno); }
 .kb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3); margin-top: var(--esp-1); font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
-.kb-quando { font-variant-numeric: tabular-nums; }
+.kb-quando { font-variant-numeric: tabular-nums; font-weight: var(--peso-data); }
 .kb-quando.atrasada { color: var(--erro); }
-.kb-quando.hoje { color: var(--acento-texto); font-weight: 500; }
+.kb-quando.hoje { color: var(--acento-texto); }
 .kb-sub { display: inline-flex; align-items: center; gap: var(--esp-1); font-variant-numeric: tabular-nums; }
 .kb-sub svg { width: 14px; height: 14px; }
 .kb-cat { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; }
@@ -84,10 +84,11 @@
 .kb-cat-nome { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kb-meta .prio { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--alerta); }
 .kb-meta .prio svg { width: 14px; height: 14px; }
-.kb-meta .prazo-tag { padding: 0; border-radius: 0; background: none; font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
-.kb-meta .prazo-tag.vencido { color: var(--erro); font-weight: 400; }
+.kb-meta .prazo-tag { padding: 0; border-radius: 0; background: none; font-size: var(--t-s); line-height: 20px; color: var(--fg2); font-weight: var(--peso-data); }
+.kb-meta .prazo-tag.vencido { color: var(--erro); }
 
 .kb-cartao:active:not(.arrastando) { background: var(--card-hover); }
+.kb-cartao:is(.feita, .proj-feito):not(.arrastando) { opacity: var(--op-feito); }
 .kb-cartao .check-c {
   flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--contorno);
   display: grid; place-items: center; color: var(--sobre-acento);

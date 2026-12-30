@@ -1,7 +1,24 @@
 .visao-calendario { min-width: 0; }
 .visao-calendario .cabeca { align-items: center; margin-bottom: var(--esp-5); }
 .visao-calendario .titulo-pagina { font-weight: 500; line-height: 36px; letter-spacing: var(--trk-titulo); }
-.cal-ano { color: var(--fg3); }
+.cal-titulo { position: relative; }
+.cal-titulo .titulo-pagina { display: flex; align-items: center; gap: var(--esp-2); }
+.cal-sel { display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 0 var(--esp-3); border: 1px solid transparent; border-radius: var(--raio-s); background: none; color: var(--fg); font: inherit; line-height: 1; white-space: nowrap; }
+.cal-sel-mes { margin-left: calc(var(--esp-3) * -1); }
+.cal-sel-ano { color: var(--fg2); }
+.cal-sel svg { width: 16px; height: 16px; flex: none; color: var(--fg2); }
+.cal-sel[aria-expanded="true"] { background: var(--card2); border-color: var(--linha); }
+@media (hover: hover) { .cal-sel:hover { background: var(--card2); } }
+.cal-paineis { position: absolute; z-index: 20; left: calc(var(--esp-3) * -1); top: calc(100% + var(--esp-1)); display: flex; align-items: flex-start; gap: var(--esp-2); }
+.cal-painel { display: grid; gap: var(--esp-1); padding: var(--esp-2); border: 1px solid var(--vidro-borda); border-radius: var(--raio-m); background: var(--menu); box-shadow: var(--sombra-m); }
+.cal-painel[hidden] { display: none; }
+.cal-painel-mes { grid-template-columns: repeat(3, 56px); }
+.cal-painel-ano { grid-template-columns: 80px; }
+.cal-painel button { min-height: 40px; padding: 0; border: 0; border-radius: var(--raio-xs); background: none; color: var(--fg); font-size: var(--t-m); font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .cal-painel button:hover { background: var(--card2); } }
+.cal-painel button[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); font-weight: 600; }
+.cal-nav .cal-bt:not(.cal-arq) { height: 44px; min-width: 44px; }
+.cal-nav .cal-bt-hoje, .cal-nav [data-dia-nav="hoje"] { min-width: 128px; font-size: var(--t-l); font-weight: 600; }
 .cal-nav { display: flex; align-items: center; gap: var(--esp-2); }
 .cal-bt {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); height: 40px; min-width: 40px; padding: 0 var(--esp-4);
@@ -44,7 +61,9 @@
 .cal-hora { flex: none; color: var(--fg3); font-variant-numeric: tabular-nums; }
 .cal-hora:empty { display: none; }
 .cal-tit { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cal-tar.feito .cal-tit { text-decoration: line-through; text-decoration-color: var(--contorno); color: var(--fg3); }
+.cal-tar.feito .cal-tit { text-decoration: line-through; text-decoration-color: var(--contorno); }
+.cal-tar.feito { opacity: var(--op-feito); }
+.cal-pontos i.feito { opacity: var(--op-feito); }
 .cal-tar.cal-comp { background: var(--f); }
 .cal-tars .cal-comp.vem { width: calc(100% + var(--esp-2)); margin-left: calc(var(--esp-2) * -1); padding-left: calc(var(--esp-1) + var(--esp-2)); border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .cal-tars .cal-comp.vai { width: calc(100% + var(--esp-2)); margin-right: calc(var(--esp-2) * -1); border-top-right-radius: 0; border-bottom-right-radius: 0; }
@@ -63,13 +82,24 @@
 .cal-lista-itens { display: flex; flex-direction: column; border-top: 1px solid var(--linha); }
 .cal-lista .cal-tar { height: auto; min-height: 52px; gap: var(--esp-3); padding: var(--esp-2) var(--esp-1); border-radius: 0; border-bottom: 1px solid var(--linha); font-size: var(--t-l); line-height: 22px; }
 .cal-lista .cal-hora { font-size: var(--t-s); }
-.cal-lista .cal-tit { flex: 1; }
+.cal-lista .cal-tit { flex: 1; font-weight: 500; }
 .cal-lista .cal-tar.cal-comp { margin: var(--esp-1) 0; padding-inline: var(--esp-3); border-bottom: 0; border-radius: var(--raio-xs); }
 
+@media (max-width: 359px) {
+  .visao-calendario .cabeca.cabeca { flex-wrap: wrap; }
+}
 @media (max-width: 720px) {
   .visao-calendario .cabeca { flex-wrap: nowrap; gap: var(--esp-2); margin-bottom: var(--esp-4); }
   .visao-calendario .titulo-pagina { font-size: var(--t-3xl); line-height: 32px; }
   .cal-nav { flex: none; gap: var(--esp-1); }
+  .cal-nav .cal-bt-hoje, .cal-nav [data-dia-nav="hoje"] { min-width: 72px; }
+  .cal-titulo .titulo-pagina { gap: var(--esp-1); font-size: var(--t-xl); }
+  .cal-sel { padding: 0 var(--esp-1); gap: 2px; }
+  .cal-sel svg { width: 12px; height: 12px; }
+  .cal-sel-mes { margin-left: calc(var(--esp-1) * -1); }
+  .cal-paineis { left: 0; }
+  .visao-calendario .cabeca .cal-nav .cal-bt { padding: 0 var(--esp-2); }
+  .cal-painel button { min-height: 44px; }
   .cal-bt { height: 44px; min-width: 44px; padding: 0 var(--esp-3); }
   .cal-ic { padding: 0; }
   .cal-semana { padding-bottom: var(--esp-1); text-align: center; }

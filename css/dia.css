@@ -59,7 +59,9 @@
 }
 .dia-tit { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dia-meta { flex: none; display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--fg3); font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
-.feito .dia-tit { text-decoration: line-through; text-decoration-color: var(--contorno); color: var(--fg3); }
+.feito .dia-tit { text-decoration: line-through; text-decoration-color: var(--contorno); }
+.dia-item.feito { opacity: var(--op-feito); }
+.tarefa-dia .dia-tit { font-weight: 500; }
 .dia-resto { background: var(--card2); }
 .dia-resto .dia-abre { justify-content: center; padding: 0; color: var(--fg2); font-variant-numeric: tabular-nums; }
 @media (hover: hover) { .dia-resto .dia-abre:hover { color: var(--fg); } }

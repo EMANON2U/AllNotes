@@ -31,3 +31,14 @@ body.selecionando .app { padding-bottom: 180px; }
   .sel-topo .sel-n { flex: 1; }
   .sel-acoes .botao { flex: 1; }
 }
+.sel-barra.sel-plano .sel-acoes .botao { display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); }
+.sel-barra.sel-plano .botao svg { width: 18px; height: 18px; }
+.sel-lixar { color: var(--erro); }
+.sel-lixar:disabled { opacity: var(--op-desab); cursor: not-allowed; }
+.sel-modo { display: flex; }
+.sel-modo .aj-seg-op { flex: 1; }
+@media (max-width: 720px) {
+  .sel-barra.sel-plano .sel-acoes { gap: var(--esp-1); }
+  .sel-barra.sel-plano .sel-acoes .botao { flex: 1; flex-direction: column; gap: 2px; min-width: 0; padding: var(--esp-1) 2px; font-size: var(--t-xs); }
+  .sel-barra.sel-plano .sel-lixar { flex: none; }
+}
