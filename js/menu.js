@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc } = App.u;
+  const { esc, icone } = App.u;
 
   Object.assign(App.I18N.en, {
     'Menu de contexto': 'Context menu', 'Abrir': 'Open', 'Desfazer pagamento': 'Undo payment',
@@ -8,6 +8,33 @@
     'Opções da coluna': 'Column options', 'Mover para cima': 'Move up', 'Mover para baixo': 'Move down',
     'Destravar layout': 'Unlock layout', 'Destravar cards': 'Unlock cards', 'Ver no Kanban': 'View as Kanban', 'Ver na Lista': 'View as List', 'Ver em grade': 'View as grid'
   });
+
+  const traco = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const SETAS = { sobe: 'M5 12l5-5 5 5', desce: 'M5 8l5 5 5-5', esquerda: 'M12 5l-5 5 5 5', direita: 'M8 5l5 5-5 5' };
+  const ICONE_DE = {
+    ext: ['Abrir', 'Abrir o link'], lapis: ['Editar', 'Editar projeto', 'Editar pasta', 'Editar hábito', 'Editar janela', 'Renomear', 'Editar texto', 'Editar como texto', 'Renomear grupo'],
+    check: ['Concluir', 'Marcar como pago', 'Marcar hoje', 'Selecionar vários', 'Selecionar tudo'], tarefas: ['Reabrir', 'Desfazer pagamento', 'Nova tarefa neste dia', 'Nova tarefa'],
+    cal: ['Mover para amanhã', 'Novo compromisso neste dia'], plus: ['Nova tarefa nesta coluna', 'Nova janela', 'Nova nota nesta pasta', 'Nova coluna'], kanban: ['Enviar ao Kanban', 'Tirar do Kanban', 'Ver no Kanban', 'Opções da coluna'],
+    lista: ['Enviar à Lista', 'Tirar da Lista', 'Ver na Lista'], grade: ['Ver em grade'], lixeira: ['Excluir', 'Excluir para sempre', 'Excluir janela', 'Excluir pasta', 'Excluir nota', 'Excluir quadro', 'Excluir grupo', 'Apagar Vault', 'Remover'],
+    'cadeado-aberto': ['Destravar layout', 'Destravar cards'], cadeado: ['Travar layout', 'Travar cards'], x: ['Desativar'], copy: ['Copiar', 'Duplicar', 'Colar'], fixar: ['Fixar', 'Desafixar'],
+    pasta: ['Mover para pasta'], inicio: ['Ir para o Início'], ajustes: ['Ajustes'],
+    sobe: ['Mover para cima'], desce: ['Mover para baixo'], esquerda: ['Mover para antes', 'Mover para a esquerda'], direita: ['Mover para depois', 'Mover para a direita']
+  };
+  const iconeDoItem = it => {
+    const nome = it.ico || Object.keys(ICONE_DE).find(k => ICONE_DE[k].some(r => App.t(r) === it.rotulo));
+    return nome ? (SETAS[nome] ? traco(SETAS[nome]) : icone(nome)) : '';
+  };
+  function agrupados(itens) {
+    const saida = [];
+    for (const it of itens.filter(Boolean)) {
+      const ultimo = saida[saida.length - 1];
+      if (it === 'sep') { if (ultimo && ultimo !== 'sep' && !ultimo.cab) saida.push(it); continue; }
+      if (it.perigo && ultimo && ultimo !== 'sep' && !ultimo.cab && !ultimo.perigo) saida.push('sep');
+      saida.push(it);
+    }
+    if (saida[saida.length - 1] === 'sep') saida.pop();
+    return saida;
+  }
 
   const LONGO = 550;
   let caixa = null, volta = null, veu = null;
@@ -31,7 +58,7 @@
 
   function abrir(x, y, itens, origem) {
     fechar(false);
-    itens = itens.filter(Boolean);
+    itens = agrupados(itens);
     if (!itens.length) return false;
     volta = origem && origem.focus ? origem : (document.activeElement !== document.body ? document.activeElement : null);
     caixa = document.createElement('div');
@@ -40,7 +67,7 @@
     caixa.setAttribute('aria-label', App.t('Menu de contexto'));
     caixa.innerHTML = itens.map((it, i) => it === 'sep' ? '<div class="menu-app-sep" role="separator"></div>'
       : it.cab ? `<div class="menu-app-cab" role="presentation">${esc(it.cab)}</div>`
-      : `<button type="button" role="menuitem" class="menu-app-i${it.perigo ? ' perigo' : ''}" data-i="${i}"${it.desabilitado ? ' disabled aria-disabled="true"' : ''}><span>${esc(it.rotulo)}${it.desc ? `<small>${esc(it.desc)}</small>` : ""}</span></button>`).join('');
+      : `<button type="button" role="menuitem" class="menu-app-i${it.perigo ? ' perigo' : ''}" data-i="${i}"${it.desabilitado ? ' disabled aria-disabled="true"' : ''}><i class="menu-app-ic" aria-hidden="true">${iconeDoItem(it)}</i><span>${esc(it.rotulo)}${it.desc ? `<small>${esc(it.desc)}</small>` : ""}</span></button>`).join('');
     if (App.u.movel()) {
       veu = document.createElement('div');
       veu.className = 'menu-app-veu';
