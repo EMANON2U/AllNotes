@@ -4603,6 +4603,99 @@ class App(unittest.TestCase):
         self.assertNotIn('lembrete', pg.url)
         self.assertEqual(self.erros, [])
 
+    def test_habito_botao_de_tamanho_aparece_no_mouse_e_no_toque(self):
+        for largura, opc in ((390, {'has_touch': True, 'is_mobile': True}), (1440, {})):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura, **opc)
+                pg.evaluate("App.habitos.criar({ nome: 'Ler', dias: [0, 1, 2, 3, 4, 5, 6] }); location.hash = '#/habitos'")
+                botao = pg.locator('[data-hab-tam]')
+                botao.wait_for(state='attached')
+                opacidade = lambda: botao.evaluate('b => getComputedStyle(b).opacity')
+                self.assertEqual(opacidade(), '0')
+                if largura == 390:
+                    pg.locator('.hab h2').tap()
+                else:
+                    pg.locator('.hab h2').hover()
+                self.esperar(pg, "getComputedStyle(document.querySelector('[data-hab-tam]')).opacity === '1'")
+                self.assertGreaterEqual(min(botao.bounding_box()['width'], botao.bounding_box()['height']), 44)
+                botao.click()
+                pg.wait_for_selector('.hab.compacto')
+                botao.click()
+                pg.wait_for_selector('.hab:not(.compacto)')
+                self.assertEqual(self.erros, [])
+
+    def test_barra_de_formatacao_acompanha_a_linha(self):
+        pg = self.abrir(1440)
+        self.nota(pg, 'um').focus()
+        pg.keyboard.press('Control+End')
+        barra = pg.locator('.ed-barra')
+        barra.wait_for()
+
+        def medir():
+            pg.wait_for_timeout(100)
+            caret = pg.evaluate('() => getSelection().getRangeAt(0).getBoundingClientRect().bottom || getSelection().anchorNode.parentElement.getBoundingClientRect().bottom')
+            return barra.bounding_box()['y'] - caret
+
+        self.assertTrue(0 <= medir() <= 20)
+        antes = barra.bounding_box()['y']
+        for i in range(30):
+            pg.keyboard.press('Enter')
+            pg.keyboard.type('linha')
+        self.assertTrue(0 <= medir() <= 20)
+        caixa = barra.bounding_box()
+        self.assertLessEqual(caixa['y'] + caixa['height'], 844)
+        pg.keyboard.press('Control+Home')
+        self.assertTrue(0 <= medir() <= 20)
+        self.assertLess(barra.bounding_box()['y'], antes + 40)
+        pg.click('.nt-titulo')
+        barra.wait_for(state='hidden')
+        self.assertEqual(self.erros, [])
+
+    def test_lote_de_notas_habitos_e_quadros_faz_mais_que_apagar(self):
+        pg = self.abrir(1440)
+        pg.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+        pg.evaluate('''() => { App.pastas.criar({ nome: 'Casa' }); App.notas.criar({ titulo: 'um', texto: 'a' }); App.notas.criar({ titulo: 'dois', texto: 'b' }); location.hash = '#/notas'; }''')
+        escolher = lambda seletor: (pg.locator(seletor).first.click(button='right'), pg.get_by_role('menuitem', name='Selecionar vários').click(), pg.click('[data-sel=tudo]'))
+        barra = lambda: pg.locator('.sel-acoes button').all_inner_texts()
+        escolher('.nt-linha')
+        self.assertEqual(barra(), ['Mover', 'Fixar', 'Copiar', 'Duplicar', 'Excluir'])
+        pg.click('[data-sel="x:mover"]')
+        pg.get_by_role('menuitem', name='Casa').click()
+        self.esperar(pg, "App.notas.ativas().every(n => n.pastaId)")
+        escolher('.nt-linha')
+        pg.click('[data-sel="x:fixar"]')
+        self.esperar(pg, "App.notas.ativas().every(n => n.fixada)")
+        escolher('.nt-linha')
+        pg.click('[data-sel="x:copiar"]')
+        self.esperar(pg, "!document.querySelector('.sel-barra')")
+        self.assertIn('# um', pg.evaluate('navigator.clipboard.readText()'))
+        escolher('.nt-linha')
+        pg.click('[data-sel="x:duplicar"]')
+        self.esperar(pg, "App.notas.ativas().length === 4")
+        pg.evaluate('''() => { App.habitos.criar({ nome: 'Ler', dias: [1] }); App.habitos.criar({ nome: 'Correr', dias: [1] }); location.hash = '#/habitos'; }''')
+        escolher('.hab h2')
+        self.assertEqual(barra(), ['Marcar hoje', 'Dias da semana', 'Tamanho', 'Duplicar', 'Excluir'])
+        pg.click('[data-sel="x:dias"]')
+        for d in (0, 2, 3, 4, 5, 6):
+            pg.click(f'dialog[open] [name=dia][value="{d}"]')
+        pg.click('dialog[open] [type=submit]')
+        self.esperar(pg, "App.habitos.ativos().every(h => h.agenda.at(-1).dias.length === 7)")
+        escolher('.hab h2')
+        pg.click('[data-sel="x:marcar"]')
+        self.esperar(pg, "App.habitos.ativos().every(h => App.habitos.marcado(h.id, App.u.hoje()))")
+        escolher('.hab h2')
+        pg.click('[data-sel="x:duplicar"]')
+        self.esperar(pg, "App.habitos.ativos().length === 4")
+        pg.evaluate('''() => { App.quadros.criar({ nome: 'Casa' }); location.hash = '#/quadros'; }''')
+        escolher('.qd-linha')
+        with pg.expect_download() as arquivo:
+            pg.click('[data-sel="x:exportar"]')
+        self.assertTrue(arquivo.value.suggested_filename.endswith('.canvas'))
+        escolher('.qd-linha')
+        pg.click('[data-sel="x:duplicar"]')
+        self.esperar(pg, "App.quadros.ativos().length === 2")
+        self.assertEqual(self.erros, [])
+
 
 if __name__ == '__main__':
     unittest.main()
