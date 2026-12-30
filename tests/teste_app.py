@@ -336,6 +336,8 @@ class App(unittest.TestCase):
                 self.assertGreaterEqual(round(botao.bounding_box()['height'], 2), 44)
                 pg.click('.ed-area')
                 pg.keyboard.type('a')
+                botao.scroll_into_view_if_needed()
+                pg.wait_for_timeout(300)
                 botao.click()
                 opcoes.first.wait_for()
                 self.assertEqual(opcoes.all_inner_texts(), ['Ver todos os modelos', 'Salvar como modelo'])
