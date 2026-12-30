@@ -71,7 +71,6 @@
 .nt-erro { position: sticky; top: 0; z-index: 1; margin: var(--esp-3) 0 0; padding: var(--esp-2) 0; min-height: 0; background: var(--bg); }
 .nt-erro:empty { display: none; }
 .nt-corpo { position: relative; }
-.nt-corpo > .mo-fileira { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--esp-4) + 26px + var(--esp-3)); }
 .nt-texto { display: block; width: 100%; min-height: clamp(300px, 60dvh, 720px); margin-top: var(--esp-4); padding: 0 0 var(--esp-6); border: 0; background: none; outline: 0; resize: none; font-size: 16px; line-height: 26px; field-sizing: content; }
 .nt-texto:focus-visible { outline: 0; box-shadow: none; }
 @supports not (field-sizing: content) { .nt-texto { height: 65dvh; resize: vertical; } }

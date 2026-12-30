@@ -411,7 +411,6 @@
   function mudouEd() {
     ed.sujo = true;
     estadoEd(App.t('Salvando…'));
-    pintarModelos();
     clearTimeout(ed.timer);
     ed.timer = setTimeout(salvarEd, ESPERA);
   }
@@ -441,13 +440,20 @@
     }
     ed.pasta.value = pasta ? pasta.id : '';
     ed.chips.pintar(ligacoesEd());
-    pintarModelos();
   }
-  function pintarModelos() {
-    if (!ed.modelos) return;
-    const html = App.modelos.miolo('nota');
-    if (html !== ed.sigModelos) ed.modelos.innerHTML = ed.sigModelos = html;
-    ed.modelos.hidden = ed.texto.value !== '';
+  function criarDoModelo(id, pastaId) {
+    const m = App.modelos.pegar('nota', id);
+    if (!m) return;
+    const n = App.notas.criar({ titulo: m.titulo, texto: m.texto, pastaId });
+    App.ir(App.u.rotaNota(n.id));
+  }
+  function menuModelos(meu) {
+    const usar = id => (meu.texto.value ? criarDoModelo(id, meu.pasta.value || null) : usarModelo(meu, id));
+    return [
+      ...(meu.texto.value ? [] : [{ cab: App.t('Modelos') }, ...App.modelos.rapidos('nota').map(m => ({ rotulo: m.nome, fn: () => usarModelo(meu, m.id) })), 'sep']),
+      { rotulo: App.t('Ver todos os modelos'), fn: () => App.modelos.abrir('nota', usar) },
+      { rotulo: App.t('Salvar como modelo'), fn: () => { if (ed !== meu) return; salvarEd(); App.modelos.deNota(meu.id); } }
+    ];
   }
   function usarModelo(meu, id) {
     const m = ed === meu && App.modelos.pegar('nota', id);
@@ -493,20 +499,20 @@
       raiz.innerHTML = `<h1 class="visually-hidden">${T(nome)}</h1>
         <nav class="migalhas" aria-label="${T('Você está em')}"><a href="#/notas">${T('Notas')}</a><span class="sep" aria-hidden="true">/</span><span class="nt-mig" data-mig></span><span aria-current="page">${T(nome)}</span></nav>
         <div class="nt-cabeca"><input type="text" class="nt-titulo" name="titulo" maxlength="${MAX_TITULO}" placeholder="${T('Título')}" aria-label="${T('Título')}" autocomplete="off" enterkeyhint="next" value="${esc(n ? n.titulo : '')}">
-          <div class="nt-ctl">${modelo ? '' : `<button type="button" class="botao-icone" data-ed="modelo" aria-label="${T('Salvar como modelo')}" title="${T('Salvar como modelo')}">${icone('copy')}</button>`}<button type="button" class="botao-icone" data-ed="fixar" aria-label="${T('Fixar')}"${modelo ? ' hidden' : ''}>${icone('fixar')}</button><button type="button" class="botao-icone nt-excluir" data-ed="excluir" aria-label="${T(modelo ? 'Excluir modelo' : 'Excluir nota')}" title="${T(modelo ? 'Excluir modelo' : 'Excluir nota')}">${icone('lixeira')}</button></div></div>
+          <div class="nt-ctl">${modelo ? '' : `<button type="button" class="botao-icone" data-ed="modelos" aria-haspopup="menu" aria-label="${T('Modelos')}" title="${T('Modelos')}">${App.modelos.ICONE}</button>`}<button type="button" class="botao-icone" data-ed="fixar" aria-label="${T('Fixar')}"${modelo ? ' hidden' : ''}>${icone('fixar')}</button><button type="button" class="botao-icone nt-excluir" data-ed="excluir" aria-label="${T(modelo ? 'Excluir modelo' : 'Excluir nota')}" title="${T(modelo ? 'Excluir modelo' : 'Excluir nota')}">${icone('lixeira')}</button></div></div>
         <div class="nt-barra"><label class="nt-onde-campo"${modelo ? ' hidden' : ''}><span>${T('Pasta')}</span><select name="pasta"></select></label><button type="button" class="link nt-modo" data-ed="modo"></button><span class="nt-estado" data-estado></span></div>
         <div class="lg-chips" role="group" aria-label="${T('Tarefas e projetos ligados')}" data-ligacoes${modelo ? ' hidden' : ''}></div>
         <p class="nt-grande" data-grande hidden>${T('Esta nota é grande demais para a edição visual. Ela abre como texto.')}</p>
         <div class="ed-barra" data-barra></div>
         <p class="aviso nt-erro" role="alert" data-erro></p>
         <p class="visually-hidden" role="status" data-caixa></p>
-        <div class="nt-corpo">${n ? '' : App.modelos.fileira('nota')}
+        <div class="nt-corpo">
         <textarea class="nt-texto" name="texto" placeholder="${T('Escreva em Markdown…')}" aria-label="${T('Texto da nota')}"></textarea>
         <div class="nt-visual" data-area></div></div>`;
       const q = s => raiz.querySelector(s);
       ed = { raiz, h1: q('h1'), id: n ? n.id : null, pastaId: params.pastaId || null, fixada: false, ligacoes: params.ligar ? [params.ligar] : [], sujo: false, nasceu: false, timer: 0, base: { titulo: n ? n.titulo : '', texto: n ? n.texto : '' },
         aceito: n ? n.texto : '', teto: MAX_BYTES, titulo: q('.nt-titulo'), texto: q('.nt-texto'), area: q('[data-area]'), barra: q('[data-barra]'), modo: q('[data-ed=modo]'), grande: q('[data-grande]'), pasta: q('select'), fixar: q('[data-ed=fixar]'),
-        excluir: q('[data-ed=excluir]'), estado: q('[data-estado]'), erro: q('[data-erro]'), migalha: q('[data-mig]'), sigPastas: null, modelos: q('.mo-fileira'), sigModelos: '' };
+        excluir: q('[data-ed=excluir]'), estado: q('[data-estado]'), erro: q('[data-erro]'), migalha: q('[data-mig]'), sigPastas: null };
       const meu = ed;
       ed.chips = App.ligacoes.chips(q('[data-ligacoes]'), { ler: () => (ed === meu ? ligacoesEd() : []), mudar: (t, id, on) => ligarNaNota(meu, t, id, on) });
       ed.texto.value = ed.aceito;
@@ -563,15 +569,13 @@
     raiz.addEventListener('click', ev => {
       const b = ev.target.closest('button');
       if (!b || !vivo()) return;
-      if (b.dataset.modelo) usarModelo(meu, b.dataset.modelo);
-      else if ('modelosGerir' in b.dataset) App.modelos.abrir('nota', id => usarModelo(meu, id));
-      else if (b.dataset.ed === 'modo') {
+      if (b.dataset.ed === 'modo') {
         emTexto = !ed.area.hidden;
         modoEd(emTexto);
         focarTexto();
-      } else if (b.dataset.ed === 'modelo') {
-        salvarEd();
-        App.modelos.deNota(meu.id);
+      } else if (b.dataset.ed === 'modelos') {
+        const r = b.getBoundingClientRect();
+        App.menu.abrir(r.right - 240, r.bottom + 4, menuModelos(meu), b);
       } else if (b.dataset.ed === 'fixar') {
         const n = meu.id ? achar(App.estado.notas, meu.id) : null;
         if (n) App.notas.atualizar(n.id, { fixada: !n.fixada }); else { meu.fixada = !meu.fixada; pintarEd(); }

@@ -191,16 +191,15 @@
     });
   }
 
-  const miolo = (tipo = 'tarefa') => `<span class="mo-rotulo">${T('Modelos')}</span>${fichas(tipo)}`;
-  const fileira = (tipo = 'tarefa') => `<div class="mo-fileira" data-so="${tipo}" role="group" aria-label="${T('Modelos')}">${miolo(tipo)}</div>`;
+  const ICONE = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.6"/><path d="M14 11.5v5M11.5 14h5"/></svg>';
+  const fileira = () => `<div class="mo-fileira" data-so="tarefa"><button type="button" class="botao" data-modelos-gerir>${ICONE}${T('Modelos')}</button></div>`;
   const FICHAS = 4, FICHAS_MINHAS = 3;
   const PRIMEIRAS = ['p-mercado', 'p-viagem', 'p-reuniao', 'p-contas'];
   const naFileira = tipo => {
     const proprias = meus(tipo).slice(0, FICHAS_MINHAS), todas = prontos(tipo);
     return [...proprias, ...PRIMEIRAS.slice(0, FICHAS - proprias.length).map(id => todas.find(m => m.id === id))];
   };
-  const fichas = tipo => naFileira(tipo).map(m => `<button type="button" class="pilula" data-modelo="${esc(m.id)}">${esc(nomeDe(m))}</button>`).join('')
-    + `<button type="button" class="link" data-modelos-gerir>${T('Ver todos os modelos')}</button>`;
+  const rapidos = tipo => naFileira(tipo).map(m => ({ id: m.id, nome: nomeDe(m) }));
 
   function ligarTarefa(dlg, f, mostrar) {
     const caixa = dlg.querySelector('.mo-fileira');
@@ -233,12 +232,7 @@
       f.categoria.dispatchEvent(new Event('change', { bubbles: true }));
       f.titulo.dispatchEvent(new Event('input', { bubbles: true }));
     };
-    caixa.addEventListener('click', ev => {
-      const b = ev.target.closest('button');
-      if (!b) return;
-      if (b.dataset.modelo) aplicar(b.dataset.modelo);
-      else abrir('tarefa', aplicar, () => { caixa.innerHTML = miolo(); });
-    });
+    caixa.addEventListener('click', ev => { if (ev.target.closest('[data-modelos-gerir]')) abrir('tarefa', aplicar); });
   }
 
   function deTarefa(f) {
@@ -249,5 +243,5 @@
     if (salvar({ titulo, texto: f.notas.value.trim(), modelo })) App.toast(App.t('Modelo salvo'));
   }
 
-  App.modelos = { abrir, deNota, deTarefa, pegar, miolo, fileira, ligarTarefa };
+  App.modelos = { abrir, deNota, deTarefa, pegar, rapidos, fileira, ligarTarefa, ICONE };
 })();

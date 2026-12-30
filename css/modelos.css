@@ -1,8 +1,7 @@
-.mo-fileira { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.mo-fileira { display: flex; }
 .mo-fileira[hidden] { display: none; }
-.mo-rotulo { font-size: var(--t-s); color: var(--fg2); }
-.mo-fileira .pilula { min-height: 44px; max-width: 100%; overflow: hidden; }
-.mo-fileira .link { min-height: 44px; padding: 0 var(--esp-2); font-size: var(--t-s); }
+.mo-fileira .botao { min-height: 44px; }
+.mo-fileira svg { width: 18px; height: 18px; }
 .mo-lista { list-style: none; margin: 0; padding: 0; }
 .mo-linha { display: flex; align-items: center; gap: var(--esp-1); padding-right: var(--esp-1); }
 .mo-linha + .mo-linha { border-top: 1px solid var(--linha); }
