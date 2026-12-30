@@ -944,6 +944,38 @@ class App(unittest.TestCase):
         alvo.click(button='right', position={'x': 30, 'y': 12})
         pg.locator('.menu-app [role=menuitem]', has_text=rotulo).first.click()
 
+    def test_calendario_escolhe_mes_e_ano_em_seletores_separados(self):
+        for largura in (320, 390, 1440):
+            with self.subTest(largura=largura):
+                pg = self.abrir(largura)
+                pg.evaluate('location.hash = "#/calendario"')
+                pg.wait_for_selector('[data-cal=sel-mes]')
+                ano = pg.evaluate('new Date().getFullYear()')
+                caixas = [b.bounding_box() for b in pg.locator('.cal-sel, .cal-nav .cal-bt:not(.cal-arq)').all()]
+                for i, a in enumerate(caixas):
+                    self.assertGreaterEqual(round(a['height']), 44)
+                    for b in caixas[i + 1:]:
+                        self.assertFalse(a['x'] < b['x'] + b['width'] and b['x'] < a['x'] + a['width'] and a['y'] < b['y'] + b['height'] and b['y'] < a['y'] + a['height'])
+                pg.click('[data-cal=sel-mes]')
+                pg.click('[data-cal=sel-ano]')
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 2)
+                self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
+                pg.click('[data-cal=mes][data-v="2"]')
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 1)
+                pg.click(f'[data-cal=ano][data-v="{ano + 1}"]')
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 0)
+                self.assertEqual(pg.get_attribute('.visao-calendario h1', 'aria-label'), f'Março {ano + 1}')
+                self.assertEqual(pg.evaluate('document.activeElement.dataset.cal'), 'sel-ano')
+                pg.click('[data-cal=sel-mes]')
+                pg.keyboard.press('Escape')
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 0)
+                pg.click('[data-cal=sel-ano]')
+                pg.click('.cal-semana', position={'x': 5, 'y': 5})
+                self.assertEqual(pg.locator('.cal-painel:visible').count(), 0)
+                pg.click('[data-cal=hoje]')
+                self.assertTrue(pg.get_attribute('.visao-calendario h1', 'aria-label').endswith(str(ano)))
+                self.assertEqual(self.erros, [])
+
     def test_lote_apaga_so_o_marcado_e_um_desfazer_restaura(self):
         for largura in (390, 1440):
             pg = self.abrir(largura)
