@@ -10,7 +10,7 @@
 .sel-barra .botao:disabled { opacity: var(--op-desab); cursor: not-allowed; }
 .sel-aviso { margin: 0; max-width: 44ch; font-size: var(--t-s); line-height: 20px; }
 
-body.selecionando .fab, body.selecionando .visao-lixeira .cabeca-ctl, body.selecionando .lx-barra { display: none; }
+body.selecionando .fab, body.selecionando .lx-topo, body.selecionando .lx-barra { display: none; }
 body.selecionando .app { padding-bottom: 180px; }
 
 .sel-item { position: relative; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

@@ -25,3 +25,7 @@
   .lx-acoes .link { min-height: 44px; }
   .lx-barra .botao { min-height: 44px; }
 }
+.lx-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-4); margin: calc(var(--esp-3) * -1) 0 var(--esp-5); }
+.lx-topo .botao { min-height: 44px; }
+.lx-topo svg { flex: none; width: 16px; height: 16px; }
+.lx-topo .lx-esvaziar { margin-left: auto; border-color: transparent; background: none; }
