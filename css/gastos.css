@@ -183,6 +183,7 @@
 }
 
 .folha-alerta .folha-corpo { gap: var(--esp-3); }
+@media (max-width: 720px) { :root:has(dialog.folha-alerta[open]) .toasts { inset: calc(env(safe-area-inset-top) + var(--esp-3)) 0 auto 0; } }
 .gm-nota, .gm-sub, .gm-valor { margin: 0; padding: 0 var(--esp-1); }
 .gm-sub { color: var(--fg2); font-size: var(--t-m); line-height: 20px; }
 .gm-valor { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

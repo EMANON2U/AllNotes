@@ -1861,6 +1861,9 @@ class App(unittest.TestCase):
                 fechou()
                 anotar('30 feira')
                 alerta.wait_for()
+                if largura == 390:
+                    pg.wait_for_timeout(400)
+                    self.assertTrue(pg.evaluate("(() => { const d = document.querySelector('dialog.folha-alerta[open]').getBoundingClientRect(); const t = [...document.querySelectorAll('.toast')]; return t.length > 0 && t.every(x => x.getBoundingClientRect().bottom <= d.top); })()"))
                 self.assertIn('Limite estourado', alerta.inner_text())
                 self.assertEqual(alerta.locator('.folha-pe button').all_inner_texts(), ['Ver os gastos', 'Subir o limite', 'Entendi', 'Não quero ver este aviso'])
                 pg.keyboard.press('Escape')
