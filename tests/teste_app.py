@@ -266,6 +266,8 @@ class App(unittest.TestCase):
     def menu_modelos(self, pg, nome):
         pg.wait_for_selector('.visao-nota .ed-area', state='attached')
         pg.wait_for_timeout(500)
+        pg.locator('[data-ed=modelos]').scroll_into_view_if_needed()
+        pg.wait_for_timeout(300)
         pg.click('[data-ed=modelos]')
         pg.locator('.menu-app').get_by_role('menuitem', name=nome, exact=True).click()
         if nome == 'Ver todos os modelos':
@@ -4008,6 +4010,7 @@ class App(unittest.TestCase):
         pg, r = self.quadro(cards=self.GRUPO)
         g = r['cards'][3]
         antes = self.lugares(pg, r['cards'])
+        pg.evaluate("() => { document.addEventListener('copy', e => { e.clipboardData.setData('text/plain', 'texto velho'); e.preventDefault(); }, { once: true }); document.execCommand('copy'); }")
         for passos in (('Control+d',), ('Control+c', 'Control+v')):
             pg.focus(f'.qd-card[data-id="{g}"]')
             for tecla in passos:

@@ -140,12 +140,20 @@
     const c = juntar(ids);
     if (c.cards.length) por(c, 28, 28, 'Duplicado');
   };
+  function paraOSistema(texto) {
+    let feito = false;
+    const gravar = ev => { ev.clipboardData.setData('text/plain', texto); ev.preventDefault(); ev.stopImmediatePropagation(); feito = true; };
+    document.addEventListener('copy', gravar, true);
+    try { document.execCommand('copy'); } catch (e) {}
+    document.removeEventListener('copy', gravar, true);
+    if (!feito && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).catch(() => {});
+  }
   K.copiar = ids => {
     K.guardarPassos();
     const c = juntar(ids);
     if (!c.cards.length) return;
     copia = { ...c, de: K.b.id, vezes: 0, texto: c.nomes.join('\n\n') };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(copia.texto).catch(() => {});
+    paraOSistema(copia.texto);
     App.toast(App.t('Copiado'), { ms: 1600 });
   };
   K.recortar = ids => { K.copiar(ids); K.excluir(K.comConteudo(ids.filter(id => K.b.porId.has(id)))); };
