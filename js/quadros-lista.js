@@ -47,7 +47,7 @@
   function desenharLista() {
     const todos = A.ativos(), foco = App.u.chaveFoco(lista);
     lista.innerHTML = `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Quadros')}</h1>${todos.length ? `<p class="subtitulo">${pl(todos.length, 'quadro', 'quadros')}</p>` : ''}</div><div class="cabeca-ctl"><button type="button" class="botao" data-ql="canvas" data-foco="ql:canvas">${T('Importar .canvas')}</button></div></div>
-      ${todos.length ? `<ul class="qd-lista">${todos.map(linhaQuadro).join('')}</ul>` : `<div class="vazio">${icone('quadros')}<p class="vazio-tit">${T('Nenhum quadro ainda')}</p><p class="vazio-txt">${T('Crie um quadro para espalhar notas, tarefas e textos e ligar um no outro com setas.')}</p><button type="button" class="botao primario" data-ql="novo" data-foco="ql:novo">${icone('plus')}${T('Novo quadro')}</button></div>`}`;
+      ${todos.length ? `<ul class="qd-lista">${todos.map(linhaQuadro).join('')}<li class="nt-nova"><button type="button" class="cartao-novo" data-ql="novo" data-foco="ql:novo">${icone('plus')}${T('Novo quadro')}</button></li></ul>` : `<div class="vazio">${icone('quadros')}<p class="vazio-tit">${T('Nenhum quadro ainda')}</p><p class="vazio-txt">${T('Crie um quadro para espalhar notas, tarefas e textos e ligar um no outro com setas.')}</p><button type="button" class="botao primario" data-ql="novo" data-foco="ql:novo">${icone('plus')}${T('Novo quadro')}</button></div>`}`;
     App.u.focarChave(lista, foco, { preventScroll: true });
   }
 

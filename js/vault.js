@@ -448,6 +448,7 @@
           : `<button type="button" class="vault-nota-abrir" data-vault="nota-abrir" data-id="${id}"><span class="vault-nota-titulo">${esc(n.titulo || App.t('Sem título'))}</span><span class="vault-nota-data">${quando}</span></button>`;
       return `<li class="vault-nota" data-mov="${id}"><div class="vault-nota-linha">${corpo}<button type="button" class="link perigo" data-vault="nota-apagar" data-id="${id}">${T('Apagar')}</button></div>${antiga}${confirma}</li>`;
     }).join('');
+    if (!q) ul.insertAdjacentHTML('beforeend', `<li class="vault-nova"><button type="button" class="cartao-novo" data-vault="nova">${icone('plus')}${T('Nova nota')}</button></li>`);
     const novo = ul.querySelector('input[name="antiga"]');
     if (novo && digitado) novo.value = digitado;
     if (novo && tinhaFoco) novo.focus({ preventScroll: true });

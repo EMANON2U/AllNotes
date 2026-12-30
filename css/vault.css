@@ -64,6 +64,16 @@
 .vault-lista:has(.vazio) { background: none; border: 0; box-shadow: none; }
 .vault-lista .vazio { padding: var(--esp-6) var(--esp-4); }
 .vault-nota + .vault-nota { border-top: 1px solid var(--linha); }
+.vault-nova { display: none; }
+@media (min-width: 721px) {
+  .vault-lista:not(:has(.vazio)) { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--esp-3); background: none; border: 0; box-shadow: none; overflow: visible; }
+  .vault-lista .vault-nota { min-width: 0; border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); overflow: hidden; }
+  .vault-lista .vault-nota:has(.vault-nota-confirma) { grid-column: 1 / -1; }
+  .vault-lista .vault-nota-linha { flex-direction: column; align-items: stretch; gap: 0; height: 100%; padding: 0; }
+  .vault-lista .vault-nota-abrir { justify-content: flex-start; min-height: 96px; padding: var(--esp-4) var(--esp-4) var(--esp-2); }
+  .vault-lista .vault-nota-linha > .link { align-self: flex-end; }
+  .vault-nova { display: flex; min-width: 0; }
+}
 .vault-nota-linha { display: flex; align-items: center; gap: var(--esp-3); padding-right: var(--esp-2); min-width: 0; }
 .vault-nota-linha > .link { flex: none; min-height: 44px; padding: 0 var(--esp-3); color: var(--fg2); font-size: var(--t-m); }
 @media (hover: hover) { .vault-nota-linha > .link.perigo:hover { color: var(--erro); opacity: 1; } }

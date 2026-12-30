@@ -277,7 +277,7 @@ class App(unittest.TestCase):
                 pg = self.abrir(largura)
                 pg.evaluate('location.hash = "#/notas"')
                 pg.wait_for_selector('.visao-notas .vazio')
-                self.assertEqual(pg.locator('.nt-pasta, [data-acao=nova-pasta], [data-acao=modelos]').count(), 0)
+                self.assertEqual(pg.locator('.nt-pasta, [data-acao=nova-pasta]').count(), 0)
                 pg.evaluate('''() => { const a = App.pastas.criar({ nome: 'Casa' }); App.notas.criar({ titulo: 'dentro', pastaId: a.id }); App.notas.criar({ titulo: 'solta' }); App.emit('mudou'); }''')
                 pg.wait_for_selector('.nt-linha')
                 self.assertEqual([pg.locator('.nt-linha').count(), pg.locator('.nt-pasta').count()], [2, 0])

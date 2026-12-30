@@ -281,6 +281,7 @@
     return `<div class="vazio">${icone('doc')}<p class="vazio-tit">${T('Nenhuma nota ainda.')}</p><p class="vazio-txt">${T(porPastas ? 'Escreva a primeira nota ou crie uma pasta para começar organizado.' : 'Escreva a primeira nota.')}</p>${nova}<button type="button" class="botao" data-acao="importar" data-foco="v:importar">${T('Importar de outro app')}</button></div>`;
   }
 
+  const cartaoNovo = (acao, rotulo, foco) => `<button type="button" class="cartao-novo" data-acao="${acao}" data-foco="${foco}">${icone('plus')}${T(rotulo)}</button>`;
   function desenhar() {
     const { raiz, pastaId } = atual;
     const pasta = pastaId ? App.pastas.ativa(pastaId) : null;
@@ -302,14 +303,16 @@
           <nav class="migalhas" aria-label="${T('Você está em')}"><a href="#/notas" data-foco="mig">${T('Notas')}</a><span class="sep" aria-hidden="true">/</span><span aria-current="page">${esc(pasta.nome)}</span></nav>
           <div class="nt-pasta-topo" style="--c:${cv(pasta.cor)};--p:${pastel(pasta.cor)}"><span class="nt-pasta-ic" aria-hidden="true">${App.u.iconeHtml(pasta.icone)}</span><h1 class="titulo-pagina">${esc(pasta.nome)}</h1></div>
           <p class="subtitulo">${q ? pl(achadas.length, 'resultado', 'resultados') : pl(escopo.length, 'nota', 'notas')}</p></div>
-          <div class="cabeca-ctl"><button type="button" class="botao-icone" data-acao="editar-pasta" data-foco="pe" aria-label="${T('Editar pasta')}" title="${T('Editar pasta')}">${icone('lapis')}</button></div></div>`
+          <div class="cabeca-ctl"><button type="button" class="botao-icone" data-acao="editar-pasta" data-foco="pe" aria-label="${T('Editar pasta')}" title="${T('Editar pasta')}">${icone('lapis')}</button><button type="button" class="botao-icone" data-acao="modelos" data-foco="mod" aria-label="${T('Modelos')}" title="${T('Modelos')}">${App.modelos.ICONE}</button></div></div>`
       : `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Notas')}</h1>
           <p class="subtitulo">${q ? pl(achadas.length + pastasVistas.length, 'resultado', 'resultados') : porPastas ? `${pl(todas.length, 'nota', 'notas')} · ${pl(pastas.length, 'pasta', 'pastas')}` : pl(todas.length, 'nota', 'notas')}</p></div>
-          <div class="cabeca-ctl">${porPastas ? `<button type="button" class="link nt-nova-pasta" data-acao="nova-pasta" data-foco="np">${T('Nova pasta')}</button>` : ''}<button type="button" class="botao" data-acao="visao" data-foco="vis">${T(porPastas ? 'Ver só notas' : 'Ver por pastas')}</button></div></div>`;
-    const linhas = pastasVistas.map(p => linhaPasta(p, contagem)).join('') + visiveis.map(n => linhaNota(n, !pasta)).join('');
-    const corpo = linhas
-      ? `<ul class="nt-lista">${linhas}</ul>${resto ? `<div class="nt-resto"><button type="button" class="botao" data-acao="mais" data-foco="mais">${T('Mostrar mais {n}', { n: Math.min(resto, POR_PAGINA) })}</button></div>` : ''}`
-      : vazio(pasta, porPastas);
+          <div class="cabeca-ctl"><button type="button" class="botao-icone" data-acao="modelos" data-foco="mod" aria-label="${T('Modelos')}" title="${T('Modelos')}">${App.modelos.ICONE}</button><button type="button" class="botao" data-acao="visao" data-foco="vis">${T(porPastas ? 'Ver só notas' : 'Ver por pastas')}</button></div></div>`;
+    const blocoPastas = porPastas && (pastasVistas.length || !q)
+      ? `<h2 class="nt-grupo">${T('Pastas')}</h2><ul class="nt-pastas">${pastasVistas.map(p => linhaPasta(p, contagem)).join('')}${q ? '' : `<li class="nt-nova">${cartaoNovo('nova-pasta', 'Nova pasta', 'np')}</li>`}</ul>` : '';
+    const blocoNotas = visiveis.length
+      ? `${porPastas ? `<h2 class="nt-grupo">${T('Sem pasta')}</h2>` : ''}<ul class="nt-lista">${visiveis.map(n => linhaNota(n, !pasta)).join('')}${q || resto ? '' : `<li class="nt-nova nt-nova-nota">${cartaoNovo('nova', pasta ? 'Nova nota nesta pasta' : 'Nova nota', 'nn')}</li>`}</ul>${resto ? `<div class="nt-resto"><button type="button" class="botao" data-acao="mais" data-foco="mais">${T('Mostrar mais {n}', { n: Math.min(resto, POR_PAGINA) })}</button></div>` : ''}`
+      : '';
+    const corpo = blocoPastas + (blocoNotas || (pastasVistas.length ? '' : vazio(pasta, porPastas)));
     raiz.innerHTML = `${cabeca}${blocoRecusa()}<section class="nt-secao" data-mov="s:notas" aria-label="${T('Notas')}">${corpo}</section>`;
     App.u.focarChave(raiz, foco, { preventScroll: true });
   }
@@ -324,6 +327,7 @@
       App.menu.abrir(r.right - 200, r.bottom + 4, App.selecao.juntar(b, acao === 'menu-pasta' ? menuPasta(li.dataset.id) : menuNota(li.dataset.id)), b);
     } else if (acao === 'nova') App.notas.nova();
     else if (acao === 'nova-pasta') abrirPasta(null);
+    else if (acao === 'modelos') { const pastaId = atual.pastaId; App.modelos.abrir('nota', id => criarDoModelo(id, pastaId)); }
     else if (acao === 'visao') {
       atual.limite = POR_PAGINA;
       if (App.estado.prefs.notasPorPastas) delete App.estado.prefs.notasPorPastas; else App.estado.prefs.notasPorPastas = true;

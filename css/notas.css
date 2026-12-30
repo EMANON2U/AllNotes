@@ -6,7 +6,13 @@
 
 .nt-secao { margin-bottom: var(--gap-secao); }
 .nt-aviso { margin: 0 0 var(--esp-5); padding: var(--esp-3) var(--esp-4); border: 1px solid var(--linha); border-radius: var(--raio-s); background: var(--card2); color: var(--fg); font-size: var(--t-m); line-height: 20px; }
-.nt-nova-pasta { min-height: 44px; padding: 0 var(--esp-2); }
+.nt-grupo { margin: var(--esp-5) 0 var(--esp-3); font-size: var(--t-xl); line-height: 24px; font-weight: 500; }
+.nt-grupo:first-child { margin-top: 0; }
+.nt-pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); gap: var(--esp-3); list-style: none; margin: 0 0 var(--esp-5); padding: 0; }
+.nt-nova { display: flex; min-width: 0; }
+.nt-nova-nota { padding-top: var(--esp-3); }
+.visao-notas .cabeca-ctl svg { width: 18px; height: 18px; }
+.visao-notas .cabeca-ctl .botao-icone { width: 40px; height: 40px; }
 
 .nt-pasta-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--raio-s); background: var(--p); color: var(--fg); }
 .nt-pasta-ic svg { width: 24px; height: 24px; }
@@ -19,8 +25,10 @@
 
 .nt-lista { max-width: 800px; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linha); }
 .nt-linha, .nt-pasta { position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--esp-2); border-bottom: 1px solid var(--linha); }
-.nt-linha::before, .nt-pasta::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--esp-3)); border-radius: var(--raio-s); transition: background-color var(--dur-hover) var(--ease); }
-@media (hover: hover) { .nt-linha:hover::before, .nt-pasta:hover::before { background: var(--card2); } }
+.nt-linha::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--esp-3)); border-radius: var(--raio-s); transition: background-color var(--dur-hover) var(--ease); }
+.nt-pasta { min-width: 0; border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); transition: background-color var(--dur-hover) var(--ease); }
+.nt-pasta .nt-pasta-a { padding: var(--esp-3); }
+@media (hover: hover) { .nt-linha:hover::before { background: var(--card2); } .nt-pasta:hover { background: var(--card-hover); } }
 .nt-abrir { flex: 1; min-width: 0; min-height: 72px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: var(--esp-3) 0; border-radius: var(--raio-s); color: var(--fg); text-decoration: none; }
 .nt-pasta-a { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--esp-3); }
 .nt-pasta-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -40,6 +48,18 @@
 .cartao-novo svg { flex: none; width: 18px; height: 18px; }
 @media (hover: hover) { .cartao-novo:hover { background: var(--card2); color: var(--fg); } }
 .nt-resto { display: flex; justify-content: center; margin-top: var(--esp-5); }
+@media (min-width: 721px) {
+  .nt-pastas { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .nt-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--esp-3); max-width: none; border-top: 0; }
+  .nt-lista .nt-linha { align-items: stretch; min-width: 0; border: 1px solid var(--linha); border-radius: var(--raio-m); background: var(--card); transition: background-color var(--dur-hover) var(--ease); }
+  .nt-lista .nt-linha::before { content: none; }
+  .nt-lista .nt-abrir { justify-content: flex-start; gap: var(--esp-2); min-height: 144px; padding: var(--esp-4) var(--esp-4) var(--esp-3); }
+  .nt-lista .nt-resumo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
+  .nt-lista .nt-meta { margin-top: auto; padding-right: 40px; }
+  .nt-lista .nt-mais { position: absolute; right: var(--esp-1); bottom: var(--esp-1); }
+  .nt-nova-nota { padding-top: 0; }
+}
+@media (hover: hover) and (min-width: 721px) { .nt-lista .nt-linha:hover { background: var(--card-hover); } }
 
 .nt-pasta-topo { display: flex; align-items: center; gap: var(--esp-3); min-width: 0; }
 .nt-pasta-topo .nt-pasta-ic { width: 40px; height: 40px; }
@@ -80,6 +100,9 @@
 @media (hover: none) { .nt-linha { -webkit-user-select: none; user-select: none; } }
 
 @media (max-width: 720px) {
+  .nt-nova-nota, .qd-lista > .nt-nova, .hab-cartoes > .cartao-novo { display: none; }
+  .nt-pasta .nt-mais { position: absolute; top: 0; right: 0; }
+  .nt-pasta .nt-pasta-a { flex-direction: column; align-items: flex-start; gap: var(--esp-2); }
   .visao-notas .migalhas a, .visao-nota .migalhas a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
   .visao-notas .migalhas, .visao-nota .migalhas { margin-bottom: 0; }
   .visao-notas .cabeca .botao-icone, .visao-notas .cabeca .botao, .nt-modo { min-height: 44px; }
