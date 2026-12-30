@@ -76,7 +76,9 @@
 
   const semanaHtml = () => [-1, 0, 1].map(k => `<div class="hj-pag"${k ? ' inert' : ''}>${diasHtml(semana + k)}</div>`).join('');
 
-  const quandoTarefa = (i, h) => [i.data && i.data < h ? App.t('Atrasada · {data}', { data: App.u.fmtData(i.data) }) : i.hora ? App.u.fmtHora(i.hora) : '', i.categoria].filter(Boolean).join(' · ');
+  const forte = v => `<b class="data">${esc(v)}</b>`;
+  const comData = (frase, data) => esc(App.t(frase, { data: '\u0001' })).replace('\u0001', () => forte(data));
+  const quandoTarefa = (i, h) => [i.data && i.data < h ? comData('Atrasada · {data}', App.u.fmtData(i.data)) : i.hora ? forte(App.u.fmtHora(i.hora)) : '', esc(i.categoria || '')].filter(Boolean).join(' · ');
 
   function focoHtml(d) {
     const x = d.emFoco;
@@ -84,7 +86,7 @@
     const sub = quandoTarefa(x, d.h);
     return `<span class="hj-rot">${T(sel === d.h ? 'Agora' : sel < d.h ? 'Ficou pendente' : 'Primeiro do dia')}</span>
       <h2 class="hj-foco-t"><button type="button" data-abrir="${esc(x.id)}" data-foco="dia:abrir" aria-label="${T('Abrir')}: ${esc(x.titulo)}">${esc(x.titulo)}</button></h2>
-      ${sub ? `<p class="hj-sub">${esc(sub)}</p>` : ''}
+      ${sub ? `<p class="hj-sub">${sub}</p>` : ''}
       <div class="hj-acoes"><button type="button" class="botao primario hj-concluir" data-concluir="${esc(x.id)}" data-foco="dia:concluir"><span class="hj-visto" aria-hidden="true">${VISTO}</span><span>${T('Concluir')}</span></button>
       ${d.pendentes.length > 1 ? `<button type="button" class="botao hj-depois" data-depois="${d.i}" data-foco="dia:depois">${T('Depois')}</button>` : ''}</div>`;
   }
@@ -117,7 +119,7 @@
     return `<h2 class="hj-tit">${T('Sem horário')}<span>${d.semHora.length}</span></h2><ul>${d.semHora.map(x => {
       const sub = quandoTarefa(x, d.h);
       return `<li data-id="${esc(x.id)}"><button type="button" class="hj-check" data-concluir="${esc(x.id)}" data-foco="dia:c:${esc(x.id)}" aria-label="${T('Concluir')}: ${esc(x.titulo)}"><span>${VISTO}</span></button>
-        <button type="button" class="hj-item" data-abrir="${esc(x.id)}" data-foco="dia:i:${esc(x.id)}" aria-label="${T('Abrir')}: ${esc(x.titulo)}"><span>${esc(x.titulo)}</span>${sub ? `<small${x.data < d.h ? ' class="atrasada"' : ''}>${esc(sub)}</small>` : ''}</button></li>`;
+        <button type="button" class="hj-item" data-abrir="${esc(x.id)}" data-foco="dia:i:${esc(x.id)}" aria-label="${T('Abrir')}: ${esc(x.titulo)}"><span>${esc(x.titulo)}</span>${sub ? `<small${x.data < d.h ? ' class="atrasada"' : ''}>${sub}</small>` : ''}</button></li>`;
     }).join('')}</ul>`;
   }
 
@@ -130,7 +132,7 @@
     }).filter(x => x.n > 0 || (x.n === 0 && x.ateFim)).sort((a, b) => a.n - b.n);
     if (!lista.length) return '';
     return `<h2 class="hj-tit">${T('Contagem regressiva')}</h2><ul>${lista.map(({ c, dia, hora, ateFim, n }) => `<li><button type="button" data-abrir="${esc(c.id)}" data-foco="dia:cr:${esc(c.id)}">
-      <strong>${n === 0 ? T('Termina hoje') : n === 1 ? T('Falta 1 dia') : T('Faltam {n} dias', { n })}</strong><span>${esc(c.titulo)}</span><small>${esc([ateFim ? App.t('até {data}', { data: App.u.fmtData(ateFim && c.horaFim === '00:00' ? c.dataFim : dia) }) : App.u.fmtData(dia), hora && App.u.fmtHora(hora)].filter(Boolean).join(' · '))}</small></button></li>`).join('')}</ul>`;
+      <strong>${n === 0 ? T('Termina hoje') : n === 1 ? T('Falta 1 dia') : T('Faltam {n} dias', { n })}</strong><span>${esc(c.titulo)}</span><small>${[ateFim ? comData('até {data}', App.u.fmtData(c.horaFim === '00:00' ? c.dataFim : dia)) : forte(App.u.fmtData(dia)), hora && forte(App.u.fmtHora(hora))].filter(Boolean).join(' · ')}</small></button></li>`).join('')}</ul>`;
   }
 
   const passoSemana = () => {

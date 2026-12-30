@@ -75,8 +75,9 @@
 .visao-lista ul.linhas { list-style: none; margin: 0 -16px; padding: 0; overflow: visible; background: none; border: 0; border-radius: 0; box-shadow: none; }
 .visao-lista .tarefa {
   position: relative; display: flex; align-items: flex-start; min-height: 52px; padding: 0 var(--esp-4); border-radius: var(--raio-s);
-  transition: background-color var(--dur-hover) var(--ease);
+  transition: background-color var(--dur-hover) var(--ease), opacity var(--dur) var(--ease);
 }
+.visao-lista .tarefa.feita:not(:has(.detalhes)) { opacity: var(--op-feito); }
 .visao-lista .tarefa::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 1px; background: var(--linha); pointer-events: none; transition: opacity var(--dur-hover) var(--ease); }
 .visao-lista .tarefa:last-child::after { display: none; }
 .visao-lista .tarefa.arrastando { background: var(--card); box-shadow: var(--sombra-m); z-index: 1; }
@@ -130,7 +131,7 @@
 }
 .visao-lista .linha:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; box-shadow: none !important; }
 .visao-lista .linha .titulo {
-  min-width: 0; max-width: none; font-size: var(--t-l); line-height: 22px; font-weight: 400; color: var(--fg);
+  min-width: 0; max-width: none; font-size: var(--t-l); line-height: 22px; font-weight: 500; color: var(--fg);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
 }
 .visao-lista .tarefa.feita .titulo { color: var(--fg2); text-decoration: line-through; text-decoration-color: var(--contorno); }
@@ -138,11 +139,11 @@
   display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 0 var(--esp-4); margin-top: 2px;
   font-size: var(--t-s); line-height: 20px; color: var(--fg2); white-space: nowrap; font-variant-numeric: tabular-nums;
 }
-.visao-lista .quando { font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
+.visao-lista .quando { font-size: var(--t-s); line-height: 20px; color: var(--fg2); font-weight: var(--peso-data); }
 .visao-lista .quando.atrasada { color: var(--erro); }
-.visao-lista .quando.hoje { color: var(--acento-texto); font-weight: 500; }
-.visao-lista .prazo-tag { padding: 0; border-radius: 0; background: none; font-size: var(--t-s); line-height: 20px; color: var(--fg2); }
-.visao-lista .prazo-tag.vencido { color: var(--erro); font-weight: 400; }
+.visao-lista .quando.hoje { color: var(--acento-texto); }
+.visao-lista .prazo-tag { padding: 0; border-radius: 0; background: none; font-size: var(--t-s); line-height: 20px; color: var(--fg2); font-weight: var(--peso-data); }
+.visao-lista .prazo-tag.vencido { color: var(--erro); }
 .visao-lista .prio { display: inline-flex; align-items: center; gap: var(--esp-1); color: var(--alerta); }
 .visao-lista .prio svg { width: 14px; height: 14px; }
 .visao-lista .subs-n, .visao-lista .subs-n > span:first-child { display: inline-flex; align-items: center; gap: var(--esp-1); }
@@ -189,7 +190,7 @@
 .menu-ord { position: relative; display: inline-block; }
 .menu-ord > .link:focus-visible, .menu-ord-lista button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: var(--esp-1); }
 .menu-ord-lista {
-  position: absolute; left: 0; top: calc(100% + var(--esp-2)); z-index: 20; width: max-content; min-width: 224px; max-width: calc(100vw - var(--esp-6)); padding: var(--esp-1);
+  position: absolute; right: 0; top: calc(100% + var(--esp-2)); z-index: 20; width: max-content; min-width: 224px; max-width: calc(100vw - var(--esp-6)); padding: var(--esp-1);
   display: flex; flex-direction: column; background: var(--menu); border: 1px solid var(--vidro-borda);
   border-radius: var(--raio-m); box-shadow: var(--sombra-m);
 }
@@ -260,14 +261,20 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 .folha-edicao .folha-pe { padding-inline: var(--esp-5); }
 .folha-edicao .folha-confirma { padding-inline: var(--esp-5); }
 .folha-edicao .grupo { background: var(--card); border: 1px solid var(--linha); border-radius: var(--raio-m); }
-.folha-edicao .ghead { margin: 0 0 var(--esp-2) var(--esp-1); font-size: var(--t-s); line-height: 20px; font-weight: 500; text-transform: none; letter-spacing: var(--trk-texto); color: var(--fg2); }
+.folha-edicao .ghead { margin: 0 0 var(--esp-2) var(--esp-1); font-size: var(--t-s); line-height: 20px; font-weight: 600; text-transform: none; letter-spacing: var(--trk-texto); color: var(--fg2); }
 .folha-edicao .campo { min-height: 48px; padding: var(--esp-2) var(--esp-4); }
 .folha-edicao .campo:not(.pilha) > span:first-child { color: var(--fg); font-size: var(--t-l); }
 .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select { text-align: left; text-align-last: left; color: var(--fg); font-size: var(--t-l); }
 .campo.rot-oculto { position: relative; }
 .folha-edicao .campo.rot-oculto:not(.pilha) > span:first-child { position: absolute; width: 1px; min-width: 0; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .folha-edicao .campo.pilha input, .folha-edicao .campo.pilha textarea { text-align: left; color: var(--fg); font-size: var(--t-l); }
-.folha-edicao .campo input[name="titulo"], .folha-edicao .campo input[name="nome"] { font-size: var(--t-xl); line-height: 24px; font-weight: 500; }
+.folha-edicao .campo input[name="titulo"], .folha-edicao .campo input[name="nome"] { font-size: var(--t-xl); line-height: 24px; font-weight: 400; }
+.folha .campo > span:first-child, .folha .ghead { font-weight: 600; }
+.folha .campo :is(input, select, textarea, .val) { font-weight: 400; }
+.folha-edicao .campo .val { color: var(--fg); }
+.folha .campo .val.data, .folha b.data { font-weight: var(--peso-data); }
+.visao-projetos .cartao-projeto.feito { opacity: var(--op-feito); }
+.folha-edicao .etapa:has(> .e.on), .visao-lista .subs li:has(> .on) { opacity: var(--op-feito); }
 .folha-edicao .campo input::placeholder, .folha-edicao .campo textarea::placeholder { color: var(--fg3); font-weight: 400; }
 .folha-edicao .campo:has(:focus-visible) { background: var(--card2); }
 .folha-edicao .mais-btn { padding: var(--esp-1) var(--esp-4); font-weight: 500; color: var(--fg2); min-height: 44px; }

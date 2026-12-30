@@ -8,7 +8,7 @@
   function cartao(p, j) {
     const col = j.colunas.find(c => c.id === p.coluna);
     const pr = App.projetos.progresso(p);
-    return `<button type="button" class="cartao-projeto" data-id="${esc(p.id)}" style="--c:${cv(p.cor)}">
+    return `<button type="button" class="cartao-projeto${col && col.concluida ? ' feito' : ''}" data-id="${esc(p.id)}" style="--c:${cv(p.cor)}">
       <span class="proj-col"><i aria-hidden="true"></i>${esc(col ? App.u.nomeColuna(j, col) : '')}</span>
       <span class="nome">${App.u.marcar(p.nome, App.busca)}</span>
       ${p.descricao ? `<span class="desc">${esc(p.descricao)}</span>` : ''}
@@ -92,8 +92,8 @@
         <div class="grupo">
           <label class="campo"><span>${T('Coluna')}</span><select data-campo="coluna">${j.colunas.map(c => `<option value="${esc(c.id)}"${c.id === p.coluna ? ' selected' : ''}>${esc(App.u.nomeColuna(j, c))}</option>`).join('')}</select></label>
           <div class="campo"><span>${T('Ferramenta')}</span><span class="val">${esc(p.ferramenta || '—')}</span></div>
-          <div class="campo"><span>${T('Início')}</span><span class="val">${p.inicio ? App.u.fmtData(p.inicio) : '—'}</span></div>
-          <div class="campo"><span>${T('Atualizado')}</span><span class="val">${p.atualizadoEm ? App.u.fmtData(App.u.iso(new Date(p.atualizadoEm))) : '—'}</span></div>
+          <div class="campo"><span>${T('Início')}</span><span class="val data">${p.inicio ? App.u.fmtData(p.inicio) : '—'}</span></div>
+          <div class="campo"><span>${T('Atualizado')}</span><span class="val data">${p.atualizadoEm ? App.u.fmtData(App.u.iso(new Date(p.atualizadoEm))) : '—'}</span></div>
           <div class="campo"><span>${T('Progresso')}</span><span class="val">${pr.total ? `${pr.pct}% · ${pr.feitas}/${pr.total} ${T(pr.fonte === 'tarefas' ? 'tarefas' : 'etapas')}` : '—'}</span></div>
         </div>
         ${p.local || p.link ? `<div class="grupo">
@@ -116,7 +116,7 @@
               : `<div class="campo"><span class="val">${esc(App.t('Nenhuma tarefa ligada'))}</span></div>`}
             <div class="etapa"><button type="button" class="link" data-acao="nova-tarefa">+ ${esc(App.t('Nova tarefa'))}</button></div>
           </div></div>
-        ${comps.length ? `<div><p class="ghead">${esc(App.t('Compromissos ligados'))} · ${comps.length}</p><div class="grupo">${comps.map(c => `<div class="etapa"><button type="button" class="e" data-abrir-tarefa="${esc(c.id)}"><span>${esc(c.titulo)} · ${esc(App.u.fmtData(c.data))}</span></button></div>`).join('')}</div></div>` : ''}
+        ${comps.length ? `<div><p class="ghead">${esc(App.t('Compromissos ligados'))} · ${comps.length}</p><div class="grupo">${comps.map(c => `<div class="etapa"><button type="button" class="e" data-abrir-tarefa="${esc(c.id)}"><span>${esc(c.titulo)} · <b class="data">${esc(App.u.fmtData(c.data))}</b></span></button></div>`).join('')}</div></div>` : ''}
         ${p.notas ? `<div><p class="ghead">${T('Notas')}</p><div class="grupo"><div class="campo bloco"><div class="notas md">${App.md.html(p.notas)}</div></div></div></div>` : ''}
         ${ligadas.html}
         <div class="rodape-acoes">

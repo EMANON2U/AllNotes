@@ -75,7 +75,11 @@
 .hj-bloco.foco { border-color: var(--cor); box-shadow: 0 0 0 1px var(--cor); }
 .hj-bloco b { flex: none; min-width: 46px; font-size: var(--t-s); font-weight: 500; color: var(--cor); font-variant-numeric: tabular-nums; }
 .hj-bloco span { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
-.hj-bloco.feito span { text-decoration: line-through; color: var(--fg3); }
+.hj-bloco.feito span { text-decoration: line-through; }
+.hj-bloco.feito { opacity: var(--op-feito); }
+.hj-vista b.data { font-weight: var(--peso-data); }
+.hj-fila li { transition: opacity var(--dur) var(--ease); }
+.hj-fila li:has(.hj-check.feito) { opacity: var(--op-feito); }
 @media (max-width: 720px) {
   .hj-h { min-height: 0; border-top: 0; padding: 0; margin-top: var(--esp-2); }
   .hj-h.vaga, .hj-hl { display: none; }

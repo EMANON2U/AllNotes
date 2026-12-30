@@ -42,5 +42,5 @@
 }
 @media (hover: hover) { .achado:hover { background: color-mix(in srgb, var(--f), var(--fg) 6%); } }
 .achado-tit { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
-.achado-q { color: var(--fg2); font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+.achado-q { color: var(--fg2); font-size: var(--t-s); font-weight: var(--peso-data); font-variant-numeric: tabular-nums; }
 .visao-kanban .achados { max-height: 232px; margin-bottom: var(--esp-4); overflow-y: auto; }

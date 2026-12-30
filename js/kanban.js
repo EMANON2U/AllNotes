@@ -134,7 +134,7 @@
     const grip = `<span class="kb-grip" aria-hidden="true">${ALCA}</span>`;
     if (ehProjetos(j)) {
       const pr = App.projetos.progresso(x);
-      return `<div ${comum} style="--c:${cv(x.cor)}">
+      return `<div ${comum.replace('kb-cartao', j.colunas.some(c => c.id === colDe(j, x) && c.concluida) ? 'kb-cartao proj-feito' : 'kb-cartao')} style="--c:${cv(x.cor)}">
         ${grip}
         <div class="kb-txt">
           <div class="kb-titulo">${App.u.marcar(x.nome, App.busca)}</div>
