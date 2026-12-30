@@ -139,7 +139,7 @@
   const CRIAR = [
     ['tarefa', 'Tarefa', 'tarefas', null, () => novaTarefa()],
     ['compromisso', 'Compromisso', 'cal', 'calendario', () => App.abrirItem(null, { tipo: 'compromisso', data: diaDaRota() })],
-    ['gasto', 'Gasto', 'gastos', 'gastos', () => { App.ir('#/gastos'); setTimeout(() => App.gastoRapido.focar(), 0); }],
+    ['gasto', 'Gasto', 'gastos', 'gastos', () => App.abrirGasto()],
     ['nota', 'Nota', 'doc', 'notas', () => App.notas.nova()],
     ['projeto', 'Projeto', 'projetos', 'projetos', () => App.abrirProjeto(null)],
     ['habito', 'Hábito', 'habitos', 'habitos', () => App.habitos.abrir(null)],
