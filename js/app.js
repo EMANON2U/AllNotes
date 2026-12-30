@@ -2,7 +2,8 @@
   'use strict';
   const { esc, icone, T } = App.u;
   Object.assign(App.I18N.en, { 'Planejar': 'Plan', 'Anotar{grupo}': 'Capture', 'Editar barra': 'Edit bar', 'Barra de baixo': 'Bottom bar', 'A estrela põe na barra, até {n} itens. As setas mudam a ordem. O resto fica em Mais.': 'The star puts an item on the bar, up to {n}. The arrows change the order. The rest stays in More.',
-    'Pôr {nome} na barra': 'Put {nome} on the bar', 'Ver: {nome}': 'View: {nome}', 'Por pastas': 'By folder', 'Só notas': 'Notes only' });
+    'Pôr {nome} na barra': 'Put {nome} on the bar', 'Ver: {nome}': 'View: {nome}', 'Por pastas': 'By folder', 'Só notas': 'Notes only',
+    'A sincronização está demorando. Nada se perdeu: tudo está salvo neste aparelho.': 'Sync is taking a while. Nothing is lost: everything is saved on this device.' });
 
   const rail = document.getElementById('rail');
   let assinatura = '';
@@ -361,6 +362,11 @@
     if (voltar && !App.u.movel()) { const b = voltar.parentElement.querySelector('[data-aj-sec="conta"]'); if (b) { b.click(); b.focus(); } }
   });
   document.addEventListener('touchstart', () => {}, { passive: true });
+  let demora = null;
+  App.on('sync:situacao', s => {
+    if (s !== 'sincronizando') { clearTimeout(demora); demora = null; return; }
+    if (!demora) demora = setTimeout(() => App.toast(App.t('A sincronização está demorando. Nada se perdeu: tudo está salvo neste aparelho.'), { ms: 8000 }), 6000);
+  });
   App.on('rota', atualizarFab);
   atualizarFab();
   let chegou = false;
