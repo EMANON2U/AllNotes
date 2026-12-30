@@ -227,8 +227,22 @@
       <div class="ajustes-acoes"><button type="button" class="botao" data-gcat-acao="nova">${icone('plus')} ${T('Nova categoria de gasto')}</button>
         <button type="button" class="botao" data-gcat-acao="padrao">${T('Restaurar padrão')}</button></div></section>`;
   }
-  Object.assign(App.I18N.en, { 'Alerta ao chegar em 80% do limite': 'Alert at 80% of the limit',
-    'Aparece quando um gasto entra numa categoria que já usou 80% ou mais do limite do mês.': 'Shows up when an expense lands in a category that has used 80% or more of its monthly limit.' });
+  Object.assign(App.I18N.en, { 'Alerta de limite': 'Limit alert',
+    'Aparece quando um gasto passa da porcentagem abaixo.': 'Shows up when an expense goes past the percentage below.',
+    'Avisar quando o gasto chegar em': 'Alert when spending reaches', '% do limite do mês': '% of the monthly limit', 'Qualquer número de 1 a 100.': 'Any number from 1 to 100.',
+    'Intensidade do aviso': 'Alert intensity', 'Discreto': 'Subtle', 'Faixa que some sozinha.': 'A strip that goes away by itself.', 'Normal': 'Normal', 'Janela com um botão.': 'A window with a button.',
+    'Forte': 'Strong', 'Vermelho, treme e vibra no celular.': 'Red, shakes and vibrates on the phone.', 'Quando passar de 100%, o aviso é sempre o forte.': 'Past 100%, the alert is always the strong one.',
+    'Limites por categoria': 'Limits by category' });
+  function blocoGastos() {
+    const g = App.gastoRapido, nivel = g.intensidade();
+    const niveis = [['discreto', 'Discreto', 'Faixa que some sozinha.'], ['normal', 'Normal', 'Janela com um botão.'], ['forte', 'Forte', 'Vermelho, treme e vibra no celular.']];
+    return grupo(T('Gastos'), linha(T('Alerta de limite'), `<input type="checkbox" class="chave" role="switch" data-aj-gasto-alerta${g.alertaLigado() ? ' checked' : ''}>`, T('Aparece quando um gasto passa da porcentagem abaixo.')) +
+      `<div class="aj-gm"><label class="aj-gm-pct"><span>${T('Avisar quando o gasto chegar em')}</span><span class="aj-gm-linha"><input class="aj-texto" data-aj-gasto-pct inputmode="numeric" autocomplete="off" maxlength="4" value="${g.porcentagem()}" aria-describedby="ajPctAjuda"><span>${T('% do limite do mês')}</span></span></label>
+        <p class="aj-dica" id="ajPctAjuda">${T('Qualquer número de 1 a 100.')}</p>
+        <fieldset class="aj-gm-niveis"><legend>${T('Intensidade do aviso')}</legend>${niveis.map(([v, nome, desc]) => `<label><input type="radio" name="aj-nivel" value="${v}"${nivel === v ? ' checked' : ''}><span><b>${T(nome)}</b><small>${T(desc)}</small></span></label>`).join('')}</fieldset>
+        <p class="aj-dica">${T('Quando passar de 100%, o aviso é sempre o forte.')}</p>
+        <button type="button" class="botao" data-aj-limites>${icone('alerta')} ${T('Limites por categoria')}</button></div>`);
+  }
   Object.assign(App.I18N.en, { 'Categorias de gastos': 'Expense categories', 'Nova categoria de gasto': 'New expense category', 'Todas as categorias padrão já estão aqui': 'All default categories are already here', 'Categorias padrão restauradas': 'Default categories restored', 'Nenhum gasto usa esta categoria.': 'No expense uses this category.',
     'Os gastos não são apagados.': 'Expenses are not deleted.', 'Usadas só na aba Gastos. Mudar aqui não muda as categorias de tarefas e notas.': 'Used only on the Expenses tab. Changes here do not affect task and note categories.' });
   function blocoRedefinir() {
@@ -377,8 +391,7 @@
               linha(T('Onde criar'), seletor('data-aj-novo="destinoNovo"', DESTINOS.map(([v, r]) => [v, App.t(r)]), e.prefs.destinoNovo)) +
               linha(T('Horário padrão'), `<input type="time" class="aj-texto aj-hora" data-aj-novo="horaPadrao" value="${esc(e.prefs.horaPadrao)}">`) +
               linha(T('Aviso de lembrete'), seletor('data-aj-novo="lembreteModo"', MODOS_LEMBRETE.map(([v, r]) => [v, App.t(r)]), e.prefs.lembreteModo))) + (App.push ? '<section class="aj-grupo" data-aj-push></section>' : ''))}
-          ${painel('gastos', () => grupo(T('Gastos'), linha(T('Alerta ao chegar em 80% do limite'), `<input type="checkbox" class="chave" role="switch" data-aj-gasto-alerta${App.gastoRapido.alertaLigado() ? ' checked' : ''}>`),
-              T('Aparece quando um gasto entra numa categoria que já usou 80% ou mais do limite do mês.')))}
+          ${painel('gastos', () => blocoGastos())}
           ${painel('atalhos', () => grupo('', linha(T('Atalhos de uma tecla'), `<input type="checkbox" class="chave" role="switch" data-aj-atalhos${App.atalhos.ligados() ? ' checked' : ''}>`), T('Desligado, só Esc e Ctrl + Z continuam valendo.')) + grupo(T('Atalhos de teclado'), atalhos.map(([tecla, desc]) => `<div class="aj-linha"><span class="aj-rotulo">${T(desc)}</span><span class="aj-ctl"><kbd class="tecla">${esc(tecla)}</kbd></span></div>`).join(''), T('Os atalhos não funcionam enquanto você digita num campo.')))}
           ${painel('idioma', () => grupo(T('Idioma e região'), camposRegiao().map(([pref, rotulo, opcoes]) =>
               linha(T(rotulo), seletor(`data-aj-pref="${pref}"`, opcoes, e.prefs[pref]))).join('')))}
@@ -456,6 +469,7 @@
       });
       raiz.addEventListener('click', ev => {
         if (ev.target.closest('[data-aj-tour]')) return App.tour.abrir();
+        if (ev.target.closest('[data-aj-limites]')) return App.gastosTela.limites();
         const novidade = ev.target.closest('[data-nov]');
         if (novidade) return App.novidades.abrir(novidade.dataset.nov);
         const nav = ev.target.closest('[data-aj-sec]');
@@ -588,6 +602,15 @@
           return;
         }
         if (t.matches('[data-aj-gasto-alerta]')) { App.gastoRapido.definirAlerta(t.checked); salva(); return; }
+        if (t.matches('input[name="aj-nivel"]')) { App.gastoRapido.definirIntensidade(t.value); salva(); return; }
+        if (t.matches('[data-aj-gasto-pct]')) {
+          const n = App.gastoRapido.lerPorcentagem(t.value);
+          if (n === null) { t.value = String(App.gastoRapido.porcentagem()); return; }
+          t.value = String(n);
+          App.gastoRapido.definirPorcentagem(n);
+          salva();
+          return;
+        }
         if (t.matches('input[name="aj-troca"]')) {
           App.estado.prefs.trocarLista = t.value === 'lista' ? 'lista' : 'manter';
           App.salvar();

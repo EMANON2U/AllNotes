@@ -134,7 +134,8 @@ Um conjunto só, de traço, 18 px com traço de 1,5. Cor do papel de texto (2 ou
 - **Barra de baixo:** até quatro itens escolhidos pela pessoa, mais "Mais". Não some ao digitar. Só some no celular com um quadro aberto, e a seta do topo volta.
 - **Primeiro acesso:** tour em janela central com fundo escurecido; Pular à esquerda, voltar (seta) e Continuar à direita.
 - **Aviso de novidades:** faixa de cartão no topo do Início, com uma frase, "Ver novidades" e fechar. Uma linha no computador; no celular, o botão desce. Fica até a pessoa fechar ou abrir a tela.
-- **Novidades (Ajustes):** data como título, grupos por área e, em cada item, título, passo para testar e botão de texto que leva ao lugar.
+- **Novidades (Ajustes):** um bloco por versão, grupos por categoria dentro dele e versões antigas recolhidas.
+- **Alerta de limite:** discreto é uma faixa que some em 6 s; normal é uma janela com "Entendi"; forte usa o vermelho de erro, treme e vibra no celular.
 - **Quadro:** fundo pontilhado (ou grade, ou liso, por quadro, com cor de fundo entre os tons pastel), cards de raio 10 com contorno inteiro. A cor do card pinta contorno e fundo claro, nunca uma faixa. Tracejado quer dizer item removido ou módulo desligado. Selecionado: contorno de 2 px no acento.
 - **Controles do quadro:** adicionar fica embaixo no centro, com ícone e nome; zoom à direita; ações do selecionado flutuam perto dele e, no celular, tomam o lugar da barra de adicionar. No toque cada ação tem o nome embaixo do ícone; no mouse o nome aparece na dica.
 - **Grupo no quadro:** área com contorno contínuo e nome no alto, atrás dos cards. A cor pinta contorno e um fundo leve.

@@ -871,6 +871,9 @@
     if (p.habitosCompacto !== true) delete p.habitosCompacto;
     for (const chave of Object.keys(p)) if (chave.startsWith('habitoCompacto:') && typeof p[chave] !== 'boolean') delete p[chave];
     if (p.gastoAlerta80 !== false) delete p.gastoAlerta80;
+    if (!(Number.isInteger(p.gastoAlertaPct) && p.gastoAlertaPct >= 1 && p.gastoAlertaPct <= 100)) delete p.gastoAlertaPct;
+    if (!['discreto', 'forte'].includes(p.gastoAlertaNivel)) delete p.gastoAlertaNivel;
+    if (!['linha', 'area'].includes(p.gastoGrafico)) delete p.gastoGrafico;
     if (p.notasPorPastas !== true) delete p.notasPorPastas;
     if (!/^\d{4}-\d{2}-\d{2}(\.\d)?$/.test(p.novidadesVista)) delete p.novidadesVista;
     delete p.travarLayout; delete p.travarCards;
@@ -1964,7 +1967,7 @@
       const centavos = App.ativos(App.estado.itens).reduce((s, i) => i.categoria === nome && i.pago && (u.diaPago(i) || '').slice(0, 7) === mes
         ? s + Math.round((i.valorPago ?? i.valorMax ?? i.valorMin ?? 0) * 100) : s, 0);
       const teto = Math.round(limite * 100);
-      const estado = centavos > teto ? 'acima' : centavos === teto ? 'atingido' : centavos * 5 >= teto * 4 ? 'perto' : 'dentro';
+      const estado = centavos > teto ? 'acima' : centavos === teto ? 'atingido' : centavos * 100 >= teto * (App.estado.prefs.gastoAlertaPct || 80) ? 'perto' : 'dentro';
       return { limite, gasto: centavos / 100, sobra: Math.abs(teto - centavos) / 100, estado };
     },
     remover(nome) {

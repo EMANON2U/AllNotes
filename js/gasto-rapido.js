@@ -12,7 +12,12 @@
     'Perto do limite de {mes}: {gasto} de {limite}': 'Near the limit for {mes}: {gasto} of {limite}', 'Limite de {mes} atingido: {gasto} de {limite}': 'Limit for {mes} reached: {gasto} of {limite}',
     'Passou do limite de {mes}: {gasto} de {limite}': 'Over the limit for {mes}: {gasto} of {limite}',
     'Valor': 'Amount', 'Alerta de limite: {categoria}': 'Limit alert: {categoria}', 'Não quero ver mais': 'Do not show again',
-    'Para reativar o alerta, abra Ajustes e toque em Gastos.': 'To turn the alert back on, open Settings and tap Spending.'
+    'Para reativar o alerta, abra Ajustes e toque em Gastos.': 'To turn the alert back on, open Settings and tap Spending.',
+    'Perto do limite': 'Near the limit', 'Limite atingido': 'Limit reached', 'Limite estourado': 'Over the limit',
+    'Você usou {n}% do limite de {categoria} em {mes}.': 'You used {n}% of the {categoria} limit in {mes}.',
+    '{valor} acima.': '{valor} over.', 'Último gasto: {titulo}, {valor}.': 'Latest expense: {titulo}, {valor}.',
+    'Entendi': 'Got it', 'Ver os gastos': 'See expenses', 'Subir o limite': 'Raise the limit', 'Não quero ver este aviso': 'Do not show this alert',
+    '{gasto} de {limite}, {n}%': '{gasto} of {limite}, {n}%', 'Perto do limite de {categoria}': 'Near the {categoria} limit', 'Limite de {categoria} atingido': '{categoria} limit reached', 'de {limite}': 'of {limite}'
   });
 
   const { GASTO_MAX, PALAVRAS_MAX } = App.u, TEXTO_MAX = 200, TITULO_MAX = 80;
@@ -234,35 +239,102 @@
     pintar();
   }
   const FRASE_AVISO = { perto: 'Perto do limite de {mes}: {gasto} de {limite}', atingido: 'Limite de {mes} atingido: {gasto} de {limite}', acima: 'Passou do limite de {mes}: {gasto} de {limite}' };
+  const TITULO_AVISO = { perto: 'Perto do limite', atingido: 'Limite atingido', acima: 'Limite estourado' };
   function avisoLimite(it) {
     const s = App.categoriasGasto.situacao(it.categoria, App.u.diaPago(it).slice(0, 7));
     if (!s || s.estado === 'dentro') return null;
     const mes = App.u.parse(App.u.diaPago(it)).toLocaleDateString(App.u.locale, { month: 'long' });
-    return { estado: s.estado, texto: App.t(FRASE_AVISO[s.estado], { mes, gasto: reais(s.gasto), limite: reais(s.limite) }) };
+    return { ...s, mes, pct: Math.floor(Math.round(s.gasto * 100) * 100 / Math.round(s.limite * 100)), texto: App.t(FRASE_AVISO[s.estado], { mes, gasto: reais(s.gasto), limite: reais(s.limite) }) };
   }
   const alertaLigado = () => App.estado.prefs.gastoAlerta80 !== false;
   function definirAlerta(on) {
     if (on) delete App.estado.prefs.gastoAlerta80; else App.estado.prefs.gastoAlerta80 = false;
     App.salvar();
   }
+  const NIVEIS = ['discreto', 'normal', 'forte'];
+  const porcentagem = () => App.estado.prefs.gastoAlertaPct || 80;
+  const intensidade = () => App.estado.prefs.gastoAlertaNivel || 'normal';
+  const lerPorcentagem = v => { const m = /^\s*(\d{1,3})\s*%?\s*$/.exec(String(v ?? '')), n = m ? Number(m[1]) : 0; return n >= 1 && n <= 100 ? n : null; };
+  function definirPorcentagem(n) {
+    if (n === 80) delete App.estado.prefs.gastoAlertaPct; else App.estado.prefs.gastoAlertaPct = n;
+    App.salvar();
+  }
+  function definirIntensidade(v) {
+    if (!NIVEIS.includes(v)) return;
+    if (v === 'normal') delete App.estado.prefs.gastoAlertaNivel; else App.estado.prefs.gastoAlertaNivel = v;
+    App.salvar();
+  }
   const contado = i => (i && i.pago && i.categoria && App.u.diaPago(i) && !i.excluidoEm
     ? { categoria: i.categoria, mes: App.u.diaPago(i).slice(0, 7), valor: i.valorPago ?? i.valorMax ?? i.valorMin ?? 0 } : null);
-  function abrirAlerta(categoria, aviso) {
+  const barraAlerta = a => {
+    const total = Math.max(a.gasto, a.limite), cheio = Math.min(a.gasto, a.limite) / total * 100;
+    return `<span class="gm-barra" aria-hidden="true"><b style="width:${cheio}%"></b>${a.estado === 'acima' ? `<i style="width:${100 - cheio}%"></i>` : ''}</span>`;
+  };
+  function faixaAlerta(categoria, a) {
+    document.querySelectorAll('.gm-faixa').forEach(x => x.remove());
+    const el = document.createElement('div');
+    el.className = 'gm-faixa';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `${App.u.icone('alerta')}<div class="gm-faixa-txt"><p class="gm-faixa-tit">${esc(App.t(a.estado === 'atingido' ? 'Limite de {categoria} atingido' : 'Perto do limite de {categoria}', { categoria: App.u.curto(categoria) }))}</p>
+      <p>${esc(App.t('{gasto} de {limite}, {n}%', { gasto: reais(a.gasto), limite: reais(a.limite), n: a.pct }))}</p>${barraAlerta(a)}</div>
+      <button type="button" class="botao-icone" aria-label="${T('Fechar aviso')}" title="${T('Fechar aviso')}">${App.u.icone('x')}</button>`;
+    let timer = 0;
+    const sair = () => { clearTimeout(timer); el.remove(); };
+    const armar = () => { clearTimeout(timer); timer = setTimeout(sair, 6000); };
+    el.querySelector('button').addEventListener('click', sair);
+    ['mouseenter', 'focusin'].forEach(n => el.addEventListener(n, () => clearTimeout(timer)));
+    ['mouseleave', 'focusout'].forEach(n => el.addEventListener(n, armar));
+    document.body.append(el);
+    armar();
+  }
+  function ultimoGasto(categoria, mes) {
+    return App.ativos(App.estado.itens).filter(i => { const c = contado(i); return c && c.categoria === categoria && c.mes === mes; })
+      .sort((a, b) => String(b.atualizadoEm).localeCompare(String(a.atualizadoEm)))[0] || null;
+  }
+  function abrirAlerta(categoria, aviso, item) {
+    if (document.querySelector('dialog.folha-alerta[open]')) return;
+    const forte = aviso.estado === 'acima' || intensidade() === 'forte';
+    if (!forte && intensidade() === 'discreto') return faixaAlerta(categoria, aviso);
     const id = App.u.id('ga');
-    let calou = false;
+    const ultimo = item || ultimoGasto(categoria, App.u.hoje().slice(0, 7));
+    const frase = forte
+      ? [aviso.estado === 'acima' ? App.t('{valor} acima.', { valor: reais(aviso.sobra) }) : aviso.texto + '.', ultimo ? App.t('Último gasto: {titulo}, {valor}.', { titulo: App.u.curto(ultimo.titulo), valor: reais(contado(ultimo) ? contado(ultimo).valor : 0) }) : ''].filter(Boolean).join(' ')
+      : App.t('Você usou {n}% do limite de {categoria} em {mes}.', { n: aviso.pct, categoria: App.u.curto(categoria), mes: aviso.mes });
+    let calou = false, depois = null;
+    const nota = `<p class="gm-nota ${aviso.estado}" id="${id}">${esc(frase)}</p>`;
+    const valor = `<p class="gm-valor"><strong>${esc(reais(aviso.gasto))}</strong> <span>${esc(App.t('de {limite}', { limite: reais(aviso.limite) }))}</span></p>${barraAlerta(aviso)}`;
     App.folha({
-      titulo: App.t('Alerta de limite: {categoria}', { categoria: App.u.curto(categoria) }), salvar: App.t('Concluído'), classe: 'folha-gasto folha-alerta', sujo: () => false, avisosAtras: true,
-      html: `<p class="gm-nota ${aviso.estado}" id="${id}">${esc(aviso.texto)}</p>`,
+      titulo: App.t(TITULO_AVISO[aviso.estado]), salvar: App.t('Entendi'), classe: 'folha-gasto folha-alerta' + (forte ? ' forte-alerta' : ''), sujo: () => false, avisosAtras: true,
+      html: forte ? `<p class="gm-sub">${esc(App.u.curto(categoria))}, ${esc(aviso.mes)}</p>${valor}${nota}` : `${nota}${valor}`,
       aoMontar(dlg, f) {
-        const calar = f.querySelector('.folha-pe [data-fechar]');
-        calar.textContent = App.t('Não quero ver mais');
+        const pe = f.querySelector('.folha-pe'), calar = pe.querySelector('[data-fechar]'), entendi = pe.querySelector('[type=submit]');
+        calar.textContent = App.t('Não quero ver este aviso');
         calar.classList.add('gm-calar');
         calar.addEventListener('click', () => { calou = true; definirAlerta(false); });
+        const extra = (rotulo, fn) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'link';
+          b.textContent = App.t(rotulo);
+          b.addEventListener('click', () => { depois = fn; dlg.close(); });
+          pe.insertBefore(b, entendi);
+        };
+        extra('Ver os gastos', () => App.gastosTela.ver(categoria));
+        if (forte) extra('Subir o limite', () => App.gastosTela.limites());
+        pe.append(calar);
         dlg.setAttribute('aria-describedby', id);
         f.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.repeat) ev.preventDefault(); });
-        f.querySelector('.folha-pe .forte').focus();
+        if (forte) {
+          f.querySelector('.folha-topo h2').insertAdjacentHTML('afterbegin', App.u.icone('alerta'));
+          requestAnimationFrame(() => App.mov.tremer(f));
+          if (App.u.movel() && !App.u.reduzMovimento() && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([180, 80, 180]);
+        }
+        entendi.focus();
       },
-      aoFechar() { if (calou) setTimeout(() => App.toast(App.t('Para reativar o alerta, abra Ajustes e toque em Gastos.')), 0); }
+      aoFechar() {
+        if (calou) setTimeout(() => App.toast(App.t('Para reativar o alerta, abra Ajustes e toque em Gastos.')), 0);
+        if (depois) setTimeout(depois, 0);
+      }
     });
   }
   function vigiar(item) {
@@ -271,7 +343,7 @@
       const agora = contado(depois);
       if (!agora || !agora.valor || (antes && antes.categoria === agora.categoria && antes.mes === agora.mes && agora.valor <= antes.valor)) return;
       const aviso = alertaLigado() && App.modulos.ligado('gastos') && avisoLimite(depois);
-      if (aviso) setTimeout(() => abrirAlerta(agora.categoria, aviso), 0);
+      if (aviso) setTimeout(() => abrirAlerta(agora.categoria, aviso, depois), 0);
     };
   }
   function lancar() {
@@ -282,28 +354,30 @@
       App.mov.tremer(campo.caixa);
       return;
     }
-    gravar(r, texto, corrigida, r.data > App.u.hoje());
+    gravar(r, texto, corrigida);
   }
-  function gravar(r, texto, corrigida, futuro) {
+  function registrar(r, desfeito) {
+    const futuro = r.data > App.u.hoje();
     if (r.categoria) App.categoriasGasto.garantir(r.categoria, r.subcategoria);
-    if (corrigida) aprender(r.titulo, r.categoria);
     const comum = { titulo: r.titulo || App.t('Gasto'), categoria: r.categoria, subcategoria: r.subcategoria, data: r.data };
     const it = App.itens.criar(futuro ? { ...comum, tipo: 'tarefa', janelaId: 'tarefas', noLista: true, noKanban: false, valorMin: r.valor, valorMax: r.valor, pago: false }
       : { ...comum, tipo: 'gasto', valorPago: r.valor });
+    if (!futuro) App.emit('gasto', { item: it });
+    App.toastDesfazer(App.t(futuro ? '{valor} a pagar em {data}' : r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria), data: App.u.fmtData(r.data) }), () => { App.itens.apagar(it.id); if (desfeito) desfeito(); });
+    App.realcar(it.id, { rolar: false });
+    vigiar(null)(it);
+  }
+  function gravar(r, texto, corrigida) {
+    if (corrigida) aprender(r.titulo, r.categoria);
     limpar();
     campo.input.focus();
-    const desfazer = () => {
-      App.itens.apagar(it.id);
+    registrar(r, () => {
       if (rascunho.texto || !campo || !campo.form.isConnected) return;
       campo.input.value = rascunho.texto = texto;
       rascunho.categoria = corrigida ? r.categoria : null;
       pintar();
       campo.input.focus();
-    };
-    if (!futuro) App.emit('gasto', { item: it });
-    App.toastDesfazer(App.t(futuro ? '{valor} a pagar em {data}' : r.categoria ? '{valor} lançado em {categoria}' : '{valor} lançado sem categoria', { valor: reais(r.valor), categoria: App.u.curto(r.categoria), data: App.u.fmtData(r.data) }), desfazer);
-    App.realcar(it.id, { rolar: false });
-    vigiar(null)(it);
+    });
   }
   function limpar() {
     campo.input.value = rascunho.texto = '';
@@ -361,5 +435,5 @@
   if (caixaAvisos) caixaAvisos.addEventListener('mousedown', ev => { if (campo && document.activeElement === campo.input) ev.preventDefault(); });
 
   App.on('mudou', atualizarOpcoes);
-  App.gastoRapido = { lerValor, reais, aprender, montar, focar, preencher, vigiar, alertaLigado, definirAlerta };
+  App.gastoRapido = { lerValor, reais, aprender, montar, focar, preencher, vigiar, alertaLigado, definirAlerta, porcentagem, definirPorcentagem, lerPorcentagem, intensidade, definirIntensidade, registrar };
 })();

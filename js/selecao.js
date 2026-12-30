@@ -270,5 +270,5 @@
     view.focus({ preventScroll: true });
   }
 
-  App.selecao = { juntar, sair: () => sair(true), ativa: () => !!sel, menu: menuDe, encerrar };
+  App.selecao = { juntar, iniciar, sair: () => sair(true), ativa: () => !!sel, menu: menuDe, encerrar };
 })();

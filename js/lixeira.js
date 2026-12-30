@@ -148,7 +148,8 @@
     if (!total) st.confirma = null;
 
     const esvaziar = !total || st.confirma === 'todas' ? ''
-      : `<button type="button" class="botao perigo" data-acao="esvaziar" data-foco="e:btn">${esc(t('Esvaziar lixeira'))}</button>`;
+      : `<button type="button" class="botao perigo lx-esvaziar" data-acao="esvaziar" data-foco="e:btn">${icone('lixeira')} ${esc(t('Esvaziar lixeira'))}</button>`;
+    const topo = total ? `<div class="lx-topo"><button type="button" class="botao" data-acao="selecionar" data-foco="sel">${icone('check')} ${esc(t('Selecionar vários'))}</button>${esvaziar}</div>` : '';
     const barra = st.confirma === 'todas'
       ? `<div class="lx-barra" role="alert"><p>${esc(t('{n} serão excluídos para sempre. Não dá para desfazer.', { n: t(total === 1 ? '{n} item' : '{n} itens', { n: total }) }))}</p>
           <div class="lx-acoes"><button type="button" class="botao perigo" data-acao="esvaziar-sim">${esc(t('Excluir tudo'))}</button>
@@ -167,9 +168,8 @@
           <h1 class="titulo-pagina">${esc(t('Lixeira'))}</h1>
           <p class="subtitulo">${esc(total ? t(total === 1 ? '{n} item' : '{n} itens', { n: total }) + ' · ' + t('Some de vez após {n} dias', { n: PRAZO_DIAS }) : t('Some de vez após {n} dias', { n: PRAZO_DIAS }))}</p>
         </div>
-        <div class="cabeca-ctl">${esvaziar}</div>
       </div>
-      ${barra}${corpo}`;
+      ${topo}${barra}${corpo}`;
     App.u.focarChave(raiz, foco);
   }
 
@@ -181,6 +181,7 @@
     const b = ev.target.closest('[data-acao]');
     if (!b || !atual || !atual.raiz.contains(b)) return;
     const { acao, tipo, id, chave } = b.dataset;
+    if (acao === 'selecionar') return App.selecao.iniciar('lixo', null);
     if (acao === 'apagar') { atual.confirma = chave; atual.volta = b.dataset.foco; desenhar(); return focar('r:' + chave + ':nao'); }
     if (acao === 'esvaziar') { atual.confirma = 'todas'; atual.volta = b.dataset.foco; desenhar(); return focar('e:nao'); }
     if (acao === 'cancelar') { atual.confirma = null; desenhar(); return focar(atual.volta); }

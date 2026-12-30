@@ -17,7 +17,10 @@
     'Vale para todos os meses. Só o que já foi pago conta. Deixe em branco para tirar o limite.': 'Applies to every month. Only what was already paid counts. Leave blank to remove the limit.',
     'Digite um valor acima de zero, até R$ 9.999.999.': 'Enter an amount above zero, up to R$ 9,999,999.',
     'Limite de {limite}: restam {valor}': 'Limit of {limite}: {valor} left', 'Perto do limite de {limite}: restam {valor}': 'Near the {limite} limit: {valor} left',
-    'Limite de {limite} atingido': '{limite} limit reached', 'Passou {valor} do limite de {limite}': '{valor} over the {limite} limit'
+    'Limite de {limite} atingido': '{limite} limit reached', 'Passou {valor} do limite de {limite}': '{valor} over the {limite} limit',
+    'Período': 'Period', 'Escolher mês': 'Choose month', 'Escolher ano': 'Choose year',
+    'Estilo do gráfico': 'Chart style', 'Barras': 'Bars', 'Linha': 'Line', 'Área': 'Area', 'atual': 'current',
+    'Avisar quando chegar em': 'Alert when it reaches', '% do limite': '% of the limit', 'Escreva um número de 1 a 100.': 'Enter a number from 1 to 100.'
   });
 
   const FILTROS = [
@@ -103,6 +106,19 @@
     </section>`;
   }
 
+  const ESTILOS = [['barras', 'Barras', '<path d="M5 16v-6M10 16V4M15 16v-9"/>'], ['linha', 'Linha', '<path d="m3 14 4-5 4 3 6-7"/>'], ['area', 'Área', '<path d="M3 16v-4l4-4 4 3 6-6v11z"/>']];
+  const estiloAtual = () => ESTILOS.find(e => e[0] === App.estado.prefs.gastoGrafico) || ESTILOS[0];
+  const desenho = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+
+  function tracos(estilo, dias, maior, ate) {
+    const ponto = (v, k) => `${k + .5} ${(98 - v / maior * 96).toFixed(2)}`;
+    const uma = (campo, classe) => {
+      const linha = 'M' + dias.slice(0, ate).map((d, k) => ponto(d[campo], k)).join('L');
+      return `${estilo === 'area' ? `<path class="gs-area ${classe}" d="${linha}L${ate - .5} 100L.5 100Z"/>` : ''}<path class="gs-traco ${classe}" d="${linha}"/>`;
+    };
+    return `<svg class="gs-tracos" viewBox="0 0 ${dias.length} 100" preserveAspectRatio="none" aria-hidden="true">${uma('v', '')}${cat === null ? '' : uma('parte', 'destaque')}</svg>`;
+  }
+
   function ritmo(m, noMes, anima) {
     const [a, n] = m.split('-').map(Number), total = new Date(a, n, 0).getDate();
     const dias = Array.from({ length: total }, (_, k) => {
@@ -114,16 +130,77 @@
     const legenda = [cat === null ? t('por dia') : t('em destaque: {nome}', { nome: nomeCat(cat) }), topo.v ? t('maior: {valor} no dia {n}', { valor: brl(topo.v), n: topo.n }) : ''].filter(Boolean).join(' · ');
     const hoje = App.u.hoje();
     const parado = dia || (hoje.slice(0, 7) === m ? hoje : dias[0].iso);
+    const [estilo, , icoEstilo] = estiloAtual();
+    const ate = hoje.slice(0, 7) === m ? Math.max(Number(hoje.slice(8)), ...dias.filter(d => d.v).map(d => d.n)) : total;
     return `<section class="gs-cartao gs-ritmo${anima ? ' anima' : ''}" aria-labelledby="gsRitmo">
-      <div class="gs-cab"><h2 id="gsRitmo">${esc(t(App.busca ? 'Ritmo da busca' : 'Ritmo do mês'))}</h2><span class="gs-legenda">${esc(legenda)}</span></div>
-      <div class="gs-grafico${cat === null ? '' : ' destaca'}" role="group" aria-labelledby="gsRitmo">${dias.map((d, k) => {
+      <div class="gs-cab"><h2 id="gsRitmo">${esc(t(App.busca ? 'Ritmo da busca' : 'Ritmo do mês'))}</h2><button type="button" class="gs-estilo" data-acao="estilo" data-foco="estilo" aria-haspopup="menu" aria-label="${esc(t('Estilo do gráfico'))}" title="${esc(t('Estilo do gráfico'))}">${desenho(icoEstilo)}</button><span class="gs-legenda">${esc(legenda)}</span></div>
+      <div class="gs-grafico${cat === null ? '' : ' destaca'}${estilo === 'barras' ? '' : ' traco ' + estilo}" role="group" aria-labelledby="gsRitmo">${dias.map((d, k) => {
         const alt = d.v ? Math.max(4, Math.round(d.v / maior * 100)) : 0;
         const parte = d.v ? Math.round(d.parte / d.v * 100) : 0;
         const rot = t('Dia {n}: {valor}', { n: d.n, valor: brl(d.v) });
         return `<button type="button" class="gs-dia-col${d.n === 1 || d.n % 5 === 0 ? ' marco' : ''}${d.iso === hoje ? ' hoje' : ''}" style="--k:${k}" data-acao="dia" data-dia="${d.iso}" data-foco="d:${d.iso}" tabindex="${d.iso === parado ? 0 : -1}" aria-pressed="${dia === d.iso}" aria-label="${esc(rot)}" title="${esc(rot)}">
           <span class="gs-trilho"><span class="gs-barra" style="height:${alt}%">${cat === null ? '' : `<i style="height:${parte}%"></i>`}</span></span><span class="gs-num" aria-hidden="true">${d.n}</span></button>`;
-      }).join('')}</div>
+      }).join('')}${estilo === 'barras' ? '' : tracos(estilo, dias, maior, ate)}</div>
     </section>`;
+  }
+
+  function escolherEstilo(botao) {
+    const r = botao.getBoundingClientRect(), atualId = estiloAtual()[0];
+    App.menu.abrir(r.left, r.bottom + 4, ESTILOS.map(([id, nome]) => ({ rotulo: t(nome), desc: id === atualId ? t('atual') : '', fn: () => {
+      if (id === 'barras') delete App.estado.prefs.gastoGrafico; else App.estado.prefs.gastoGrafico = id;
+      App.salvar();
+      desenhar();
+      const b = atual.raiz.querySelector('[data-acao="estilo"]');
+      if (b) b.focus();
+    } })), botao);
+  }
+
+  let fecharSeletor = null;
+  function irPara(m) {
+    atual.sentido = m < (mes || mesAtual()) ? -1 : 1;
+    mes = m === mesAtual() ? null : m;
+    dia = cat = null;
+    desenhar();
+  }
+  function abrirSeletor(tipo, botao, todos) {
+    const aberto = botao.getAttribute('aria-expanded') === 'true';
+    if (fecharSeletor) fecharSeletor();
+    if (aberto) return;
+    const m = mes || mesAtual(), ano = m.slice(0, 4), mm = m.slice(5);
+    const meses = todos.map(i => (diaPago(i) || '').slice(0, 7)).filter(Boolean).sort();
+    const teto = [mesAtual(), meses[meses.length - 1] || ''].sort()[1];
+    const primeiro = Math.min(Number(mesAtual().slice(0, 4)) - 3, Number((meses[0] || mesAtual()).slice(0, 4)), Number(ano));
+    const opcoes = tipo === 'mes'
+      ? Array.from({ length: 12 }, (_, k) => { const v = `${ano}-${String(k + 1).padStart(2, '0')}`; return { v, nome: dataMes(v).toLocaleDateString(App.u.locale, { month: 'short' }).replace('.', ''), on: v === m, off: v > teto }; })
+      : Array.from({ length: Number(teto.slice(0, 4)) - primeiro + 1 }, (_, k) => { const a = String(primeiro + k), v = `${a}-${mm}`; return { v: v > teto ? teto : v, nome: a, on: a === ano }; });
+    const pop = document.createElement('div');
+    pop.className = 'gs-pop ' + tipo;
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', t(tipo === 'mes' ? 'Escolher mês' : 'Escolher ano'));
+    pop.innerHTML = opcoes.map(o => `<button type="button" data-v="${o.v}" aria-pressed="${o.on}"${o.off ? ' disabled' : ''}>${esc(o.nome)}</button>`).join('');
+    botao.parentElement.append(pop);
+    botao.setAttribute('aria-expanded', 'true');
+    const fora = ev => { if (!pop.contains(ev.target) && !botao.contains(ev.target)) fecharSeletor(); };
+    const esc_ = ev => { if (ev.key !== 'Escape') return; ev.preventDefault(); ev.stopPropagation(); fecharSeletor(); botao.focus(); };
+    fecharSeletor = () => {
+      fecharSeletor = null;
+      pop.remove();
+      botao.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', fora, true);
+      document.removeEventListener('keydown', esc_, true);
+    };
+    document.addEventListener('pointerdown', fora, true);
+    document.addEventListener('keydown', esc_, true);
+    pop.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-v]');
+      if (!b) return;
+      ev.stopPropagation();
+      fecharSeletor();
+      irPara(b.dataset.v);
+      const volta = atual.raiz.querySelector(`[data-foco="sel-${tipo}"]`);
+      if (volta) volta.focus();
+    });
+    (pop.querySelector('[aria-pressed="true"]') || pop.querySelector('button')).focus();
   }
 
   const FRASE_LIMITE = { dentro: 'Limite de {limite}: restam {valor}', perto: 'Perto do limite de {limite}: restam {valor}', atingido: 'Limite de {limite} atingido', acima: 'Passou {valor} do limite de {limite}' };
@@ -139,9 +216,10 @@
     App.folha({
       titulo: t('Limites por mês'), classe: 'folha-edicao folha-limites',
       html: `<p class="gs-lim-ajuda">${T('Vale para todos os meses. Só o que já foi pago conta. Deixe em branco para tirar o limite.')}</p>
-        ${nomes.length ? `<div class="grupo">${campos}</div>` : `<p class="gs-lim-ajuda">${T('Nenhuma categoria ainda.')}</p>`}`,
+        ${nomes.length ? `<div class="grupo">${campos}</div>` : `<p class="gs-lim-ajuda">${T('Nenhuma categoria ainda.')}</p>`}
+        <div class="grupo"><label class="campo gs-pct"><span>${T('Avisar quando chegar em')}</span><input name="pct" data-pct inputmode="numeric" autocomplete="off" maxlength="4" value="${App.gastoRapido.porcentagem()}"><span>${T('% do limite')}</span></label></div>`,
       aoMontar(dlg) {
-        dlg.querySelectorAll('[data-limite]').forEach(c => c.addEventListener('input', () => c.setCustomValidity('')));
+        dlg.querySelectorAll('[data-limite], [data-pct]').forEach(c => c.addEventListener('input', () => c.setCustomValidity('')));
       },
       aoSalvar(f) {
         const lidos = nomes.map((n, k) => {
@@ -149,12 +227,16 @@
           c.setCustomValidity(texto && valor === null ? t('Digite um valor acima de zero, até R$ 9.999.999.') : '');
           return valor;
         });
+        const pct = App.gastoRapido.lerPorcentagem(f.elements.pct.value);
+        f.elements.pct.setCustomValidity(pct === null ? t('Escreva um número de 1 a 100.') : '');
         if (!f.reportValidity()) return false;
+        App.gastoRapido.definirPorcentagem(pct);
         nomes.forEach((n, k) => {
           if (lidos[k] === atuais[k]) return;
           if (lidos[k]) App.categoriasGasto.garantir(n);
           App.categoriasGasto.atualizar(n, { limite: lidos[k] });
         });
+        if (atual && atual.raiz.isConnected) desenhar();
       }
     });
   }
@@ -252,14 +334,17 @@
     const foco = App.u.chaveFoco(raiz);
     const rolagem = raiz.querySelector('.gs-cats');
     const lateral = rolagem ? rolagem.scrollLeft : 0;
-    topo.innerHTML = `<div class="cabeca-txt"><h1 class="titulo-pagina">${esc(t('Gastos'))}</h1></div>`;
+    if (fecharSeletor) fecharSeletor();
+    topo.innerHTML = `<div class="cabeca-txt"><h1 class="titulo-pagina">${esc(t('Gastos'))}</h1></div><div class="cabeca-ctl"><button type="button" class="botao" data-acao="novo-gasto" data-foco="ng">${icone('plus')} ${esc(t('Novo gasto'))}</button></div>`;
     const periodo = [dia ? App.u.fmtDiaMes(App.u.parse(dia)) : nomeMes(m), cat === null ? '' : nomeCat(cat)].filter(Boolean).join(' · ');
     const soma = gasto(noMes.filter(i => (cat === null || (i.categoria || '') === cat) && (!dia || diaPago(i) === dia)));
     const ultimo = todos.reduce((u, i) => { const x = (diaPago(i) || '').slice(0, 7); return x > u ? x : u; }, mesAtual());
     const seta = (acao, rotulo, d, off) => `<button type="button" class="gs-mes" data-acao="${acao}" data-foco="${acao}" aria-label="${esc(t(rotulo))}" title="${esc(t(rotulo))}"${off ? ' disabled' : ''}><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg></button>`;
     total.hidden = vazia;
-    total.innerHTML = vazia ? '' : `<p class="gs-rot-total">${esc(t('Gasto em {periodo}', { periodo }))}</p>
-      <div class="gs-linha-total">${seta('mes-antes', 'Mês anterior', 'm12 5-5 5 5 5', false)}<p class="gs-valor-total" aria-live="polite">${esc(brl(soma))}</p>${seta('mes-depois', 'Próximo mês', 'm8 5 5 5-5 5', m >= ultimo)}</div>`;
+    const nomeSo = dataMes(m).toLocaleDateString(App.u.locale, { month: 'long' });
+    const escolhe = (tipo, texto, rotulo) => `<button type="button" class="gs-sel" data-acao="sel-${tipo}" data-foco="sel-${tipo}" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(t(rotulo))}: ${esc(texto)}">${esc(texto)}</button>`;
+    total.innerHTML = vazia ? '' : `<div class="gs-periodo" role="group" aria-label="${esc(t('Período'))}">${seta('mes-antes', 'Mês anterior', 'm12 5-5 5 5 5', false)}${escolhe('mes', nomeSo.charAt(0).toLocaleUpperCase(App.u.locale) + nomeSo.slice(1), 'Escolher mês')}${escolhe('ano', m.slice(0, 4), 'Escolher ano')}${seta('mes-depois', 'Próximo mês', 'm8 5 5 5-5 5', m >= ultimo)}</div>
+      <p class="gs-rot-total">${esc(t('Gasto em {periodo}', { periodo }))}</p><p class="gs-valor-total" aria-live="polite">${esc(brl(soma))}</p>`;
     tela.innerHTML = corpo;
     raiz.classList.toggle('vazia', vazia);
     const ctx = [m, cat, dia, App.busca].join('|'), prog = tela.querySelector('.gs-prog');
@@ -326,6 +411,9 @@
       return desenhar();
     }
     if (acao === 'limites') return abrirLimites();
+    if (acao === 'novo-gasto') return App.abrirGasto();
+    if (acao === 'estilo') return escolherEstilo(alvo);
+    if (acao === 'sel-mes' || acao === 'sel-ano') return abrirSeletor(acao.slice(4), alvo, itens());
     if (acao === 'editar-cats') { ev.preventDefault(); return App.ir('#/ajustes?secao=categorias'); }
     if (acao === 'pago') {
       const ctx = atual;
@@ -356,6 +444,19 @@
     todas[alvo].focus();
   }
 
+  let pedida = null;
+  App.gastosTela = {
+    limites: abrirLimites,
+    ver(categoria) {
+      pedida = categoria;
+      if (App.rota.visao !== 'gastos') return App.ir('#/gastos');
+      mes = dia = null;
+      cat = pedida;
+      pedida = null;
+      desenhar();
+    }
+  };
+
   App.registrarVisao('gastos', {
     titulo: 'Gastos',
     render(el) {
@@ -366,7 +467,9 @@
       const [topo, cima, tela] = raiz.children;
       const [total, rapido] = cima.children;
       atual = { raiz, topo, total, tela };
-      mes = dia = cat = null;
+      mes = dia = null;
+      cat = pedida;
+      pedida = null;
       visto = '';
       raiz.addEventListener('click', clicar);
       raiz.addEventListener('keydown', teclar);
@@ -384,4 +487,147 @@
   });
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) animar(true); });
   App.on('dia', () => { if (atual && atual.raiz.isConnected) desenhar(); });
+})();
+(function () {
+  'use strict';
+  const { esc, icone, T, ehGasto, ehTarefa, decimais2 } = App.u;
+  const t = App.t;
+  Object.assign(App.I18N.en, {
+    'Categoria do {n} item': 'Category of {n} item', 'Categoria de {n} itens': 'Category of {n} items',
+    'Definir': 'Set', 'Somar': 'Add up', 'Porcentagem': 'Percent', 'Novo valor': 'New amount',
+    'Como mudar': 'How to change', 'Mudar valor': 'Change amount', 'Mudar data': 'Change date', 'Aplicar a {n} item': 'Apply to {n} item', 'Aplicar a {n} itens': 'Apply to {n} items',
+    'Use um número. Negativo diminui.': 'Use a number. A negative one lowers it.',
+    '{n} item alterado': '{n} item changed', '{n} itens alterados': '{n} items changed',
+    '{n} item duplicado': '{n} item duplicated', '{n} itens duplicados': '{n} items duplicated',
+    '{n} item ficou como estava': '{n} item was left as it was', '{n} itens ficaram como estavam': '{n} items were left as they were'
+  });
+
+  const achar = ids => ids.map(id => App.itens.achar(id)).filter(i => i && !i.excluidoEm);
+  const plural = (um, varios, n) => t(n === 1 ? um : varios, { n });
+
+  function aplicar(itens, patchDe) {
+    const lista = [], antes = [], conferir = [];
+    for (const i of itens) {
+      const patch = patchDe(i);
+      if (!patch) continue;
+      antes.push({ id: i.id, patch: Object.fromEntries(Object.keys(patch).map(k => [k, i[k] ?? null])) });
+      conferir.push([i.id, App.gastoRapido.vigiar(i)]);
+      lista.push({ id: i.id, patch });
+    }
+    const fora = itens.length - lista.length;
+    App.selecao.sair();
+    if (!lista.length) return App.toast(plural('{n} item ficou como estava', '{n} itens ficaram como estavam', fora));
+    App.itens.atualizarLote(lista);
+    App.salvarAgora();
+    conferir.forEach(([id, fn]) => fn(App.itens.achar(id)));
+    App.emit('mudou');
+    App.toastDesfazer([plural('{n} item alterado', '{n} itens alterados', lista.length), fora ? plural('{n} item ficou como estava', '{n} itens ficaram como estavam', fora) : ''].filter(Boolean).join('. '), () => {
+      App.itens.atualizarLote(antes);
+      App.salvarAgora();
+      App.emit('mudou');
+    });
+  }
+
+  const abrirNo = (botao, itens) => {
+    const r = botao.getBoundingClientRect();
+    App.menu.abrir(r.left, r.top - 8, itens, botao);
+  };
+
+  function mudarCategoria(ids, nome) {
+    if (nome) App.categoriasGasto.garantir(nome);
+    aplicar(achar(ids), i => (i.categoria || '') === nome ? null : { categoria: nome, subcategoria: '' });
+  }
+  function categoria(ids, botao) {
+    abrirNo(botao, [{ cab: plural('Categoria do {n} item', 'Categoria de {n} itens', ids.length) },
+      ...App.categoriasGasto.nomes().map(n => ({ rotulo: n, fn: () => mudarCategoria(ids, n) })),
+      { rotulo: t('Sem categoria'), fn: () => mudarCategoria(ids, '') }, 'sep',
+      { rotulo: t('Nova categoria'), fn: () => App.folha({
+        titulo: t('Nova categoria'), salvar: plural('Aplicar a {n} item', 'Aplicar a {n} itens', ids.length), classe: 'folha-edicao',
+        html: `<div class="grupo"><label class="campo"><span>${T('Nome da categoria')}</span><input name="nome" required maxlength="40" autocomplete="off"></label></div>`,
+        aoSalvar(f) {
+          const nome = f.elements.nome.value.trim();
+          f.elements.nome.setCustomValidity(nome ? '' : t('Escreva um nome.'));
+          if (!f.reportValidity()) return false;
+          mudarCategoria(ids, nome);
+        }
+      }) }]);
+  }
+
+  function data(ids) {
+    App.folha({
+      titulo: t('Mudar data'), salvar: plural('Aplicar a {n} item', 'Aplicar a {n} itens', ids.length), classe: 'folha-edicao',
+      html: `<div class="grupo"><label class="campo"><span>${T('Data')}</span><input type="date" name="data" required value="${App.u.hoje()}"></label></div>`,
+      aoSalvar(f) {
+        const d = f.elements.data.value;
+        if (!d) return false;
+        aplicar(achar(ids), i => (ehGasto(i) || ehTarefa(i)) && i.data !== d ? { data: d } : null);
+      }
+    });
+  }
+
+  const lerNumero = txt => {
+    const m = /^\s*([-−]?)\s*(.+?)\s*%?\s*$/.exec(String(txt ?? ''));
+    if (!m) return null;
+    const v = App.gastoRapido.lerValor(m[2]);
+    return v === null ? null : m[1] ? -v : v;
+  };
+  const conta = (modo, n) => atualValor => {
+    if (modo === 'definir') return n;
+    if (atualValor == null) return null;
+    const r = Math.round((modo === 'somar' ? atualValor + n : atualValor * (1 + n / 100)) * 100) / 100;
+    return r > 0 && r <= App.u.GASTO_MAX ? r : null;
+  };
+  function patchValor(i, f) {
+    if (ehGasto(i) || i.pago) {
+      const v = f(i.valorPago ?? i.valorMax ?? i.valorMin);
+      return v === null || v === i.valorPago ? null : { valorPago: v };
+    }
+    const min = f(i.valorMin ?? i.valorMax), max = f(i.valorMax ?? i.valorMin);
+    return min === null || max === null || (min === i.valorMin && max === i.valorMax) ? null : { valorMin: min, valorMax: max };
+  }
+  function valor(ids) {
+    const modos = [['definir', 'Definir'], ['somar', 'Somar'], ['pct', 'Porcentagem']];
+    App.folha({
+      titulo: t('Mudar valor'), salvar: plural('Aplicar a {n} item', 'Aplicar a {n} itens', ids.length), classe: 'folha-edicao',
+      html: `<div class="aj-seg gs-modo" role="radiogroup" aria-label="${T('Como mudar')}">${modos.map(([v, r], k) => `<label class="aj-seg-op"><input type="radio" name="modo" value="${v}"${k ? '' : ' checked'}><span>${T(r)}</span></label>`).join('')}</div>
+        <div class="grupo"><label class="campo"><span>${T('Novo valor')}</span><input name="valor" inputmode="decimal" autocomplete="off" maxlength="16"></label></div>
+        <p class="gs-lim-ajuda">${T('Use um número. Negativo diminui.')}</p>`,
+      aoMontar(dlg, f) { f.elements.valor.addEventListener('input', () => f.elements.valor.setCustomValidity('')); },
+      aoSalvar(f) {
+        const modo = f.elements.modo.value, n = lerNumero(f.elements.valor.value);
+        const ruim = n === null || (modo === 'definir' && n <= 0);
+        f.elements.valor.setCustomValidity(ruim ? t('Escreva um valor maior que zero, até 9.999.999.') : '');
+        if (!f.reportValidity()) return false;
+        aplicar(achar(ids), i => patchValor(i, conta(modo, n)));
+      }
+    });
+  }
+
+  const SO_DO_ORIGINAL = ['id', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'ordem', 'ordemLista', 'gcalId', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'recorrencia', 'recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia'];
+  function duplicar(ids) {
+    const itens = achar(ids);
+    App.selecao.sair();
+    const novos = itens.map(i => {
+      const copia = JSON.parse(JSON.stringify(i));
+      SO_DO_ORIGINAL.forEach(k => delete copia[k]);
+      return App.itens.criar(copia).id;
+    });
+    App.salvarAgora();
+    App.emit('mudou');
+    App.toastDesfazer(plural('{n} item duplicado', '{n} itens duplicados', novos.length), () => { novos.forEach(id => App.itens.apagar(id)); App.salvarAgora(); App.emit('mudou'); });
+  }
+  function copiar(ids) {
+    const texto = achar(ids).map(i => [i.titulo, ehGasto(i) || i.pago ? App.u.brl(i.valorPago ?? i.valorMax ?? i.valorMin ?? 0) : App.u.faixa(i.valorMin, i.valorMax), i.categoria, i.data ? App.u.fmtData(i.data) : ''].filter(Boolean).join(' · ')).join('\n');
+    App.selecao.sair();
+    App.copiar(texto);
+  }
+
+  App.emMassa.registrar('item', ids => (App.rota.visao !== 'gastos' ? null : {
+    botoes: [
+      { id: 'categoria', rotulo: 'Categoria', icone: icone('tag'), fn: (botao, ids) => categoria(ids, botao) },
+      { id: 'data', rotulo: 'Data', icone: icone('cal'), fn: (botao, ids) => data(ids) },
+      { id: 'valor', rotulo: 'Valor', icone: icone('gastos'), fn: (botao, ids) => valor(ids) }
+    ],
+    mais: () => (ids.length ? [{ rotulo: t('Duplicar'), fn: () => duplicar(ids) }, { rotulo: t('Copiar'), fn: () => copiar(ids) }] : [])
+  }));
 })();
