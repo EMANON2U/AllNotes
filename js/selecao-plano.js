@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { esc, icone, hoje, T, cv, somarDias, brl, fmtData, ehTarefa, ativos } = App.u;
+  const { esc, icone, hoje, T, cv, somarDias, brl, fmtData, ehTarefa } = App.u;
 
   Object.assign(App.I18N.en, {
     'Mover para projeto': 'Move to project', 'Mudar valor': 'Change value', 'Nenhum projeto': 'No project', 'Escolher data': 'Pick a date', 
@@ -78,7 +78,7 @@
     })));
   }
   function paraProjeto(origem, ids) {
-    menu(origem, [{ id: null, nome: App.t('Nenhum projeto') }, ...ativos(App.estado.projetos)].map(p => ({
+    menu(origem, [{ id: null, nome: App.t('Nenhum projeto') }, ...App.ativos(App.estado.projetos)].map(p => ({
       rotulo: p.nome, fn: () => mudarTarefas(ids, x => ((x.projetoId || null) === p.id ? null : { projetoId: p.id }))
     })));
   }
