@@ -1,9 +1,8 @@
 .ed-barra {
-  position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--esp-1); margin: var(--esp-3) calc(-1 * var(--esp-2)) 0; padding: var(--esp-1) var(--esp-1);
-  background: var(--bg); border-bottom: 1px solid var(--linha);
+  position: absolute; z-index: 20; display: none; align-items: center; gap: var(--esp-1); width: max-content; max-width: 100%; padding: var(--esp-1);
+  background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio-m); box-shadow: var(--sombra-l);
 }
-.ed-barra[hidden] { display: none; }
-.ed-barra:not([hidden]) ~ .nt-erro { top: 54px; }
+.ed-barra.ed-ativa:not([hidden]) { display: flex; }
 .ed-bt {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 var(--esp-2); border: 0; border-radius: var(--raio-s);
   background: none; color: var(--fg2); font-size: var(--t-s); font-weight: 500;
@@ -51,12 +50,10 @@
 }
 @media (max-width: 720px) {
   .ed-barra {
-    --teclado: 0px; display: none; position: fixed; z-index: 45; top: auto; left: 0; right: 0; bottom: max(var(--abas-h), var(--teclado)); box-shadow: 0 var(--abas-h) 0 var(--bg); margin: 0; padding: 0; gap: 0;
-    height: 52px; border-top: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
+    --teclado: 0px; position: fixed; z-index: 45; top: auto; left: 0; right: 0; bottom: max(var(--abas-h), var(--teclado)); box-shadow: 0 var(--abas-h) 0 var(--bg); margin: 0; padding: 0; gap: 0; width: auto; max-width: none;
+    height: 52px; background: var(--bg); border: 0; border-radius: 0; border-top: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x;
   }
   .ed-barra::-webkit-scrollbar { display: none; }
-  .ed-barra.ed-ativa:not([hidden]) { display: flex; }
-  .ed-barra:not([hidden]) ~ .nt-erro { top: 0; }
   .ed-bt { flex: 1 0 40px; min-width: 40px; padding: 0; }
   .ed-novo-grupo { margin-left: 0; }
   .visao-nota:has(.ed-ativa) { padding-bottom: 60px; }

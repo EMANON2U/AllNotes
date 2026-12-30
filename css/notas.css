@@ -50,7 +50,7 @@
 .nt-folha-excluir.folha-edicao .folha-pe button[type="submit"] { background: var(--card); border: 1px solid var(--linha); color: var(--erro); }
 @media (hover: hover) { .nt-folha-excluir.folha-edicao .folha-pe button[type="submit"]:hover { background: var(--card2); color: var(--erro); filter: none; } }
 
-.visao-nota { max-width: 800px; }
+.visao-nota { position: relative; max-width: 800px; }
 .nt-cabeca { display: flex; align-items: flex-start; gap: var(--esp-4); }
 .nt-titulo { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; background: none; outline: 0; font-size: var(--t-4xl); line-height: 36px; font-weight: 500; letter-spacing: var(--trk-titulo); text-overflow: ellipsis; }
 .nt-titulo::placeholder, .nt-texto::placeholder { color: var(--fg3); }
