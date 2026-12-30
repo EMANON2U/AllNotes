@@ -67,6 +67,8 @@
     sel.obs.observe(view, { childList: true, subtree: true });
   }
 
+  const emGastos = () => sel.tipo === 'item' && App.rota.visao === 'gastos';
+
   function desenharBarra() {
     const n = sel.ids.size, lixo = sel.tipo === 'lixo';
     if (!n) sel.confirma = false;
@@ -78,7 +80,7 @@
         <div class="sel-acoes">${botao('apagar-sim', 'Excluir para sempre', 'perigo')}${botao('apagar-nao', 'Cancelar', '')}</div>`
       : `<div class="sel-topo"><button type="button" class="botao-icone" data-sel="sair" aria-label="${T('Sair da seleção')}" title="${T('Sair da seleção')}">${icone('x')}</button>
           <span class="sel-n" role="status">${contagem}</span>${botao('tudo', 'Selecionar tudo', '')}</div>
-        <div class="sel-acoes">${lixo ? botao('restaurar', 'Restaurar', 'primario', true) + botao('apagar', 'Excluir para sempre', 'perigo', true) : botao('excluir', 'Excluir', 'perigo', true)}</div>`;
+        <div class="sel-acoes">${lixo ? botao('restaurar', 'Restaurar', 'primario', true) + botao('apagar', 'Excluir para sempre', 'perigo', true) : emGastos() ? App.gastosLote.botoes(n) : botao('excluir', 'Excluir', 'perigo', true)}</div>`;
     if (sel.barra.dataset.html === html) return;
     const foco = sel.barra.contains(document.activeElement) ? document.activeElement.dataset.sel : null;
     sel.barra.dataset.html = html;
@@ -180,7 +182,9 @@
   }
   function clicarBarra(ev) {
     const b = ev.target.closest('[data-sel]');
-    if (b && !b.disabled) acao(b.dataset.sel);
+    if (!b || b.disabled) return;
+    if (emGastos() && App.gastosLote.acao(b.dataset.sel, [...sel.ids], b)) return;
+    acao(b.dataset.sel);
   }
 
   function menuDoModo(ev, r) {
@@ -242,5 +246,5 @@
   window.addEventListener('keyup', ev => { if (ev.key === ' ' && doModo(ev.target)) ev.preventDefault(); }, true);
   App.on('rota', () => { if (sel && App.rota.hash !== sel.rota) sair(false); });
 
-  App.selecao = { juntar, sair: () => sair(true), ativa: () => !!sel };
+  App.selecao = { juntar, iniciar, sair: () => sair(true), ativa: () => !!sel };
 })();

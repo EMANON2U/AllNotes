@@ -487,3 +487,155 @@
   App.on('mudou', () => { if (atual && atual.raiz.isConnected) animar(true); });
   App.on('dia', () => { if (atual && atual.raiz.isConnected) desenhar(); });
 })();
+(function () {
+  'use strict';
+  const { esc, icone, T, ehGasto, ehTarefa, decimais2 } = App.u;
+  const t = App.t;
+  Object.assign(App.I18N.en, {
+    'Categoria do {n} item': 'Category of {n} item', 'Categoria de {n} itens': 'Category of {n} items',
+    'Definir': 'Set', 'Somar': 'Add up', 'Porcentagem': 'Percent', 'Novo valor': 'New amount',
+    'Como mudar': 'How to change', 'Mudar valor': 'Change amount', 'Mudar data': 'Change date', 'Aplicar a {n} item': 'Apply to {n} item', 'Aplicar a {n} itens': 'Apply to {n} items',
+    'Use um número. Negativo diminui.': 'Use a number. A negative one lowers it.',
+    '{n} item alterado': '{n} item changed', '{n} itens alterados': '{n} items changed',
+    '{n} item duplicado': '{n} item duplicated', '{n} itens duplicados': '{n} items duplicated',
+    '{n} item ficou como estava': '{n} item was left as it was', '{n} itens ficaram como estavam': '{n} items were left as they were'
+  });
+
+  const LIXO = () => `<button type="button" class="botao-icone perigo" data-sel="excluir" aria-label="${T('Excluir')}" title="${T('Excluir')}"`;
+  const botoes = n => {
+    const off = n ? '' : ' disabled';
+    const um = (acao, ico, rotulo) => `<button type="button" class="botao" data-sel="${acao}" aria-haspopup="true"${off}>${icone(ico)}<span>${T(rotulo)}</span></button>`;
+    return um('g-categoria', 'tag', 'Categoria') + um('g-data', 'cal', 'Data') + um('g-valor', 'gastos', 'Valor') + um('g-mais', 'mais', 'Mais') + `${LIXO()}${off}>${icone('lixeira')}</button>`;
+  };
+
+  const achar = ids => ids.map(id => App.itens.achar(id)).filter(i => i && !i.excluidoEm);
+  const plural = (um, varios, n) => t(n === 1 ? um : varios, { n });
+
+  function aplicar(itens, patchDe) {
+    const lista = [], antes = [], conferir = [];
+    for (const i of itens) {
+      const patch = patchDe(i);
+      if (!patch) continue;
+      antes.push({ id: i.id, patch: Object.fromEntries(Object.keys(patch).map(k => [k, i[k] ?? null])) });
+      conferir.push([i.id, App.gastoRapido.vigiar(i)]);
+      lista.push({ id: i.id, patch });
+    }
+    const fora = itens.length - lista.length;
+    App.selecao.sair();
+    if (!lista.length) return App.toast(plural('{n} item ficou como estava', '{n} itens ficaram como estavam', fora));
+    App.itens.atualizarLote(lista);
+    App.salvarAgora();
+    conferir.forEach(([id, fn]) => fn(App.itens.achar(id)));
+    App.emit('mudou');
+    App.toastDesfazer([plural('{n} item alterado', '{n} itens alterados', lista.length), fora ? plural('{n} item ficou como estava', '{n} itens ficaram como estavam', fora) : ''].filter(Boolean).join('. '), () => {
+      App.itens.atualizarLote(antes);
+      App.salvarAgora();
+      App.emit('mudou');
+    });
+  }
+
+  const abrirNo = (botao, itens) => {
+    const r = botao.getBoundingClientRect();
+    App.menu.abrir(r.left, r.top - 8, itens, botao);
+  };
+
+  function mudarCategoria(ids, nome) {
+    if (nome) App.categoriasGasto.garantir(nome);
+    aplicar(achar(ids), i => (i.categoria || '') === nome ? null : { categoria: nome, subcategoria: '' });
+  }
+  function categoria(ids, botao) {
+    abrirNo(botao, [{ cab: plural('Categoria do {n} item', 'Categoria de {n} itens', ids.length) },
+      ...App.categoriasGasto.nomes().map(n => ({ rotulo: n, fn: () => mudarCategoria(ids, n) })),
+      { rotulo: t('Sem categoria'), fn: () => mudarCategoria(ids, '') }, 'sep',
+      { rotulo: t('Nova categoria'), fn: () => App.folha({
+        titulo: t('Nova categoria'), salvar: plural('Aplicar a {n} item', 'Aplicar a {n} itens', ids.length), classe: 'folha-edicao',
+        html: `<div class="grupo"><label class="campo"><span>${T('Nome da categoria')}</span><input name="nome" required maxlength="40" autocomplete="off"></label></div>`,
+        aoSalvar(f) {
+          const nome = f.elements.nome.value.trim();
+          f.elements.nome.setCustomValidity(nome ? '' : t('Escreva um nome.'));
+          if (!f.reportValidity()) return false;
+          mudarCategoria(ids, nome);
+        }
+      }) }]);
+  }
+
+  function data(ids) {
+    App.folha({
+      titulo: t('Mudar data'), salvar: plural('Aplicar a {n} item', 'Aplicar a {n} itens', ids.length), classe: 'folha-edicao',
+      html: `<div class="grupo"><label class="campo"><span>${T('Data')}</span><input type="date" name="data" required value="${App.u.hoje()}"></label></div>`,
+      aoSalvar(f) {
+        const d = f.elements.data.value;
+        if (!d) return false;
+        aplicar(achar(ids), i => (ehGasto(i) || ehTarefa(i)) && i.data !== d ? { data: d } : null);
+      }
+    });
+  }
+
+  const lerNumero = txt => {
+    const m = /^\s*([-−]?)\s*(.+?)\s*%?\s*$/.exec(String(txt ?? ''));
+    if (!m) return null;
+    const v = App.gastoRapido.lerValor(m[2]);
+    return v === null ? null : m[1] ? -v : v;
+  };
+  const conta = (modo, n) => atualValor => {
+    if (modo === 'definir') return n;
+    if (atualValor == null) return null;
+    const r = Math.round((modo === 'somar' ? atualValor + n : atualValor * (1 + n / 100)) * 100) / 100;
+    return r > 0 && r <= App.u.GASTO_MAX ? r : null;
+  };
+  function patchValor(i, f) {
+    if (ehGasto(i) || i.pago) {
+      const v = f(i.valorPago ?? i.valorMax ?? i.valorMin);
+      return v === null || v === i.valorPago ? null : { valorPago: v };
+    }
+    const min = f(i.valorMin ?? i.valorMax), max = f(i.valorMax ?? i.valorMin);
+    return min === null || max === null || (min === i.valorMin && max === i.valorMax) ? null : { valorMin: min, valorMax: max };
+  }
+  function valor(ids) {
+    const modos = [['definir', 'Definir'], ['somar', 'Somar'], ['pct', 'Porcentagem']];
+    App.folha({
+      titulo: t('Mudar valor'), salvar: plural('Aplicar a {n} item', 'Aplicar a {n} itens', ids.length), classe: 'folha-edicao',
+      html: `<div class="aj-seg gs-modo" role="radiogroup" aria-label="${T('Como mudar')}">${modos.map(([v, r], k) => `<label class="aj-seg-op"><input type="radio" name="modo" value="${v}"${k ? '' : ' checked'}><span>${T(r)}</span></label>`).join('')}</div>
+        <div class="grupo"><label class="campo"><span>${T('Novo valor')}</span><input name="valor" inputmode="decimal" autocomplete="off" maxlength="16"></label></div>
+        <p class="gs-lim-ajuda">${T('Use um número. Negativo diminui.')}</p>`,
+      aoMontar(dlg, f) { f.elements.valor.addEventListener('input', () => f.elements.valor.setCustomValidity('')); },
+      aoSalvar(f) {
+        const modo = f.elements.modo.value, n = lerNumero(f.elements.valor.value);
+        const ruim = n === null || (modo === 'definir' && n <= 0);
+        f.elements.valor.setCustomValidity(ruim ? t('Escreva um valor maior que zero, até 9.999.999.') : '');
+        if (!f.reportValidity()) return false;
+        aplicar(achar(ids), i => patchValor(i, conta(modo, n)));
+      }
+    });
+  }
+
+  const SO_DO_ORIGINAL = ['id', 'criadoEm', 'atualizadoEm', 'excluidoEm', 'ordem', 'ordemLista', 'gcalId', 'lembreteDisparadoEm', 'lembreteAdiadoAte', 'recorrencia', 'recorrenciaProx', 'recorrenciaOrig', 'recorrenciaDia'];
+  function duplicar(ids) {
+    const itens = achar(ids);
+    App.selecao.sair();
+    const novos = itens.map(i => {
+      const copia = JSON.parse(JSON.stringify(i));
+      SO_DO_ORIGINAL.forEach(k => delete copia[k]);
+      return App.itens.criar(copia).id;
+    });
+    App.salvarAgora();
+    App.emit('mudou');
+    App.toastDesfazer(plural('{n} item duplicado', '{n} itens duplicados', novos.length), () => { novos.forEach(id => App.itens.apagar(id)); App.salvarAgora(); App.emit('mudou'); });
+  }
+  function copiar(ids) {
+    const texto = achar(ids).map(i => [i.titulo, ehGasto(i) || i.pago ? App.u.brl(i.valorPago ?? i.valorMax ?? i.valorMin ?? 0) : App.u.faixa(i.valorMin, i.valorMax), i.categoria, i.data ? App.u.fmtData(i.data) : ''].filter(Boolean).join(' · ')).join('\n');
+    App.selecao.sair();
+    App.copiar(texto);
+  }
+
+  function acao(nome, ids, botao) {
+    if (!nome.startsWith('g-') || !ids.length) return false;
+    if (nome === 'g-categoria') categoria(ids, botao);
+    else if (nome === 'g-data') data(ids);
+    else if (nome === 'g-valor') valor(ids);
+    else abrirNo(botao, [{ rotulo: t('Duplicar'), fn: () => duplicar(ids) }, { rotulo: t('Copiar'), fn: () => copiar(ids) }]);
+    return true;
+  }
+
+  App.gastosLote = { botoes, acao };
+})();
