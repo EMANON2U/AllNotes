@@ -1128,6 +1128,31 @@ class App(unittest.TestCase):
             self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
             self.assertEqual(self.erros, [])
 
+    def test_lote_barra_cabe_na_tela_e_o_menu_da_selecao_tem_icones(self):
+        for largura in (390, 1440):
+            pg = self.abrir(largura)
+            self.semear_lote(pg)
+            for rota, alvo, _ in self.AREAS:
+                with self.subTest(largura=largura, area=rota):
+                    self.ir_area(pg, rota, alvo)
+                    pg.evaluate('a => document.querySelector(a).scrollIntoView({ block: "center", behavior: "instant" })', alvo)
+                    pg.wait_for_timeout(300)
+                    self.pelo_menu(pg, pg.locator(alvo).first, 'Selecionar vários')
+                    pg.wait_for_selector('.sel-barra')
+                    for b in pg.locator('.sel-barra button').all():
+                        caixa = b.bounding_box()
+                        self.assertGreaterEqual(round(caixa['height'], 2), 44)
+                        self.assertTrue(caixa['x'] >= 0 and caixa['x'] + caixa['width'] <= largura, b.inner_text())
+                    if largura == 1440:
+                        pg.locator(alvo).first.click(button='right', position={'x': 30, 'y': 12})
+                        itens = pg.locator('.menu-app [role=menuitem]')
+                        itens.first.wait_for()
+                        self.assertEqual([i.inner_text() for i in itens.all() if not i.locator('svg').count()], [])
+                        pg.keyboard.press('Escape')
+                    pg.keyboard.press('Escape')
+                    pg.wait_for_selector('.sel-barra', state='detached')
+            self.assertEqual(self.erros, [])
+
     def test_lote_com_busca_e_filtro_so_pega_o_que_esta_na_tela(self):
         pg = self.abrir(1440)
         self.semear_lote(pg)
