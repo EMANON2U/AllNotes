@@ -100,10 +100,10 @@ li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.a
 }
 
 @media (pointer: coarse) {
-  .botao, .botao-icone, .pilula, .link, .alterna a, .rail-nova, .rail-item, .toast-acao, .toast .toast-x, .ib, .x, .kb-ib, .kb-alca, .kb-menu button, .menu-ord-lista button,
+  .botao, .botao-icone, .pilula, .link, .rail-nova, .rail-item, .toast-acao, .toast .toast-x, .ib, .x, .kb-ib, .kb-alca, .kb-menu button, .menu-ord-lista button,
   .gs-filtro, .gs-chip, .gs-ex, .gs-btn, .onde-op, .aj-seg-op span, .det-chip, .aj-select, .aj-texto, .nt-onde-campo select, .gr-cat select, .lg-chip, .md-troca .pilula, .folha-pe .link,
   .visao-lista .lista-cat, .visao-lista .lista-cat.sub, .visao-lista .subs button, .visao-lista .acoes .link, .gs-cats-bloco .gs-editar, .folha-edicao .campo input:not([type=checkbox]):not([type=radio]), .folha-edicao .campo select { min-height: 44px; }
-  .botao-icone, .alterna.so-icone a, .toast .toast-x, .ib, .x, .kb-ib, .folha-edicao .campo-data .cal-btn { min-width: 44px; min-height: 44px; }
+  .botao-icone, .toast .toast-x, .ib, .x, .kb-ib, .folha-edicao .campo-data .cal-btn { min-width: 44px; min-height: 44px; }
   .link { display: inline-flex; align-items: center; min-width: 44px; }
   .qd-url { padding: 4px 0 22px; margin: -4px 0 -22px; }
   .det-x { top: -10px; right: -4px; width: 44px; height: 44px; }
@@ -131,7 +131,7 @@ li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.a
   :is(.gs-prog b, .gs-bar b, .barra b, .gs-barra) { background: CanvasText; }
   :is(.gs-barra i, .gs-cat[aria-pressed="true"] .gs-bar b), .gs-grafico:not(.destaca) .gs-dia-col[aria-pressed="true"] .gs-barra { background: Highlight; }
   :root:root :is(.pilula, .gs-filtro, .det-chip, .lista-cat, .hj-d, .hj-modo button, .op-seg button, .nt-ctl button)[aria-pressed="true"], :root:root .aj-seg-op input:checked + span, :root:root .onde-op:has(input:checked),
-  :root:root :is(.rail-item, .aba, .alterna a, .aj-menu button, .mais-item)[aria-current], :root:root .aba.on, :root:root .icones label:has(input:checked) {
+  :root:root :is(.rail-item, .aba, .aj-menu button, .mais-item)[aria-current], :root:root .aba.on, :root:root .icones label:has(input:checked) {
     forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText;
   }
   :root:root :is(.pilula, .gs-filtro, .lista-cat, .hj-d)[aria-pressed="true"] *, :root:root :is(.rail-item, .aba, .aj-menu button, .mais-item)[aria-current] :is(svg, span), :root:root .aba.on :is(svg, span) { background: none; color: HighlightText; }

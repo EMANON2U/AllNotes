@@ -8,7 +8,7 @@
   const MARGEM = 8;
 
   Object.assign(App.I18N.en, {
-    'Kanban': 'Kanban', 'Grade': 'Grid', 'Visão': 'View', 'Quadro': 'Board',
+    'Kanban': 'Kanban', 'Grade': 'Grid', 'Quadro': 'Board',
     'Nova coluna': 'New column', 'Renomear': 'Rename', 'Mover para a esquerda': 'Move left', 'Mover para a direita': 'Move right',
     'Remover': 'Remove', 'Nenhum cartão': 'No cards', 'Adicionar cartão': 'Add card', 'Novo cartão em {nome}': 'New card in {nome}',
     'Opções da coluna {nome}': '{nome} column options', 'Nome da coluna': 'Column name', '1 cartão': '1 card', '{n} cartões': '{n} cards',
