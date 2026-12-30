@@ -10,14 +10,14 @@
   });
 
   const traco = d => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const SETAS = { sobe: 'M5 12l5-5 5 5', desce: 'M5 8l5 5 5-5', esquerda: 'M12 5l-5 5 5 5', direita: 'M8 5l5 5-5 5' };
+  const SETAS = { sobe: 'M5 12l5-5 5 5', desce: 'M5 8l5 5 5-5', esquerda: 'M12 5l-5 5 5 5', direita: 'M8 5l5 5-5 5', volta: 'M7 4 3.5 7.5 7 11M3.5 7.5h8a4.5 4.5 0 0 1 0 9H9' };
   const ICONE_DE = {
-    ext: ['Abrir', 'Abrir o link'], lapis: ['Editar', 'Editar projeto', 'Editar pasta', 'Editar hábito', 'Editar janela', 'Renomear', 'Editar texto', 'Editar como texto', 'Renomear grupo'],
-    check: ['Concluir', 'Marcar como pago', 'Marcar hoje', 'Selecionar vários', 'Selecionar tudo'], tarefas: ['Reabrir', 'Desfazer pagamento', 'Nova tarefa neste dia', 'Nova tarefa'],
-    cal: ['Mover para amanhã', 'Novo compromisso neste dia'], plus: ['Nova tarefa nesta coluna', 'Nova janela', 'Nova nota nesta pasta', 'Nova coluna'], kanban: ['Enviar ao Kanban', 'Tirar do Kanban', 'Ver no Kanban', 'Opções da coluna'],
-    lista: ['Enviar à Lista', 'Tirar da Lista', 'Ver na Lista'], grade: ['Ver em grade'], lixeira: ['Excluir', 'Excluir para sempre', 'Excluir janela', 'Excluir pasta', 'Excluir nota', 'Excluir quadro', 'Excluir grupo', 'Apagar Vault', 'Remover'],
-    'cadeado-aberto': ['Destravar layout', 'Destravar cards'], cadeado: ['Travar layout', 'Travar cards'], x: ['Desativar'], copy: ['Copiar', 'Duplicar', 'Colar'], fixar: ['Fixar', 'Desafixar'],
-    pasta: ['Mover para pasta'], inicio: ['Ir para o Início'], ajustes: ['Ajustes'],
+    ext: ['Abrir', 'Abrir o link', 'Exportar'], lapis: ['Editar', 'Editar projeto', 'Editar pasta', 'Editar hábito', 'Editar janela', 'Renomear', 'Editar texto', 'Editar como texto', 'Renomear grupo'],
+    check: ['Concluir', 'Marcar como pago', 'Marcar hoje', 'Marcar', 'Selecionar vários', 'Selecionar tudo'], tarefas: ['Reabrir', 'Desfazer pagamento', 'Nova tarefa neste dia', 'Nova tarefa'],
+    cal: ['Mover para amanhã', 'Novo compromisso neste dia', 'Data', 'Dias da semana'], plus: ['Salvar como modelo', 'Nova categoria', 'Nova tarefa nesta coluna', 'Nova janela', 'Nova nota nesta pasta', 'Nova coluna'], kanban: ['Enviar ao Kanban', 'Tirar do Kanban', 'Ver no Kanban', 'Opções da coluna', 'Coluna'],
+    lista: ['Enviar à Lista', 'Tirar da Lista', 'Ver na Lista'], grade: ['Ver em grade', 'Compacto', 'Completo', 'Tamanho', 'Ver todos os modelos'], lixeira: ['Excluir', 'Excluir para sempre', 'Excluir janela', 'Excluir pasta', 'Excluir nota', 'Excluir quadro', 'Excluir grupo', 'Apagar Vault', 'Remover'],
+    'cadeado-aberto': ['Destravar layout', 'Destravar cards'], cadeado: ['Travar layout', 'Travar cards'], x: ['Desativar', 'Desmarcar da seleção', 'Sair da seleção'], copy: ['Copiar', 'Duplicar', 'Colar'], fixar: ['Fixar', 'Desafixar'],
+    pasta: ['Mover para pasta', 'Mover'], projetos: ['Mover para projeto'], tag: ['Categoria', 'Prioridade'], gastos: ['Valor', 'Mudar valor'], sol: ['Cor'], volta: ['Restaurar'], inicio: ['Ir para o Início'], ajustes: ['Ajustes'],
     sobe: ['Mover para cima'], desce: ['Mover para baixo'], esquerda: ['Mover para antes', 'Mover para a esquerda'], direita: ['Mover para depois', 'Mover para a direita']
   };
   const iconeDoItem = it => {
