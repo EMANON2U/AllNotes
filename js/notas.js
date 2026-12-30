@@ -284,7 +284,7 @@
           <div class="cabeca-ctl"><button type="button" class="botao-icone" data-acao="editar-pasta" data-foco="pe" aria-label="${T('Editar pasta')}" title="${T('Editar pasta')}">${icone('lapis')}</button></div></div>`
       : `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Notas')}</h1>
           <p class="subtitulo">${q ? pl(achadas.length + pastasVistas.length, 'resultado', 'resultados') : porPastas ? `${pl(todas.length, 'nota', 'notas')} · ${pl(pastas.length, 'pasta', 'pastas')}` : pl(todas.length, 'nota', 'notas')}</p></div>
-          <div class="cabeca-ctl">${porPastas ? `<button type="button" class="link nt-nova-pasta" data-acao="nova-pasta" data-foco="np">${T('Nova pasta')}</button>` : ''}<button type="button" class="botao" data-acao="visao" data-foco="vis">${T(porPastas ? 'Ver só notas' : 'Ver por pastas')}</button></div></div>`;
+          <div class="cabeca-ctl">${porPastas ? `<button type="button" class="link nt-nova-pasta" data-acao="nova-pasta" data-foco="np">${T('Nova pasta')}</button>` : ''}<button type="button" class="botao-icone" data-acao="visao" data-foco="vis" aria-label="${T('Ver: {nome}', { nome: App.t(porPastas ? 'Só notas' : 'Por pastas') })}" title="${T('Ver: {nome}', { nome: App.t(porPastas ? 'Só notas' : 'Por pastas') })}">${icone(porPastas ? 'lista' : 'pasta')}</button></div></div>`;
     const linhas = pastasVistas.map(p => linhaPasta(p, contagem)).join('') + visiveis.map(n => linhaNota(n, !pasta)).join('');
     const corpo = linhas
       ? `<ul class="nt-lista">${linhas}</ul>${resto ? `<div class="nt-resto"><button type="button" class="botao" data-acao="mais" data-foco="mais">${T('Mostrar mais {n}', { n: Math.min(resto, POR_PAGINA) })}</button></div>` : ''}`

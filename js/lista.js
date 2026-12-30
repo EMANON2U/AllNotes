@@ -243,14 +243,11 @@
             ${st.cat ? `<p class="eyebrow">${esc(st.sub ? st.cat : App.u.nomeJanela(j))}</p>` : ''}
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(titulo)}</h1>
-              ${App.kanbanAtivo(j) ? `<div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="${esc(App.u.rotaJanela(j))}" aria-current="page" aria-label="${T('Lista')}" title="${T('Lista')}">${icone('lista')}</a>
-                <a href="${esc(App.u.rotaJanela(j, '/kanban'))}" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
-              </div>` : ''}
             </div>
             <p class="subtitulo">${partes.join(' · ')}</p>
           </div>
           <div class="cabeca-ctl">
+            ${App.kanbanAtivo(j) ? App.botaoVisao(App.u.rotaJanela(j, '/kanban'), 'kanban', 'Kanban', 'kanban') : ''}
             <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('lapis')}</button>
           </div>
         </div>

@@ -30,11 +30,6 @@
 :is(.visao-lista, .visao-kanban, .visao-projetos) .subtitulo { margin: var(--esp-1) 0 0; font-size: var(--t-s); line-height: 20px; color: var(--fg2); font-variant-numeric: tabular-nums; }
 :is(.visao-lista, .visao-kanban, .visao-projetos) .eyebrow { margin: 0 0 var(--esp-1); font-size: var(--t-s); line-height: 20px; font-weight: 400; color: var(--fg2); }
 
-:is(.visao-lista, .visao-kanban, .visao-projetos) .alterna { padding: 2px; gap: 2px; border-radius: var(--raio-s); background: none; border: 1px solid var(--linha); }
-:is(.visao-lista, .visao-kanban, .visao-projetos) .alterna a { border-radius: 8px; color: var(--fg2); }
-:is(.visao-lista, .visao-kanban, .visao-projetos) .alterna a[aria-current="page"] { background: var(--card2); color: var(--fg); }
-:is(.visao-lista, .visao-kanban, .visao-projetos) .alterna.so-icone a { width: 32px; height: 28px; }
-:is(.visao-lista, .visao-kanban, .visao-projetos) .alterna a svg { width: 16px; height: 16px; }
 :is(.visao-lista, .visao-kanban, .visao-projetos) .botao-icone { width: 36px; height: 36px; border-radius: var(--raio-s); background: none; color: var(--fg2); }
 @media (hover: hover) { :is(.visao-lista, .visao-kanban, .visao-projetos) .botao-icone:hover { background: var(--card2); color: var(--fg); } }
 
@@ -233,7 +228,6 @@ ul.linhas.ord-ativo .tarefa.ord-solta { transition: transform var(--dur) var(--e
 }
 
 @media (max-width: 720px) {
-  :is(.visao-lista, .visao-kanban, .visao-projetos) .alterna.so-icone a { width: 44px; height: 44px; }
   :is(.visao-lista, .visao-kanban, .visao-projetos) .botao-icone { width: 44px; height: 44px; }
   :is(.visao-lista, .visao-projetos) .pilula { height: 44px; padding: 0 var(--esp-4); }
   .visao-lista .lista-cat, .visao-lista .lista-cat.sub { min-height: 44px; }

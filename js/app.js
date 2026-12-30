@@ -2,7 +2,7 @@
   'use strict';
   const { esc, icone, T } = App.u;
   Object.assign(App.I18N.en, { 'Planejar': 'Plan', 'Anotar{grupo}': 'Capture', 'Editar barra': 'Edit bar', 'Barra de baixo': 'Bottom bar', 'A estrela põe na barra, até {n} itens. As setas mudam a ordem. O resto fica em Mais.': 'The star puts an item on the bar, up to {n}. The arrows change the order. The rest stays in More.',
-    'Pôr {nome} na barra': 'Put {nome} on the bar' });
+    'Pôr {nome} na barra': 'Put {nome} on the bar', 'Ver: {nome}': 'View: {nome}', 'Por pastas': 'By folder', 'Só notas': 'Notes only' });
 
   const rail = document.getElementById('rail');
   let assinatura = '';
@@ -129,6 +129,44 @@
   for (const ev of ['mudou', 'rota']) App.on(ev, () => setTimeout(marcarTeclado, 0));
 
   const railDe = d => itemRail(d.chave, d.href, d.nome, d.ico);
+  const grupoDaBarra = d => d.grupo === 'janelas' ? 'planejar' : d.grupo;
+  function grupoRail(id, nome, ico, miolo) {
+    return `<div class="rail-grupo" data-grupo="${id}">
+      <button type="button" class="rail-item" data-abre="${id}" aria-haspopup="true" aria-expanded="false" aria-controls="railMenu-${id}">${App.u.iconeHtml(ico)}<span class="rot">${esc(nome)}</span></button>
+      <div class="rail-menu" id="railMenu-${id}" role="group" aria-label="${esc(nome)}" hidden>${miolo}</div></div>`;
+  }
+  const CRIAR = [
+    ['tarefa', 'Tarefa', 'tarefas', null, () => novaTarefa()],
+    ['compromisso', 'Compromisso', 'cal', 'calendario', () => App.abrirItem(null, { tipo: 'compromisso', data: diaDaRota() })],
+    ['gasto', 'Gasto', 'gastos', 'gastos', () => { App.ir('#/gastos'); setTimeout(() => App.gastoRapido.focar(), 0); }],
+    ['nota', 'Nota', 'doc', 'notas', () => App.notas.nova()],
+    ['projeto', 'Projeto', 'projetos', 'projetos', () => App.abrirProjeto(null)],
+    ['habito', 'Hábito', 'habitos', 'habitos', () => App.habitos.abrir(null)],
+    ['quadro', 'Quadro', 'quadros', 'quadros', () => App.quadrosLista.novo()]
+  ];
+  const criaveis = () => CRIAR.filter(c => !c[3] || mod(c[3]));
+  function sugerido() {
+    const j = janelaDaRota();
+    return emNotas() ? 'nota' : emHabitos() ? 'habito' : visaoE('quadros') ? 'quadro' : visaoE('gastos') ? 'gasto' : visaoE('calendario') ? 'compromisso' : j && j.tipo === 'projetos' ? 'projeto' : 'tarefa';
+  }
+  function fecharGrupos(devolverFoco) {
+    for (const b of rail.querySelectorAll('[aria-expanded="true"]')) {
+      b.setAttribute('aria-expanded', 'false');
+      document.getElementById(b.getAttribute('aria-controls')).hidden = true;
+      if (devolverFoco) b.focus({ preventScroll: true });
+    }
+  }
+  function alternarGrupo(botao, focar) {
+    const abrir = botao.getAttribute('aria-expanded') !== 'true';
+    fecharGrupos(false);
+    if (!abrir) return;
+    botao.setAttribute('aria-expanded', 'true');
+    const menu = document.getElementById(botao.getAttribute('aria-controls'));
+    menu.hidden = false;
+    if (!focar) return;
+    const alvo = menu.querySelector('[aria-current="page"]') || menu.querySelector(`[data-criar="${sugerido()}"]`) || menu.querySelector('.rail-item');
+    if (alvo) alvo.focus({ preventScroll: true });
+  }
   function montarRail() {
     const janelas = App.janelas();
     montarAbas();
@@ -136,18 +174,25 @@
     if (sig !== assinatura) {
       assinatura = sig;
       const antes = chavesDe(rail);
+      const todos = destinos(), doGrupo = g => todos.filter(d => grupoDaBarra(d) === g && d.chave !== 'inicio');
+      const inicio = todos.find(d => d.chave === 'inicio');
+      const planejar = doGrupo('planejar'), proprias = planejar.filter(d => d.grupo === 'janelas'), anotar = doGrupo('anotar'), dinheiro = doGrupo('dinheiro');
+      const aberto = rail.querySelector('[aria-expanded="true"]');
       rail.innerHTML = `
-        <div class="rail-topo"><a class="rail-marca" href="#/inicio"><span class="marca" aria-hidden="true">${icone('marca')}</span><span>${esc(App.t('AllNotes'))}</span></a></div>
-        <button type="button" class="rail-nova" data-nova-item>${icone('plus')}<span id="railNovaRot">${T('Nova tarefa')}</span><kbd class="tecla-dica" aria-hidden="true">N</kbd></button>
-        ${agrupar(destinos()).filter(g => g.id === 'janelas' || g.itens.length).map(g => `<div class="rail-grupo" data-grupo="${g.id}"${g.nome ? ` role="group" aria-label="${esc(g.nome)}"` : ''}>
-          ${g.nome ? `<span class="rail-rotulo" aria-hidden="true">${esc(g.nome)}</span>` : ''}
-          ${g.itens.map(railDe).join('')}
-          ${g.id === 'janelas' ? `<button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>` : ''}
-        </div>`).join('')}
-        <div class="rail-grupo rodape">
-          ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
-          ${itemRail('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}
-        </div>`;
+        ${railDe(inicio)}
+        ${grupoRail('planejar', App.t('Planejar'), 'cal', `${planejar.filter(d => d.grupo !== 'janelas').map(railDe).join('')}
+          <div class="rail-sep" role="separator"></div>${proprias.map(railDe).join('')}
+          <button type="button" class="rail-item" data-nova>${icone('plus')}<span class="rot">${T('Nova janela')}</span></button>`)}
+        ${anotar.length ? grupoRail('anotar', App.t('Anotar{grupo}').replace('{grupo}', ''), 'doc', anotar.map(railDe).join('')) : ''}
+        <div class="rail-grupo" data-grupo="criar">
+          <button type="button" class="rail-nova" data-nova-item data-abre="criar" aria-haspopup="true" aria-expanded="false" aria-controls="railMenu-criar" aria-label="${T('Criar')}" title="${T('Criar')}">${icone('plus')}</button>
+          <div class="rail-menu" id="railMenu-criar" role="group" aria-label="${T('Criar')}" hidden>${criaveis().map(c => `<button type="button" class="rail-item" data-criar="${c[0]}">${icone(c[2])}<span class="rot">${T(c[1])}</span></button>`).join('')}</div>
+        </div>
+        ${dinheiro.length ? grupoRail('dinheiro', App.t('Dinheiro'), 'gastos', `${dinheiro.map(railDe).join('')}
+          <button type="button" class="rail-item" data-limites>${icone('alerta')}<span class="rot">${T('Limites por mês')}</span></button>`) : ''}
+        ${itemRail('lixeira', '#/lixeira', App.t('Lixeira'), 'lixeira')}
+        ${itemRail('ajustes', '#/ajustes', App.t('Ajustes'), 'ajustes')}`;
+      if (aberto) { const b = rail.querySelector(`[data-abre="${aberto.dataset.abre}"]`); if (b) alternarGrupo(b, false); }
       marcarNovos(rail, antes);
       atualizarFab();
     }
@@ -157,11 +202,37 @@
       if (chave === ativa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       if (chave.startsWith('j:')) { const j = App.janela(chave.slice(2)); if (j) a.setAttribute('href', destinoJanela(j)); }
     }
+    for (const b of rail.querySelectorAll('[data-abre]:not([data-abre="criar"])')) {
+      if (b.parentElement.querySelector('.rail-menu [aria-current="page"]')) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+    }
   }
   rail.addEventListener('click', e => {
-    if (e.target.closest('[data-nova]')) App.abrirJanela(null);
-    else if (e.target.closest('[data-nova-item]')) App.criarAqui.fazer();
+    const abre = e.target.closest('[data-abre]');
+    if (abre) return alternarGrupo(abre, e.detail === 0);
+    const alvo = e.target.closest('a, button');
+    if (!alvo) return;
+    fecharGrupos(!!alvo.closest('.rail-menu') && alvo.tagName === 'BUTTON');
+    if (alvo.hasAttribute('data-nova')) App.abrirJanela(null);
+    else if (alvo.dataset.criar) CRIAR.find(c => c[0] === alvo.dataset.criar)[4]();
+    else if (alvo.hasAttribute('data-limites')) { App.ir('#/gastos'); setTimeout(() => App.limitesGasto(), 0); }
   });
+  rail.addEventListener('keydown', e => {
+    const grupo = e.target.closest('.rail-grupo'), botao = grupo && grupo.querySelector('[data-abre]');
+    if (!botao) return;
+    if (e.key === 'Escape' && botao.getAttribute('aria-expanded') === 'true') { e.preventDefault(); e.stopPropagation(); fecharGrupos(false); botao.focus(); return; }
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    if (botao.getAttribute('aria-expanded') !== 'true') return alternarGrupo(botao, true);
+    const itens = [...grupo.querySelectorAll('.rail-menu .rail-item')], i = itens.indexOf(document.activeElement);
+    itens[i < 0 ? (e.key === 'ArrowDown' ? 0 : itens.length - 1) : (i + (e.key === 'ArrowDown' ? 1 : itens.length - 1)) % itens.length].focus();
+  });
+  rail.addEventListener('focusout', e => {
+    const grupo = e.target.closest('.rail-grupo');
+    if (grupo && e.relatedTarget && !grupo.contains(e.relatedTarget) && !e.relatedTarget.closest('.menu-app')) fecharGrupos(false);
+  });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('.rail-grupo, .menu-app')) fecharGrupos(false); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && rail.querySelector('[aria-expanded="true"]') && !App.menu.aberto()) { e.preventDefault(); fecharGrupos(false); } }, true);
+  App.on('rota', () => fecharGrupos(false));
   App.on('mudou', montarRail);
   App.on('rota', montarRail);
 
@@ -257,8 +328,6 @@
     const rotulo = App.t(emNotas() ? 'Nova nota' : emHabitos() ? 'Novo hábito' : visaoE('quadros') ? 'Novo quadro' : visaoE('quadro') ? 'Novo texto' : j && j.tipo === 'projetos' ? 'Novo projeto' : 'Nova tarefa');
     fab.setAttribute('aria-label', rotulo);
     fab.title = rotulo;
-    const rn = document.getElementById('railNovaRot'); if (rn) rn.textContent = rotulo;
-    const rb = document.querySelector('.rail-nova'); if (rb) rb.hidden = !App.rota || App.rota.visao === 'vault';
     fab.hidden = !App.rota || App.rota.visao === 'vault';
     fab.classList.toggle('fab-fora-celular', !App.rota || !['inicio', 'lista', 'kanban', 'calendario', 'dia', 'notas', 'habitos', 'quadros'].includes(App.rota.visao));
   }
@@ -274,10 +343,24 @@
     if (visaoE('quadro')) return App.quadroTela.novoCard();
     const j = janelaDaRota();
     if (j && j.tipo === 'projetos') return App.abrirProjeto(null);
+    novaTarefa();
+  });
+  function diaDaRota() { return App.rota && App.rota.visao === 'dia' ? App.rota.params.dia : null; }
+  function novaTarefa() {
+    const j = janelaDaRota();
     if (j && App.rota.visao === 'lista') return App.abrirItem(null, App.opcNovo(j.id));
     if (j && App.rota.visao === 'kanban') return App.abrirItem(null, { janelaId: j.id, noLista: false, noKanban: true });
-    App.abrirItem(null, { janelaId: 'tarefas', data: App.rota && App.rota.visao === 'dia' ? App.rota.params.dia : null });
+    return App.abrirItem(null, { janelaId: 'tarefas', data: diaDaRota() });
+  }
+  App.botaoVisao = (href, visao, nome, ico) => {
+    const rotulo = T('Ver: {nome}', { nome: App.t(nome) });
+    return `<a class="botao-icone botao-visao" href="${esc(href)}" data-visao="${visao}" data-foco="visao" aria-label="${rotulo}" title="${rotulo}">${icone(ico)}</a>`;
+  };
+  document.addEventListener('click', e => {
+    const voltar = e.target.closest('[data-aj-voltar]');
+    if (voltar && !App.u.movel()) { const b = voltar.parentElement.querySelector('[data-aj-sec="conta"]'); if (b) { b.click(); b.focus(); } }
   });
+  document.addEventListener('touchstart', () => {}, { passive: true });
   App.on('rota', atualizarFab);
   atualizarFab();
   let chegou = false;

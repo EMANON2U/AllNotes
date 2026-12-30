@@ -37,14 +37,11 @@
           <div class="cabeca-txt">
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
-              ${App.kanbanAtivo(j) ? `<div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="${esc(App.u.rotaJanela(j))}" aria-current="page" aria-label="${T('Grade')}" title="${T('Grade')}">${icone('grade')}</a>
-                <a href="${esc(App.u.rotaJanela(j, '/kanban'))}" data-visao="kanban" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
-              </div>` : ''}
             </div>
             <p class="subtitulo">${pl(todos.length, 'projeto', 'projetos')}${emAndamento ? ` · ${T('{n} em andamento', { n: emAndamento })}` : ''}</p>
           </div>
           <div class="cabeca-ctl">
+            ${App.kanbanAtivo(j) ? App.botaoVisao(App.u.rotaJanela(j, '/kanban'), 'kanban', 'Kanban', 'kanban') : ''}
             <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('lapis')}</button>
           </div>
         </div>
@@ -137,7 +134,7 @@
     };
     let off = () => {};
     dlg = App.folha({
-      titulo: App.t('Projeto'), salvar: null, html: '', classe: 'folha-edicao',
+      titulo: App.t('Projeto'), salvar: null, html: '', classe: 'folha-edicao folha-projeto',
       aoFechar: () => off(),
       sujo: d => { const c = d.querySelector('#novaEtapa'); return !!c && !!c.value.trim(); },
       aoMontar(d) {
@@ -169,6 +166,7 @@
         });
         off = App.on('mudou', () => { if (d.isConnected) montar(); });
         montar();
+        if (!App.u.movel()) d.querySelector('.folha-pe [data-fechar]').textContent = App.t(App.rota && App.rota.params.janelaId === 'projetos' ? 'Projetos' : 'Voltar');
       }
     });
   }

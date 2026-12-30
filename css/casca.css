@@ -1,12 +1,12 @@
 .rail-rotulo { padding: 0 var(--esp-2) var(--esp-1); color: var(--fg3); font-size: var(--t-xs); }
-.rail-item[data-chave], .aba[data-chave], .mais-item[data-chave], .op-nome[data-chave] { --area: var(--a-tarefa); }
-.rail-item[data-chave="calendario"], .aba[data-chave="calendario"], .mais-item[data-chave="calendario"], .op-nome[data-chave="calendario"] { --area: var(--a-comp); }
-:is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="notas"] { --area: var(--a-nota); }
-:is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="quadros"] { --area: var(--a-comp); }
-:is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="gastos"] { --area: var(--a-gasto); }
-:is(.rail-item, .aba, .mais-item, .op-nome)[data-chave="j:projetos"] { --area: var(--a-projeto); }
-:is(.rail-item, .aba, .mais-item, .op-nome):is([data-chave="vault"], [data-chave="lixeira"], [data-chave="ajustes"]) { --area: var(--fg2); }
-.rail-item[data-chave] svg, .mais-item[data-chave] svg, .op-nome[data-chave] svg { color: var(--area); }
+.aba[data-chave], .mais-item[data-chave], .op-nome[data-chave] { --area: var(--a-tarefa); }
+.aba[data-chave="calendario"], .mais-item[data-chave="calendario"], .op-nome[data-chave="calendario"] { --area: var(--a-comp); }
+:is(.aba, .mais-item, .op-nome)[data-chave="notas"] { --area: var(--a-nota); }
+:is(.aba, .mais-item, .op-nome)[data-chave="quadros"] { --area: var(--a-comp); }
+:is(.aba, .mais-item, .op-nome)[data-chave="gastos"] { --area: var(--a-gasto); }
+:is(.aba, .mais-item, .op-nome)[data-chave="j:projetos"] { --area: var(--a-projeto); }
+:is(.aba, .mais-item, .op-nome):is([data-chave="vault"], [data-chave="lixeira"], [data-chave="ajustes"]) { --area: var(--fg2); }
+.mais-item[data-chave] svg, .op-nome[data-chave] svg { color: var(--area); }
 .aj-menu [data-aj-sec="conta"] .aj-menu-ic { color: var(--a-tarefa); }
 .aj-menu [data-aj-sec="aparencia"] .aj-menu-ic { color: var(--a-nota); }
 .aj-menu [data-aj-sec="categorias"] .aj-menu-ic { color: var(--a-gasto); }
@@ -20,11 +20,6 @@
 .aj-menu [data-aj-sec="gcal"] .aj-menu-ic { color: var(--a-comp); }
 .aj-menu [data-aj-sec="novidades"] .aj-menu-ic { color: var(--a-nota); }
 .aj-menu [data-aj-sec="legal"] .aj-menu-ic { color: var(--fg2); }
-.rail-item[data-chave][aria-current="page"] { background: color-mix(in srgb, var(--area) 14%, transparent); font-weight: 600; }
-.rail-item[data-chave][aria-current="page"] svg { color: var(--area); }
-@media (hover: hover) { .rail-item[data-chave]:hover svg { color: var(--area); } }
-.rail-item svg { transition: transform var(--dur) var(--mola); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) { .rail-item:hover svg { transform: scale(1.15); } }
 
 li.tarefa { touch-action: pan-y; }
 li.tarefa.arrasta { background: color-mix(in srgb, var(--a-tarefa) 10%, var(--card)); border-radius: var(--raio-s); }
@@ -89,7 +84,6 @@ li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.a
     display: inline-block; flex: none; min-width: 20px; padding: 0 var(--esp-1); border: 1px solid currentColor; border-radius: var(--raio-xs);
     font: 500 var(--t-xs)/18px var(--fonte, var(--fonte-base)); text-align: center;
   }
-  .rail-nova .tecla-dica { margin-left: auto; opacity: .8; }
   .busca .tecla-dica { order: 1; border-color: var(--linha); color: var(--fg3); }
   .busca:is(:focus-within, :has(input:not(:placeholder-shown))) .tecla-dica { visibility: hidden; }
 }

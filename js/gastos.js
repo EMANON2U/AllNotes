@@ -130,6 +130,7 @@
   const PESO_LIMITE = { acima: 3, atingido: 2, perto: 1, dentro: 0 };
   const pesoLimite = l => l.lim ? PESO_LIMITE[l.lim.estado] : 0;
 
+  App.limitesGasto = () => abrirLimites();
   function abrirLimites() {
     const mapa = App.categoriasGasto.mapa();
     const nomes = [...new Set([...App.categoriasGasto.nomes(), ...App.ativos(App.estado.itens).filter(temGasto).map(i => i.categoria).filter(Boolean)])];

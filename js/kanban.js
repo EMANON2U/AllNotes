@@ -246,14 +246,11 @@
           <div class="cabeca-txt">
             <div class="titulo-linha">
               <h1 class="titulo-pagina">${esc(App.u.nomeJanela(j))}</h1>
-              <div class="alterna so-icone" role="group" aria-label="${T('Visão')}">
-                <a href="${esc(App.u.rotaJanela(j))}" data-visao="lista" aria-label="${proj ? T('Grade') : T('Lista')}" title="${proj ? T('Grade') : T('Lista')}">${icone(proj ? 'grade' : 'lista')}</a>
-                <a href="${esc(App.u.rotaJanela(j, '/kanban'))}" data-visao="kanban" aria-current="page" aria-label="${T('Kanban')}" title="${T('Kanban')}">${icone('kanban')}</a>
-              </div>
             </div>
             <p class="subtitulo">${todos.length === 1 ? T('1 cartão') : T('{n} cartões', { n: todos.length })}</p>
           </div>
           <div class="cabeca-ctl">
+            ${App.botaoVisao(App.u.rotaJanela(j), 'lista', proj ? 'Grade' : 'Lista', proj ? 'grade' : 'lista')}
             ${App.travas.html()}
             <button type="button" class="botao-icone" data-acao="editar-janela" aria-label="${T('Editar janela')}" title="${T('Editar janela')}">${icone('lapis')}</button>
           </div>

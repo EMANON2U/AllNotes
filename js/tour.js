@@ -4,7 +4,7 @@
   const movel = App.u.movel;
 
   Object.assign(App.I18N.en, {
-    'Passo {n} de {total}': 'Step {n} of {total}', 'Pular': 'Skip', 'Voltar': 'Back', 'Começar': 'Start',
+    'Passo {n} de {total}': 'Step {n} of {total}', 'Este botão abre a lista do que dá para criar.': 'This button opens the list of what you can create.', 'Pular': 'Skip', 'Voltar': 'Back', 'Começar': 'Start',
     'Boas-vindas ao AllNotes': 'Welcome to AllNotes', 'Três ajustes rápidos e um passeio pelas telas. Dá para pular e mudar tudo depois.': 'Three quick settings and a walk through the screens. You can skip and change everything later.',
     'Tema e idioma': 'Theme and language', 'Português': 'Portuguese', 'Inglês': 'English',
     'Lembretes': 'Reminders', 'O horário padrão vale para lembretes que você criar sem escolher a hora.': 'The default time applies to reminders you create without picking one.',
@@ -59,7 +59,7 @@
     { titulo: 'O que você quer usar?', html: () => `<p>${T('Tarefas ficam sempre ligadas. Desligar um item só o tira das telas: nada é apagado.')}</p>
       <ul class="tour-modulos">${App.modulos.lista.map(id => `<li><label><span><strong>${T(FRASES[id][0])}</strong><small>${T(FRASES[id][1])}</small></span><input type="checkbox" class="chave" data-modulo="${id}"${App.modulos.ligado(id) ? ' checked' : ''}></label></li>`).join('')}</ul>` },
     { titulo: 'O menu', alvo: () => (movel() ? '#abas' : '#rail'), html: () => `<p>${T('Por aqui você troca de tela.')}</p>` },
-    { titulo: 'Criar', alvo: () => (movel() ? '#btnFab' : '#rail [data-nova-item]'), html: () => `<p>${T('Este botão cria uma tarefa. Em Notas e Projetos, cria uma nota ou um projeto.')}</p>` },
+    { titulo: 'Criar', alvo: () => (movel() ? '#btnFab' : '#rail [data-nova-item]'), html: () => `<p>${T(movel() ? 'Este botão cria uma tarefa. Em Notas e Projetos, cria uma nota ou um projeto.' : 'Este botão abre a lista do que dá para criar.')}</p>` },
     { titulo: 'Mudou de ideia?', alvo: () => (movel() ? '#abas [data-aba-mais]' : '#rail a[data-chave="ajustes"]'),
       html: () => `<p>${T(movel() ? 'Tema, idioma e módulos ficam em Ajustes. No celular, toque em Mais.' : 'Tema, idioma e módulos ficam em Ajustes.')}</p>` }
   ];
