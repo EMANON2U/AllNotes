@@ -76,7 +76,8 @@ li.tarefa.arrasta-ok { background: color-mix(in srgb, var(--a-tarefa) 24%, var(-
   .aba svg { padding: 2px 9px; }
 }
 html:has(> body.ct-bloqueado) { scrollbar-gutter: auto; }
-li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.arrastando) { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+li.tarefa, .kb-cartao { contain-intrinsic-size: auto 56px; }
+li.tarefa:not(:focus-within):not(.arrasta), .kb-cartao:not(:focus-within):not(.arrastando) { content-visibility: auto; }
 .assenta li.tarefa.tarefa:not(.arrasta) { content-visibility: visible; }
 .tecla-dica { display: none; }
 @media (hover: hover) and (pointer: fine) and (min-width: 721px) {

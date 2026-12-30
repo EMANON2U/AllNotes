@@ -1407,6 +1407,23 @@ class App(unittest.TestCase):
         self.assertGreater(len(chaves), 900)
         self.assertEqual(sorted({c for c in chaves if chaves.count(c) > 1}), [])
 
+    def test_linha_fora_da_tela_nao_encolhe_ao_perder_o_foco(self):
+        pg = self.abrir(390)
+        pg.evaluate("() => { for (let i = 0; i < 40; i++) App.itens.criar({ titulo: 'tarefa ' + i, categoria: 'Casa', data: App.u.hoje() }); App.emit('mudou'); }")
+        pg.evaluate("location.hash = '#/janela/tarefas'")
+        pg.wait_for_selector('li.tarefa')
+        ultima = pg.locator('li.tarefa').last
+        ultima.scroll_into_view_if_needed()
+        ultima.locator('[tabindex="0"], button').first.focus()
+        pg.wait_for_timeout(300)
+        altura = ultima.bounding_box()['height']
+        pg.evaluate('scrollTo(0, 0)')
+        pg.wait_for_timeout(300)
+        pg.evaluate('document.activeElement.blur()')
+        pg.wait_for_timeout(300)
+        self.assertEqual(ultima.evaluate('l => l.getBoundingClientRect().height'), altura)
+        self.assertEqual(self.erros, [])
+
     def test_tarefa_nova_sobrevive_ao_recarregar(self):
         pg = self.abrir(390)
         pg.locator('#abas a', has_text='Tarefas').click()
