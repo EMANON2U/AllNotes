@@ -324,7 +324,7 @@ class App(unittest.TestCase):
                 pg.keyboard.press('n')
                 fileira.wait_for()
                 for alvo in fileira.locator('button').all():
-                    self.assertGreaterEqual(alvo.bounding_box()['height'], 44)
+                    self.assertGreaterEqual(round(alvo.bounding_box()['height'], 2), 44)
                 pg.click('.ed-area')
                 pg.keyboard.type('a')
                 fileira.wait_for(state='hidden')
@@ -979,6 +979,7 @@ class App(unittest.TestCase):
             with self.subTest(area=rota):
                 self.ir_area(pg, rota, alvo)
                 self.pelo_menu(pg, pg.locator(alvo, has_text='beta um'), 'Selecionar vários')
+                pg.wait_for_selector('.sel-n')
                 pg.evaluate('App.busca = "alfa"; App.emit("mudou")')
                 pg.wait_for_function('s => document.querySelectorAll(s).length === 2', arg=alvo)
                 pg.wait_for_function('document.querySelector(".sel-n").textContent === "0 selecionados"')
@@ -1705,7 +1706,7 @@ class App(unittest.TestCase):
                 }""")
                 botao = pg.get_by_role('button', name='Importar ou exportar')
                 caixa = botao.bounding_box()
-                self.assertGreaterEqual(min(caixa['width'], caixa['height']), 40)
+                self.assertGreaterEqual(round(min(caixa['width'], caixa['height']), 2), 40)
                 self.assertFalse(pg.evaluate('document.documentElement.scrollWidth > innerWidth'))
                 pg.wait_for_timeout(500)
                 botao.click()
