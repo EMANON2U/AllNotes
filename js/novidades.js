@@ -8,7 +8,7 @@
     'Abrir {nome}': 'Open {nome}',
     'Agora não': 'Not now',
     'Menu em pílula': 'Pill menu',
-    'Planejar, Anotar e Dinheiro, embaixo e ao centro.': 'Plan, Capture and Money, at the bottom center.',
+    'Embaixo, com a busca no alto e um botão de visão.': 'At the bottom, with search on top and a view button.',
     'Categoria opcional': 'Optional category',
     'O gasto pode ficar sem categoria.': 'An expense can have no category.',
     'Alerta com a sua porcentagem': 'Alert at your percentage',
@@ -20,7 +20,7 @@
     'A busca é um ícone no alto à esquerda, com o botão de voltar logo abaixo.': 'Search is an icon at the top left, with the back button right below it.',
     'Um botão quadrado troca a visão: Lista e Kanban, Grade e Kanban, Por pastas e Só notas.': 'A square button switches views: List and Kanban, Grid and Kanban, By folder and Notes only.',
     'As telas usam a largura e a altura do monitor, sem rolagem lateral.': 'Screens use the full width and height of the monitor, with no sideways scrolling.',
-    'Os botões reagem na hora ao toque, e um esqueleto aparece enquanto os dados carregam.': 'Buttons react at once to a tap, and a skeleton shows while data loads.',
+    'Os botões reagem na hora ao toque.': 'Buttons react at once to a tap.',
     'Tarefas e calendário': 'Tasks and calendar',
     'Datas em negrito nas linhas e cartões, e item concluído esmaecido por inteiro.': 'Dates in bold on rows and cards, and finished items fade as a whole.',
     'A ordem das tarefas virou um ícone ao lado dos filtros.': 'Task sorting is now an icon next to the filters.',
@@ -29,7 +29,7 @@
     '“dia 3 às 14:00” vira data e hora.': '“dia 3 às 14:00” becomes a date and a time.',
     'O arquivo .ics mantém repetição diária, semanal e o intervalo.': 'The .ics file keeps daily and weekly repetition and the interval.',
     'Notas, quadros e hábitos': 'Notes, boards and habits',
-    'A barra de formatação acompanha a linha em que você digita.': 'The format bar follows the line you are typing on.',
+    'No computador, a barra de formatação acompanha a linha em que você digita.': 'On desktop, the format bar follows the line you are typing on.',
     'No Vault, “Esqueci a senha” aparece depois da primeira senha errada.': 'In the Vault, “Forgot password” shows after the first wrong password.',
     'Os modelos ficam atrás de um ícone e “Nova pasta” aparece junto das pastas.': 'Templates sit behind an icon and “New folder” shows next to the folders.',
     'O tamanho do hábito muda por um botão no próprio item ou pelo menu.': 'Habit size changes with a button on the item or from the menu.',
@@ -43,6 +43,9 @@
     'Tarefa paga sem data entra no mês do pagamento.': 'A paid task with no date counts in the month it was paid.',
     '“Selecionar vários” e “Esvaziar lixeira” ficam em cima da lista.': '“Select several” and “Empty Trash” sit above the list.',
     'Sincronização': 'Sync',
+    'Depois de 6 segundos sincronizando, o app avisa que está demorando e que nada se perdeu.': 'After 6 seconds of syncing, the app says it is taking long and that nothing was lost.',
+    'Nos projetos, a seleção em massa muda coluna e cor, duplica e copia.': 'In projects, bulk selection changes column and color, duplicates and copies.',
+    'A seleção em massa move, fixa, copia e duplica notas, marca hábitos e exporta quadros.': 'Bulk selection moves, pins, copies and duplicates notes, marks habits and exports boards.',
     'Categorias, preferências e perfil são juntados campo a campo entre aparelhos.': 'Categories, preferences and profile are merged field by field across devices.',
     'Duas abas abertas não apagam o trabalho uma da outra.': 'Two open tabs no longer erase each other’s work.',
     'Restaurar um backup não mexe no Google Agenda nem no tempo do Vault.': 'Restoring a backup leaves Google Calendar and the Vault timer alone.',
@@ -99,7 +102,7 @@
 
   const VERSOES = [
     { id: '2026-12-30', numero: '1.3', destaques: [
-      ['janela', 'Menu em pílula', 'Planejar, Anotar e Dinheiro, embaixo e ao centro.'],
+      ['janela', 'Menu em pílula', 'Embaixo, com a busca no alto e um botão de visão.'],
       ['gastos', 'Categoria opcional', 'O gasto pode ficar sem categoria.'],
       ['alerta', 'Alerta com a sua porcentagem', 'Escolha o número e a intensidade.'],
       ['check', 'Seleção em massa', 'Categoria, data, valor e mais, de uma vez.']
@@ -109,22 +112,24 @@
         'A busca é um ícone no alto à esquerda, com o botão de voltar logo abaixo.',
         'Um botão quadrado troca a visão: Lista e Kanban, Grade e Kanban, Por pastas e Só notas.',
         'As telas usam a largura e a altura do monitor, sem rolagem lateral.',
-        'Os botões reagem na hora ao toque, e um esqueleto aparece enquanto os dados carregam.'
+        'Os botões reagem na hora ao toque.'
       ]],
       ['Tarefas e calendário', '', '', [
         'Datas em negrito nas linhas e cartões, e item concluído esmaecido por inteiro.',
         'A ordem das tarefas virou um ícone ao lado dos filtros.',
         'Na seleção em massa, o menu “Mais” move, muda prioridade, duplica, copia e muda valor.',
+        'Nos projetos, a seleção em massa muda coluna e cor, duplica e copia.',
         'No calendário, mês e ano são seletores separados e o botão “Hoje” é maior.',
         '“dia 3 às 14:00” vira data e hora.',
         'O arquivo .ics mantém repetição diária, semanal e o intervalo.'
       ]],
       ['Notas, quadros e hábitos', '', '', [
-        'A barra de formatação acompanha a linha em que você digita.',
+        'No computador, a barra de formatação acompanha a linha em que você digita.',
         'No Vault, “Esqueci a senha” aparece depois da primeira senha errada.',
         'Os modelos ficam atrás de um ícone e “Nova pasta” aparece junto das pastas.',
         'O tamanho do hábito muda por um botão no próprio item ou pelo menu.',
-        'A anotação rápida não perde o texto ao desfazer ou recarregar.'
+        'A anotação rápida não perde o texto ao desfazer ou recarregar.',
+        'A seleção em massa move, fixa, copia e duplica notas, marca hábitos e exporta quadros.'
       ]],
       ['Gastos', 'gastos', 'gastos', [
         'Categoria opcional: nenhuma vem marcada, tocar de novo desmarca e “Mais” lista as outras.',
@@ -139,6 +144,7 @@
         '“Selecionar vários” e “Esvaziar lixeira” ficam em cima da lista.'
       ]],
       ['Sincronização', '', '', [
+        'Depois de 6 segundos sincronizando, o app avisa que está demorando e que nada se perdeu.',
         'Categorias, preferências e perfil são juntados campo a campo entre aparelhos.',
         'Duas abas abertas não apagam o trabalho uma da outra.',
         'Restaurar um backup não mexe no Google Agenda nem no tempo do Vault.'
