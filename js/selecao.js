@@ -20,6 +20,7 @@
   const FOCAVEL = 'a[href], button, input, select, [tabindex]';
   const view = document.getElementById('view');
   let sel = null, toque = false;
+  const extras = [];
 
   const idDe = (tipo, no) => (tipo === 'lixo' ? no.dataset.mov : no.dataset.id);
   const emProjetos = () => { const j = App.rota.params && App.rota.params.janela; return !!j && j.tipo === 'projetos'; };
@@ -67,13 +68,20 @@
     sel.obs.observe(view, { childList: true, subtree: true });
   }
 
+  const extra = () => { for (const f of extras) { const r = f(sel.tipo, [...sel.ids]); if (r) return r; } return null; };
+
   function desenharBarra() {
     const n = sel.ids.size, lixo = sel.tipo === 'lixo';
     if (!n) sel.confirma = false;
     const contagem = T(n === 1 ? '1 selecionado' : '{n} selecionados', { n });
     const botao = (acao, rotulo, classe, vazio) => `<button type="button" class="botao ${classe}" data-sel="${acao}"${vazio && !n ? ' disabled' : ''}>${T(rotulo)}</button>`;
     const janela = lixo && [...sel.ids].some(c => c.startsWith('janela:'));
-    const html = sel.confirma
+    const plano = !lixo && extra();
+    sel.barra.classList.toggle('sel-plano', !!plano);
+    const html = plano ? `<div class="sel-topo"><button type="button" class="botao-icone" data-sel="sair" aria-label="${T('Sair da seleção')}" title="${T('Sair da seleção')}">${icone('x')}</button>
+          <span class="sel-n" role="status">${contagem}</span></div>
+        <div class="sel-acoes">${plano.botoes.map((b, i) => `<button type="button" class="botao" data-sel="x:${i}" data-nome="${b.id}"${n ? '' : ' disabled'}>${b.icone}<span>${T(b.rotulo)}</span></button>`).join('')}<button type="button" class="botao" data-sel="mais" aria-haspopup="menu">${icone('mais')}<span>${T('Mais')}</span></button><button type="button" class="botao-icone sel-lixar" data-sel="excluir" aria-label="${T('Excluir')}" title="${T('Excluir')}"${n ? '' : ' disabled'}>${icone('lixeira')}</button></div>`
+      : sel.confirma
       ? `<p class="sel-aviso" role="alert">${T(n === 1 ? '{n} item será excluído para sempre. Não dá para desfazer.' : '{n} itens serão excluídos para sempre. Não dá para desfazer.', { n })}${janela ? ' ' + T('Os itens apagados da janela marcada também saem.') : ''}</p>
         <div class="sel-acoes">${botao('apagar-sim', 'Excluir para sempre', 'perigo')}${botao('apagar-nao', 'Cancelar', '')}</div>`
       : `<div class="sel-topo"><button type="button" class="botao-icone" data-sel="sair" aria-label="${T('Sair da seleção')}" title="${T('Sair da seleção')}">${icone('x')}</button>
@@ -166,7 +174,12 @@
     App.toast(App.t(frase[n === 1 ? 0 : 1], { n }));
   }
 
-  function acao(nome) {
+  function acao(nome, botao) {
+    if (nome.startsWith('x:')) return extra().botoes[Number(nome.slice(2))].fn(botao);
+    if (nome === 'mais') {
+      const lista = extra().mais(botao);
+      return App.selecao.menu(botao, [...lista, lista.length && 'sep', { rotulo: App.t('Selecionar tudo'), fn: () => sel && tudo() }]);
+    }
     if (nome === 'sair') return sair(true);
     if (nome === 'tudo') return tudo();
     if (nome === 'excluir') return excluir();
@@ -180,7 +193,7 @@
   }
   function clicarBarra(ev) {
     const b = ev.target.closest('[data-sel]');
-    if (b && !b.disabled) acao(b.dataset.sel);
+    if (b && !b.disabled) acao(b.dataset.sel, b);
   }
 
   function menuDoModo(ev, r) {
@@ -242,5 +255,16 @@
   window.addEventListener('keyup', ev => { if (ev.key === ' ' && doModo(ev.target)) ev.preventDefault(); }, true);
   App.on('rota', () => { if (sel && App.rota.hash !== sel.rota) sair(false); });
 
-  App.selecao = { juntar, sair: () => sair(true), ativa: () => !!sel };
+  function menuDe(origem, itens) {
+    const r = origem.getBoundingClientRect();
+    if (!App.menu.abrir(r.left, r.top, itens, origem)) return;
+    const m = document.querySelector('.menu-app:not(.menu-app-baixo)');
+    if (m) m.style.top = Math.max(8, r.top - m.offsetHeight - 8) + 'px';
+  }
+  function encerrar() {
+    sair(false);
+    view.focus({ preventScroll: true });
+  }
+
+  App.selecao = { juntar, sair: () => sair(true), ativa: () => !!sel, registrar: f => extras.push(f), menu: menuDe, encerrar };
 })();
