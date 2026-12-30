@@ -10,7 +10,7 @@
   --selecao: rgba(45, 90, 76, .2); --rolagem: rgba(29, 27, 24, .25);
   --erro: #b42318; --alerta: #8a5a00; --dinheiro: #1f7a4d;
   --a-tarefa: #2d5a4c; --a-comp: #2f5f96; --a-gasto: #8a5a00; --a-nota: #a8483a; --a-projeto: #6f610f;
-  --mola: cubic-bezier(.34, 1.56, .64, 1); --dur-entra: .36s; --passo: 40ms;
+  --mola: cubic-bezier(.22, 1, .36, 1); --dur-entra: .32s; --passo: 40ms;
   --pastel-purple: #ece9f1; --pastel-green: #e4eee8; --pastel-pink: #f3e6e8;
   --pastel-blue: #e4ebf2; --pastel-orange: #f3eadf; --pastel-yellow: #f1ecd9; --pastel-gray: #ebe9e4;
   --blue: #5b7fa3; --indigo: #6c76a0; --purple: #8a6f9c; --pink: #b5707f; --red: #b5605a; --orange: #b9804a;
@@ -30,7 +30,7 @@
   --chave-off: rgba(29, 27, 24, .22); --chave-botao: #ffffff;
   --ease: cubic-bezier(.22, 1, .36, 1); --ease-folha: cubic-bezier(.22, 1, .36, 1);
   --op-desab: .5; --dur-realce: 1.2s;
-  --dur-press: .12s; --dur-hover: .14s; --dur: .2s; --dur-folha: .32s; --dur-saida: .14s; --dur-visto: .18s;
+  --dur-press: .14s; --dur-hover: .14s; --dur: .2s; --dur-folha: .32s; --dur-saida: .14s; --dur-visto: .18s;
   --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px; --esp-5: 24px; --esp-6: 32px;
   --gap-secao: var(--esp-6);
   --t-xs: 12px; --t-s: 13px; --t-m: 14px; --t-l: 15px; --t-xl: 17px; --t-2xl: 20px; --t-3xl: 24px; --t-4xl: clamp(26px, 2.4vw, 28px);
@@ -79,9 +79,9 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
 option { background: var(--card-solido); color: var(--fg); }
 button { cursor: pointer; }
-button, .pilula, a.rail-item, .rail-marca, .aba { transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur-press) var(--ease), opacity var(--dur) var(--ease); }
+button, .botao, .pilula, a.rail-item, .aba, .mais-item { transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), transform var(--dur-press) var(--ease), opacity var(--dur) var(--ease); }
 @media (prefers-reduced-motion: no-preference) {
-  button:active:not(:disabled), .pilula:active, .rail a:active { transform: scale(.98); }
+  :is(button, [role="button"], summary):active:not(:disabled, [aria-disabled="true"]), :is(.botao, .botao-icone, .pilula, .rail a, .aba, .mais-item):active { transform: scale(.98); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
