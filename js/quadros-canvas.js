@@ -151,5 +151,9 @@
     App.toast(App.t(tracejadas ? 'Arquivo .canvas exportado. Setas tracejadas viraram cheias: {n}.' : 'Arquivo .canvas exportado', { n: tracejadas }));
   };
 
-  App.quadrosCanvas = { ler, montar, importar, escolher };
+  function exportar(id) {
+    App.u.baixarJson(K.nomeDeArquivo(A.achar(id).nome, 'canvas'), montar(id));
+  }
+
+  App.quadrosCanvas = { ler, montar, importar, escolher, exportar };
 })();

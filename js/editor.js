@@ -364,16 +364,29 @@
       linhaAtual = filhos()[ini.l];
       verCaret();
     }
-    function verCaret() {
+    function caixaDoCaret() {
       const s = getSelection();
-      if (!s.rangeCount || !area.contains(s.focusNode)) return;
+      if (!s.rangeCount || !area.contains(s.focusNode)) return null;
       const r = document.createRange();
       r.setStart(s.focusNode, s.focusOffset);
-      const el = linhaDe(s.focusNode), c = r.getClientRects()[0] || (el && el.getBoundingClientRect());
+      const el = linhaDe(s.focusNode);
+      return r.getClientRects()[0] || (el && el.getBoundingClientRect()) || null;
+    }
+    function posicionar(c = caixaDoCaret()) {
+      if (getComputedStyle(barra).position !== 'absolute') { barra.style.removeProperty('top'); barra.style.removeProperty('left'); return; }
+      const pai = barra.offsetParent;
+      if (!pai || !c) return;
+      const p = pai.getBoundingClientRect(), folga = parseFloat(getComputedStyle(barra).marginTop) || 0;
+      barra.style.top = Math.round(c.bottom - p.top - folga + 8) + 'px';
+      barra.style.left = Math.round(Math.max(0, Math.min(area.getBoundingClientRect().left - p.left, p.width - barra.offsetWidth))) + 'px';
+    }
+    function verCaret() {
+      const c = caixaDoCaret();
       if (!c) return;
+      posicionar(c);
       const vv = window.visualViewport, b = barra.getBoundingClientRect(), embaixo = getComputedStyle(barra).position === 'fixed';
-      const teto = embaixo ? 8 : b.bottom + 8, chao = embaixo && b.height ? b.top - 8 : (vv ? vv.offsetTop + vv.height : innerHeight) - 24;
-      if (c.bottom > chao) scrollBy(0, c.bottom - chao); else if (c.top < teto) scrollBy(0, c.top - teto);
+      const chao = embaixo && b.height ? b.top - 8 : (vv ? vv.offsetTop + vv.height : innerHeight) - (embaixo ? 24 : b.height + 104);
+      if (c.bottom > chao) scrollBy(0, c.bottom - chao); else if (c.top < 8) scrollBy(0, c.top - 8);
     }
 
     function arrumar() {
@@ -938,6 +951,7 @@
       barra.querySelectorAll('[aria-pressed]').forEach(b => b.setAttribute('aria-pressed', String(em[b.dataset.edb])));
       barra.querySelector('[data-edb=a]').classList.toggle('on', em.a);
       barra.querySelector('[data-edb=desfazer]').setAttribute('aria-disabled', String(!desfaz.some(e => e.texto !== ultimo)));
+      if (barra.classList.contains('ed-ativa')) posicionar();
     }
     function aoSelecionar() {
       const s = getSelection();
@@ -984,6 +998,7 @@
     const dentro = () => setTimeout(() => {
       const a = document.activeElement;
       barra.classList.toggle('ed-ativa', a === area || barra.contains(a));
+      if (a === area) posicionar();
       if (a === area) verCaret();
     }, 0);
     for (const el of [area, barra]) { el.addEventListener('focusin', dentro); el.addEventListener('focusout', dentro); }

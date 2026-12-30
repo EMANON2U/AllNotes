@@ -183,9 +183,6 @@
     };
   }
 
-  App.selecao.registrar((tipo, ids) => {
-    const v = App.rota && App.rota.visao;
-    if (tipo === 'projeto') return planoProjetos(ids);
-    return tipo === 'item' && (v === 'lista' || v === 'kanban') ? planoTarefas(ids) : null;
-  });
+  App.emMassa.registrar('projeto', planoProjetos);
+  App.emMassa.registrar('item', ids => (['lista', 'kanban'].includes(App.rota.visao) ? planoTarefas(ids) : null));
 })();

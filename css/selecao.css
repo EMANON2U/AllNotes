@@ -4,6 +4,7 @@
   border: 1px solid var(--vidro-borda); border-radius: var(--raio-l); background: var(--folha); color: var(--fg); box-shadow: var(--vidro-brilho), var(--sombra-l);
 }
 .sel-topo, .sel-acoes { display: flex; align-items: center; gap: var(--esp-2); }
+.sel-acoes { flex-wrap: wrap; justify-content: center; }
 .sel-n { min-width: 8em; font-size: var(--t-m); font-weight: 500; font-variant-numeric: tabular-nums; }
 .sel-barra .botao, .sel-barra .botao-icone { min-height: 44px; }
 .sel-barra .botao-icone { min-width: 44px; }

@@ -10,6 +10,14 @@
   const pad = n => String(n).padStart(2, '0');
 
   App.I18N = { en: {} };
+  const emMassa = {};
+  App.emMassa = {
+    registrar: (tipo, fn) => (emMassa[tipo] = emMassa[tipo] || []).push(fn),
+    plano: (tipo, ids) => {
+      for (const fn of emMassa[tipo] || []) { const p = fn(ids); if (p) return p; }
+      return null;
+    }
+  };
   App.idioma = () => {
     const p = App.estado && App.estado.prefs && App.estado.prefs.idioma;
     if (p === 'pt' || p === 'en') return p;

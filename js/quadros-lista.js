@@ -4,7 +4,7 @@
   const A = App.quadros, G = App.quadrosGeo, C = App.quadrosCards, Q = App.u.QUADRO;
 
   Object.assign(App.I18N.en, {
-    'Novo quadro': 'New board', 'Renomear quadro': 'Rename board', 'Duplicar': 'Duplicate', 'Excluir quadro': 'Delete board', 'Quadros desligados': 'Boards are off', 'Quadro não encontrado': 'Board not found',
+    'Novo quadro': 'New board', 'Quadros duplicados: {n}': 'Boards duplicated: {n}', 'Renomear quadro': 'Rename board', 'Duplicar': 'Duplicate', 'Excluir quadro': 'Delete board', 'Quadros desligados': 'Boards are off', 'Quadro não encontrado': 'Board not found',
     'Nenhum quadro ainda': 'No boards yet', 'Crie um quadro para espalhar notas, tarefas e textos e ligar um no outro com setas.': 'Create a board to spread notes, tasks and text and link them with arrows.',
     'Opções do quadro {nome}': 'Options for board {nome}', 'Quadro duplicado': 'Board duplicated', 'quadro': 'board', 'quadros': 'boards', 'Editado: {data}': 'Edited: {data}', 'Vazio': 'Empty', 'Importar .canvas': 'Import .canvas', 'Travado': 'Locked'
   });
@@ -24,6 +24,17 @@
     ].filter(Boolean);
   }
 
+  const escolhidos = ids => ids.filter(id => A.ativo(id));
+  App.emMassa.registrar('quadro', () => ({ botoes: [
+    { id: 'duplicar', rotulo: 'Duplicar', icone: App.u.icone('copy'), fn: (botao, ids, sair) => {
+      const origem = escolhidos(ids);
+      sair();
+      const copias = origem.map(id => A.duplicar(id)).filter(Boolean).map(q => q.id);
+      App.toastDesfazer(App.t('Quadros duplicados: {n}', { n: copias.length }), () => copias.forEach(id => A.excluir(id, { silencioso: true })));
+    } },
+    { id: 'exportar', rotulo: 'Exportar', icone: App.u.icone('ext'), fn: (botao, ids, sair) => { const origem = escolhidos(ids); sair(); origem.forEach(id => App.quadrosCanvas.exportar(id)); } }
+  ] }));
+
   let lista = null;
   function linhaQuadro(q) {
     const id = esc(q.id), cards = A.cards(q.id), setas = A.setas(q.id), nome = q.nome || App.t('Sem nome');
@@ -36,7 +47,7 @@
   function desenharLista() {
     const todos = A.ativos(), foco = App.u.chaveFoco(lista);
     lista.innerHTML = `<div class="cabeca"><div class="cabeca-txt"><h1 class="titulo-pagina">${T('Quadros')}</h1>${todos.length ? `<p class="subtitulo">${pl(todos.length, 'quadro', 'quadros')}</p>` : ''}</div><div class="cabeca-ctl"><button type="button" class="botao" data-ql="canvas" data-foco="ql:canvas">${T('Importar .canvas')}</button></div></div>
-      ${todos.length ? `<ul class="qd-lista">${todos.map(linhaQuadro).join('')}</ul>` : `<div class="vazio">${icone('quadros')}<p class="vazio-tit">${T('Nenhum quadro ainda')}</p><p class="vazio-txt">${T('Crie um quadro para espalhar notas, tarefas e textos e ligar um no outro com setas.')}</p><button type="button" class="botao primario" data-ql="novo" data-foco="ql:novo">${icone('plus')}${T('Novo quadro')}</button></div>`}`;
+      ${todos.length ? `<ul class="qd-lista">${todos.map(linhaQuadro).join('')}<li class="nt-nova"><button type="button" class="cartao-novo" data-ql="novo" data-foco="ql:novo">${icone('plus')}${T('Novo quadro')}</button></li></ul>` : `<div class="vazio">${icone('quadros')}<p class="vazio-tit">${T('Nenhum quadro ainda')}</p><p class="vazio-txt">${T('Crie um quadro para espalhar notas, tarefas e textos e ligar um no outro com setas.')}</p><button type="button" class="botao primario" data-ql="novo" data-foco="ql:novo">${icone('plus')}${T('Novo quadro')}</button></div>`}`;
     App.u.focarChave(lista, foco, { preventScroll: true });
   }
 

@@ -20,7 +20,6 @@
   const FOCAVEL = 'a[href], button, input, select, [tabindex]';
   const view = document.getElementById('view');
   let sel = null, toque = false;
-  const extras = [];
 
   const idDe = (tipo, no) => (tipo === 'lixo' ? no.dataset.mov : no.dataset.id);
   const emProjetos = () => { const j = App.rota.params && App.rota.params.janela; return !!j && j.tipo === 'projetos'; };
@@ -68,7 +67,12 @@
     sel.obs.observe(view, { childList: true, subtree: true });
   }
 
-  const extra = () => { for (const f of extras) { const r = f(sel.tipo, [...sel.ids]); if (r) return r; } return null; };
+  const plano = () => App.emMassa.plano(sel.tipo, [...sel.ids]);
+  const botoesDoPlano = () => { const p = plano(); return p ? p.botoes : []; };
+  function executar(id, botao) {
+    const b = botoesDoPlano().find(x => x.id === id);
+    if (b && sel.ids.size) b.fn(botao, [...sel.ids], () => sair(false));
+  }
 
   function desenharBarra() {
     const n = sel.ids.size, lixo = sel.tipo === 'lixo';
@@ -76,17 +80,16 @@
     const contagem = T(n === 1 ? '1 selecionado' : '{n} selecionados', { n });
     const botao = (acao, rotulo, classe, vazio) => `<button type="button" class="botao ${classe}" data-sel="${acao}"${vazio && !n ? ' disabled' : ''}>${T(rotulo)}</button>`;
     const janela = lixo && [...sel.ids].some(c => c.startsWith('janela:'));
-    const plano = !lixo && extra();
-    sel.barra.classList.toggle('sel-plano', !!plano);
-    const html = plano ? `<div class="sel-topo"><button type="button" class="botao-icone" data-sel="sair" aria-label="${T('Sair da seleção')}" title="${T('Sair da seleção')}">${icone('x')}</button>
+    sel.barra.classList.toggle('sel-plano', !lixo);
+    const html = !lixo ? `<div class="sel-topo"><button type="button" class="botao-icone" data-sel="sair" aria-label="${T('Sair da seleção')}" title="${T('Sair da seleção')}">${icone('x')}</button>
           <span class="sel-n" role="status">${contagem}</span></div>
-        <div class="sel-acoes">${plano.botoes.map((b, i) => `<button type="button" class="botao" data-sel="x:${i}" data-nome="${b.id}"${n ? '' : ' disabled'}>${b.icone}<span>${T(b.rotulo)}</span></button>`).join('')}<button type="button" class="botao" data-sel="mais" aria-haspopup="menu">${icone('mais')}<span>${T('Mais')}</span></button><button type="button" class="botao-icone sel-lixar" data-sel="excluir" aria-label="${T('Excluir')}" title="${T('Excluir')}"${n ? '' : ' disabled'}>${icone('lixeira')}</button></div>`
+        <div class="sel-acoes">${botoesDoPlano().map(b => `<button type="button" class="botao" data-sel="x:${b.id}" data-nome="${b.id}"${n ? '' : ' disabled'}>${b.icone}<span>${T(b.rotulo)}</span></button>`).join('')}<button type="button" class="botao" data-sel="mais" aria-haspopup="menu">${icone('mais')}<span>${T('Mais')}</span></button><button type="button" class="botao-icone sel-lixar" data-sel="excluir" aria-label="${T('Excluir')}" title="${T('Excluir')}"${n ? '' : ' disabled'}>${icone('lixeira')}</button></div>`
       : sel.confirma
       ? `<p class="sel-aviso" role="alert">${T(n === 1 ? '{n} item será excluído para sempre. Não dá para desfazer.' : '{n} itens serão excluídos para sempre. Não dá para desfazer.', { n })}${janela ? ' ' + T('Os itens apagados da janela marcada também saem.') : ''}</p>
         <div class="sel-acoes">${botao('apagar-sim', 'Excluir para sempre', 'perigo')}${botao('apagar-nao', 'Cancelar', '')}</div>`
       : `<div class="sel-topo"><button type="button" class="botao-icone" data-sel="sair" aria-label="${T('Sair da seleção')}" title="${T('Sair da seleção')}">${icone('x')}</button>
           <span class="sel-n" role="status">${contagem}</span>${botao('tudo', 'Selecionar tudo', '')}</div>
-        <div class="sel-acoes">${lixo ? botao('restaurar', 'Restaurar', 'primario', true) + botao('apagar', 'Excluir para sempre', 'perigo', true) : botao('excluir', 'Excluir', 'perigo', true)}</div>`;
+        <div class="sel-acoes">${botao('restaurar', 'Restaurar', 'primario', true) + botao('apagar', 'Excluir para sempre', 'perigo', true)}</div>`;
     if (sel.barra.dataset.html === html) return;
     const foco = sel.barra.contains(document.activeElement) ? document.activeElement.dataset.sel : null;
     sel.barra.dataset.html = html;
@@ -175,10 +178,10 @@
   }
 
   function acao(nome, botao) {
-    if (nome.startsWith('x:')) return extra().botoes[Number(nome.slice(2))].fn(botao);
+    if (nome.startsWith('x:')) return executar(nome.slice(2), botao);
     if (nome === 'mais') {
-      const lista = extra().mais(botao);
-      return App.selecao.menu(botao, [...lista, lista.length && 'sep', { rotulo: App.t('Selecionar tudo'), fn: () => sel && tudo() }]);
+      const p = plano(), lista = p && p.mais ? p.mais(botao) : [];
+      return menuDe(botao, [...lista, lista.length && 'sep', { rotulo: App.t('Selecionar tudo'), fn: () => sel && tudo() }]);
     }
     if (nome === 'sair') return sair(true);
     if (nome === 'tudo') return tudo();
@@ -205,6 +208,7 @@
       { rotulo: App.t('Selecionar tudo'), fn: () => sel && tudo() },
       { rotulo: App.t('Sair da seleção'), fn: () => sair(true) },
       n && 'sep',
+      ...(n && sel.tipo !== 'lixo' ? botoesDoPlano().map(b => ({ rotulo: App.t(b.rotulo), fn: () => sel && executar(b.id, principal(r.no)) })) : []),
       n && sel.tipo === 'lixo' && { rotulo: App.t('Restaurar'), fn: () => sel && acao('restaurar') },
       n && { rotulo: App.t(sel.tipo === 'lixo' ? 'Excluir para sempre' : 'Excluir'), perigo: true, fn: () => sel && acao(sel.tipo === 'lixo' ? 'apagar' : 'excluir') }
     ], principal(r.no));
@@ -266,5 +270,5 @@
     view.focus({ preventScroll: true });
   }
 
-  App.selecao = { juntar, sair: () => sair(true), ativa: () => !!sel, registrar: f => extras.push(f), menu: menuDe, encerrar };
+  App.selecao = { juntar, sair: () => sair(true), ativa: () => !!sel, menu: menuDe, encerrar };
 })();
