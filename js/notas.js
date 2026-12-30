@@ -14,7 +14,7 @@
     'Mostrar mais {n}': 'Show {n} more', 'Fixada': 'Pinned', 'Fixar': 'Pin', 'Desafixar': 'Unpin',
     'Opções da pasta {nome}': 'Options for folder {nome}', 'Opções da nota {nome}': 'Options for note {nome}',
     'Nova nota nesta pasta': 'New note in this folder', 'Mover para antes': 'Move earlier', 'Mover para depois': 'Move later',
-    'Pasta criada': 'Folder created', 'Pasta “{titulo}” excluída': 'Folder “{titulo}” deleted', 'Nota “{titulo}” excluída': 'Note “{titulo}” deleted',
+    'Pasta criada': 'Folder created', 'Mover': 'Move', 'Notas movidas: {n}': 'Notes moved: {n}', 'Notas fixadas: {n}': 'Notes pinned: {n}', 'Notas desafixadas: {n}': 'Notes unpinned: {n}', 'Notas duplicadas: {n}': 'Notes duplicated: {n}', 'Pasta “{titulo}” excluída': 'Folder “{titulo}” deleted', 'Nota “{titulo}” excluída': 'Note “{titulo}” deleted',
     'Excluir a pasta “{nome}”?': 'Delete the folder “{nome}”?', 'A pasta está vazia.': 'The folder is empty.',
     'A nota dela não é apagada: fica em “Sem pasta”.': 'Its note is not deleted: it stays under “No folder”.',
     'As {n} notas dela não são apagadas: ficam em “Sem pasta”.': 'Its {n} notes are not deleted: they stay under “No folder”.',
@@ -126,6 +126,27 @@
   };
 
   let atual = null;
+
+  const escolhidas = ids => ids.map(id => achar(App.estado.notas, id)).filter(n => n && !n.excluidoEm);
+  const noBotao = (botao, itens) => { const r = botao.getBoundingClientRect(); App.menu.abrir(r.left, r.top - 8 - 44 * itens.length, itens, botao); };
+  function mudarVarias(notas, patch, frase) {
+    const antes = notas.map(n => [n.id, Object.fromEntries(Object.keys(patch).map(k => [k, n[k]]))]);
+    notas.forEach(n => App.notas.atualizar(n.id, patch));
+    App.salvarAgora();
+    App.toastDesfazer(App.t(frase, { n: notas.length }), () => { antes.forEach(([id, v]) => App.notas.atualizar(id, v)); App.salvarAgora(); });
+  }
+  (App.emMassa = App.emMassa || {}).nota = [
+    { id: 'mover', rotulo: 'Mover', fn: (ids, botao, sair) => noBotao(botao, [{ id: null, nome: App.t('Sem pasta') }, ...App.pastas.ativas()].map(p => ({ rotulo: p.nome, fn: () => { const n = escolhidas(ids); sair(); mudarVarias(n, { pastaId: p.id }, 'Notas movidas: {n}'); } }))) },
+    { id: 'fixar', rotulo: 'Fixar', fn: (ids, botao, sair) => { const n = escolhidas(ids), fixar = n.some(x => !x.fixada); sair(); mudarVarias(n, { fixada: fixar }, fixar ? 'Notas fixadas: {n}' : 'Notas desafixadas: {n}'); } },
+    { id: 'copiar', rotulo: 'Copiar', fn: (ids, botao, sair) => { const n = escolhidas(ids); sair(); App.copiar(n.map(x => [x.titulo && '# ' + x.titulo, x.texto].filter(Boolean).join('\n\n')).join('\n\n')); } },
+    { id: 'duplicar', rotulo: 'Duplicar', fn: (ids, botao, sair) => {
+      const n = escolhidas(ids);
+      sair();
+      const copias = n.map(x => App.notas.criar({ titulo: App.t('{nome} (cópia)', { nome: tituloDe(x) }), texto: x.texto, pastaId: x.pastaId, ligacoes: x.ligacoes }).id);
+      App.salvarAgora();
+      App.toastDesfazer(App.t('Notas duplicadas: {n}', { n: copias.length }), () => { copias.forEach(id => App.notas.apagar(id)); App.salvarAgora(); });
+    } }
+  ];
 
   const procurados = new WeakMap();
   function textoDeBusca(n) {

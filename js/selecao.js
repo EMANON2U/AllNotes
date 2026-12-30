@@ -20,6 +20,11 @@
   const FOCAVEL = 'a[href], button, input, select, [tabindex]';
   const view = document.getElementById('view');
   let sel = null, toque = false;
+  const extras = () => ((App.emMassa || {})[sel.tipo] || []);
+  const extra = (nome, botao) => {
+    const a = extras().find(x => 'x:' + x.id === nome);
+    if (a && sel.ids.size) a.fn([...sel.ids], botao, () => sair(false));
+  };
 
   const idDe = (tipo, no) => (tipo === 'lixo' ? no.dataset.mov : no.dataset.id);
   const emProjetos = () => { const j = App.rota.params && App.rota.params.janela; return !!j && j.tipo === 'projetos'; };
@@ -78,7 +83,7 @@
         <div class="sel-acoes">${botao('apagar-sim', 'Excluir para sempre', 'perigo')}${botao('apagar-nao', 'Cancelar', '')}</div>`
       : `<div class="sel-topo"><button type="button" class="botao-icone" data-sel="sair" aria-label="${T('Sair da seleção')}" title="${T('Sair da seleção')}">${icone('x')}</button>
           <span class="sel-n" role="status">${contagem}</span>${botao('tudo', 'Selecionar tudo', '')}</div>
-        <div class="sel-acoes">${lixo ? botao('restaurar', 'Restaurar', 'primario', true) + botao('apagar', 'Excluir para sempre', 'perigo', true) : botao('excluir', 'Excluir', 'perigo', true)}</div>`;
+        <div class="sel-acoes">${lixo ? botao('restaurar', 'Restaurar', 'primario', true) + botao('apagar', 'Excluir para sempre', 'perigo', true) : extras().map(a => botao('x:' + a.id, a.rotulo, '', true)).join('') + botao('excluir', 'Excluir', 'perigo', true)}</div>`;
     if (sel.barra.dataset.html === html) return;
     const foco = sel.barra.contains(document.activeElement) ? document.activeElement.dataset.sel : null;
     sel.barra.dataset.html = html;
@@ -166,7 +171,8 @@
     App.toast(App.t(frase[n === 1 ? 0 : 1], { n }));
   }
 
-  function acao(nome) {
+  function acao(nome, botao) {
+    if (nome.startsWith('x:')) return extra(nome, botao);
     if (nome === 'sair') return sair(true);
     if (nome === 'tudo') return tudo();
     if (nome === 'excluir') return excluir();
@@ -180,7 +186,7 @@
   }
   function clicarBarra(ev) {
     const b = ev.target.closest('[data-sel]');
-    if (b && !b.disabled) acao(b.dataset.sel);
+    if (b && !b.disabled) acao(b.dataset.sel, b);
   }
 
   function menuDoModo(ev, r) {
@@ -192,6 +198,7 @@
       { rotulo: App.t('Selecionar tudo'), fn: () => sel && tudo() },
       { rotulo: App.t('Sair da seleção'), fn: () => sair(true) },
       n && 'sep',
+      ...(n ? extras().map(a => ({ rotulo: App.t(a.rotulo), fn: () => sel && extra('x:' + a.id, principal(r.no)) })) : []),
       n && sel.tipo === 'lixo' && { rotulo: App.t('Restaurar'), fn: () => sel && acao('restaurar') },
       n && { rotulo: App.t(sel.tipo === 'lixo' ? 'Excluir para sempre' : 'Excluir'), perigo: true, fn: () => sel && acao(sel.tipo === 'lixo' ? 'apagar' : 'excluir') }
     ], principal(r.no));

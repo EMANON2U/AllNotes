@@ -4,7 +4,7 @@
   const A = App.quadros, G = App.quadrosGeo, C = App.quadrosCards, Q = App.u.QUADRO;
 
   Object.assign(App.I18N.en, {
-    'Novo quadro': 'New board', 'Renomear quadro': 'Rename board', 'Duplicar': 'Duplicate', 'Excluir quadro': 'Delete board', 'Quadros desligados': 'Boards are off', 'Quadro não encontrado': 'Board not found',
+    'Novo quadro': 'New board', 'Quadros duplicados: {n}': 'Boards duplicated: {n}', 'Renomear quadro': 'Rename board', 'Duplicar': 'Duplicate', 'Excluir quadro': 'Delete board', 'Quadros desligados': 'Boards are off', 'Quadro não encontrado': 'Board not found',
     'Nenhum quadro ainda': 'No boards yet', 'Crie um quadro para espalhar notas, tarefas e textos e ligar um no outro com setas.': 'Create a board to spread notes, tasks and text and link them with arrows.',
     'Opções do quadro {nome}': 'Options for board {nome}', 'Quadro duplicado': 'Board duplicated', 'quadro': 'board', 'quadros': 'boards', 'Editado: {data}': 'Edited: {data}', 'Vazio': 'Empty', 'Importar .canvas': 'Import .canvas', 'Travado': 'Locked'
   });
@@ -23,6 +23,17 @@
       { rotulo: App.t('Excluir quadro'), perigo: true, fn: () => { if (!dentro) { A.excluir(id); return; } const parar = App.on('rota', () => { parar(); A.excluir(id); }); App.ir('#/quadros'); } }
     ].filter(Boolean);
   }
+
+  const escolhidos = ids => ids.filter(id => A.ativo(id));
+  (App.emMassa = App.emMassa || {}).quadro = [
+    { id: 'duplicar', rotulo: 'Duplicar', fn: (ids, botao, sair) => {
+      const origem = escolhidos(ids);
+      sair();
+      const copias = origem.map(id => A.duplicar(id)).filter(Boolean).map(q => q.id);
+      App.toastDesfazer(App.t('Quadros duplicados: {n}', { n: copias.length }), () => copias.forEach(id => A.excluir(id, { silencioso: true })));
+    } },
+    { id: 'exportar', rotulo: 'Exportar', fn: (ids, botao, sair) => { const origem = escolhidos(ids); sair(); origem.forEach(id => App.quadrosCanvas.exportar(id)); } }
+  ];
 
   let lista = null;
   function linhaQuadro(q) {
